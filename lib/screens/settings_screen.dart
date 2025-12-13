@@ -524,7 +524,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showCurrencySymbolDialog(AppLocalizations localizations) {
-    final symbols = ['Rp ', '\$', '€', '£', '¥'];
+    final symbols = ['Rp ', '€', '£', '¥'];
     showDialog(
       context: context,
       builder: (context) => AlertDialog(

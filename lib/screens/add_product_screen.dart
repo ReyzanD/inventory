@@ -7,6 +7,7 @@ import '../widgets/product_components_widget.dart';
 import '../utils/validation_utils.dart';
 import '../utils/error_handler.dart';
 import '../utils/form_save_helper.dart';
+import '../l10n/app_localizations.dart';
 
 class AddProductScreen extends StatefulWidget {
   final Product? product; // Make product optional for editing
@@ -78,9 +79,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.product != null ? 'Edit Product' : 'Create Product'),
+        title: Text(
+          widget.product != null
+              ? localizations?.editProduct ?? 'Edit Product'
+              : localizations?.createProduct ?? 'Create Product',
+        ),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
       ),
@@ -95,7 +101,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   TextFormField(
                     controller: _nameController,
                     decoration: InputDecoration(
-                      labelText: 'Product Name',
+                      labelText: localizations?.productName ?? 'Product Name',
                       border: OutlineInputBorder(),
                     ),
                     validator: ValidationUtils.validateName,
@@ -104,7 +110,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   TextFormField(
                     controller: _descriptionController,
                     decoration: InputDecoration(
-                      labelText: 'Description',
+                      labelText: localizations?.description ?? 'Description',
                       border: OutlineInputBorder(),
                     ),
                     validator: ValidationUtils.validateDescription,
@@ -112,14 +118,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   SizedBox(height: 16),
                   CurrencyTextFormField(
                     controller: _sellingPriceController,
-                    label: 'Selling Price',
+                    label: localizations?.sellingPrice ?? 'Selling Price',
                     validator: ValidationUtils.validatePrice,
                   ),
                   SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: _selectedCategory,
                     decoration: InputDecoration(
-                      labelText: 'Category',
+                      labelText: localizations?.category ?? 'Category',
                       border: OutlineInputBorder(),
                     ),
                     items: _categories
@@ -138,7 +144,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ),
                   SizedBox(height: 24),
                   Text(
-                    'Product Components',
+                    localizations?.productComponents ?? 'Product Components',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
@@ -153,7 +159,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   SizedBox(height: 16),
                   if (_components.isNotEmpty) ...[
                     Text(
-                      'Selected Components',
+                      localizations?.selectedComponents ??
+                          'Selected Components',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -178,10 +185,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ElevatedButton(
                     onPressed: () async {
                       if (_components.isEmpty) {
+                        final message =
+                            localizations?.pleaseAddAtLeastOneComponent ??
+                            'Please add at least one component';
                         ErrorHandler.showErrorSnackBar(
                           context,
-                          'Please add at least one component',
-                          customMessage: 'Please add at least one component',
+                          message,
+                          customMessage: message,
                         );
                         return;
                       }
@@ -199,8 +209,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             ? (product) => provider.updateProduct(product)
                             : (product) => provider.addProduct(product),
                         successMessage: widget.product != null
-                            ? 'Product updated successfully'
-                            : 'Product created successfully',
+                            ? localizations?.productUpdatedSuccessfully ??
+                                  'Product updated successfully'
+                            : localizations?.productCreatedSuccessfully ??
+                                  'Product created successfully',
                       );
 
                       if (success) {
@@ -214,8 +226,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                     child: Text(
                       widget.product != null
-                          ? 'Update Product'
-                          : 'Create Product',
+                          ? localizations?.updateProduct ?? 'Update Product'
+                          : localizations?.createProductButton ??
+                                'Create Product',
                     ),
                   ),
                 ],

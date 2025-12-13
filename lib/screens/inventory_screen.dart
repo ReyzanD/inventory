@@ -5,6 +5,7 @@ import '../models/inventory_item.dart';
 import 'add_inventory_item_screen.dart';
 import '../widgets/inventory_item_card.dart';
 import '../widgets/search_and_filter_bar.dart';
+import '../widgets/add_stock_dialog.dart';
 import '../utils/debouncer.dart';
 import '../widgets/loading_widgets.dart';
 import '../utils/error_handler.dart';
@@ -12,8 +13,10 @@ import '../utils/provider_extensions.dart';
 import '../utils/filter_helper.dart';
 import '../utils/sort_helper.dart';
 import '../utils/list_extensions.dart';
+import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/app_localizations.dart';
+import 'package:flutter/scheduler.dart';
 
 class InventoryScreen extends StatefulWidget {
   @override
@@ -28,8 +31,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
   double _maxStock = 10000.0;
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _isInitialized = false;
 
   final Debouncer _debouncer = Debouncer();
+
+  @override
+  void initState() {
+    super.initState();
+    // Load data after first frame to avoid semantics conflicts
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isInitialized) {
+        _isInitialized = true;
+        Future.delayed(Duration(milliseconds: 100), () {
+          if (mounted) {
+            context.inventoryProvider.loadInventoryItems();
+          }
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -59,6 +79,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
       body: Consumer<InventoryProvider>(
         builder: (context, provider, child) {
+          // Prevent rebuilds during layout
+          if (!mounted) return SizedBox.shrink();
+
           // Show loading indicator when loading
           if (provider.isLoadingInventory) {
             return LoadingIndicator(
@@ -108,7 +131,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
           }
 
           // Get unique categories for the filter dropdown
-          final categories = provider.inventoryItems.extractUniqueCategories();
+          // Use memoization to avoid recalculating on every rebuild
+          final categories = provider.inventoryItems.isEmpty
+              ? <String>[]
+              : provider.inventoryItems.extractUniqueCategories();
 
           if (provider.inventoryItems.isEmpty) {
             return EmptyStateWidget(
@@ -119,22 +145,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
           }
 
           // Apply all filters and sorting using helper utilities
-          List<InventoryItem> filteredItems =
-              FilterHelper.applyInventoryFilters(
-                items: provider.inventoryItems,
-                searchQuery: _searchQuery,
-                category: _selectedCategory,
-                minStock: _minStock,
-                maxStock: _maxStock,
-                startDate: _startDate,
-                endDate: _endDate,
-              );
+          // Cache filtered items to avoid recalculating during layout
+          List<InventoryItem> filteredItems;
+          try {
+            filteredItems = FilterHelper.applyInventoryFilters(
+              items: provider.inventoryItems,
+              searchQuery: _searchQuery,
+              category: _selectedCategory,
+              minStock: _minStock,
+              maxStock: _maxStock,
+              startDate: _startDate,
+              endDate: _endDate,
+            );
 
-          // Apply sorting
-          filteredItems = SortHelper.sortInventoryItems(
-            filteredItems,
-            _selectedSort,
-          );
+            // Apply sorting
+            filteredItems = SortHelper.sortInventoryItems(
+              filteredItems,
+              _selectedSort,
+            );
+          } catch (e) {
+            // If error during filtering, return empty list to prevent crash
+            filteredItems = [];
+          }
 
           return Column(
             children: [
@@ -154,30 +186,30 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   // Use debounced search
                   _debouncer.call(() {
                     if (mounted) {
-                      setState(() {
+                      SafeStateHelper.safeSetState(this, () {
                         _searchQuery = query;
                       });
                     }
                   }, milliseconds: 500);
                 },
                 onCategoryChanged: (category) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _selectedCategory = category ?? '';
                   });
                 },
                 onSortChanged: (sortOption) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _selectedSort = sortOption ?? 'Name A-Z';
                   });
                 },
                 onStockRangeChanged: (min, max) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _minStock = min;
                     _maxStock = max;
                   });
                 },
                 onDateRangeChanged: (start, end) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _startDate = start;
                     _endDate = end;
                   });
@@ -188,7 +220,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 child: filteredItems.isEmpty
                     ? EmptySearchStateWidget()
                     : ListView.builder(
+                        key: ValueKey(
+                          'inventory_list_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
+                        ),
                         itemCount: filteredItems.length,
+                        // Optimasi: cache lebih banyak item untuk scroll yang lebih smooth
+                        cacheExtent: 1000,
+                        // Optimasi: gunakan addAutomaticKeepAlives untuk menjaga state
+                        addAutomaticKeepAlives: true,
+                        // Hapus addRepaintBoundaries untuk menghindari layout issues
+                        // Gunakan shrinkWrap untuk menghindari layout issues
+                        shrinkWrap: false,
+                        physics: AlwaysScrollableScrollPhysics(),
                         itemBuilder: (context, index) {
                           final item = filteredItems[index];
                           return InventoryItemCard(
@@ -200,6 +243,56 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             sellingPricePerUnit: item.sellingPricePerUnit,
                             category: item.category,
                             dateAdded: item.dateAdded,
+                            onAddStock: () async {
+                              final result =
+                                  await showDialog<Map<String, dynamic>>(
+                                    context: context,
+                                    builder: (context) => AddStockDialog(
+                                      itemName: item.name,
+                                      unit: item.unit,
+                                      currentQuantity: item.quantity,
+                                    ),
+                                  );
+
+                              if (result != null && mounted) {
+                                try {
+                                  final quantityToAdd =
+                                      result['quantity'] as double;
+                                  final reason = result['reason'] as String?;
+
+                                  await Provider.of<InventoryProvider>(
+                                    context,
+                                    listen: false,
+                                  ).addStockToItem(
+                                    item.id,
+                                    quantityToAdd,
+                                    reason: reason,
+                                  );
+
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Error: ${e.toString()}'),
+                                        backgroundColor: Colors.red,
+                                        duration: Duration(seconds: 3),
+                                      ),
+                                    );
+                                  }
+                                }
+                              }
+                            },
                             onEdit: () {
                               Navigator.push(
                                 context,

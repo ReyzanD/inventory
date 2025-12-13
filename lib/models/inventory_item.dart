@@ -7,7 +7,8 @@ class InventoryItem {
   final double quantity; // in base unit (grams, liters, etc.)
   final String unit; // unit of measure (kg, g, liters, pieces, etc.)
   final double costPerUnit; // cost per unit for COGS calculation
-  final double sellingPricePerUnit; // price per unit if sold individually
+  final double?
+  sellingPricePerUnit; // price per unit if sold individually (optional)
   final DateTime dateAdded;
   final String category;
   final double lowStockThreshold; // configurable low stock threshold
@@ -20,7 +21,7 @@ class InventoryItem {
     required this.quantity,
     required this.unit,
     required this.costPerUnit,
-    required this.sellingPricePerUnit,
+    this.sellingPricePerUnit,
     required this.dateAdded,
     required this.category,
     this.lowStockThreshold = 5.0, // Default threshold to 5
@@ -39,7 +40,7 @@ class InventoryItem {
       'quantity': quantity,
       'unit': unit,
       'costPerUnit': costPerUnit,
-      'sellingPricePerUnit': sellingPricePerUnit,
+      'sellingPricePerUnit': sellingPricePerUnit ?? 0.0,
       'dateAdded': dateAdded.millisecondsSinceEpoch,
       'category': category,
       'lowStockThreshold': lowStockThreshold,
@@ -56,11 +57,19 @@ class InventoryItem {
       quantity: TypeConverter.toDouble(map['quantity']),
       unit: TypeConverter.toStringValue(map['unit']),
       costPerUnit: TypeConverter.toDouble(map['costPerUnit']),
-      sellingPricePerUnit: TypeConverter.toDouble(map['sellingPricePerUnit']),
+      sellingPricePerUnit:
+          map['sellingPricePerUnit'] != null &&
+              map['sellingPricePerUnit'] != 0.0
+          ? TypeConverter.toDouble(map['sellingPricePerUnit'])
+          : null,
       dateAdded: TypeConverter.toDateTime(map['dateAdded']),
       category: TypeConverter.toStringValue(map['category']),
       lowStockThreshold: TypeConverter.toDouble(map['lowStockThreshold'], 5.0),
-      expiryDate: map['expiryDate'] != null ? DateTime.fromMillisecondsSinceEpoch(TypeConverter.toInt(map['expiryDate'])) : null,
+      expiryDate: map['expiryDate'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(
+              TypeConverter.toInt(map['expiryDate']),
+            )
+          : null,
     );
   }
 }

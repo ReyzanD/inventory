@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'dart:async';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
@@ -8,6 +9,8 @@ import '../services/inventory_service.dart';
 import '../services/logging_service.dart';
 import '../services/audit_service.dart';
 import '../services/inventory_service_interface.dart';
+import '../services/cache_service.dart';
+import '../services/service_locator.dart';
 import '../utils/list_extensions.dart';
 import '../utils/inventory_reduction_helper.dart';
 import '../constants.dart';
@@ -15,13 +18,17 @@ import '../constants.dart';
 class InventoryProvider extends ChangeNotifier {
   final IInventoryService _inventoryService;
   final AuditService _auditService = AuditService();
+  final CacheService _cacheService;
 
   // Public constructor for normal use
-  InventoryProvider() : _inventoryService = InventoryService();
+  InventoryProvider()
+    : _inventoryService = InventoryService(),
+      _cacheService = locator<CacheService>();
 
   // Named constructor for testing purposes to inject mock services
   InventoryProvider.forTesting(IInventoryService inventoryService)
-    : _inventoryService = inventoryService;
+    : _inventoryService = inventoryService,
+      _cacheService = CacheService();
   List<InventoryItem> _inventoryItems = [];
   List<Product> _products = [];
 
@@ -63,44 +70,85 @@ class InventoryProvider extends ChangeNotifier {
 
   // Safe notification method to debounce UI updates and prevent mouse tracking conflicts
   void _safeNotifyListeners(String operation) {
+    // Schedule notification after current frame to avoid conflicts with mouse tracking
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _scheduleNotification(operation);
+    });
+  }
+
+  // Schedule notification with debouncing
+  void _scheduleNotification(String operation) {
     switch (operation) {
       case 'inventory':
         _inventoryNotificationTimer?.cancel();
-        _inventoryNotificationTimer = Timer(Duration(milliseconds: 50), () {
-          // Only notify if provider is still active (not disposed)
-          // ChangeNotifier doesn't have isDisposed, so just call notifyListeners safely
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
-          }
-          _inventoryNotificationTimer = null;
+        _inventoryNotificationTimer = Timer(Duration(milliseconds: 250), () {
+          // Wait for next frame to ensure semantics update is complete
+          SchedulerBinding.instance.addPostFrameCallback((_) {
+            // Wait one more frame to ensure semantics is fully updated
+            SchedulerBinding.instance.addPostFrameCallback((_) {
+              // Double check phase after frame
+              final phase = SchedulerBinding.instance.schedulerPhase;
+              if (phase != SchedulerPhase.transientCallbacks &&
+                  phase != SchedulerPhase.midFrameMicrotasks &&
+                  phase != SchedulerPhase.persistentCallbacks) {
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
+                  LoggingService.warning('Error notifying listeners: $e');
+                }
+              }
+              _inventoryNotificationTimer = null;
+            });
+          });
         });
         break;
       case 'products':
         _productsNotificationTimer?.cancel();
-        _productsNotificationTimer = Timer(Duration(milliseconds: 50), () {
-          // Only notify if provider is still active (not disposed)
-          // ChangeNotifier doesn't have isDisposed, so just call notifyListeners safely
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
-          }
-          _productsNotificationTimer = null;
+        _productsNotificationTimer = Timer(Duration(milliseconds: 250), () {
+          // Wait for next frame to ensure semantics update is complete
+          SchedulerBinding.instance.addPostFrameCallback((_) {
+            // Wait one more frame to ensure semantics is fully updated
+            SchedulerBinding.instance.addPostFrameCallback((_) {
+              // Double check phase after frame
+              final phase = SchedulerBinding.instance.schedulerPhase;
+              if (phase != SchedulerPhase.transientCallbacks &&
+                  phase != SchedulerPhase.midFrameMicrotasks &&
+                  phase != SchedulerPhase.persistentCallbacks) {
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
+                  LoggingService.warning('Error notifying listeners: $e');
+                }
+              }
+              _productsNotificationTimer = null;
+            });
+          });
         });
         break;
       case 'notifications':
         _notificationsNotificationTimer?.cancel();
-        _notificationsNotificationTimer = Timer(Duration(milliseconds: 50), () {
-          // Only notify if provider is still active (not disposed)
-          // ChangeNotifier doesn't have isDisposed, so just call notifyListeners safely
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
-          }
-          _notificationsNotificationTimer = null;
+        _notificationsNotificationTimer = Timer(Duration(milliseconds: 250), () {
+          // Wait for next frame to ensure semantics update is complete
+          SchedulerBinding.instance.addPostFrameCallback((_) {
+            // Wait one more frame to ensure semantics is fully updated
+            SchedulerBinding.instance.addPostFrameCallback((_) {
+              // Double check phase after frame
+              final phase = SchedulerBinding.instance.schedulerPhase;
+              if (phase != SchedulerPhase.transientCallbacks &&
+                  phase != SchedulerPhase.midFrameMicrotasks &&
+                  phase != SchedulerPhase.persistentCallbacks) {
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
+                  LoggingService.warning('Error notifying listeners: $e');
+                }
+              }
+              _notificationsNotificationTimer = null;
+            });
+          });
         });
         break;
     }
@@ -213,16 +261,43 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   // Inventory Items
-  Future<void> loadInventoryItems() async {
+  Future<void> loadInventoryItems({bool forceRefresh = false}) async {
     if (_isLoadingInventoryOperation) return; // Prevent concurrent operations
     _isLoadingInventoryOperation = true;
+
+    // Check cache first if not forcing refresh
+    if (!forceRefresh) {
+      final cachedItems = _cacheService.getCachedInventoryList();
+      if (cachedItems != null && cachedItems.isNotEmpty) {
+        _inventoryItems = cachedItems;
+        _isLoadingInventory = false;
+        _inventoryError = null;
+        _safeNotifyListeners('inventory');
+        _isLoadingInventoryOperation = false;
+        LoggingService.info(
+          'Loaded ${_inventoryItems.length} inventory items from cache',
+        );
+        return;
+      }
+    }
 
     _isLoadingInventory = true;
     _inventoryError = null;
     _safeNotifyListeners('inventory');
     try {
       _inventoryItems = await _inventoryService.getAllInventoryItems();
-      await checkNotifications(); // Check notifications after loading inventory
+      // Cache the results
+      _cacheService.cacheInventoryList(_inventoryItems);
+      // Schedule notifications check after frame to avoid semantics conflicts
+      // This prevents rebuild during layout when items are added (with or without expiry date)
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(Duration(milliseconds: 150), () {
+          checkNotifications();
+        });
+      });
+      LoggingService.info(
+        'Loaded ${_inventoryItems.length} inventory items from database',
+      );
     } catch (e) {
       _inventoryError = e.toString();
       LoggingService.severe('Error loading inventory items: $e');
@@ -237,7 +312,9 @@ class InventoryProvider extends ChangeNotifier {
   Future<void> addInventoryItem(InventoryItem item) async {
     try {
       await _inventoryService.addInventoryItem(item);
-      await loadInventoryItems(); // Refresh the list
+      // Invalidate cache and refresh
+      _cacheService.invalidateInventoryCache();
+      await loadInventoryItems(forceRefresh: true); // Refresh the list
 
       // Log transaction for audit trail
       await _auditService.logTransaction(
@@ -263,10 +340,12 @@ class InventoryProvider extends ChangeNotifier {
         (i) => i.id == item.id,
         orElse: () => item,
       );
+      // Invalidate cache for this item
+      _cacheService.invalidateInventoryItem(item.id);
       final quantityDifference = item.quantity - originalItem.quantity;
 
       await _inventoryService.updateInventoryItem(item);
-      await loadInventoryItems(); // Refresh the list
+      await loadInventoryItems(forceRefresh: true); // Refresh the list
 
       // Log transaction for audit trail
       if (quantityDifference != 0) {
@@ -308,7 +387,9 @@ class InventoryProvider extends ChangeNotifier {
       );
 
       await _inventoryService.deleteInventoryItem(id);
-      await loadInventoryItems(); // Refresh the list
+      // Invalidate cache and refresh
+      _cacheService.invalidateInventoryItem(id);
+      await loadInventoryItems(forceRefresh: true); // Refresh the list
 
       // Log transaction for audit trail (log as deduction of all remaining quantity)
       if (item.quantity > 0) {
@@ -329,16 +410,93 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
+  /// Menambahkan stok ke item inventory yang sudah ada
+  /// [itemId] ID dari item yang akan ditambahkan stoknya
+  /// [quantityToAdd] Jumlah stok yang akan ditambahkan
+  /// [reason] Alasan penambahan stok (opsional)
+  Future<void> addStockToItem(
+    String itemId,
+    double quantityToAdd, {
+    String? reason,
+  }) async {
+    if (quantityToAdd <= 0) {
+      throw ArgumentError('Jumlah stok yang ditambahkan harus lebih dari 0');
+    }
+
+    try {
+      final item = _inventoryItems.firstWhere(
+        (i) => i.id == itemId,
+        orElse: () => throw Exception('Item tidak ditemukan'),
+      );
+
+      // Buat item baru dengan stok yang ditambahkan
+      final updatedItem = InventoryItem(
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        quantity: item.quantity + quantityToAdd,
+        unit: item.unit,
+        costPerUnit: item.costPerUnit,
+        sellingPricePerUnit: item.sellingPricePerUnit,
+        dateAdded: item.dateAdded,
+        category: item.category,
+        lowStockThreshold: item.lowStockThreshold,
+        expiryDate: item.expiryDate,
+      );
+
+      // Update item di database
+      await _inventoryService.updateInventoryItem(updatedItem);
+      // Invalidate cache dan refresh
+      _cacheService.invalidateInventoryItem(itemId);
+      await loadInventoryItems(forceRefresh: true);
+
+      // Log transaction untuk audit trail
+      await _auditService.logTransaction(
+        inventoryItemId: item.id,
+        itemName: item.name,
+        type: TransactionType.addition,
+        quantity: quantityToAdd,
+        unit: item.unit,
+        reason: reason ?? 'Stok ditambahkan',
+        userId: AppConstants.defaultUserId,
+      );
+
+      LoggingService.info(
+        'Added $quantityToAdd ${item.unit} to ${item.name} (ID: $itemId)',
+      );
+    } catch (e) {
+      LoggingService.severe('Error adding stock to item: $e');
+      rethrow;
+    }
+  }
+
   // Products
-  Future<void> loadProducts() async {
+  Future<void> loadProducts({bool forceRefresh = false}) async {
     if (_isLoadingProductsOperation) return; // Prevent concurrent operations
     _isLoadingProductsOperation = true;
+
+    // Check cache first if not forcing refresh
+    if (!forceRefresh) {
+      final cachedProducts = _cacheService.getCachedProductList();
+      if (cachedProducts != null && cachedProducts.isNotEmpty) {
+        _products = cachedProducts;
+        _isLoadingProducts = false;
+        _productsError = null;
+        _safeNotifyListeners('products');
+        _isLoadingProductsOperation = false;
+        LoggingService.info('Loaded ${_products.length} products from cache');
+        return;
+      }
+    }
 
     _isLoadingProducts = true;
     _productsError = null;
     _safeNotifyListeners('products');
     try {
       _products = await _inventoryService.getAllProducts();
+      // Cache the results
+      _cacheService.cacheProductList(_products);
+      LoggingService.info('Loaded ${_products.length} products from database');
     } catch (e) {
       _productsError = e.toString();
       LoggingService.severe('Error loading products: $e');
@@ -353,7 +511,9 @@ class InventoryProvider extends ChangeNotifier {
   Future<void> addProduct(Product product) async {
     try {
       await _inventoryService.addProduct(product);
-      await loadProducts(); // Refresh the list
+      // Invalidate cache and refresh
+      _cacheService.invalidateProductCache();
+      await loadProducts(forceRefresh: true); // Refresh the list
     } catch (e) {
       LoggingService.severe('Error adding product: $e');
       rethrow;
@@ -363,7 +523,9 @@ class InventoryProvider extends ChangeNotifier {
   Future<void> updateProduct(Product product) async {
     try {
       await _inventoryService.updateProduct(product);
-      await loadProducts(); // Refresh the list
+      // Invalidate cache for this product
+      _cacheService.invalidateProduct(product.id);
+      await loadProducts(forceRefresh: true); // Refresh the list
     } catch (e) {
       LoggingService.severe('Error updating product: $e');
       rethrow;
@@ -373,7 +535,9 @@ class InventoryProvider extends ChangeNotifier {
   Future<void> deleteProduct(String id) async {
     try {
       await _inventoryService.deleteProduct(id);
-      await loadProducts(); // Refresh the list
+      // Invalidate cache and refresh
+      _cacheService.invalidateProduct(id);
+      await loadProducts(forceRefresh: true); // Refresh the list
     } catch (e) {
       LoggingService.severe('Error deleting product: $e');
       rethrow;

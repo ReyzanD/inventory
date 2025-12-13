@@ -15,7 +15,7 @@ class AnalyticsService {
     );
     final totalSellingPrice = inventoryItems.fold(
       0.0,
-      (sum, item) => sum + (item.quantity * item.sellingPricePerUnit),
+      (sum, item) => sum + (item.quantity * (item.sellingPricePerUnit ?? 0.0)),
     );
     final totalProducts = products.length;
     final totalInventoryItems = inventoryItems.length;
@@ -91,5 +91,75 @@ class AnalyticsService {
 
   static List<Product> getTopProducts(List<Product> products, int limit) {
     return products.take(limit).toList();
+  }
+
+  /// Get profit margin data for items (selling price vs cost)
+  static List<Map<String, dynamic>> getProfitMarginData(
+    List<InventoryItem> items,
+  ) {
+    return items
+        .where(
+          (item) =>
+              item.sellingPricePerUnit != null &&
+              item.sellingPricePerUnit! > 0 &&
+              item.costPerUnit > 0,
+        )
+        .map(
+          (item) => {
+            'item': item,
+            'cost': item.costPerUnit,
+            'sellingPrice': item.sellingPricePerUnit!,
+            'margin': item.sellingPricePerUnit! - item.costPerUnit,
+            'marginPercent':
+                ((item.sellingPricePerUnit! - item.costPerUnit) /
+                        item.costPerUnit *
+                        100)
+                    .round(),
+          },
+        )
+        .toList()
+      ..sort(
+        (a, b) => (b['margin'] as double).compareTo(a['margin'] as double),
+      );
+  }
+
+  /// Get top value items by total inventory value
+  static List<InventoryItem> getTopValueItems(
+    List<InventoryItem> items,
+    int limit,
+  ) {
+    final sortedItems = [...items]
+      ..sort((a, b) => b.totalCost.compareTo(a.totalCost));
+    return sortedItems.take(limit).toList();
+  }
+
+  /// Get items expiring soon (within specified days)
+  static List<Map<String, dynamic>> getExpiringItems(
+    List<InventoryItem> items,
+    int daysAhead,
+  ) {
+    final now = DateTime.now();
+    final thresholdDate = now.add(Duration(days: daysAhead));
+
+    return items
+        .where((item) => item.expiryDate != null)
+        .map(
+          (item) => {
+            'item': item,
+            'expiryDate': item.expiryDate!,
+            'daysUntilExpiry': item.expiryDate!.difference(now).inDays,
+          },
+        )
+        .where(
+          (data) =>
+              (data['expiryDate'] as DateTime).isBefore(thresholdDate) &&
+              (data['daysUntilExpiry'] as int) >= 0,
+        )
+        .toList()
+      ..sort(
+        (a, b) => (a['daysUntilExpiry'] as int).compareTo(
+          b['daysUntilExpiry'] as int,
+        ),
+      );
   }
 }

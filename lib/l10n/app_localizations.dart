@@ -152,6 +152,60 @@ abstract class AppLocalizations {
   String get inventoryItems;
   String get totalValue;
   String get lowStock;
+
+  // Chart Labels
+  String get inventoryDashboard;
+  String get inventoryLevels;
+  String get lowStockAlert;
+  String get profitMarginAnalysis;
+  String get sellingPrice;
+  String get margin;
+  String get topItemsByInventoryValue;
+  String get itemsExpiringSoon;
+  String get noProfitMarginDataAvailable;
+  String get noInventoryValueDataAvailable;
+  String noItemsExpiringInDays(int daysAhead);
+  String get criticalExpiry;
+  String get warningExpiry;
+  String get cautionExpiry;
+  String get noDataAvailableForChart;
+  String get allItemsInGoodStock;
+  String get lowStockThreshold;
+  String get daysAbbreviation;
+
+  // Add/Edit Inventory Item
+  String get editInventoryItem;
+  String get addInventoryItem;
+  String get itemName;
+  String get description;
+  String get quantity;
+  String get unit;
+  String get costPerUnit;
+  String get sellingPricePerUnit;
+  String get lowStockThresholdLabel;
+  String get lowStockThresholdHint;
+  String get expiryDate;
+  String get noExpiryDateSet;
+  String expiresOn(int day, int month, int year);
+  String get inventoryItemUpdatedSuccessfully;
+  String get inventoryItemAddedSuccessfully;
+  String get updateItem;
+  String get addItem;
+  String get failedToSaveInventoryItem;
+
+  // Add/Edit Product
+  String get editProduct;
+  String get createProduct;
+  String get productName;
+  String get category;
+  String get productComponents;
+  String get selectedComponents;
+  String get pleaseAddAtLeastOneComponent;
+  String get productUpdatedSuccessfully;
+  String get productCreatedSuccessfully;
+  String get updateProduct;
+  String get createProductButton;
+  String get failedToSaveProduct;
 }
 
 /// Bahasa Indonesia
@@ -288,7 +342,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get noProductsFound => 'Tidak ada produk ditemukan';
 
   @override
-  String get inventoryDistributionByCategory => 'Distribusi Inventori berdasarkan Kategori';
+  String get inventoryDistributionByCategory =>
+      'Distribusi Inventori berdasarkan Kategori';
   @override
   String get inventoryStatus => 'Status Inventori';
   @override
@@ -317,14 +372,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get itemDeleted => 'Item dihapus';
   @override
-  String get tapToCreateFirstItem => 'Ketuk tombol + untuk membuat item pertama Anda';
+  String get tapToCreateFirstItem =>
+      'Ketuk tombol + untuk membuat item pertama Anda';
 
   @override
   String get loadingProducts => 'Memuat produk...';
   @override
   String get unableToLoadProducts => 'Tidak dapat memuat produk.';
   @override
-  String get tapToCreateFirstProduct => 'Ketuk tombol + untuk membuat produk pertama Anda';
+  String get tapToCreateFirstProduct =>
+      'Ketuk tombol + untuk membuat produk pertama Anda';
 
   @override
   String get areYouSure => 'Apakah Anda yakin?';
@@ -390,6 +447,115 @@ class AppLocalizationsId extends AppLocalizations {
   String get totalValue => 'Total Nilai';
   @override
   String get lowStock => 'Stok Rendah';
+
+  @override
+  String get inventoryDashboard => 'Dashboard Inventori';
+  @override
+  String get inventoryLevels => 'Tingkat Inventori';
+  @override
+  String get lowStockAlert => 'Peringatan Stok Rendah';
+  @override
+  String get profitMarginAnalysis => 'Analisis Margin Keuntungan (10 Teratas)';
+  @override
+  String get sellingPrice => 'Harga Jual';
+  @override
+  String get margin => 'Margin';
+  @override
+  String get topItemsByInventoryValue =>
+      '10 Item Teratas berdasarkan Nilai Inventori';
+  @override
+  String get itemsExpiringSoon =>
+      'Item yang Akan Kadaluarsa (30 Hari ke Depan)';
+  @override
+  String get noProfitMarginDataAvailable =>
+      'Tidak ada data margin keuntungan tersedia';
+  @override
+  String get noInventoryValueDataAvailable =>
+      'Tidak ada data nilai inventori tersedia';
+  @override
+  String noItemsExpiringInDays(int daysAhead) =>
+      'Tidak ada item yang akan kadaluarsa dalam $daysAhead hari ke depan';
+  @override
+  String get criticalExpiry => 'Kritis (< 7 hari)';
+  @override
+  String get warningExpiry => 'Peringatan (7-14 hari)';
+  @override
+  String get cautionExpiry => 'Hati-hati (15-30 hari)';
+  @override
+  String get noDataAvailableForChart => 'Tidak ada data tersedia untuk grafik';
+  @override
+  String get allItemsInGoodStock => 'Semua item dalam stok yang baik!';
+  @override
+  String get lowStockThreshold => '< 10';
+  @override
+  String get daysAbbreviation => 'h';
+
+  @override
+  String get editInventoryItem => 'Edit Item Inventori';
+  @override
+  String get addInventoryItem => 'Tambah Item Inventori';
+  @override
+  String get itemName => 'Nama Item';
+  @override
+  String get description => 'Deskripsi';
+  @override
+  String get quantity => 'Jumlah';
+  @override
+  String get unit => 'Satuan';
+  @override
+  String get costPerUnit => 'Biaya per Satuan';
+  @override
+  String get sellingPricePerUnit => 'Harga Jual per Satuan';
+  @override
+  String get lowStockThresholdLabel => 'Batas Stok Rendah';
+  @override
+  String get lowStockThresholdHint =>
+      'Masukkan jumlah minimum sebelum peringatan';
+  @override
+  String get expiryDate => 'Tanggal Kadaluarsa';
+  @override
+  String get noExpiryDateSet => 'Tidak ada tanggal kadaluarsa yang ditetapkan';
+  @override
+  String expiresOn(int day, int month, int year) =>
+      'Kadaluarsa: $day/$month/$year';
+  @override
+  String get inventoryItemUpdatedSuccessfully =>
+      'Item inventori berhasil diperbarui';
+  @override
+  String get inventoryItemAddedSuccessfully =>
+      'Item inventori berhasil ditambahkan';
+  @override
+  String get updateItem => 'Perbarui Item';
+  @override
+  String get addItem => 'Tambah Item';
+  @override
+  String get failedToSaveInventoryItem => 'Gagal menyimpan item inventori';
+
+  @override
+  String get editProduct => 'Edit Produk';
+  @override
+  String get createProduct => 'Buat Produk';
+  @override
+  String get productName => 'Nama Produk';
+  @override
+  String get category => 'Kategori';
+  @override
+  String get productComponents => 'Komponen Produk';
+  @override
+  String get selectedComponents => 'Komponen yang Dipilih';
+  @override
+  String get pleaseAddAtLeastOneComponent =>
+      'Harap tambahkan setidaknya satu komponen';
+  @override
+  String get productUpdatedSuccessfully => 'Produk berhasil diperbarui';
+  @override
+  String get productCreatedSuccessfully => 'Produk berhasil dibuat';
+  @override
+  String get updateProduct => 'Perbarui Produk';
+  @override
+  String get createProductButton => 'Buat Produk';
+  @override
+  String get failedToSaveProduct => 'Gagal menyimpan produk';
 }
 
 /// English
@@ -439,7 +605,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get defaultLowStockThreshold => 'Default Low Stock Threshold';
   @override
-  String get defaultLowStockItemsThreshold => 'Default Low Stock Items Threshold';
+  String get defaultLowStockItemsThreshold =>
+      'Default Low Stock Items Threshold';
   @override
   String get thresholdDescription => 'Default value for new inventory items';
 
@@ -526,7 +693,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noProductsFound => 'No products found';
 
   @override
-  String get inventoryDistributionByCategory => 'Inventory Distribution by Category';
+  String get inventoryDistributionByCategory =>
+      'Inventory Distribution by Category';
   @override
   String get inventoryStatus => 'Inventory Status';
   @override
@@ -555,14 +723,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get itemDeleted => 'Item deleted';
   @override
-  String get tapToCreateFirstItem => 'Tap the + button to create your first item';
+  String get tapToCreateFirstItem =>
+      'Tap the + button to create your first item';
 
   @override
   String get loadingProducts => 'Loading products...';
   @override
   String get unableToLoadProducts => 'Unable to load products.';
   @override
-  String get tapToCreateFirstProduct => 'Tap the + button to create your first product';
+  String get tapToCreateFirstProduct =>
+      'Tap the + button to create your first product';
 
   @override
   String get areYouSure => 'Are you sure?';
@@ -628,6 +798,111 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalValue => 'Total Value';
   @override
   String get lowStock => 'Low Stock';
+
+  @override
+  String get inventoryDashboard => 'Inventory Dashboard';
+  @override
+  String get inventoryLevels => 'Inventory Levels';
+  @override
+  String get lowStockAlert => 'Low Stock Alert';
+  @override
+  String get profitMarginAnalysis => 'Profit Margin Analysis (Top 10)';
+  @override
+  String get sellingPrice => 'Selling Price';
+  @override
+  String get margin => 'Margin';
+  @override
+  String get topItemsByInventoryValue => 'Top 10 Items by Inventory Value';
+  @override
+  String get itemsExpiringSoon => 'Items Expiring Soon (Next 30 Days)';
+  @override
+  String get noProfitMarginDataAvailable => 'No profit margin data available';
+  @override
+  String get noInventoryValueDataAvailable =>
+      'No inventory value data available';
+  @override
+  String noItemsExpiringInDays(int daysAhead) =>
+      'No items expiring in the next $daysAhead days';
+  @override
+  String get criticalExpiry => 'Critical (< 7 days)';
+  @override
+  String get warningExpiry => 'Warning (7-14 days)';
+  @override
+  String get cautionExpiry => 'Caution (15-30 days)';
+  @override
+  String get noDataAvailableForChart => 'No data available for chart';
+  @override
+  String get allItemsInGoodStock => 'All items in good stock!';
+  @override
+  String get lowStockThreshold => '< 10';
+  @override
+  String get daysAbbreviation => 'd';
+
+  @override
+  String get editInventoryItem => 'Edit Inventory Item';
+  @override
+  String get addInventoryItem => 'Add Inventory Item';
+  @override
+  String get itemName => 'Item Name';
+  @override
+  String get description => 'Description';
+  @override
+  String get quantity => 'Quantity';
+  @override
+  String get unit => 'Unit';
+  @override
+  String get costPerUnit => 'Cost Per Unit';
+  @override
+  String get sellingPricePerUnit => 'Selling Price Per Unit';
+  @override
+  String get lowStockThresholdLabel => 'Low Stock Threshold';
+  @override
+  String get lowStockThresholdHint => 'Enter minimum quantity before alert';
+  @override
+  String get expiryDate => 'Expiry Date';
+  @override
+  String get noExpiryDateSet => 'No expiry date set';
+  @override
+  String expiresOn(int day, int month, int year) =>
+      'Expires: $day/$month/$year';
+  @override
+  String get inventoryItemUpdatedSuccessfully =>
+      'Inventory item updated successfully';
+  @override
+  String get inventoryItemAddedSuccessfully =>
+      'Inventory item added successfully';
+  @override
+  String get updateItem => 'Update Item';
+  @override
+  String get addItem => 'Add Item';
+  @override
+  String get failedToSaveInventoryItem => 'Failed to save inventory item';
+
+  @override
+  String get editProduct => 'Edit Product';
+  @override
+  String get createProduct => 'Create Product';
+  @override
+  String get productName => 'Product Name';
+  @override
+  String get category => 'Category';
+  @override
+  String get productComponents => 'Product Components';
+  @override
+  String get selectedComponents => 'Selected Components';
+  @override
+  String get pleaseAddAtLeastOneComponent =>
+      'Please add at least one component';
+  @override
+  String get productUpdatedSuccessfully => 'Product updated successfully';
+  @override
+  String get productCreatedSuccessfully => 'Product created successfully';
+  @override
+  String get updateProduct => 'Update Product';
+  @override
+  String get createProductButton => 'Create Product';
+  @override
+  String get failedToSaveProduct => 'Failed to save product';
 }
 
 /// Localizations Delegate
@@ -653,4 +928,3 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   @override
   bool shouldReload(AppLocalizationsDelegate old) => true;
 }
-

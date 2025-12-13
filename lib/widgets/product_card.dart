@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/currency_widgets.dart';
+import '../utils/currency_utils.dart';
 import '../l10n/app_localizations.dart';
 
 class ProductCard extends StatelessWidget {
@@ -64,7 +65,7 @@ class ProductCard extends StatelessWidget {
           ],
         ),
         subtitle: Text(
-          '${localizations?.cogs ?? 'COGS:'} ${cogs > 0 ? '${cogs.toStringAsFixed(2)}' : 'N/A'} | ${cogs > 0 ? '${profitPercentage.toStringAsFixed(1)}%' : 'N/A'} ${localizations?.profit ?? 'profit'} | $componentsCount ${localizations?.components ?? 'components'}',
+          '${localizations?.cogs ?? 'COGS:'} ${cogs > 0 ? CurrencyUtils.formatRupiah(cogs) : 'N/A'} | ${cogs > 0 ? '${profitPercentage.toStringAsFixed(1)}%' : 'N/A'} ${localizations?.profit ?? 'profit'} | $componentsCount ${localizations?.components ?? 'components'}',
           style: TextStyle(fontSize: 12, color: Colors.grey[600]),
         ),
         children: [

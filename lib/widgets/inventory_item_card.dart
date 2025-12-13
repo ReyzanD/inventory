@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/currency_utils.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -7,11 +8,12 @@ class InventoryItemCard extends StatelessWidget {
   final double quantity;
   final String unit;
   final double costPerUnit;
-  final double sellingPricePerUnit;
+  final double? sellingPricePerUnit;
   final String category;
   final DateTime dateAdded;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onAddStock;
 
   const InventoryItemCard({
     Key? key,
@@ -25,6 +27,7 @@ class InventoryItemCard extends StatelessWidget {
     required this.dateAdded,
     required this.onEdit,
     required this.onDelete,
+    this.onAddStock,
   }) : super(key: key);
 
   @override
@@ -129,7 +132,7 @@ class InventoryItemCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${costPerUnit.toStringAsFixed(2)}',
+                                CurrencyUtils.formatRupiah(costPerUnit),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[700],
@@ -139,27 +142,30 @@ class InventoryItemCard extends StatelessWidget {
                             ],
                           ),
                           SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Icon(Icons.sell, size: 14, color: Colors.blue),
-                              SizedBox(width: 4),
-                              Text(
-                                '${localizations?.sell ?? 'Sell: '} ',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
+                          if (sellingPricePerUnit != null)
+                            Row(
+                              children: [
+                                Icon(Icons.sell, size: 14, color: Colors.blue),
+                                SizedBox(width: 4),
+                                Text(
+                                  '${localizations?.sell ?? 'Sell: '} ',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${sellingPricePerUnit.toStringAsFixed(2)}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[700],
-                                  fontWeight: FontWeight.w500,
+                                Text(
+                                  CurrencyUtils.formatRupiah(
+                                    sellingPricePerUnit!,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[700],
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
                         ],
                       ),
                     ),
@@ -203,7 +209,7 @@ class InventoryItemCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${(quantity * costPerUnit).toStringAsFixed(2)}',
+                        CurrencyUtils.formatRupiah(quantity * costPerUnit),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -213,10 +219,30 @@ class InventoryItemCard extends StatelessWidget {
                     ),
                     PopupMenuButton(
                       onSelected: (value) {
-                        if (value == 'edit') onEdit();
-                        if (value == 'delete') onDelete();
+                        if (value == 'add_stock' && onAddStock != null) {
+                          onAddStock!();
+                        } else if (value == 'edit') {
+                          onEdit();
+                        } else if (value == 'delete') {
+                          onDelete();
+                        }
                       },
                       itemBuilder: (context) => [
+                        if (onAddStock != null)
+                          PopupMenuItem(
+                            value: 'add_stock',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.add_circle,
+                                  size: 18,
+                                  color: Colors.green,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Tambah Stok'),
+                              ],
+                            ),
+                          ),
                         PopupMenuItem(
                           value: 'edit',
                           child: Row(

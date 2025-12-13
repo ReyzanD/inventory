@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
+import '../l10n/app_localizations.dart';
 
 class EnhancedStatsCard extends StatelessWidget {
   final String title;
@@ -57,32 +58,33 @@ class EnhancedStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return Row(
       children: [
         Expanded(
           child: EnhancedStatsCard(
-            title: 'Total Items',
+            title: localizations?.totalItems ?? 'Total Items',
             value: totalItems.toString(),
           ),
         ),
         SizedBox(width: 8),
         Expanded(
           child: EnhancedStatsCard(
-            title: 'Total Value',
+            title: localizations?.totalValue ?? 'Total Value',
             value: 'Rp${totalValue.toStringAsFixed(0)}',
           ),
         ),
         SizedBox(width: 8),
         Expanded(
           child: EnhancedStatsCard(
-            title: 'Total Products',
+            title: localizations?.totalProducts ?? 'Total Products',
             value: totalProducts.toString(),
           ),
         ),
         SizedBox(width: 8),
         Expanded(
           child: EnhancedStatsCard(
-            title: 'Low Stock',
+            title: localizations?.lowStock ?? 'Low Stock',
             value: lowStockItems.toString(),
             backgroundColor: lowStockItems > 0 ? Colors.red[50] : null,
             textColor: lowStockItems > 0 ? Colors.red : null,
@@ -125,40 +127,54 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
       xAxisLabels.add(item.name);
     }
 
-    return BarChart(
-      BarChartData(
-        titlesData: FlTitlesData(
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 40,
-              getTitlesWidget: (value, meta) {
-                int index = value.toInt();
-                if (index >= 0 && index < xAxisLabels.length) {
-                  return SideTitleWidget(
-                    axisSide: meta.axisSide,
-                    child: Transform.rotate(
-                      angle: -0.5,
-                      child: Text(
-                        xAxisLabels[index],
-                        style: TextStyle(fontSize: 10),
+    return RepaintBoundary(
+      child: ExcludeSemantics(
+        child: BarChart(
+          BarChartData(
+          titlesData: FlTitlesData(
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 40,
+                getTitlesWidget: (value, meta) {
+                  int index = value.toInt();
+                  if (index >= 0 && index < xAxisLabels.length) {
+                    return SideTitleWidget(
+                      axisSide: meta.axisSide,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return Transform.rotate(
+                            angle: -0.5,
+                            child: SizedBox(
+                              width: constraints.maxWidth,
+                              child: Text(
+                                xAxisLabels[index],
+                                style: TextStyle(fontSize: 10),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  );
-                }
-                return Text('');
-              },
+                    );
+                  }
+                  return Text('');
+                },
+              ),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(showTitles: true, reservedSize: 30),
             ),
           ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(showTitles: true, reservedSize: 30),
-          ),
+          borderData: FlBorderData(show: false),
+          barGroups: groups,
+          maxY: sortedItems.isNotEmpty
+              ? (sortedItems.first.quantity * 1.2)
+              : 10,
         ),
-        borderData: FlBorderData(show: false),
-        barGroups: groups,
-        maxY: sortedItems.isNotEmpty ? (sortedItems.first.quantity * 1.2) : 10,
+        ),
       ),
     );
   }
@@ -180,6 +196,7 @@ class EnhancedLowStockList extends StatelessWidget {
     final lowStockItems = items.where((item) => item.quantity < 10).toList();
 
     if (lowStockItems.isEmpty) {
+      final localizations = AppLocalizations.of(context);
       return Padding(
         padding: EdgeInsets.all(16),
         child: Column(
@@ -187,7 +204,7 @@ class EnhancedLowStockList extends StatelessWidget {
             Icon(Icons.check_circle_outline, size: 40, color: Colors.green),
             SizedBox(height: 8),
             Text(
-              'All items in good stock!',
+              localizations?.allItemsInGoodStock ?? 'All items in good stock!',
               style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
           ],
@@ -212,13 +229,18 @@ class EnhancedLowStockList extends StatelessWidget {
               '${item.quantity.toStringAsFixed(2)} ${item.unit}',
               style: TextStyle(fontSize: 10),
             ),
-            trailing: Text(
-              '< 10',
-              style: TextStyle(
-                color: Colors.red,
-                fontWeight: FontWeight.bold,
-                fontSize: 10,
-              ),
+            trailing: Builder(
+              builder: (context) {
+                final localizations = AppLocalizations.of(context);
+                return Text(
+                  localizations?.lowStockThreshold ?? '< 10',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10,
+                  ),
+                );
+              },
             ),
           );
         },

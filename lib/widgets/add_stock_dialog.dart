@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
+
+class AddStockDialog extends StatefulWidget {
+  final String itemName;
+  final String unit;
+  final double currentQuantity;
+
+  const AddStockDialog({
+    Key? key,
+    required this.itemName,
+    required this.unit,
+    required this.currentQuantity,
+  }) : super(key: key);
+
+  @override
+  State<AddStockDialog> createState() => _AddStockDialogState();
+}
+
+class _AddStockDialogState extends State<AddStockDialog> {
+  final TextEditingController _quantityController = TextEditingController();
+  final TextEditingController _reasonController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(Icons.add_circle, color: Colors.green),
+          SizedBox(width: 8),
+          Expanded(
+            child:             Text(
+              'Tambah Stok',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.itemName,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[700],
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+              SizedBox(height: 24),
+              TextFormField(
+                controller: _quantityController,
+                decoration: InputDecoration(
+                  labelText: 'Jumlah yang ditambahkan',
+                  hintText: '0.00',
+                  suffixText: widget.unit,
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.inventory_2),
+                ),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Masukkan jumlah stok';
+                  }
+                  final quantity = double.tryParse(value);
+                  if (quantity == null || quantity <= 0) {
+                    return 'Jumlah harus lebih dari 0';
+                  }
+                  return null;
+                },
+                autofocus: true,
+              ),
+              SizedBox(height: 16),
+              TextFormField(
+                controller: _reasonController,
+                decoration: InputDecoration(
+                  labelText: 'Alasan (opsional)',
+                  hintText: 'Contoh: Restock, Pembelian baru, dll',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.note),
+                ),
+                maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Stok setelah penambahan: ${_getNewQuantity()} ${widget.unit}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.green[700],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(localizations?.cancel ?? 'Batal'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              final quantity = double.parse(_quantityController.text);
+              Navigator.of(context).pop({
+                'quantity': quantity,
+                'reason': _reasonController.text.trim().isEmpty
+                    ? null
+                    : _reasonController.text.trim(),
+              });
+            }
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.green,
+            foregroundColor: Colors.white,
+          ),
+          child: Text(localizations?.add ?? 'Tambah'),
+        ),
+      ],
+    );
+  }
+
+  String _getNewQuantity() {
+    final quantity = double.tryParse(_quantityController.text);
+    if (quantity == null || quantity <= 0) {
+      return widget.currentQuantity.toStringAsFixed(2);
+    }
+    return (widget.currentQuantity + quantity).toStringAsFixed(2);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _quantityController.addListener(() {
+      setState(() {}); // Update new quantity display
+    });
+  }
+}
+

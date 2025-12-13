@@ -4,6 +4,7 @@ import '../widgets/form_widgets.dart';
 import '../utils/validation_utils.dart';
 import '../utils/form_save_helper.dart';
 import '../utils/provider_extensions.dart';
+import '../l10n/app_localizations.dart';
 
 class AddInventoryItemScreen extends StatefulWidget {
   final InventoryItem? inventoryItem; // Make this optional for editing
@@ -27,6 +28,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   late String _selectedUnit;
   late String _selectedCategory;
   DateTime? _expiryDate;
+  bool _sellAsProduct = false;
 
   List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
   List<String> _categories = [
@@ -56,8 +58,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         text: widget.inventoryItem!.costPerUnit.toString(),
       );
       _sellingPriceController = TextEditingController(
-        text: widget.inventoryItem!.sellingPricePerUnit.toString(),
+        text: widget.inventoryItem!.sellingPricePerUnit?.toString() ?? '',
       );
+      _sellAsProduct = widget.inventoryItem!.sellingPricePerUnit != null;
       _lowStockThresholdController = TextEditingController(
         text: widget.inventoryItem!.lowStockThreshold.toString(),
       );
@@ -96,12 +99,13 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.inventoryItem != null
-              ? 'Edit Inventory Item'
-              : 'Add Inventory Item',
+              ? localizations?.editInventoryItem ?? 'Edit Inventory Item'
+              : localizations?.addInventoryItem ?? 'Add Inventory Item',
         ),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
@@ -115,7 +119,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  labelText: 'Item Name',
+                  labelText: localizations?.itemName ?? 'Item Name',
                   border: OutlineInputBorder(),
                 ),
                 validator: ValidationUtils.validateName,
@@ -124,7 +128,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               TextFormField(
                 controller: _descriptionController,
                 decoration: InputDecoration(
-                  labelText: 'Description',
+                  labelText: localizations?.description ?? 'Description',
                   border: OutlineInputBorder(),
                 ),
                 validator: ValidationUtils.validateDescription,
@@ -137,7 +141,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                     child: TextFormField(
                       controller: _quantityController,
                       decoration: InputDecoration(
-                        labelText: 'Quantity',
+                        labelText: localizations?.quantity ?? 'Quantity',
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.number,
@@ -150,7 +154,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                     child: DropdownButtonFormField<String>(
                       value: _selectedUnit,
                       decoration: InputDecoration(
-                        labelText: 'Unit',
+                        labelText: localizations?.unit ?? 'Unit',
                         border: OutlineInputBorder(),
                       ),
                       items: _units
@@ -173,15 +177,38 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               SizedBox(height: 16),
               CurrencyTextFormField(
                 controller: _costPerUnitController,
-                label: 'Cost Per Unit',
+                label: localizations?.costPerUnit ?? 'Cost Per Unit',
                 validator: ValidationUtils.validatePrice,
               ),
               SizedBox(height: 16),
-              CurrencyTextFormField(
-                controller: _sellingPriceController,
-                label: 'Selling Price Per Unit',
-                validator: ValidationUtils.validatePrice,
+              CheckboxListTile(
+                title: Text('Jual sebagai Produk'),
+                subtitle: Text(
+                  'Centang jika item ini dapat dijual langsung sebagai produk',
+                ),
+                value: _sellAsProduct,
+                onChanged: (value) {
+                  setState(() {
+                    _sellAsProduct = value ?? false;
+                    if (!_sellAsProduct) {
+                      _sellingPriceController.clear();
+                    }
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
               ),
+              if (_sellAsProduct) ...[
+                SizedBox(height: 8),
+                CurrencyTextFormField(
+                  controller: _sellingPriceController,
+                  label:
+                      localizations?.sellingPricePerUnit ??
+                      'Selling Price Per Unit',
+                  validator: _sellAsProduct
+                      ? ValidationUtils.validatePrice
+                      : null,
+                ),
+              ],
               SizedBox(height: 16),
               CategoryDropdownFormField(
                 value: _selectedCategory,
@@ -196,24 +223,34 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               TextFormField(
                 controller: _lowStockThresholdController,
                 decoration: InputDecoration(
-                  labelText: 'Low Stock Threshold',
+                  labelText:
+                      localizations?.lowStockThresholdLabel ??
+                      'Low Stock Threshold',
                   border: OutlineInputBorder(),
-                  hintText: 'Enter minimum quantity before alert',
+                  hintText:
+                      localizations?.lowStockThresholdHint ??
+                      'Enter minimum quantity before alert',
                 ),
                 keyboardType: TextInputType.number,
                 validator: (value) => ValidationUtils.validatePositiveNumber(
                   value,
-                  'Low Stock Threshold',
+                  localizations?.lowStockThresholdLabel ??
+                      'Low Stock Threshold',
                 ),
               ),
               SizedBox(height: 16),
               // Expiry date field
               ListTile(
-                title: Text('Expiry Date'),
+                title: Text(localizations?.expiryDate ?? 'Expiry Date'),
                 subtitle: Text(
                   _expiryDate != null
-                      ? 'Expires: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
-                      : 'No expiry date set',
+                      ? localizations?.expiresOn(
+                              _expiryDate!.day,
+                              _expiryDate!.month,
+                              _expiryDate!.year,
+                            ) ??
+                            'Expires: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
+                      : localizations?.noExpiryDateSet ?? 'No expiry date set',
                 ),
                 trailing: Icon(Icons.calendar_today),
                 onTap: () async {
@@ -252,8 +289,10 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                         : (item) =>
                               context.inventoryProvider.addInventoryItem(item),
                     successMessage: widget.inventoryItem != null
-                        ? 'Inventory item updated successfully'
-                        : 'Inventory item added successfully',
+                        ? localizations?.inventoryItemUpdatedSuccessfully ??
+                              'Inventory item updated successfully'
+                        : localizations?.inventoryItemAddedSuccessfully ??
+                              'Inventory item added successfully',
                   );
 
                   if (success) {
@@ -266,7 +305,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                   padding: EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: Text(
-                  widget.inventoryItem != null ? 'Update Item' : 'Add Item',
+                  widget.inventoryItem != null
+                      ? localizations?.updateItem ?? 'Update Item'
+                      : localizations?.addItem ?? 'Add Item',
                 ),
               ),
             ],

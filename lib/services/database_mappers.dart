@@ -14,9 +14,13 @@ class DatabaseMappers {
       costPerUnit: (map['costPerUnit'] is int)
           ? (map['costPerUnit'] as int).toDouble()
           : map['costPerUnit']?.toDouble() ?? 0.0,
-      sellingPricePerUnit: (map['sellingPricePerUnit'] is int)
-          ? (map['sellingPricePerUnit'] as int).toDouble()
-          : map['sellingPricePerUnit']?.toDouble() ?? 0.0,
+      sellingPricePerUnit:
+          map['sellingPricePerUnit'] != null &&
+              map['sellingPricePerUnit'] != 0.0
+          ? ((map['sellingPricePerUnit'] is int)
+                ? (map['sellingPricePerUnit'] as int).toDouble()
+                : map['sellingPricePerUnit']?.toDouble())
+          : null,
       dateAdded: DateTime.fromMillisecondsSinceEpoch(map['dateAdded'] as int),
       category: map['category'] as String,
     );

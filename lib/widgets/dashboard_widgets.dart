@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../widgets/currency_widgets.dart';
+import '../utils/currency_utils.dart';
 import '../l10n/app_localizations.dart';
 
 class DashboardStatCard extends StatefulWidget {
@@ -435,7 +436,7 @@ class DashboardTopInventoryItems extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  '\$${item.totalCost.toStringAsFixed(2)}',
+                  CurrencyUtils.formatRupiahWithDecimals(item.totalCost),
                   textAlign: TextAlign.right,
                 ),
               ),
@@ -528,13 +529,13 @@ class DashboardTopProducts extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  '\$${product.sellingPrice.toStringAsFixed(2)}',
+                  CurrencyUtils.formatRupiahWithDecimals(product.sellingPrice),
                   textAlign: TextAlign.center,
                 ),
               ),
               Expanded(
                 child: Text(
-                  '\$${profit.toStringAsFixed(2)}',
+                  CurrencyUtils.formatRupiahWithDecimals(profit),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: profit >= 0 ? Colors.green : Colors.red,

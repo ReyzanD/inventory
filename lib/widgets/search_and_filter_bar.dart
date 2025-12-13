@@ -130,7 +130,7 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
             children: [
               Expanded(child: _buildCategoryDropdown()),
               const SizedBox(width: 8),
-              _buildSortDropdown(),
+              Expanded(child: _buildSortDropdown()),
             ],
           ),
           const SizedBox(height: 8),
@@ -263,7 +263,7 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
 
   Widget _buildSortDropdown() {
     if (widget.sortOptions == null || widget.sortOptions!.isEmpty) {
-      return const Icon(Icons.sort);
+      return const SizedBox.shrink();
     }
 
     return DropdownButtonFormField<String>(

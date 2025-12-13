@@ -3,6 +3,7 @@ import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../utils/validation_utils.dart';
 import '../utils/error_handler.dart';
+import '../l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
 
 /// Helper utility for saving form data with consistent error handling
@@ -38,7 +39,9 @@ class FormSaveHelper {
               quantity: double.parse(quantity),
               unit: unit,
               costPerUnit: double.parse(costPerUnit),
-              sellingPricePerUnit: double.parse(sellingPrice),
+              sellingPricePerUnit: sellingPrice.isNotEmpty
+                  ? double.parse(sellingPrice)
+                  : null,
               dateAdded: existingItem.dateAdded,
               category: category,
               lowStockThreshold: double.parse(lowStockThreshold),
@@ -51,7 +54,9 @@ class FormSaveHelper {
               quantity: double.parse(quantity),
               unit: unit,
               costPerUnit: double.parse(costPerUnit),
-              sellingPricePerUnit: double.parse(sellingPrice),
+              sellingPricePerUnit: sellingPrice.isNotEmpty
+                  ? double.parse(sellingPrice)
+                  : null,
               dateAdded: DateTime.now(),
               category: category,
               lowStockThreshold: double.parse(lowStockThreshold),
@@ -63,10 +68,13 @@ class FormSaveHelper {
       ErrorHandler.showSuccessSnackBar(context, successMessage);
       return true;
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to save inventory item',
+        customMessage:
+            localizations?.failedToSaveInventoryItem ??
+            'Failed to save inventory item',
         onRetry: () async {
           // Retry using the same helper
           await saveInventoryItem(
@@ -134,10 +142,12 @@ class FormSaveHelper {
       ErrorHandler.showSuccessSnackBar(context, successMessage);
       return true;
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to save product',
+        customMessage:
+            localizations?.failedToSaveProduct ?? 'Failed to save product',
         onRetry: () async {
           // Retry using the same helper
           await saveProduct(

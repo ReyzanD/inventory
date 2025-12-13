@@ -307,7 +307,7 @@ class _POSCartState extends State<POSCart> {
         Expanded(
           child: TextField(
             decoration: InputDecoration(
-              labelText: 'Discount (\$)',
+              labelText: 'Discount (Rp)',
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.number,

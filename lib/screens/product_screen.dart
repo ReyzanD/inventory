@@ -11,6 +11,8 @@ import '../utils/provider_extensions.dart';
 import '../utils/filter_helper.dart';
 import '../utils/sort_helper.dart';
 import '../utils/list_extensions.dart';
+import '../utils/debouncer.dart';
+import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/app_localizations.dart';
 
@@ -23,6 +25,14 @@ class _ProductScreenState extends State<ProductScreen> {
   String _searchQuery = '';
   String _selectedCategory = '';
   String _selectedSort = 'Name A-Z';
+
+  final Debouncer _debouncer = Debouncer();
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,17 +140,22 @@ class _ProductScreenState extends State<ProductScreen> {
                   'Date Added (Newest)',
                 ],
                 onSearchChanged: (query) {
-                  setState(() {
-                    _searchQuery = query;
-                  });
+                  // Optimasi: gunakan debounced search untuk mengurangi rebuilds
+                  _debouncer.call(() {
+                    if (mounted && _searchQuery != query) {
+                      SafeStateHelper.safeSetState(this, () {
+                        _searchQuery = query;
+                      });
+                    }
+                  }, milliseconds: 500);
                 },
                 onCategoryChanged: (category) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _selectedCategory = category ?? '';
                   });
                 },
                 onSortChanged: (sortOption) {
-                  setState(() {
+                  SafeStateHelper.safeSetState(this, () {
                     _selectedSort = sortOption ?? 'Name A-Z';
                   });
                 },
@@ -175,7 +190,15 @@ class _ProductScreenState extends State<ProductScreen> {
                         ),
                       )
                     : ListView.builder(
+                        key: ValueKey(
+                          'product_list_${filteredProducts.length}',
+                        ),
                         itemCount: filteredProducts.length,
+                        // Optimasi: cache lebih banyak item untuk scroll yang lebih smooth
+                        cacheExtent: 1000,
+                        // Optimasi: gunakan addAutomaticKeepAlives untuk menjaga state
+                        addAutomaticKeepAlives: true,
+                        // Hapus addRepaintBoundaries untuk menghindari layout issues
                         itemBuilder: (context, index) {
                           final product = filteredProducts[index];
                           final cogs = provider.calculateProductCogs(

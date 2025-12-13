@@ -4,6 +4,7 @@ import '../services/audit_service.dart';
 import '../services/logging_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/settings_service.dart';
+import '../services/cache_service.dart';
 import '../providers/inventory_provider.dart';
 
 // Service locator instance
@@ -19,6 +20,7 @@ void setupDependencies() {
   // This prevents double initialization and allows proper error handling
   locator.registerSingleton<ConnectivityService>(ConnectivityService());
   locator.registerSingleton<SettingsService>(SettingsService());
+  locator.registerSingleton<CacheService>(CacheService());
 
   // Providers
   locator.registerFactory<InventoryProvider>(() => InventoryProvider());

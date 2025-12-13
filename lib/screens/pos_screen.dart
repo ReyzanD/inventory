@@ -4,6 +4,8 @@ import '../providers/inventory_provider.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../widgets/pos_widgets.dart';
+import '../utils/safe_state_helper.dart';
+import '../utils/currency_utils.dart';
 import '../l10n/app_localizations.dart';
 
 class POSScreen extends StatefulWidget {
@@ -73,7 +75,7 @@ class _POSScreenState extends State<POSScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${localizations?.transactionCompleted ?? 'Transaction completed! Total:'} \$${transaction.total.toStringAsFixed(2)}',
+          '${localizations?.transactionCompleted ?? 'Transaction completed! Total:'} ${CurrencyUtils.formatRupiah(transaction.total)}',
         ),
         backgroundColor: Colors.green,
       ),
@@ -102,79 +104,74 @@ class _POSScreenState extends State<POSScreen> {
                       flex: 2,
                       child: Container(
                         padding: EdgeInsets.all(16),
-                        child: Consumer<InventoryProvider>(
-                          builder: (context, provider, child) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Available Products',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(height: 12),
-                                Expanded(
-                                  child: GridView.builder(
-                                    gridDelegate:
-                                        SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: 5,
-                                          childAspectRatio: 0.9,
-                                          crossAxisSpacing: 6,
-                                          mainAxisSpacing: 6,
-                                        ),
-                                    itemCount: provider.products.length,
-                                    itemBuilder: (context, index) {
-                                      final product = provider.products[index];
-                                      return Card(
-                                        child: InkWell(
-                                          onTap: () => _addToCart(product),
-                                          child: Padding(
-                                            padding: EdgeInsets.all(4),
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                Icon(
-                                                  Icons
-                                                      .production_quantity_limits,
-                                                  size: 24,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).primaryColor,
-                                                ),
-                                                SizedBox(height: 2),
-                                                Text(
-                                                  product.name,
-                                                  textAlign: TextAlign.center,
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                                SizedBox(height: 1),
-                                                Text(
-                                                  '\$${product.sellingPrice.toStringAsFixed(2)}',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
+                        // Gunakan provider dari parent Consumer untuk menghindari nested Consumer
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Available Products',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 12),
+                            Expanded(
+                              child: GridView.builder(
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 5,
+                                      childAspectRatio: 0.9,
+                                      crossAxisSpacing: 6,
+                                      mainAxisSpacing: 6,
+                                    ),
+                                itemCount: provider.products.length,
+                                itemBuilder: (context, index) {
+                                  final product = provider.products[index];
+                                  return Card(
+                                    child: InkWell(
+                                      onTap: () => _addToCart(product),
+                                      child: Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.production_quantity_limits,
+                                              size: 24,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
-                                          ),
+                                            SizedBox(height: 2),
+                                            Text(
+                                              product.name,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            SizedBox(height: 1),
+                                            Text(
+                                              CurrencyUtils.formatRupiah(product.sellingPrice),
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -185,27 +182,21 @@ class _POSScreenState extends State<POSScreen> {
                       discount: _discount,
                       onCartChanged: (newCart) {
                         // Prevent multiple rapid updates that can interfere with mouse tracking
-                        if (mounted) {
-                          setState(() {
-                            _cart = newCart;
-                          });
-                        }
+                        SafeStateHelper.safeSetState(this, () {
+                          _cart = newCart;
+                        });
                       },
                       onTaxRateChanged: (newTaxRate) {
                         // Prevent multiple rapid updates that can interfere with mouse tracking
-                        if (mounted) {
-                          setState(() {
-                            _taxRate = newTaxRate;
-                          });
-                        }
+                        SafeStateHelper.safeSetState(this, () {
+                          _taxRate = newTaxRate;
+                        });
                       },
                       onDiscountChanged: (newDiscount) {
                         // Prevent multiple rapid updates that can interfere with mouse tracking
-                        if (mounted) {
-                          setState(() {
-                            _discount = newDiscount;
-                          });
-                        }
+                        SafeStateHelper.safeSetState(this, () {
+                          _discount = newDiscount;
+                        });
                       },
                       onProcessTransaction: _processTransaction,
                     ),

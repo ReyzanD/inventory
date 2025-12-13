@@ -5,7 +5,6 @@ import '../widgets/dashboard_widgets.dart';
 import '../widgets/dashboard_chart.dart';
 import '../services/analytics_service.dart';
 import 'pdf_report_generator.dart';
-import 'settings_screen.dart';
 import '../l10n/app_localizations.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
@@ -18,6 +17,8 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
+        // Prevent rebuilds during layout
+        if (!mounted) return SizedBox.shrink();
         // Calculate analytics data using service
         final analyticsData = AnalyticsService.calculateDashboardData(
           inventoryItems: provider.inventoryItems,
@@ -58,18 +59,6 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                 elevation: 0,
                 foregroundColor: Colors.white,
                 actions: [
-                  IconButton(
-                    icon: Icon(Icons.settings),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => SettingsScreen(),
-                        ),
-                      );
-                    },
-                    tooltip: localizations.settings,
-                  ),
                   IconButton(
                     icon: Icon(Icons.picture_as_pdf),
                     onPressed: () {
@@ -121,8 +110,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                       accentColor: Colors.blue,
                       child: SizedBox(
                         height: 250,
-                        child: DashboardCategoryChart(
-                          items: provider.inventoryItems,
+                        child: RepaintBoundary(
+                          child: DashboardCategoryChart(
+                            items: provider.inventoryItems,
+                          ),
                         ),
                       ),
                     ),

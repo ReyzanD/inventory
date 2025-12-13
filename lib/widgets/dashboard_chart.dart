@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
+import '../l10n/app_localizations.dart';
 
 class DashboardCategoryChart extends StatelessWidget {
   final List<InventoryItem> items;
@@ -23,9 +24,11 @@ class DashboardCategoryChart extends StatelessWidget {
     // If there is no data or the total is zero, show a friendly placeholder
     if (categoryValues.isEmpty ||
         categoryValues.values.fold<double>(0, (a, b) => a + b) <= 0) {
+      final localizations = AppLocalizations.of(context);
       return Center(
         child: Text(
-          'No data available for chart',
+          localizations?.noDataAvailableForChart ??
+              'No data available for chart',
           style: TextStyle(fontSize: 14, color: Colors.grey),
         ),
       );
@@ -66,15 +69,19 @@ class DashboardCategoryChart extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.all(isNarrow ? 8 : 0),
-      child: PieChart(
-        PieChartData(
-          sections: sections,
-          centerSpaceRadius: isNarrow ? 32 : 40,
-          sectionsSpace: 2,
-          startDegreeOffset: 0,
-          pieTouchData: PieTouchData(
-            enabled:
-                false, // Disable touch interactions to prevent mouse tracker errors
+      child: RepaintBoundary(
+        child: ExcludeSemantics(
+          child: PieChart(
+            PieChartData(
+              sections: sections,
+              centerSpaceRadius: isNarrow ? 32 : 40,
+              sectionsSpace: 2,
+              startDegreeOffset: 0,
+              pieTouchData: PieTouchData(
+                enabled:
+                    false, // Disable touch interactions to prevent mouse tracker errors
+              ),
+            ),
           ),
         ),
       ),

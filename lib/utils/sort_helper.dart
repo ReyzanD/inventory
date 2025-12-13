@@ -34,14 +34,18 @@ class SortHelper {
         sorted.sort((a, b) => a.dateAdded.compareTo(b.dateAdded));
         break;
       case 'Price High-Low':
-        sorted.sort(
-          (a, b) => b.sellingPricePerUnit.compareTo(a.sellingPricePerUnit),
-        );
+        sorted.sort((a, b) {
+          final aPrice = a.sellingPricePerUnit ?? 0.0;
+          final bPrice = b.sellingPricePerUnit ?? 0.0;
+          return bPrice.compareTo(aPrice);
+        });
         break;
       case 'Price Low-High':
-        sorted.sort(
-          (a, b) => a.sellingPricePerUnit.compareTo(b.sellingPricePerUnit),
-        );
+        sorted.sort((a, b) {
+          final aPrice = a.sellingPricePerUnit ?? 0.0;
+          final bPrice = b.sellingPricePerUnit ?? 0.0;
+          return aPrice.compareTo(bPrice);
+        });
         break;
       default:
         // Default: Name A-Z

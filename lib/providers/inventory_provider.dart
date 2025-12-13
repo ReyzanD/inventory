@@ -91,14 +91,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
+          try {
+            notifyListeners();
+          } catch (e) {
+            // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-              }
-              _inventoryNotificationTimer = null;
+          }
+          _inventoryNotificationTimer = null;
             });
           });
         });
@@ -115,14 +115,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
+          try {
+            notifyListeners();
+          } catch (e) {
+            // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-              }
-              _productsNotificationTimer = null;
+          }
+          _productsNotificationTimer = null;
             });
           });
         });
@@ -139,14 +139,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
+          try {
+            notifyListeners();
+          } catch (e) {
+            // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-              }
-              _notificationsNotificationTimer = null;
+          }
+          _notificationsNotificationTimer = null;
             });
           });
         });
@@ -615,6 +615,92 @@ class InventoryProvider extends ChangeNotifier {
       // Product not found, do nothing
       return;
     }
+  }
+
+  // Reduce inventory after selling a product with specific quantity
+  Future<void> reduceInventoryForSoldProductWithQuantity(
+    String productId,
+    int quantity,
+  ) async {
+    try {
+      final product = _products.firstWhere((p) => p.id == productId);
+
+      // Process each component reduction with quantity multiplier
+      for (final component in product.components) {
+        try {
+          final item = _inventoryItems.firstWhere(
+            (i) => i.id == component.inventoryItemId,
+          );
+
+          // Calculate total quantity needed for all units sold
+          final totalQuantityNeeded = component.quantityNeeded * quantity;
+
+          // Create a new component with multiplied quantity
+          final adjustedComponent = ProductComponent(
+            inventoryItemId: component.inventoryItemId,
+            quantityNeeded: totalQuantityNeeded,
+            unit: component.unit,
+          );
+
+          final updatedItem =
+              await InventoryReductionHelper.processComponentReduction(
+                item: item,
+                component: adjustedComponent,
+                productName: product.name,
+                auditService: _auditService,
+              );
+
+          if (updatedItem != null) {
+            await updateInventoryItem(updatedItem);
+          }
+        } catch (e) {
+          // Item not found, continue to next component
+          continue;
+        }
+      }
+    } catch (e) {
+      // Product not found, do nothing
+      return;
+    }
+  }
+
+  // Process imported POS transactions to update inventory
+  Future<Map<String, int>> processImportedPosTransactions(
+    List<dynamic> transactions,
+  ) async {
+    int processedCount = 0;
+    int errorCount = 0;
+
+    for (final transaction in transactions) {
+      try {
+        for (final item in transaction.items) {
+          try {
+            // Reduce inventory for each sold item with quantity
+            await reduceInventoryForSoldProductWithQuantity(
+              item.productId,
+              item.quantity,
+            );
+            processedCount++;
+          } catch (e) {
+            LoggingService.warning(
+              'Error processing item ${item.productId}: $e',
+            );
+            errorCount++;
+          }
+        }
+      } catch (e) {
+        LoggingService.warning('Error processing transaction: $e');
+        errorCount++;
+      }
+    }
+
+    // Refresh inventory after processing
+    await loadInventoryItems();
+
+    return {
+      'processed': processedCount,
+      'errors': errorCount,
+    };
   }
 
   @override

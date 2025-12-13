@@ -49,7 +49,7 @@ class _EnhancedDashboardState extends State<EnhancedDashboard> {
           if (!mounted) return SizedBox.shrink();
 
           // Use child parameter for static widgets to avoid unnecessary rebuilds
-          // Calculate analytics data using service
+          // Calculate analytics data using service (will be cached in widget state)
           final analyticsData = AnalyticsService.calculateDashboardData(
             inventoryItems: provider.inventoryItems,
             products: provider.products,
@@ -107,111 +107,118 @@ class _EnhancedDashboardState extends State<EnhancedDashboard> {
 
                   SizedBox(height: 16),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                Text(
-                                  localizations?.inventoryLevels ??
-                                      'Inventory Levels',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                  RepaintBoundary(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Card(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    localizations?.inventoryLevels ??
+                                        'Inventory Levels',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 8),
-                                AspectRatio(
-                                  aspectRatio: 1.5,
-                                  child: RepaintBoundary(
-                                    child: EnhancedInventoryLevelsChart(
+                                  SizedBox(height: 8),
+                                  AspectRatio(
+                                    aspectRatio: 1.5,
+                                    child: RepaintBoundary(
+                                      child: EnhancedInventoryLevelsChart(
+                                        items: provider.inventoryItems,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(width: 16),
+
+                        Expanded(
+                          child: Card(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    localizations?.lowStockAlert ??
+                                        'Low Stock Alert',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8),
+                                  RepaintBoundary(
+                                    child: EnhancedLowStockList(
                                       items: provider.inventoryItems,
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-
-                      SizedBox(width: 16),
-
-                      Expanded(
-                        child: Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                Text(
-                                  localizations?.lowStockAlert ??
-                                      'Low Stock Alert',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                SizedBox(height: 8),
-                                EnhancedLowStockList(
-                                  items: provider.inventoryItems,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
 
                   SizedBox(height: 16),
 
                   // Profit Margin Chart
-                  Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(
-                            localizations?.profitMarginAnalysis ??
-                                'Profit Margin Analysis (Top 10)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildLegendItem(
-                                Colors.red[300]!,
-                                localizations?.cost ?? 'Cost',
-                              ),
-                              SizedBox(width: 16),
-                              _buildLegendItem(
-                                Colors.green[300]!,
-                                localizations?.sellingPrice ?? 'Selling Price',
-                              ),
-                              SizedBox(width: 16),
-                              _buildLegendItem(
-                                Colors.blue[300]!,
-                                localizations?.margin ?? 'Margin',
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 8),
-                          AspectRatio(
-                            aspectRatio: 2.0,
-                            child: RepaintBoundary(
-                              child: ProfitMarginChart(
-                                items: provider.inventoryItems,
+                  RepaintBoundary(
+                    child: Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(
+                              localizations?.profitMarginAnalysis ??
+                                  'Profit Margin Analysis (Top 10)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                               ),
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _buildLegendItem(
+                                  Colors.red[300]!,
+                                  localizations?.cost ?? 'Cost',
+                                ),
+                                SizedBox(width: 16),
+                                _buildLegendItem(
+                                  Colors.green[300]!,
+                                  localizations?.sellingPrice ??
+                                      'Selling Price',
+                                ),
+                                SizedBox(width: 16),
+                                _buildLegendItem(
+                                  Colors.blue[300]!,
+                                  localizations?.margin ?? 'Margin',
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 8),
+                            AspectRatio(
+                              aspectRatio: 2.0,
+                              child: RepaintBoundary(
+                                child: ProfitMarginChart(
+                                  items: provider.inventoryItems,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -219,29 +226,31 @@ class _EnhancedDashboardState extends State<EnhancedDashboard> {
                   SizedBox(height: 16),
 
                   // Top Value Items Chart
-                  Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(
-                            localizations?.topItemsByInventoryValue ??
-                                'Top 10 Items by Inventory Value',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          AspectRatio(
-                            aspectRatio: 2.0,
-                            child: RepaintBoundary(
-                              child: TopValueItemsChart(
-                                items: provider.inventoryItems,
+                  RepaintBoundary(
+                    child: Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(
+                              localizations?.topItemsByInventoryValue ??
+                                  'Top 10 Items by Inventory Value',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                               ),
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 8),
+                            AspectRatio(
+                              aspectRatio: 2.0,
+                              child: RepaintBoundary(
+                                child: TopValueItemsChart(
+                                  items: provider.inventoryItems,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -249,30 +258,32 @@ class _EnhancedDashboardState extends State<EnhancedDashboard> {
                   SizedBox(height: 16),
 
                   // Expiry Date Tracker Chart
-                  Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(
-                            localizations?.itemsExpiringSoon ??
-                                'Items Expiring Soon (Next 30 Days)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          AspectRatio(
-                            aspectRatio: 2.0,
-                            child: RepaintBoundary(
-                              child: ExpiryDateTrackerChart(
-                                items: provider.inventoryItems,
-                                daysAhead: 30,
+                  RepaintBoundary(
+                    child: Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(
+                              localizations?.itemsExpiringSoon ??
+                                  'Items Expiring Soon (Next 30 Days)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                               ),
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 8),
+                            AspectRatio(
+                              aspectRatio: 2.0,
+                              child: RepaintBoundary(
+                                child: ExpiryDateTrackerChart(
+                                  items: provider.inventoryItems,
+                                  daysAhead: 30,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

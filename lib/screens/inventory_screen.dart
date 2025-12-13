@@ -17,6 +17,10 @@ import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/app_localizations.dart';
 import 'package:flutter/scheduler.dart';
+import 'backup_restore_screen.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import '../services/backup_restore_service.dart';
 
 class InventoryScreen extends StatefulWidget {
   @override
@@ -32,8 +36,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isInitialized = false;
+  bool _isImporting = false;
 
   final Debouncer _debouncer = Debouncer();
+  final BackupRestoreService _backupService = BackupRestoreService();
 
   @override
   void initState() {
@@ -51,6 +57,113 @@ class _InventoryScreenState extends State<InventoryScreen> {
     });
   }
 
+  Future<void> _importInventoryItems() async {
+    if (_isImporting) return;
+
+    setState(() {
+      _isImporting = true;
+    });
+
+    try {
+      // Pick file
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv'],
+        dialogTitle: 'Select Inventory CSV File',
+      );
+
+      if (result == null || result.files.single.path == null) {
+        setState(() {
+          _isImporting = false;
+        });
+        return;
+      }
+
+      final filePath = result.files.single.path!;
+      final file = File(filePath);
+      final fileContent = await file.readAsString();
+
+      // Validate CSV
+      if (!_backupService.validateInventoryCsv(fileContent)) {
+        throw Exception('Invalid CSV format');
+      }
+
+      // Parse CSV
+      final importedItems = _backupService.importInventoryFromCsv(fileContent);
+
+      if (importedItems.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No valid items found in file'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      // Show confirmation dialog
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Import Inventory Items'),
+          content: Text(
+            'Found ${importedItems.length} item(s) in the file.\n\n'
+            'Items with existing IDs will be updated, new items will be added.\n\n'
+            'Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Import'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed != true) {
+        setState(() {
+          _isImporting = false;
+        });
+        return;
+      }
+
+      // Import items
+      final provider = Provider.of<InventoryProvider>(context, listen: false);
+      await provider.importInventoryItems(importedItems);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Successfully imported ${importedItems.length} item(s)',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: 'Failed to import inventory items',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isImporting = false;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     _debouncer.dispose();
@@ -65,6 +178,22 @@ class _InventoryScreenState extends State<InventoryScreen> {
         title: Text(localizations!.inventory),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: _isImporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Icon(Icons.upload_file),
+            onPressed: _isImporting ? null : _importInventoryItems,
+            tooltip: 'Import Inventory Items',
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {

@@ -38,23 +38,26 @@ class InventoryItemCard extends StatelessWidget {
       margin: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade200,
+          color: isDark
+              ? Colors.white.withOpacity(0.08)
+              : Colors.grey.shade200.withOpacity(0.6),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+            spreadRadius: 0,
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {}, // Keep empty onTap to maintain ink ripple effect
           child: Padding(
             padding: EdgeInsets.all(18),
@@ -68,8 +71,9 @@ class InventoryItemCard extends StatelessWidget {
                         name,
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[800],
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey[850],
+                          letterSpacing: -0.3,
                         ),
                       ),
                     ),
@@ -90,9 +94,10 @@ class InventoryItemCard extends StatelessWidget {
                           BoxShadow(
                             color: Theme.of(
                               context,
-                            ).primaryColor.withOpacity(0.3),
-                            blurRadius: 4,
+                            ).primaryColor.withOpacity(0.25),
+                            blurRadius: 6,
                             offset: Offset(0, 2),
+                            spreadRadius: 0,
                           ),
                         ],
                       ),

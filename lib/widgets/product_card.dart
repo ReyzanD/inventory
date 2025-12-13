@@ -38,7 +38,14 @@ class ProductCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.all(8),
-      elevation: 2,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: Colors.grey.shade200.withOpacity(0.6),
+          width: 1,
+        ),
+      ),
       child: ExpansionTile(
         initiallyExpanded: expanded,
         onExpansionChanged: (_) => onExpansionChanged(),
@@ -48,9 +55,10 @@ class ProductCard extends StatelessWidget {
               child: Text(
                 name,
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   fontSize: 16,
-                  color: Colors.grey[800],
+                  color: Colors.grey[850],
+                  letterSpacing: -0.2,
                 ),
               ),
             ),

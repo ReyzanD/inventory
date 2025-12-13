@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/settings_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_settings.dart';
+import 'backup_restore_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   @override
@@ -514,6 +515,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onChanged: (value) {
                 _updateTempSettings(
                   _tempSettings.copyWith(enableHapticFeedback: value),
+                );
+              },
+            ),
+            Divider(),
+            ListTile(
+              leading: Icon(Icons.backup),
+              title: Text('Backup & Restore'),
+              subtitle: Text('Export/Import data and POS transactions'),
+              trailing: Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => BackupRestoreScreen(),
+                  ),
                 );
               },
             ),

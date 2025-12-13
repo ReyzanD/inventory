@@ -1,0 +1,224 @@
+import 'package:sqflite/sqflite.dart';
+import '../models/pos_transaction.dart';
+import 'local_database_service.dart';
+
+class PosTransactionDatabaseService {
+  final Database _database;
+
+  PosTransactionDatabaseService(this._database);
+
+  /// Insert a new POS transaction with its items
+  Future<void> insertPosTransaction(PosTransaction transaction) async {
+    await _database.transaction((txn) async {
+      // Insert transaction
+      await txn.insert(
+        LocalDatabaseService.tablePosTransactions,
+        {
+          'id': transaction.id,
+          'subtotal': transaction.subtotal,
+          'tax': transaction.tax,
+          'discount': transaction.discount,
+          'total': transaction.total,
+          'transactionDate': transaction.transactionDate.millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+      // Insert transaction items
+      for (final item in transaction.items) {
+        await txn.insert(
+          LocalDatabaseService.tablePosTransactionItems,
+          {
+            'transactionId': transaction.id,
+            'productId': item.productId,
+            'productName': item.productName,
+            'quantity': item.quantity,
+            'unitPrice': item.unitPrice,
+            'totalItemPrice': item.totalItemPrice,
+          },
+        );
+      }
+    });
+  }
+
+  /// Get all POS transactions
+  Future<List<PosTransaction>> getAllPosTransactions() async {
+    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+      LocalDatabaseService.tablePosTransactions,
+      orderBy: 'transactionDate DESC',
+    );
+
+    final List<PosTransaction> transactions = [];
+
+    for (final transactionMap in transactionMaps) {
+      final transactionId = transactionMap['id'] as String;
+      
+      // Get items for this transaction
+      final List<Map<String, dynamic>> itemMaps = await _database.query(
+        LocalDatabaseService.tablePosTransactionItems,
+        where: 'transactionId = ?',
+        whereArgs: [transactionId],
+      );
+
+      final List<PosTransactionItem> items = itemMaps.map((itemMap) {
+        return PosTransactionItem(
+          productId: itemMap['productId'] as String,
+          productName: itemMap['productName'] as String,
+          quantity: itemMap['quantity'] as int,
+          unitPrice: (itemMap['unitPrice'] as num).toDouble(),
+          totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
+        );
+      }).toList();
+
+      transactions.add(
+        PosTransaction(
+          id: transactionId,
+          items: items,
+          subtotal: (transactionMap['subtotal'] as num).toDouble(),
+          tax: (transactionMap['tax'] as num).toDouble(),
+          discount: (transactionMap['discount'] as num).toDouble(),
+          total: (transactionMap['total'] as num).toDouble(),
+          transactionDate: DateTime.fromMillisecondsSinceEpoch(
+            transactionMap['transactionDate'] as int,
+          ),
+        ),
+      );
+    }
+
+    return transactions;
+  }
+
+  /// Get POS transactions by date range
+  Future<List<PosTransaction>> getPosTransactionsByDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+      LocalDatabaseService.tablePosTransactions,
+      where: 'transactionDate >= ? AND transactionDate <= ?',
+      whereArgs: [
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+      ],
+      orderBy: 'transactionDate DESC',
+    );
+
+    final List<PosTransaction> transactions = [];
+
+    for (final transactionMap in transactionMaps) {
+      final transactionId = transactionMap['id'] as String;
+      
+      // Get items for this transaction
+      final List<Map<String, dynamic>> itemMaps = await _database.query(
+        LocalDatabaseService.tablePosTransactionItems,
+        where: 'transactionId = ?',
+        whereArgs: [transactionId],
+      );
+
+      final List<PosTransactionItem> items = itemMaps.map((itemMap) {
+        return PosTransactionItem(
+          productId: itemMap['productId'] as String,
+          productName: itemMap['productName'] as String,
+          quantity: itemMap['quantity'] as int,
+          unitPrice: (itemMap['unitPrice'] as num).toDouble(),
+          totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
+        );
+      }).toList();
+
+      transactions.add(
+        PosTransaction(
+          id: transactionId,
+          items: items,
+          subtotal: (transactionMap['subtotal'] as num).toDouble(),
+          tax: (transactionMap['tax'] as num).toDouble(),
+          discount: (transactionMap['discount'] as num).toDouble(),
+          total: (transactionMap['total'] as num).toDouble(),
+          transactionDate: DateTime.fromMillisecondsSinceEpoch(
+            transactionMap['transactionDate'] as int,
+          ),
+        ),
+      );
+    }
+
+    return transactions;
+  }
+
+  /// Get a POS transaction by ID
+  Future<PosTransaction?> getPosTransactionById(String id) async {
+    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+      LocalDatabaseService.tablePosTransactions,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+
+    if (transactionMaps.isEmpty) return null;
+
+    final transactionMap = transactionMaps.first;
+
+    // Get items for this transaction
+    final List<Map<String, dynamic>> itemMaps = await _database.query(
+      LocalDatabaseService.tablePosTransactionItems,
+      where: 'transactionId = ?',
+      whereArgs: [id],
+    );
+
+    final List<PosTransactionItem> items = itemMaps.map((itemMap) {
+      return PosTransactionItem(
+        productId: itemMap['productId'] as String,
+        productName: itemMap['productName'] as String,
+        quantity: itemMap['quantity'] as int,
+        unitPrice: (itemMap['unitPrice'] as num).toDouble(),
+        totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
+      );
+    }).toList();
+
+    return PosTransaction(
+      id: transactionMap['id'] as String,
+      items: items,
+      subtotal: (transactionMap['subtotal'] as num).toDouble(),
+      tax: (transactionMap['tax'] as num).toDouble(),
+      discount: (transactionMap['discount'] as num).toDouble(),
+      total: (transactionMap['total'] as num).toDouble(),
+      transactionDate: DateTime.fromMillisecondsSinceEpoch(
+        transactionMap['transactionDate'] as int,
+      ),
+    );
+  }
+
+  /// Check if a transaction ID already exists
+  Future<bool> transactionExists(String id) async {
+    final result = await _database.rawQuery(
+      'SELECT COUNT(*) as count FROM ${LocalDatabaseService.tablePosTransactions} WHERE id = ?',
+      [id],
+    );
+    return (result.first['count'] as int) > 0;
+  }
+
+  /// Delete a POS transaction
+  Future<void> deletePosTransaction(String id) async {
+    await _database.transaction((txn) async {
+      // Delete items first (foreign key constraint)
+      await txn.delete(
+        LocalDatabaseService.tablePosTransactionItems,
+        where: 'transactionId = ?',
+        whereArgs: [id],
+      );
+      // Delete transaction
+      await txn.delete(
+        LocalDatabaseService.tablePosTransactions,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  /// Clear all POS transactions
+  Future<void> clearAllPosTransactions() async {
+    await _database.transaction((txn) async {
+      await txn.delete(LocalDatabaseService.tablePosTransactionItems);
+      await txn.delete(LocalDatabaseService.tablePosTransactions);
+    });
+  }
+}
+

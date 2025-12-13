@@ -37,6 +37,14 @@ class POSProductGrid extends StatelessWidget {
                       // Don't check inventory for POS, allow sales regardless
 
                       return Card(
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: Colors.grey.shade200.withOpacity(0.6),
+                            width: 1,
+                          ),
+                        ),
                         child: Padding(
                           padding: EdgeInsets.all(4), // Even smaller padding
                           child: Column(

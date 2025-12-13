@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
 class InventoryTheme {
-  // Modern color palette
-  static const Color primaryBlue = Color(0xFF2196F3);
-  static const Color primaryBlueDark = Color(0xFF1976D2);
-  static const Color primaryBlueLight = Color(0xFF64B5F6);
-  static const Color accentPurple = Color(0xFF9C27B0);
-  static const Color accentGreen = Color(0xFF4CAF50);
-  static const Color accentOrange = Color(0xFFFF9800);
-  static const Color backgroundLight = Color(0xFFF8F9FA);
+  // Modern color palette - softer and easier on the eyes
+  static const Color primaryBlue = Color(0xFF4A90E2); // Softer blue
+  static const Color primaryBlueDark = Color(0xFF357ABD);
+  static const Color primaryBlueLight = Color(0xFF6BA3E8);
+  static const Color accentPurple = Color(0xFF8E6BB8); // Softer purple
+  static const Color accentGreen = Color(0xFF5CB85C); // Softer green
+  static const Color accentOrange = Color(0xFFFFA366); // Softer orange
+  static const Color backgroundLight = Color(0xFFF5F7FA); // Softer background
   static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color surfaceGrey = Color(
+    0xFFFAFBFC,
+  ); // Very light grey for cards
 
   static ThemeData get theme {
     return ThemeData(
@@ -22,6 +25,7 @@ class InventoryTheme {
         tertiary: accentGreen,
       ),
       scaffoldBackgroundColor: backgroundLight,
+      cardColor: surfaceGrey,
       appBarTheme: AppBarTheme(
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
@@ -53,10 +57,10 @@ class InventoryTheme {
         labelSmall: TextStyle(color: Colors.black54),
       ),
       cardTheme: CardThemeData(
-        color: surfaceLight,
+        color: surfaceGrey,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        shadowColor: Colors.black.withOpacity(0.1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shadowColor: Colors.black.withOpacity(0.04),
         margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -81,15 +85,15 @@ class InventoryTheme {
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: Colors.grey.shade300.withOpacity(0.6)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: Colors.grey.shade300.withOpacity(0.6)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
           borderSide: BorderSide(color: primaryBlue, width: 2),
         ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),

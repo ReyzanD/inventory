@@ -83,6 +83,11 @@ dependencies:
   # For local storage (settings)
   shared_preferences: ^2.2.2
 
+  # For file operations
+  share_plus: ^7.2.1  # For sharing files on Android/iOS
+  file_picker: ^6.1.1  # For picking files on Desktop
+  path_provider: ^2.1.1  # For getting app directories
+
   # For localization
   flutter_localizations:
     sdk: flutter

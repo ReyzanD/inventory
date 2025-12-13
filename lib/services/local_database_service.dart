@@ -5,19 +5,23 @@ import '../models/product.dart';
 import 'inventory_database_service.dart';
 import 'product_database_service.dart';
 import 'transaction_database_service.dart';
+import 'pos_transaction_database_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
   static const String tableTransactions = "inventory_transactions";
+  static const String tablePosTransactions = "pos_transactions";
+  static const String tablePosTransactionItems = "pos_transaction_items";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
   late ProductDatabaseService _productService;
   late TransactionDatabaseService _transactionService;
+  late PosTransactionDatabaseService _posTransactionService;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -25,12 +29,18 @@ class LocalDatabaseService {
     _inventoryService = InventoryDatabaseService(_database!);
     _productService = ProductDatabaseService(_database!);
     _transactionService = TransactionDatabaseService(_database!);
+    _posTransactionService = PosTransactionDatabaseService(_database!);
     return _database!;
   }
 
   Future<TransactionDatabaseService> get transactionService async {
     await database; // Ensure database and services are initialized
     return _transactionService;
+  }
+
+  Future<PosTransactionDatabaseService> get posTransactionService async {
+    await database; // Ensure database and services are initialized
+    return _posTransactionService;
   }
 
   _initDatabase() async {
@@ -145,6 +155,43 @@ class LocalDatabaseService {
     await db.execute('''
       CREATE INDEX idx_transactions_type ON $tableTransactions(type)
     ''');
+
+    // Create POS transactions table
+    await db.execute('''
+      CREATE TABLE $tablePosTransactions (
+        id TEXT PRIMARY KEY,
+        subtotal REAL NOT NULL,
+        tax REAL NOT NULL,
+        discount REAL NOT NULL,
+        total REAL NOT NULL,
+        transactionDate INTEGER NOT NULL
+      )
+    ''');
+
+    // Create POS transaction items table
+    await db.execute('''
+      CREATE TABLE $tablePosTransactionItems (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        transactionId TEXT NOT NULL,
+        productId TEXT NOT NULL,
+        productName TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        unitPrice REAL NOT NULL,
+        totalItemPrice REAL NOT NULL,
+        FOREIGN KEY (transactionId) REFERENCES $tablePosTransactions(id)
+      )
+    ''');
+
+    // Create indexes for POS transactions
+    await db.execute('''
+      CREATE INDEX idx_pos_transactions_date ON $tablePosTransactions(transactionDate)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_transaction_items_transactionId ON $tablePosTransactionItems(transactionId)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
+    ''');
   }
 
   Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -216,6 +263,44 @@ class LocalDatabaseService {
       ''');
       await db.execute('''
         CREATE INDEX IF NOT EXISTS idx_components_inventoryItemId ON product_components(inventoryItemId)
+      ''');
+    }
+    if (oldVersion < 5) {
+      // Create POS transactions table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tablePosTransactions (
+          id TEXT PRIMARY KEY,
+          subtotal REAL NOT NULL,
+          tax REAL NOT NULL,
+          discount REAL NOT NULL,
+          total REAL NOT NULL,
+          transactionDate INTEGER NOT NULL
+        )
+      ''');
+
+      // Create POS transaction items table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tablePosTransactionItems (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          transactionId TEXT NOT NULL,
+          productId TEXT NOT NULL,
+          productName TEXT NOT NULL,
+          quantity INTEGER NOT NULL,
+          unitPrice REAL NOT NULL,
+          totalItemPrice REAL NOT NULL,
+          FOREIGN KEY (transactionId) REFERENCES $tablePosTransactions(id)
+        )
+      ''');
+
+      // Create indexes for POS transactions
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_transactions_date ON $tablePosTransactions(transactionDate)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_transaction_items_transactionId ON $tablePosTransactionItems(transactionId)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
       ''');
     }
   }

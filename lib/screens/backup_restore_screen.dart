@@ -3,6 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:inventory/services/backup_restore_service.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import '../utils/error_handler.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import '../services/pos_import_service.dart';
+import '../services/local_database_service.dart';
+import '../services/logging_service.dart';
+import 'pos_transaction_import_preview_screen.dart';
+import '../models/pos_transaction.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -13,8 +20,11 @@ class BackupRestoreScreen extends StatefulWidget {
 
 class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   final BackupRestoreService _backupService = BackupRestoreService();
+  final PosImportService _posImportService = PosImportService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService();
   bool _isExporting = false;
   bool _isImporting = false;
+  bool _isImportingPos = false;
   String _statusMessage = '';
   Color _statusColor = Colors.grey;
 
@@ -172,6 +182,185 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     }
   }
 
+  Future<void> _importPosTransactions() async {
+    setState(() {
+      _isImportingPos = true;
+      _statusMessage = 'Please select a POS transaction file...';
+      _statusColor = Colors.blue;
+    });
+
+    try {
+      // Pick file
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv', 'json'],
+        dialogTitle: 'Select POS Transaction File',
+      );
+
+      if (result == null || result.files.single.path == null) {
+        setState(() {
+          _statusMessage = 'No file selected';
+          _statusColor = Colors.orange;
+          _isImportingPos = false;
+        });
+        return;
+      }
+
+      final filePath = result.files.single.path!;
+      final file = File(filePath);
+      final fileContent = await file.readAsString();
+      final fileName = result.files.single.name.toLowerCase();
+
+      // Determine file type and import
+      List<PosTransaction> transactions;
+      if (fileName.endsWith('.json')) {
+        if (!_posImportService.validateJson(fileContent)) {
+          throw Exception('Invalid JSON format');
+        }
+        transactions = _posImportService.importTransactionsFromJson(
+          fileContent,
+        );
+      } else if (fileName.endsWith('.csv')) {
+        if (!_posImportService.validateCsv(fileContent)) {
+          throw Exception('Invalid CSV format');
+        }
+        transactions = _posImportService.importTransactionsFromCsv(fileContent);
+      } else {
+        throw Exception('Unsupported file format. Please use CSV or JSON.');
+      }
+
+      if (transactions.isEmpty) {
+        setState(() {
+          _statusMessage = 'No valid transactions found in file';
+          _statusColor = Colors.orange;
+          _isImportingPos = false;
+        });
+        return;
+      }
+
+      // Show preview and edit screen
+      final editedTransactions = await Navigator.push<List<PosTransaction>>(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              PosTransactionImportPreviewScreen(transactions: transactions),
+        ),
+      );
+
+      if (editedTransactions == null || editedTransactions.isEmpty) {
+        setState(() {
+          _statusMessage = 'Import cancelled or no transactions to import';
+          _statusColor = Colors.grey;
+          _isImportingPos = false;
+        });
+        return;
+      }
+
+      // Show final confirmation dialog
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Confirm Import'),
+          content: Text(
+            'Ready to import ${editedTransactions.length} transaction(s).\n\n'
+            'This will update inventory by reducing stock for sold products.\n\n'
+            'Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Import'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed != true) {
+        setState(() {
+          _statusMessage = 'Import cancelled';
+          _statusColor = Colors.grey;
+          _isImportingPos = false;
+        });
+        return;
+      }
+
+      // Save transactions to database and process
+      final posService = await _databaseService.posTransactionService;
+      final provider = context.read<InventoryProvider>();
+
+      int savedCount = 0;
+      int skippedCount = 0;
+      int processedCount = 0;
+
+      for (final transaction in editedTransactions) {
+        // Check if transaction already exists
+        final exists = await posService.transactionExists(transaction.id);
+        if (exists) {
+          skippedCount++;
+          continue;
+        }
+
+        // Save transaction
+        await posService.insertPosTransaction(transaction);
+        savedCount++;
+
+        // Process transaction to update inventory
+        for (final item in transaction.items) {
+          try {
+            // Reduce inventory for each sold item with quantity
+            await provider.reduceInventoryForSoldProductWithQuantity(
+              item.productId,
+              item.quantity,
+            );
+            processedCount++;
+          } catch (e) {
+            // Log error but continue with other items
+            LoggingService.warning(
+              'Failed to process item ${item.productId}: $e',
+            );
+          }
+        }
+      }
+
+      // Refresh inventory
+      await provider.loadInventoryItems();
+
+      setState(() {
+        _statusMessage =
+            'Import completed! Saved: $savedCount, Skipped: $skippedCount, Items processed: $processedCount';
+        _statusColor = Colors.green;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Successfully imported $savedCount transaction(s)'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
+      setState(() {
+        _statusMessage = 'Import failed: $errorMessage';
+        _statusColor = Colors.red;
+      });
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Failed to import POS transactions',
+      );
+    } finally {
+      setState(() {
+        _isImportingPos = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -180,7 +369,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -249,6 +438,43 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                             )
                           : const Icon(Icons.download),
                       label: const Text('Import Data'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Import POS Transactions',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Import POS transaction files from Android POS app to update inventory.',
+                      style: TextStyle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: _isImportingPos
+                          ? null
+                          : _importPosTransactions,
+                      icon: _isImportingPos
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_file),
+                      label: const Text('Import POS Transactions'),
                     ),
                   ],
                 ),

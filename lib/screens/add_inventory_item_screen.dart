@@ -199,15 +199,15 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               ),
               if (_sellAsProduct) ...[
                 SizedBox(height: 8),
-                CurrencyTextFormField(
-                  controller: _sellingPriceController,
-                  label:
-                      localizations?.sellingPricePerUnit ??
-                      'Selling Price Per Unit',
+              CurrencyTextFormField(
+                controller: _sellingPriceController,
+                label:
+                    localizations?.sellingPricePerUnit ??
+                    'Selling Price Per Unit',
                   validator: _sellAsProduct
                       ? ValidationUtils.validatePrice
                       : null,
-                ),
+              ),
               ],
               SizedBox(height: 16),
               CategoryDropdownFormField(

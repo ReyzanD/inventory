@@ -71,15 +71,15 @@ class DashboardCategoryChart extends StatelessWidget {
       padding: EdgeInsets.all(isNarrow ? 8 : 0),
       child: RepaintBoundary(
         child: ExcludeSemantics(
-          child: PieChart(
-            PieChartData(
-              sections: sections,
-              centerSpaceRadius: isNarrow ? 32 : 40,
-              sectionsSpace: 2,
-              startDegreeOffset: 0,
-              pieTouchData: PieTouchData(
-                enabled:
-                    false, // Disable touch interactions to prevent mouse tracker errors
+      child: PieChart(
+        PieChartData(
+          sections: sections,
+          centerSpaceRadius: isNarrow ? 32 : 40,
+          sectionsSpace: 2,
+          startDegreeOffset: 0,
+          pieTouchData: PieTouchData(
+            enabled:
+                false, // Disable touch interactions to prevent mouse tracker errors
               ),
             ),
           ),

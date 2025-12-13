@@ -25,30 +25,8 @@ class DashboardStatCard extends StatefulWidget {
   State<DashboardStatCard> createState() => _DashboardStatCardState();
 }
 
-class _DashboardStatCardState extends State<DashboardStatCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  bool _isHovered = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: 200),
-    );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.02,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+class _DashboardStatCardState extends State<DashboardStatCard> {
+  // Removed animation for better performance
 
   @override
   Widget build(BuildContext context) {
@@ -58,104 +36,90 @@ class _DashboardStatCardState extends State<DashboardStatCard>
       widget.color.withOpacity(0.05),
     ];
 
-    return MouseRegion(
-      onEnter: (_) {
-        setState(() => _isHovered = true);
-        _controller.forward();
-      },
-      onExit: (_) {
-        setState(() => _isHovered = false);
-        _controller.reverse();
-      },
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      widget.color.withOpacity(0.15),
-                      widget.color.withOpacity(0.05),
-                    ]
-                  : gradientColors,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: widget.color.withOpacity(0.2), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: widget.color.withOpacity(_isHovered ? 0.3 : 0.1),
-                blurRadius: _isHovered ? 12 : 8,
-                offset: Offset(0, _isHovered ? 6 : 4),
-              ),
-            ],
+    // Removed animation for better performance
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [widget.color.withOpacity(0.15), widget.color.withOpacity(0.05)]
+              : gradientColors,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: widget.color.withOpacity(0.2), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: widget.color.withOpacity(0.08),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+            spreadRadius: 0,
           ),
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: widget.color.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(widget.icon, color: widget.color, size: 20),
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Theme.of(
-                            context,
-                          ).textTheme.bodyMedium?.color?.withOpacity(0.7),
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                  ],
+                Container(
+                  padding: EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: widget.color.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(widget.icon, color: widget.color, size: 20),
                 ),
-                SizedBox(height: 16),
-                if (widget.value is double || widget.value is int)
-                  widget.isCurrency
-                      ? RupiahText(
-                          amount: widget.value.toDouble(),
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: widget.color,
-                            letterSpacing: -0.5,
-                          ),
-                        )
-                      : Text(
-                          widget.value.toString(),
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: widget.color,
-                            letterSpacing: -0.5,
-                          ),
-                        )
-                else
-                  Text(
-                    widget.value.toString(),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.title,
                     style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: widget.color,
-                      letterSpacing: -0.5,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                      letterSpacing: 0.3,
                     ),
                   ),
+                ),
               ],
             ),
-          ),
+            SizedBox(height: 16),
+            if (widget.value is double || widget.value is int)
+              widget.isCurrency
+                  ? RupiahText(
+                      amount: widget.value.toDouble(),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: widget.color,
+                        letterSpacing: -0.5,
+                      ),
+                    )
+                  : Text(
+                      widget.value.toString(),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: widget.color,
+                        letterSpacing: -0.5,
+                      ),
+                    )
+            else
+              Text(
+                widget.value.toString(),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: widget.color,
+                  letterSpacing: -0.5,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -254,16 +218,19 @@ class DashboardCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade200,
+          color: isDark
+              ? Colors.white.withOpacity(0.08)
+              : Colors.grey.shade200.withOpacity(0.6),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+            spreadRadius: 0,
           ),
         ],
       ),

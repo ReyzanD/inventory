@@ -13,18 +13,32 @@ class AnalyticsDashboard extends StatefulWidget {
 }
 
 class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
+  // Cache analytics data to avoid recalculation on every rebuild
+  Map<String, dynamic>? _cachedAnalyticsData;
+  List<dynamic>? _lastInventoryItems;
+  List<dynamic>? _lastProducts;
+
   @override
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
         // Prevent rebuilds during layout
         if (!mounted) return SizedBox.shrink();
-        // Calculate analytics data using service
-        final analyticsData = AnalyticsService.calculateDashboardData(
-          inventoryItems: provider.inventoryItems,
-          products: provider.products,
-        );
 
+        // Only recalculate if data changed
+        final itemsChanged = _lastInventoryItems != provider.inventoryItems;
+        final productsChanged = _lastProducts != provider.products;
+
+        if (itemsChanged || productsChanged || _cachedAnalyticsData == null) {
+          _cachedAnalyticsData = AnalyticsService.calculateDashboardData(
+            inventoryItems: provider.inventoryItems,
+            products: provider.products,
+          );
+          _lastInventoryItems = provider.inventoryItems;
+          _lastProducts = provider.products;
+        }
+
+        final analyticsData = _cachedAnalyticsData!;
         final localizations = AppLocalizations.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
@@ -73,139 +87,123 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
               ),
             ),
           ),
-          body: Container(
-            decoration: BoxDecoration(
-              gradient: isDark
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Theme.of(context).scaffoldBackgroundColor,
-                        Theme.of(
-                          context,
-                        ).scaffoldBackgroundColor.withOpacity(0.95),
-                      ],
-                    ),
-            ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Stats Cards
-                    DashboardStatsRow(
-                      inventoryItems: analyticsData['totalInventoryItems'],
-                      products: analyticsData['totalProducts'],
-                      totalValue: analyticsData['totalInventoryValue'],
-                      lowStockItems: analyticsData['lowStockItems'],
-                    ),
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Stats Cards
+                  DashboardStatsRow(
+                    inventoryItems: analyticsData['totalInventoryItems'],
+                    products: analyticsData['totalProducts'],
+                    totalValue: analyticsData['totalInventoryValue'],
+                    lowStockItems: analyticsData['lowStockItems'],
+                  ),
 
-                    SizedBox(height: 8),
+                  SizedBox(height: 8),
 
-                    // Inventory Distribution Chart
-                    DashboardCard(
-                      title: localizations.inventoryDistributionByCategory,
-                      accentColor: Colors.blue,
-                      child: SizedBox(
-                        height: 250,
-                        child: RepaintBoundary(
-                          child: DashboardCategoryChart(
-                            items: provider.inventoryItems,
-                          ),
+                  // Inventory Distribution Chart
+                  DashboardCard(
+                    title: localizations.inventoryDistributionByCategory,
+                    accentColor: Colors.blue,
+                    child: SizedBox(
+                      height: 250,
+                      child: RepaintBoundary(
+                        child: DashboardCategoryChart(
+                          items: provider.inventoryItems,
                         ),
                       ),
                     ),
+                  ),
 
-                    SizedBox(height: 20),
+                  SizedBox(height: 20),
 
-                    // Inventory Status Card
-                    DashboardCard(
-                      title: localizations.inventoryStatus,
-                      accentColor: Colors.green,
-                      child: Column(
-                        children: [
-                          DashboardInventoryStatusItem(
-                            icon: Icons.inventory,
-                            title: localizations.totalItems,
-                            value: analyticsData['totalInventoryItems']
-                                .toString(),
-                            color: Colors.blue,
-                          ),
-                          Divider(),
-                          DashboardInventoryStatusItem(
-                            icon: Icons.production_quantity_limits,
-                            title: localizations.totalProducts,
-                            value: analyticsData['totalProducts'].toString(),
-                            color: Colors.green,
-                          ),
-                          Divider(),
-                          DashboardInventoryStatusItem(
-                            icon: Icons.warning,
-                            title: localizations.lowStockItems,
-                            value: analyticsData['lowStockItems'].toString(),
-                            color: Colors.orange,
-                          ),
-                        ],
-                      ),
+                  // Inventory Status Card
+                  DashboardCard(
+                    title: localizations.inventoryStatus,
+                    accentColor: Colors.green,
+                    child: Column(
+                      children: [
+                        DashboardInventoryStatusItem(
+                          icon: Icons.inventory,
+                          title: localizations.totalItems,
+                          value: analyticsData['totalInventoryItems']
+                              .toString(),
+                          color: Colors.blue,
+                        ),
+                        Divider(),
+                        DashboardInventoryStatusItem(
+                          icon: Icons.production_quantity_limits,
+                          title: localizations.totalProducts,
+                          value: analyticsData['totalProducts'].toString(),
+                          color: Colors.green,
+                        ),
+                        Divider(),
+                        DashboardInventoryStatusItem(
+                          icon: Icons.warning,
+                          title: localizations.lowStockItems,
+                          value: analyticsData['lowStockItems'].toString(),
+                          color: Colors.orange,
+                        ),
+                      ],
                     ),
+                  ),
 
-                    SizedBox(height: 16),
+                  SizedBox(height: 16),
 
-                    // Financial Summary Card
-                    DashboardCard(
-                      title: localizations.financialSummary,
-                      accentColor: Colors.purple,
-                      child: Column(
-                        children: [
-                          DashboardFinancialSummaryItem(
-                            title: localizations.totalInventoryCost,
-                            value: analyticsData['totalInventoryValue'],
-                            color: Colors.blue,
-                          ),
-                          Divider(),
-                          DashboardFinancialSummaryItem(
-                            title: localizations.potentialRevenue,
-                            value: analyticsData['totalSellingPrice'],
-                            color: Colors.green,
-                          ),
-                          Divider(),
-                          DashboardFinancialSummaryItem(
-                            title: localizations.potentialProfit,
-                            value:
-                                (analyticsData['totalSellingPrice'] -
-                                analyticsData['totalInventoryValue']),
-                            color: Colors.purple,
-                          ),
-                        ],
-                      ),
+                  // Financial Summary Card
+                  DashboardCard(
+                    title: localizations.financialSummary,
+                    accentColor: Colors.purple,
+                    child: Column(
+                      children: [
+                        DashboardFinancialSummaryItem(
+                          title: localizations.totalInventoryCost,
+                          value: analyticsData['totalInventoryValue'],
+                          color: Colors.blue,
+                        ),
+                        Divider(),
+                        DashboardFinancialSummaryItem(
+                          title: localizations.potentialRevenue,
+                          value: analyticsData['totalSellingPrice'],
+                          color: Colors.green,
+                        ),
+                        Divider(),
+                        DashboardFinancialSummaryItem(
+                          title: localizations.potentialProfit,
+                          value:
+                              (analyticsData['totalSellingPrice'] -
+                              analyticsData['totalInventoryValue']),
+                          color: Colors.purple,
+                        ),
+                      ],
                     ),
+                  ),
 
-                    SizedBox(height: 16),
+                  SizedBox(height: 16),
 
-                    // Top Inventory Items Card
-                    DashboardCard(
-                      title: localizations.topInventoryItems,
-                      accentColor: Colors.orange,
-                      child: DashboardTopInventoryItems(
-                        items: provider.inventoryItems,
-                      ),
+                  // Top Inventory Items Card
+                  DashboardCard(
+                    title: localizations.topInventoryItems,
+                    accentColor: Colors.orange,
+                    child: DashboardTopInventoryItems(
+                      items: provider.inventoryItems,
                     ),
+                  ),
 
-                    SizedBox(height: 20),
+                  SizedBox(height: 20),
 
-                    // Top Products Card
-                    DashboardCard(
-                      title: localizations.topProducts,
-                      accentColor: Colors.teal,
-                      child: DashboardTopProducts(
-                        products: provider.products,
-                        inventoryItems: provider.inventoryItems,
-                      ),
+                  // Top Products Card
+                  DashboardCard(
+                    title: localizations.topProducts,
+                    accentColor: Colors.teal,
+                    child: DashboardTopProducts(
+                      products: provider.products,
+                      inventoryItems: provider.inventoryItems,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

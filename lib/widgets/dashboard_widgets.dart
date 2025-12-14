@@ -4,6 +4,7 @@ import '../models/product.dart';
 import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 
 class DashboardStatCard extends StatefulWidget {
   final String title;
@@ -149,26 +150,26 @@ class DashboardStatsRow extends StatelessWidget {
       DashboardStatCard(
         title: localizations?.inventoryItems ?? 'Inventory Items',
         value: inventoryItems,
-        icon: Icons.inventory,
+        icon: AppIcons.inventory,
         color: Colors.blue,
       ),
       DashboardStatCard(
         title: localizations?.products ?? 'Products',
         value: products,
-        icon: Icons.production_quantity_limits,
+        icon: AppIcons.product,
         color: Colors.green,
       ),
       DashboardStatCard(
         title: localizations?.totalValue ?? 'Total Value',
         value: totalValue,
-        icon: Icons.attach_money,
+        icon: AppIcons.money,
         color: Colors.purple,
         isCurrency: true,
       ),
       DashboardStatCard(
         title: localizations?.lowStock ?? 'Low Stock',
         value: lowStockItems,
-        icon: Icons.warning,
+        icon: AppIcons.lowStock,
         color: Colors.orange,
       ),
     ];
@@ -339,7 +340,14 @@ class DashboardFinancialSummaryItem extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(Icons.circle, size: 12, color: color),
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
           SizedBox(width: 12),
           Expanded(
             child: Text(

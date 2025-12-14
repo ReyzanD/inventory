@@ -6,22 +6,29 @@ import 'inventory_database_service.dart';
 import 'product_database_service.dart';
 import 'transaction_database_service.dart';
 import 'pos_transaction_database_service.dart';
+import 'pos_product_database_service.dart';
+import 'expense_database_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 7;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
   static const String tableTransactions = "inventory_transactions";
   static const String tablePosTransactions = "pos_transactions";
   static const String tablePosTransactionItems = "pos_transaction_items";
+  static const String tablePosProducts = "pos_products";
+  static const String tablePosProductComponents = "pos_product_components";
+  static const String tableExpenses = "expenses";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
   late ProductDatabaseService _productService;
   late TransactionDatabaseService _transactionService;
   late PosTransactionDatabaseService _posTransactionService;
+  late PosProductDatabaseService _posProductService;
+  late ExpenseDatabaseService _expenseService;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -30,6 +37,8 @@ class LocalDatabaseService {
     _productService = ProductDatabaseService(_database!);
     _transactionService = TransactionDatabaseService(_database!);
     _posTransactionService = PosTransactionDatabaseService(_database!);
+    _posProductService = PosProductDatabaseService(_database!);
+    _expenseService = ExpenseDatabaseService(_database!);
     return _database!;
   }
 
@@ -41,6 +50,16 @@ class LocalDatabaseService {
   Future<PosTransactionDatabaseService> get posTransactionService async {
     await database; // Ensure database and services are initialized
     return _posTransactionService;
+  }
+
+  Future<ExpenseDatabaseService> get expenseService async {
+    await database; // Ensure database and services are initialized
+    return _expenseService;
+  }
+
+  Future<PosProductDatabaseService> get posProductService async {
+    await database; // Ensure database and services are initialized
+    return _posProductService;
   }
 
   _initDatabase() async {
@@ -164,6 +183,7 @@ class LocalDatabaseService {
         tax REAL NOT NULL,
         discount REAL NOT NULL,
         total REAL NOT NULL,
+        paymentMethod INTEGER NOT NULL DEFAULT 0,
         transactionDate INTEGER NOT NULL
       )
     ''');
@@ -191,6 +211,74 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
+    ''');
+
+    // Create expenses table
+    await db.execute('''
+      CREATE TABLE $tableExpenses (
+        id TEXT PRIMARY KEY,
+        description TEXT NOT NULL,
+        amount REAL NOT NULL,
+        category INTEGER NOT NULL,
+        expenseDate INTEGER NOT NULL,
+        notes TEXT,
+        dateCreated INTEGER NOT NULL
+      )
+    ''');
+
+    // Create indexes for expenses
+    await db.execute('''
+      CREATE INDEX idx_expenses_date ON $tableExpenses(expenseDate)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_expenses_category ON $tableExpenses(category)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_expenses_dateCreated ON $tableExpenses(dateCreated)
+    ''');
+
+    // Create POS products table
+    await db.execute('''
+      CREATE TABLE $tablePosProducts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        sellingPrice REAL NOT NULL,
+        dateCreated INTEGER NOT NULL,
+        category TEXT,
+        importedAt INTEGER NOT NULL
+      )
+    ''');
+
+    // Create indexes for POS products table
+    await db.execute('''
+      CREATE INDEX idx_pos_products_category ON $tablePosProducts(category)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_products_dateCreated ON $tablePosProducts(dateCreated)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_products_name ON $tablePosProducts(name)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_products_importedAt ON $tablePosProducts(importedAt)
+    ''');
+
+    // Create POS product components table
+    await db.execute('''
+      CREATE TABLE $tablePosProductComponents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        productId TEXT NOT NULL,
+        inventoryItemId TEXT,
+        quantityNeeded REAL NOT NULL,
+        unit TEXT NOT NULL,
+        FOREIGN KEY (productId) REFERENCES $tablePosProducts(id)
+      )
+    ''');
+
+    // Create indexes for POS product components table
+    await db.execute('''
+      CREATE INDEX idx_pos_components_productId ON $tablePosProductComponents(productId)
     ''');
   }
 
@@ -301,6 +389,81 @@ class LocalDatabaseService {
       ''');
       await db.execute('''
         CREATE INDEX IF NOT EXISTS idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
+      ''');
+    }
+    if (oldVersion < 6) {
+      // Add payment method column to POS transactions
+      await db.execute('''
+        ALTER TABLE $tablePosTransactions ADD COLUMN paymentMethod INTEGER NOT NULL DEFAULT 0
+      ''');
+
+      // Create expenses table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableExpenses (
+          id TEXT PRIMARY KEY,
+          description TEXT NOT NULL,
+          amount REAL NOT NULL,
+          category INTEGER NOT NULL,
+          expenseDate INTEGER NOT NULL,
+          notes TEXT,
+          dateCreated INTEGER NOT NULL
+        )
+      ''');
+
+      // Create indexes for expenses
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_expenses_date ON $tableExpenses(expenseDate)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_expenses_category ON $tableExpenses(category)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_expenses_dateCreated ON $tableExpenses(dateCreated)
+      ''');
+    }
+    if (oldVersion < 7) {
+      // Create POS products table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tablePosProducts (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          description TEXT,
+          sellingPrice REAL NOT NULL,
+          dateCreated INTEGER NOT NULL,
+          category TEXT,
+          importedAt INTEGER NOT NULL
+        )
+      ''');
+
+      // Create indexes for POS products table
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_products_category ON $tablePosProducts(category)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_products_dateCreated ON $tablePosProducts(dateCreated)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_products_name ON $tablePosProducts(name)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_products_importedAt ON $tablePosProducts(importedAt)
+      ''');
+
+      // Create POS product components table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tablePosProductComponents (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          productId TEXT NOT NULL,
+          inventoryItemId TEXT,
+          quantityNeeded REAL NOT NULL,
+          unit TEXT NOT NULL,
+          FOREIGN KEY (productId) REFERENCES $tablePosProducts(id)
+        )
+      ''');
+
+      // Create indexes for POS product components table
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_components_productId ON $tablePosProductComponents(productId)
       ''');
     }
   }

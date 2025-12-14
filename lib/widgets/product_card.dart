@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 
 class ProductCard extends StatelessWidget {
   final String name;
@@ -107,7 +108,7 @@ class ProductCard extends StatelessWidget {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: onEdit,
-                        icon: Icon(Icons.edit, size: 16),
+                        icon: Icon(AppIcons.edit, size: 16),
                         label: Text(localizations?.edit ?? 'Edit'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.amber,
@@ -119,7 +120,7 @@ class ProductCard extends StatelessWidget {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: onDelete,
-                        icon: Icon(Icons.delete, size: 16),
+                        icon: Icon(AppIcons.delete, size: 16),
                         label: Text(localizations?.delete ?? 'Delete'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,

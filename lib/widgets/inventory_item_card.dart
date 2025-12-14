@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/currency_utils.dart';
+import '../utils/app_icons.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -124,7 +125,7 @@ class InventoryItemCard extends StatelessWidget {
                           Row(
                             children: [
                               Icon(
-                                Icons.monetization_on,
+                                AppIcons.cost,
                                 size: 14,
                                 color: Colors.green,
                               ),
@@ -150,7 +151,7 @@ class InventoryItemCard extends StatelessWidget {
                           if (sellingPricePerUnit != null)
                             Row(
                               children: [
-                                Icon(Icons.sell, size: 14, color: Colors.blue),
+                                Icon(AppIcons.price, size: 14, color: Colors.blue),
                                 SizedBox(width: 4),
                                 Text(
                                   '${localizations?.sell ?? 'Sell: '} ',
@@ -239,7 +240,7 @@ class InventoryItemCard extends StatelessWidget {
                             child: Row(
                               children: [
                                 Icon(
-                                  Icons.add_circle,
+                                  AppIcons.addStock,
                                   size: 18,
                                   color: Colors.green,
                                 ),
@@ -252,7 +253,7 @@ class InventoryItemCard extends StatelessWidget {
                           value: 'edit',
                           child: Row(
                             children: [
-                              Icon(Icons.edit, size: 18, color: Colors.blue),
+                              Icon(AppIcons.edit, size: 18, color: Colors.blue),
                               SizedBox(width: 8),
                               Text(localizations?.edit ?? 'Edit'),
                             ],
@@ -262,7 +263,7 @@ class InventoryItemCard extends StatelessWidget {
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete, size: 18, color: Colors.red),
+                              Icon(AppIcons.delete, size: 18, color: Colors.red),
                               SizedBox(width: 8),
                               Text(localizations?.delete ?? 'Delete'),
                             ],

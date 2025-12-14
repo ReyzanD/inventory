@@ -1,5 +1,13 @@
 import 'package:intl/intl.dart';
 
+enum PaymentMethod {
+  cash, // Tunai
+  card, // Kartu (Debit/Kredit)
+  transfer, // Transfer Bank
+  eWallet, // E-Wallet (OVO, GoPay, dll)
+  other, // Lain-lain
+}
+
 class PosTransactionItem {
   final String productId;
   final String productName;
@@ -23,6 +31,7 @@ class PosTransaction {
   final double tax;
   final double discount;
   final double total;
+  final PaymentMethod paymentMethod;
   final DateTime transactionDate;
   final String transactionDateFormatted;
 
@@ -33,8 +42,26 @@ class PosTransaction {
     required this.tax,
     required this.discount,
     required this.total,
+    this.paymentMethod = PaymentMethod.cash,
     required this.transactionDate,
-  }) : transactionDateFormatted = DateFormat('yyyy-MM-dd HH:mm').format(transactionDate);
+  }) : transactionDateFormatted = DateFormat(
+         'yyyy-MM-dd HH:mm',
+       ).format(transactionDate);
+
+  String get paymentMethodName {
+    switch (paymentMethod) {
+      case PaymentMethod.cash:
+        return 'Tunai';
+      case PaymentMethod.card:
+        return 'Kartu';
+      case PaymentMethod.transfer:
+        return 'Transfer';
+      case PaymentMethod.eWallet:
+        return 'E-Wallet';
+      case PaymentMethod.other:
+        return 'Lain-lain';
+    }
+  }
 
   // Calculate subtotal, tax, and total
   static PosTransaction create({
@@ -42,6 +69,7 @@ class PosTransaction {
     required List<PosTransactionItem> items,
     double taxRate = 0.0,
     double discount = 0.0,
+    PaymentMethod paymentMethod = PaymentMethod.cash,
   }) {
     double subtotal = items.fold(0, (sum, item) => sum + item.totalItemPrice);
     double taxAmount = subtotal * taxRate;
@@ -55,6 +83,7 @@ class PosTransaction {
       tax: taxAmount,
       discount: discountAmount,
       total: total,
+      paymentMethod: paymentMethod,
       transactionDate: DateTime.now(),
     );
   }

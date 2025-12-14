@@ -6,6 +6,7 @@ import '../widgets/dashboard_chart.dart';
 import '../services/analytics_service.dart';
 import 'pdf_report_generator.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
   @override
@@ -74,7 +75,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                 foregroundColor: Colors.white,
                 actions: [
                   IconButton(
-                    icon: Icon(Icons.picture_as_pdf),
+                    icon: Icon(AppIcons.pdf),
                     onPressed: () {
                       // Generate and download PDF report
                       generatePdfReport(
@@ -126,7 +127,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     child: Column(
                       children: [
                         DashboardInventoryStatusItem(
-                          icon: Icons.inventory,
+                          icon: AppIcons.inventory,
                           title: localizations.totalItems,
                           value: analyticsData['totalInventoryItems']
                               .toString(),
@@ -134,14 +135,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                         ),
                         Divider(),
                         DashboardInventoryStatusItem(
-                          icon: Icons.production_quantity_limits,
+                          icon: AppIcons.product,
                           title: localizations.totalProducts,
                           value: analyticsData['totalProducts'].toString(),
                           color: Colors.green,
                         ),
                         Divider(),
                         DashboardInventoryStatusItem(
-                          icon: Icons.warning,
+                          icon: AppIcons.lowStock,
                           title: localizations.lowStockItems,
                           value: analyticsData['lowStockItems'].toString(),
                           color: Colors.orange,

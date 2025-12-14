@@ -10,6 +10,7 @@ import '../services/local_database_service.dart';
 import '../services/logging_service.dart';
 import 'pos_transaction_import_preview_screen.dart';
 import '../models/pos_transaction.dart';
+import '../utils/app_icons.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -295,12 +296,17 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       int savedCount = 0;
       int skippedCount = 0;
       int processedCount = 0;
+      final List<String> skippedTransactionIds = [];
 
       for (final transaction in editedTransactions) {
         // Check if transaction already exists
         final exists = await posService.transactionExists(transaction.id);
         if (exists) {
           skippedCount++;
+          skippedTransactionIds.add(transaction.id);
+          LoggingService.info(
+            'Skipping transaction ${transaction.id}: already exists in database',
+          );
           continue;
         }
 
@@ -329,17 +335,32 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       // Refresh inventory
       await provider.loadInventoryItems();
 
+      // Build detailed status message
+      String statusMessage = 'Import completed! Saved: $savedCount';
+      if (skippedCount > 0) {
+        statusMessage += ', Skipped: $skippedCount (already exist)';
+        if (skippedTransactionIds.isNotEmpty &&
+            skippedTransactionIds.length <= 5) {
+          statusMessage += '\nSkipped IDs: ${skippedTransactionIds.join(", ")}';
+        }
+      }
+      statusMessage += ', Items processed: $processedCount';
+
       setState(() {
-        _statusMessage =
-            'Import completed! Saved: $savedCount, Skipped: $skippedCount, Items processed: $processedCount';
+        _statusMessage = statusMessage;
         _statusColor = Colors.green;
       });
 
       if (mounted) {
+        final snackBarMessage = skippedCount > 0
+            ? 'Imported $savedCount transaction(s). $skippedCount skipped (already exist).'
+            : 'Successfully imported $savedCount transaction(s)';
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Successfully imported $savedCount transaction(s)'),
-            backgroundColor: Colors.green,
+            content: Text(snackBarMessage),
+            backgroundColor: skippedCount > 0 ? Colors.orange : Colors.green,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
@@ -401,7 +422,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.upload),
+                          : Icon(AppIcons.export),
                       label: const Text('Export Data'),
                     ),
                   ],
@@ -436,7 +457,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.download),
+                          : Icon(AppIcons.import),
                       label: const Text('Import Data'),
                     ),
                   ],
@@ -473,7 +494,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.upload_file),
+                          : Icon(AppIcons.upload),
                       label: const Text('Import POS Transactions'),
                     ),
                   ],

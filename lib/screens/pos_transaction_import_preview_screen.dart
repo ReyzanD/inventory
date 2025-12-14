@@ -4,6 +4,10 @@ import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
+import '../utils/app_icons.dart';
+import '../widgets/pos/transaction_import_summary_card.dart';
+import '../widgets/pos/product_selection_dialog.dart';
+import '../widgets/pos/transaction_item_editor.dart';
 
 class PosTransactionImportPreviewScreen extends StatefulWidget {
   final List<PosTransaction> transactions;
@@ -22,7 +26,8 @@ class _PosTransactionImportPreviewScreenState
     extends State<PosTransactionImportPreviewScreen> {
   // Store edited transactions
   late List<PosTransaction> _editedTransactions;
-  final Map<String, Map<int, String>> _productMappings = {}; // transactionId -> itemIndex -> productId
+  final Map<String, Map<int, String>> _productMappings =
+      {}; // transactionId -> itemIndex -> productId
 
   @override
   void initState() {
@@ -58,7 +63,7 @@ class _PosTransactionImportPreviewScreenState
 
     final selectedProduct = await showDialog<Product>(
       context: context,
-      builder: (context) => _ProductSelectionDialog(
+      builder: (context) => ProductSelectionDialog(
         products: products,
         currentProduct: currentProduct,
         itemName: item.productName,
@@ -80,7 +85,7 @@ class _PosTransactionImportPreviewScreenState
         if (transactionIndex != -1) {
           final transaction = _editedTransactions[transactionIndex];
           final updatedItems = List<PosTransactionItem>.from(transaction.items);
-          
+
           // Update the item with new product info
           updatedItems[itemIndex] = PosTransactionItem(
             productId: selectedProduct.id,
@@ -118,9 +123,7 @@ class _PosTransactionImportPreviewScreenState
     int itemIndex,
     PosTransactionItem item,
   ) {
-    final controller = TextEditingController(
-      text: item.quantity.toString(),
-    );
+    final controller = TextEditingController(text: item.quantity.toString());
 
     showDialog(
       context: context,
@@ -167,7 +170,7 @@ class _PosTransactionImportPreviewScreenState
       if (transactionIndex != -1) {
         final transaction = _editedTransactions[transactionIndex];
         final updatedItems = List<PosTransactionItem>.from(transaction.items);
-        
+
         updatedItems[itemIndex] = PosTransactionItem(
           productId: item.productId,
           productName: item.productName,
@@ -241,6 +244,230 @@ class _PosTransactionImportPreviewScreenState
     });
   }
 
+  void _editTax(String transactionId, PosTransaction transaction) {
+    final controller = TextEditingController(
+      text: transaction.tax.toStringAsFixed(2),
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Tax'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Tax Amount',
+            border: OutlineInputBorder(),
+            prefixText: 'Rp ',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final tax = double.tryParse(controller.text) ?? transaction.tax;
+              _updateTransactionTax(transactionId, tax);
+              Navigator.pop(context);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _editDiscount(String transactionId, PosTransaction transaction) {
+    final controller = TextEditingController(
+      text: transaction.discount.toStringAsFixed(2),
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Discount'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Discount Amount',
+            border: OutlineInputBorder(),
+            prefixText: 'Rp ',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final discount =
+                  double.tryParse(controller.text) ?? transaction.discount;
+              _updateTransactionDiscount(transactionId, discount);
+              Navigator.pop(context);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _updateTransactionTax(String transactionId, double tax) {
+    setState(() {
+      final transactionIndex = _editedTransactions.indexWhere(
+        (t) => t.id == transactionId,
+      );
+      if (transactionIndex != -1) {
+        final transaction = _editedTransactions[transactionIndex];
+        final total = transaction.subtotal + tax - transaction.discount;
+
+        _editedTransactions[transactionIndex] = PosTransaction(
+          id: transaction.id,
+          items: transaction.items,
+          subtotal: transaction.subtotal,
+          tax: tax,
+          discount: transaction.discount,
+          total: total,
+          paymentMethod: transaction.paymentMethod,
+          transactionDate: transaction.transactionDate,
+        );
+      }
+    });
+  }
+
+  void _updateTransactionDiscount(String transactionId, double discount) {
+    setState(() {
+      final transactionIndex = _editedTransactions.indexWhere(
+        (t) => t.id == transactionId,
+      );
+      if (transactionIndex != -1) {
+        final transaction = _editedTransactions[transactionIndex];
+        final total = transaction.subtotal + transaction.tax - discount;
+
+        _editedTransactions[transactionIndex] = PosTransaction(
+          id: transaction.id,
+          items: transaction.items,
+          subtotal: transaction.subtotal,
+          tax: transaction.tax,
+          discount: discount,
+          total: total,
+          paymentMethod: transaction.paymentMethod,
+          transactionDate: transaction.transactionDate,
+        );
+      }
+    });
+  }
+
+  Future<void> _addItemToTransaction(String transactionId) async {
+    final provider = Provider.of<InventoryProvider>(context, listen: false);
+    final products = provider.products;
+
+    if (products.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No products available. Please add products first.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final selectedProduct = await showDialog<Product>(
+      context: context,
+      builder: (context) =>
+          ProductSelectionDialog(products: products, itemName: ''),
+    );
+
+    if (selectedProduct != null) {
+      // Ask for quantity
+      final quantityController = TextEditingController(text: '1');
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Add Item'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Product: ${selectedProduct.name}'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: quantityController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Quantity',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        final quantity = int.tryParse(quantityController.text) ?? 1;
+        if (quantity > 0) {
+          setState(() {
+            final transactionIndex = _editedTransactions.indexWhere(
+              (t) => t.id == transactionId,
+            );
+            if (transactionIndex != -1) {
+              final transaction = _editedTransactions[transactionIndex];
+              final updatedItems = List<PosTransactionItem>.from(
+                transaction.items,
+              );
+
+              // Add new item
+              updatedItems.add(
+                PosTransactionItem(
+                  productId: selectedProduct.id,
+                  productName: selectedProduct.name,
+                  quantity: quantity,
+                  unitPrice: selectedProduct.sellingPrice,
+                  totalItemPrice: selectedProduct.sellingPrice * quantity,
+                ),
+              );
+
+              // Recalculate transaction totals
+              final subtotal = updatedItems.fold(
+                0.0,
+                (sum, item) => sum + item.totalItemPrice,
+              );
+              final tax = transaction.tax;
+              final discount = transaction.discount;
+              final total = subtotal + tax - discount;
+
+              _editedTransactions[transactionIndex] = PosTransaction(
+                id: transaction.id,
+                items: updatedItems,
+                subtotal: subtotal,
+                tax: tax,
+                discount: discount,
+                total: total,
+                paymentMethod: transaction.paymentMethod,
+                transactionDate: transaction.transactionDate,
+              );
+            }
+          });
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,11 +481,7 @@ class _PosTransactionImportPreviewScreenState
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.inbox_outlined,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
+                  Icon(AppIcons.empty, size: 64, color: Colors.grey),
                   const SizedBox(height: 16),
                   Text(
                     'No transactions to import',
@@ -270,37 +493,7 @@ class _PosTransactionImportPreviewScreenState
           : Column(
               children: [
                 // Summary card
-                Card(
-                  margin: const EdgeInsets.all(16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Summary',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Transactions: ${_editedTransactions.length}',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        Text(
-                          'Total Items: ${_editedTransactions.fold(0, (sum, t) => sum + t.items.length)}',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        Text(
-                          'Total Value: ${CurrencyUtils.formatRupiah(_editedTransactions.fold(0.0, (sum, t) => sum + t.total))}',
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                TransactionImportSummaryCard(transactions: _editedTransactions),
                 // Transactions list
                 Expanded(
                   child: ListView.builder(
@@ -312,7 +505,7 @@ class _PosTransactionImportPreviewScreenState
                         margin: const EdgeInsets.only(bottom: 16),
                         child: ExpansionTile(
                           leading: IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: Icon(AppIcons.delete, color: Colors.red),
                             onPressed: () => _removeTransaction(index),
                             tooltip: 'Remove Transaction',
                           ),
@@ -335,88 +528,55 @@ class _PosTransactionImportPreviewScreenState
                                     children: [
                                       Text(
                                         'Date: ${transaction.transactionDateFormatted}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
                                       ),
                                       Text(
                                         'ID: ${transaction.id}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
                                       ),
                                     ],
                                   ),
                                   const Divider(),
                                   // Items list
-                                  ...transaction.items.asMap().entries.map(
-                                    (entry) {
-                                      final itemIndex = entry.key;
-                                      final item = entry.value;
-                                      return Card(
-                                        margin: const EdgeInsets.only(bottom: 8),
-                                        color: Colors.grey[100],
-                                        child: ListTile(
-                                          title: Text(
-                                            item.productName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                  ...transaction.items.asMap().entries.map((
+                                    entry,
+                                  ) {
+                                    final itemIndex = entry.key;
+                                    final item = entry.value;
+                                    return TransactionItemEditor(
+                                      item: item,
+                                      itemIndex: itemIndex,
+                                      onEditQuantity: (idx, itm) =>
+                                          _editItemQuantity(
+                                            transaction.id,
+                                            idx,
+                                            itm,
                                           ),
-                                          subtitle: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text('Product ID: ${item.productId}'),
-                                              Text(
-                                                'Qty: ${item.quantity} × ${CurrencyUtils.formatRupiah(item.unitPrice)} = ${CurrencyUtils.formatRupiah(item.totalItemPrice)}',
-                                              ),
-                                            ],
+                                      onSelectProduct: (idx, itm) =>
+                                          _selectProduct(
+                                            transaction.id,
+                                            idx,
+                                            itm,
                                           ),
-                                          trailing: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              IconButton(
-                                                icon: const Icon(Icons.edit),
-                                                onPressed: () =>
-                                                    _editItemQuantity(
-                                                  transaction.id,
-                                                  itemIndex,
-                                                  item,
-                                                ),
-                                                tooltip: 'Edit Quantity',
-                                              ),
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.swap_horiz,
-                                                  color: Colors.blue,
-                                                ),
-                                                onPressed: () => _selectProduct(
-                                                  transaction.id,
-                                                  itemIndex,
-                                                  item,
-                                                ),
-                                                tooltip: 'Change Product',
-                                              ),
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.delete,
-                                                  color: Colors.red,
-                                                ),
-                                                onPressed: () => _removeItem(
-                                                  transaction.id,
-                                                  itemIndex,
-                                                ),
-                                                tooltip: 'Remove Item',
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                                      onRemoveItem: (idx) =>
+                                          _removeItem(transaction.id, idx),
+                                    );
+                                  }),
                                   const Divider(),
-                                  // Transaction totals
+                                  // Add item button
+                                  OutlinedButton.icon(
+                                    icon: Icon(Icons.add),
+                                    label: const Text('Add Item'),
+                                    onPressed: () =>
+                                        _addItemToTransaction(transaction.id),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Divider(),
+                                  // Transaction totals with edit buttons
                                   Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
@@ -429,32 +589,58 @@ class _PosTransactionImportPreviewScreenState
                                       ),
                                     ],
                                   ),
-                                  if (transaction.tax > 0)
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        const Text('Tax:'),
-                                        Text(
-                                          CurrencyUtils.formatRupiah(
-                                            transaction.tax,
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Text('Tax:'),
+                                          IconButton(
+                                            icon: Icon(Icons.edit, size: 16),
+                                            onPressed: () => _editTax(
+                                              transaction.id,
+                                              transaction,
+                                            ),
+                                            tooltip: 'Edit Tax',
+                                            padding: EdgeInsets.zero,
+                                            constraints: BoxConstraints(),
                                           ),
+                                        ],
+                                      ),
+                                      Text(
+                                        CurrencyUtils.formatRupiah(
+                                          transaction.tax,
                                         ),
-                                      ],
-                                    ),
-                                  if (transaction.discount > 0)
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        const Text('Discount:'),
-                                        Text(
-                                          CurrencyUtils.formatRupiah(
-                                            transaction.discount,
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Text('Discount:'),
+                                          IconButton(
+                                            icon: Icon(Icons.edit, size: 16),
+                                            onPressed: () => _editDiscount(
+                                              transaction.id,
+                                              transaction,
+                                            ),
+                                            tooltip: 'Edit Discount',
+                                            padding: EdgeInsets.zero,
+                                            constraints: BoxConstraints(),
                                           ),
+                                        ],
+                                      ),
+                                      Text(
+                                        CurrencyUtils.formatRupiah(
+                                          transaction.discount,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
+                                  ),
                                   const Divider(),
                                   Row(
                                     mainAxisAlignment:
@@ -478,8 +664,9 @@ class _PosTransactionImportPreviewScreenState
                                             .titleMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.bold,
-                                              color:
-                                                  Theme.of(context).primaryColor,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
                                       ),
                                     ],
@@ -520,10 +707,8 @@ class _PosTransactionImportPreviewScreenState
                         child: ElevatedButton(
                           onPressed: _editedTransactions.isEmpty
                               ? null
-                              : () => Navigator.pop(
-                                    context,
-                                    _editedTransactions,
-                                  ),
+                              : () =>
+                                    Navigator.pop(context, _editedTransactions),
                           child: const Text('Import Transactions'),
                         ),
                       ),
@@ -535,69 +720,3 @@ class _PosTransactionImportPreviewScreenState
     );
   }
 }
-
-class _ProductSelectionDialog extends StatelessWidget {
-  final List<Product> products;
-  final Product? currentProduct;
-  final String itemName;
-
-  const _ProductSelectionDialog({
-    required this.products,
-    this.currentProduct,
-    required this.itemName,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Select Product'),
-          if (itemName.isNotEmpty)
-            Text(
-              'For: $itemName',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: products.isEmpty
-            ? const Center(
-                child: Text('No products available'),
-              )
-            : ListView.builder(
-                shrinkWrap: true,
-                itemCount: products.length,
-                itemBuilder: (context, index) {
-                  final product = products[index];
-                  final isSelected = currentProduct?.id == product.id;
-                  
-                  return ListTile(
-                    leading: Icon(
-                      isSelected ? Icons.check_circle : Icons.circle_outlined,
-                      color: isSelected
-                          ? Theme.of(context).primaryColor
-                          : Colors.grey,
-                    ),
-                    title: Text(product.name),
-                    subtitle: Text(
-                      '${CurrencyUtils.formatRupiah(product.sellingPrice)} • ${product.category}',
-                    ),
-                    onTap: () => Navigator.pop(context, product),
-                    selected: isSelected,
-                  );
-                },
-              ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-      ],
-    );
-  }
-}
-

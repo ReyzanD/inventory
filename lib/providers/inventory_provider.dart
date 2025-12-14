@@ -13,6 +13,7 @@ import '../services/cache_service.dart';
 import '../services/service_locator.dart';
 import '../utils/list_extensions.dart';
 import '../utils/inventory_reduction_helper.dart';
+import '../utils/unit_converter.dart';
 import '../constants.dart';
 
 class InventoryProvider extends ChangeNotifier {
@@ -91,14 +92,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-          }
-          _inventoryNotificationTimer = null;
+              }
+              _inventoryNotificationTimer = null;
             });
           });
         });
@@ -115,14 +116,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-          }
-          _productsNotificationTimer = null;
+              }
+              _productsNotificationTimer = null;
             });
           });
         });
@@ -139,14 +140,14 @@ class InventoryProvider extends ChangeNotifier {
               if (phase != SchedulerPhase.transientCallbacks &&
                   phase != SchedulerPhase.midFrameMicrotasks &&
                   phase != SchedulerPhase.persistentCallbacks) {
-          try {
-            notifyListeners();
-          } catch (e) {
-            // If there's an error during notification (like during disposal), catch it silently
+                try {
+                  notifyListeners();
+                } catch (e) {
+                  // If there's an error during notification (like during disposal), catch it silently
                   LoggingService.warning('Error notifying listeners: $e');
                 }
-          }
-          _notificationsNotificationTimer = null;
+              }
+              _notificationsNotificationTimer = null;
             });
           });
         });
@@ -333,7 +334,10 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateInventoryItem(InventoryItem item) async {
+  Future<void> updateInventoryItem(
+    InventoryItem item, {
+    bool skipTransactionLog = false,
+  }) async {
     try {
       // Get the original item to determine the quantity change
       final originalItem = _inventoryItems.firstWhere(
@@ -347,8 +351,8 @@ class InventoryProvider extends ChangeNotifier {
       await _inventoryService.updateInventoryItem(item);
       await loadInventoryItems(forceRefresh: true); // Refresh the list
 
-      // Log transaction for audit trail
-      if (quantityDifference != 0) {
+      // Log transaction for audit trail (skip if already logged, e.g., from inventory reduction)
+      if (!skipTransactionLog && quantityDifference != 0) {
         final transactionType = quantityDifference > 0
             ? TransactionType.addition
             : TransactionType.deduction;
@@ -604,7 +608,8 @@ class InventoryProvider extends ChangeNotifier {
               );
 
           if (updatedItem != null) {
-            await updateInventoryItem(updatedItem);
+            // Skip transaction log since it's already logged in processComponentReduction
+            await updateInventoryItem(updatedItem, skipTransactionLog: true);
           }
         } catch (e) {
           // Item not found, continue to next component
@@ -651,7 +656,8 @@ class InventoryProvider extends ChangeNotifier {
               );
 
           if (updatedItem != null) {
-            await updateInventoryItem(updatedItem);
+            // Skip transaction log since it's already logged in processComponentReduction
+            await updateInventoryItem(updatedItem, skipTransactionLog: true);
           }
         } catch (e) {
           // Item not found, continue to next component
@@ -697,10 +703,74 @@ class InventoryProvider extends ChangeNotifier {
     // Refresh inventory after processing
     await loadInventoryItems();
 
-    return {
-      'processed': processedCount,
-      'errors': errorCount,
-    };
+    return {'processed': processedCount, 'errors': errorCount};
+  }
+
+  // Restore inventory when a transaction is cancelled/undone
+  Future<void> restoreInventoryForCancelledTransaction(
+    String productId,
+    int quantity,
+  ) async {
+    try {
+      final product = _products.firstWhere((p) => p.id == productId);
+
+      // Process each component restoration with quantity multiplier
+      for (final component in product.components) {
+        try {
+          final item = _inventoryItems.firstWhere(
+            (i) => i.id == component.inventoryItemId,
+          );
+
+          // Calculate total quantity to restore for all units
+          final totalQuantityToRestore = component.quantityNeeded * quantity;
+
+          // Calculate amount to restore (with unit conversion)
+          final conversionFactor = UnitConverter.getConversionFactor(
+            item.unit,
+            component.unit,
+          );
+          final amountToRestore = totalQuantityToRestore / conversionFactor;
+
+          // Create updated item with restored quantity
+          final restoredItem = InventoryItem(
+            id: item.id,
+            name: item.name,
+            description: item.description,
+            quantity: item.quantity + amountToRestore,
+            unit: item.unit,
+            costPerUnit: item.costPerUnit,
+            sellingPricePerUnit: item.sellingPricePerUnit,
+            dateAdded: item.dateAdded,
+            category: item.category,
+            lowStockThreshold: item.lowStockThreshold,
+            expiryDate: item.expiryDate,
+          );
+
+          // Log restoration transaction
+          await _auditService.logTransaction(
+            inventoryItemId: item.id,
+            itemName: item.name,
+            type: TransactionType.addition,
+            quantity: amountToRestore,
+            unit: item.unit,
+            reason: 'Transaction cancelled: $productId',
+            userId: AppConstants.defaultUserId,
+          );
+
+          // Update inventory item (skip transaction log since we already logged it)
+          await updateInventoryItem(restoredItem, skipTransactionLog: true);
+        } catch (e) {
+          // Item not found, continue to next component
+          continue;
+        }
+      }
+    } catch (e) {
+      // Product not found, do nothing
+      LoggingService.warning(
+        'Error restoring inventory for product $productId: $e',
+      );
+      return;
+    }
   }
 
   @override

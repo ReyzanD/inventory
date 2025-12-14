@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 
 class SideMenuBar extends StatelessWidget {
   final int currentIndex;
@@ -99,9 +100,27 @@ class SideMenuBar extends StatelessWidget {
                 ),
                 _buildSideMenuTile(
                   context: context,
+                  icon: AppIcons.money,
+                  title: 'Dashboard Keuangan',
+                  index: 4,
+                  currentIndex: currentIndex,
+                  onTap: onTap,
+                  isCollapsed: collapsed,
+                ),
+                _buildSideMenuTile(
+                  context: context,
+                  icon: AppIcons.cost,
+                  title: 'Pengeluaran',
+                  index: 5,
+                  currentIndex: currentIndex,
+                  onTap: onTap,
+                  isCollapsed: collapsed,
+                ),
+                _buildSideMenuTile(
+                  context: context,
                   icon: Icons.qr_code_scanner,
                   title: localizations.scanItem,
-                  index: 4,
+                  index: 6,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,
@@ -110,7 +129,7 @@ class SideMenuBar extends StatelessWidget {
                   context: context,
                   icon: Icons.history,
                   title: localizations.transactionHistory,
-                  index: 5,
+                  index: 7,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,
@@ -119,7 +138,7 @@ class SideMenuBar extends StatelessWidget {
                   context: context,
                   icon: Icons.notifications,
                   title: localizations.notifications,
-                  index: 6,
+                  index: 8,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,
@@ -128,7 +147,7 @@ class SideMenuBar extends StatelessWidget {
                   context: context,
                   icon: Icons.settings,
                   title: localizations.settings,
-                  index: 7,
+                  index: 9,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,

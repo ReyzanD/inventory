@@ -1,0 +1,494 @@
+import 'package:flutter/material.dart';
+import '../models/expense.dart';
+import '../services/local_database_service.dart';
+import '../utils/currency_utils.dart';
+import '../utils/app_icons.dart';
+import '../utils/error_handler.dart';
+import 'add_edit_expense_screen.dart';
+import 'package:intl/intl.dart';
+
+class ExpenseManagementScreen extends StatefulWidget {
+  @override
+  _ExpenseManagementScreenState createState() => _ExpenseManagementScreenState();
+}
+
+class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
+  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  List<Expense> _expenses = [];
+  List<Expense> _filteredExpenses = [];
+  bool _isLoading = true;
+  ExpenseCategory? _selectedCategory;
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExpenses();
+  }
+
+  Future<void> _loadExpenses() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final expenseService = await _databaseService.expenseService;
+      final expenses = await expenseService.getAllExpenses();
+      
+      setState(() {
+        _expenses = expenses;
+        _applyFilters();
+        _isLoading = false;
+      });
+    } catch (e) {
+      ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to load expenses');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _applyFilters() {
+    setState(() {
+      _filteredExpenses = _expenses.where((expense) {
+        // Category filter
+        if (_selectedCategory != null && expense.category != _selectedCategory) {
+          return false;
+        }
+        
+        // Date range filter
+        if (_startDate != null && expense.expenseDate.isBefore(_startDate!)) {
+          return false;
+        }
+        if (_endDate != null && expense.expenseDate.isAfter(_endDate!.add(Duration(days: 1)))) {
+          return false;
+        }
+        
+        return true;
+      }).toList();
+    });
+  }
+
+  Future<void> _addExpense() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditExpenseScreen(),
+      ),
+    );
+
+    if (result == true) {
+      _loadExpenses();
+    }
+  }
+
+  Future<void> _editExpense(Expense expense) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditExpenseScreen(expense: expense),
+      ),
+    );
+
+    if (result == true) {
+      _loadExpenses();
+    }
+  }
+
+  Future<void> _deleteExpense(Expense expense) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Pengeluaran'),
+        content: Text('Apakah Anda yakin ingin menghapus pengeluaran "${expense.description}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        final expenseService = await _databaseService.expenseService;
+        await expenseService.deleteExpense(expense.id);
+        _loadExpenses();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pengeluaran berhasil dihapus'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to delete expense');
+      }
+    }
+  }
+
+  Future<void> _selectDateRange() async {
+    final DateTimeRange? picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDateRange: _startDate != null && _endDate != null
+          ? DateTimeRange(start: _startDate!, end: _endDate!)
+          : null,
+    );
+
+    if (picked != null) {
+      setState(() {
+        _startDate = picked.start;
+        _endDate = picked.end;
+        _applyFilters();
+      });
+    }
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _selectedCategory = null;
+      _startDate = null;
+      _endDate = null;
+      _applyFilters();
+    });
+  }
+
+  double _getTotalFilteredExpenses() {
+    return _filteredExpenses.fold(0.0, (sum, expense) => sum + expense.amount);
+  }
+
+  Color _getCategoryColor(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.rent:
+        return Colors.blue;
+      case ExpenseCategory.utilities:
+        return Colors.orange;
+      case ExpenseCategory.salary:
+        return Colors.green;
+      case ExpenseCategory.supplies:
+        return Colors.purple;
+      case ExpenseCategory.marketing:
+        return Colors.pink;
+      case ExpenseCategory.maintenance:
+        return Colors.brown;
+      case ExpenseCategory.transportation:
+        return Colors.teal;
+      case ExpenseCategory.other:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manajemen Pengeluaran'),
+        actions: [
+          IconButton(
+            icon: Icon(AppIcons.filter),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (context) => _buildFilterSheet(),
+              );
+            },
+            tooltip: 'Filter',
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                // Summary card
+                if (_filteredExpenses.isNotEmpty)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total Pengeluaran',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          CurrencyUtils.formatRupiah(_getTotalFilteredExpenses()),
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        if (_startDate != null || _endDate != null || _selectedCategory != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Row(
+                              children: [
+                                if (_startDate != null || _endDate != null)
+                                  Chip(
+                                    label: Text(
+                                      '${_startDate != null ? DateFormat('dd/MM/yyyy').format(_startDate!) : 'Awal'} - ${_endDate != null ? DateFormat('dd/MM/yyyy').format(_endDate!) : 'Akhir'}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    onDeleted: () {
+                                      setState(() {
+                                        _startDate = null;
+                                        _endDate = null;
+                                        _applyFilters();
+                                      });
+                                    },
+                                  ),
+                                if (_selectedCategory != null)
+                                  Chip(
+                                    label: Text(
+                                      _selectedCategory!.name,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    onDeleted: () {
+                                      setState(() {
+                                        _selectedCategory = null;
+                                        _applyFilters();
+                                      });
+                                    },
+                                  ),
+                                const Spacer(),
+                                TextButton(
+                                  onPressed: _clearFilters,
+                                  child: const Text('Hapus Filter'),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                // Expenses list
+                Expanded(
+                  child: _filteredExpenses.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                AppIcons.empty,
+                                size: 64,
+                                color: Colors.grey[400],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Tidak ada pengeluaran',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _filteredExpenses.length,
+                          itemBuilder: (context, index) {
+                            final expense = _filteredExpenses[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: ListTile(
+                                leading: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: _getCategoryColor(expense.category).withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    AppIcons.money,
+                                    color: _getCategoryColor(expense.category),
+                                  ),
+                                ),
+                                title: Text(
+                                  expense.description,
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      expense.categoryName,
+                                      style: TextStyle(
+                                        color: _getCategoryColor(expense.category),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      expense.formattedDate,
+                                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                    ),
+                                    if (expense.notes != null && expense.notes!.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          expense.notes!,
+                                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                trailing: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      CurrencyUtils.formatRupiah(expense.amount),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          icon: Icon(AppIcons.edit, size: 20),
+                                          onPressed: () => _editExpense(expense),
+                                          tooltip: 'Edit',
+                                        ),
+                                        IconButton(
+                                          icon: Icon(AppIcons.delete, size: 20, color: Colors.red),
+                                          onPressed: () => _deleteExpense(expense),
+                                          tooltip: 'Hapus',
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                isThreeLine: true,
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addExpense,
+        child: Icon(AppIcons.add),
+        tooltip: 'Tambah Pengeluaran',
+      ),
+    );
+  }
+
+  Widget _buildFilterSheet() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Filter Pengeluaran',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          // Category filter
+          const Text('Kategori:', style: TextStyle(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Semua'),
+                selected: _selectedCategory == null,
+                onSelected: (selected) {
+                  if (selected) {
+                    setState(() {
+                      _selectedCategory = null;
+                      _applyFilters();
+                    });
+                  }
+                },
+              ),
+              ...ExpenseCategory.values.map((category) {
+                final expense = Expense(
+                  id: '',
+                  description: '',
+                  amount: 0,
+                  category: category,
+                  expenseDate: DateTime.now(),
+                  dateCreated: DateTime.now(),
+                );
+                return ChoiceChip(
+                  label: Text(expense.categoryName),
+                  selected: _selectedCategory == category,
+                  onSelected: (selected) {
+                    setState(() {
+                      _selectedCategory = selected ? category : null;
+                      _applyFilters();
+                    });
+                  },
+                );
+              }),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Date range filter
+          const Text('Rentang Tanggal:', style: TextStyle(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          ElevatedButton.icon(
+            onPressed: _selectDateRange,
+            icon: Icon(AppIcons.expiryDate),
+            label: Text(
+              _startDate != null && _endDate != null
+                  ? '${DateFormat('dd/MM/yyyy').format(_startDate!)} - ${DateFormat('dd/MM/yyyy').format(_endDate!)}'
+                  : 'Pilih Rentang Tanggal',
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _clearFilters();
+                },
+                child: const Text('Hapus Filter'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+

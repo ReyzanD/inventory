@@ -7,6 +7,8 @@ import 'notification_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'transaction_history_screen.dart';
 import 'settings_screen.dart';
+import 'financial_dashboard_screen.dart';
+import 'expense_management_screen.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/side_menu_bar.dart';
 import '../widgets/breadcrumb.dart';
@@ -27,6 +29,8 @@ class _ResponsiveDashboardScreenState extends State<ResponsiveDashboardScreen> {
     InventoryScreen(),
     ProductScreen(),
     POSScreen(),
+    FinancialDashboardScreen(),
+    ExpenseManagementScreen(),
     BarcodeScannerScreen(),
     TransactionHistoryScreen(),
     NotificationScreen(),
@@ -40,6 +44,8 @@ class _ResponsiveDashboardScreenState extends State<ResponsiveDashboardScreen> {
       localizations.inventory,
       localizations.products,
       localizations.pos,
+      'Dashboard Keuangan',
+      'Pengeluaran',
       localizations.scanItem,
       localizations.transactionHistory,
       localizations.notifications,
@@ -66,7 +72,7 @@ class _ResponsiveDashboardScreenState extends State<ResponsiveDashboardScreen> {
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
         actions: [
-          if (_selectedIndex == 7)
+          if (_selectedIndex == 9)
             IconButton(
               icon: Icon(Icons.save),
               onPressed: () {

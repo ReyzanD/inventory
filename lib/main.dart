@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'providers/inventory_provider.dart';
 import 'providers/riverpod_inventory_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/pos_product_provider.dart';
 import 'models/app_settings.dart';
 import 'screens/main_dashboard_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -127,6 +128,9 @@ class _MyAppState extends ConsumerState<MyApp> {
       providers: [
         provider.ChangeNotifierProvider(
           create: (context) => locator<InventoryProvider>()..init(),
+        ),
+        provider.ChangeNotifierProvider(
+          create: (context) => PosProductProvider()..loadImportedProducts(),
         ),
       ],
       child: MaterialApp(

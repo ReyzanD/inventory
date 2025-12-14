@@ -17,10 +17,10 @@ import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/app_localizations.dart';
 import 'package:flutter/scheduler.dart';
-import 'backup_restore_screen.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../services/backup_restore_service.dart';
+import '../utils/app_icons.dart';
 
 class InventoryScreen extends StatefulWidget {
   @override
@@ -189,7 +189,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : const Icon(Icons.upload_file),
+                : Icon(AppIcons.import),
             onPressed: _isImporting ? null : _importInventoryItems,
             tooltip: 'Import Inventory Items',
           ),
@@ -204,7 +204,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             context.inventoryProvider.loadInventoryItems();
           });
         },
-        child: Icon(Icons.add),
+        child: Icon(AppIcons.add),
       ),
       body: Consumer<InventoryProvider>(
         builder: (context, provider, child) {
@@ -228,7 +228,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      Icon(Icons.error, color: Colors.red),
+                      Icon(AppIcons.error, color: Colors.red),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -267,7 +267,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
           if (provider.inventoryItems.isEmpty) {
             return EmptyStateWidget(
-              icon: Icons.inventory_2_outlined,
+              icon: AppIcons.inventory,
               title: localizations.noItemsFound,
               subtitle: localizations.tapToCreateFirstItem,
             );

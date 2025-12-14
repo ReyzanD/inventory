@@ -1,6 +1,7 @@
 import '../utils/type_converter.dart';
+import 'base_model.dart';
 
-class InventoryItem {
+class InventoryItem implements BaseModel {
   final String id;
   final String name;
   final String description;
@@ -71,5 +72,49 @@ class InventoryItem {
             )
           : null,
     );
+  }
+
+  @override
+  bool validate() {
+    return getValidationErrors().isEmpty;
+  }
+
+  @override
+  List<String> getValidationErrors() {
+    final errors = <String>[];
+
+    if (id.isEmpty) {
+      errors.add('ID cannot be empty');
+    }
+
+    if (name.trim().isEmpty) {
+      errors.add('Name cannot be empty');
+    }
+
+    if (quantity < 0) {
+      errors.add('Quantity cannot be negative');
+    }
+
+    if (unit.trim().isEmpty) {
+      errors.add('Unit cannot be empty');
+    }
+
+    if (costPerUnit < 0) {
+      errors.add('Cost per unit cannot be negative');
+    }
+
+    if (sellingPricePerUnit != null && sellingPricePerUnit! < 0) {
+      errors.add('Selling price per unit cannot be negative');
+    }
+
+    if (category.trim().isEmpty) {
+      errors.add('Category cannot be empty');
+    }
+
+    if (lowStockThreshold < 0) {
+      errors.add('Low stock threshold cannot be negative');
+    }
+
+    return errors;
   }
 }

@@ -15,6 +15,12 @@ import '../utils/debouncer.dart';
 import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/app_localizations.dart';
+import '../services/backup_restore_service.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import 'dart:convert';
 
 class ProductScreen extends StatefulWidget {
   @override
@@ -25,8 +31,10 @@ class _ProductScreenState extends State<ProductScreen> {
   String _searchQuery = '';
   String _selectedCategory = '';
   String _selectedSort = 'Name A-Z';
+  bool _isExporting = false;
 
   final Debouncer _debouncer = Debouncer();
+  final BackupRestoreService _backupService = BackupRestoreService();
 
   @override
   void dispose() {
@@ -42,6 +50,22 @@ class _ProductScreenState extends State<ProductScreen> {
         title: Text(localizations!.products),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: _isExporting
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Icon(Icons.upload_file),
+            onPressed: _isExporting ? null : _exportProducts,
+            tooltip: 'Export Products for POS',
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
@@ -335,5 +359,172 @@ class _ProductScreenState extends State<ProductScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _exportProducts() async {
+    if (_isExporting) return;
+
+    setState(() {
+      _isExporting = true;
+    });
+
+    try {
+      final provider = context.read<InventoryProvider>();
+      final products = provider.getExportableProducts();
+
+      if (products.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No products to export'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      // Show format selection dialog
+      final format = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Export Format'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.table_chart),
+                title: const Text('CSV'),
+                subtitle: const Text('Comma-separated values'),
+                onTap: () => Navigator.pop(context, 'csv'),
+              ),
+              ListTile(
+                leading: Icon(Icons.code),
+                title: const Text('JSON'),
+                subtitle: const Text('JavaScript Object Notation'),
+                onTap: () => Navigator.pop(context, 'json'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (format == null) {
+        setState(() {
+          _isExporting = false;
+        });
+        return;
+      }
+
+      String content;
+      String filename;
+      String mimeType;
+      String fileExtension;
+
+      if (format == 'csv') {
+        content = await _backupService.exportProductsToCsv(products);
+        filename = 'products_export_${DateTime.now().millisecondsSinceEpoch}.csv';
+        mimeType = 'text/csv';
+        fileExtension = 'csv';
+      } else {
+        // JSON export
+        final jsonList = products.map((p) => p.toMap()).toList();
+        content = const JsonEncoder.withIndent('  ').convert(jsonList);
+        filename = 'products_export_${DateTime.now().millisecondsSinceEpoch}.json';
+        mimeType = 'application/json';
+        fileExtension = 'json';
+      }
+
+      // Ask user: Save or Share
+      final action = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Export Products'),
+          content: const Text('Choose how you want to export the file:'),
+          actions: [
+            TextButton.icon(
+              icon: Icon(Icons.save),
+              label: const Text('Save File'),
+              onPressed: () => Navigator.pop(context, 'save'),
+            ),
+            TextButton.icon(
+              icon: Icon(Icons.share),
+              label: const Text('Share'),
+              onPressed: () => Navigator.pop(context, 'share'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      );
+
+      if (action == null) {
+        setState(() {
+          _isExporting = false;
+        });
+        return;
+      }
+
+      if (action == 'save') {
+        // Save file directly using file picker
+        final savedPath = await FilePicker.platform.saveFile(
+          dialogTitle: 'Save Products Export',
+          fileName: filename,
+          type: FileType.custom,
+          allowedExtensions: [fileExtension],
+        );
+
+        if (savedPath != null) {
+          final file = File(savedPath);
+          await file.writeAsString(content);
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('File saved to: $savedPath'),
+                backgroundColor: Colors.green,
+                action: SnackBarAction(
+                  label: 'Open',
+                  onPressed: () {
+                    // On some platforms, you might want to open the file location
+                  },
+                ),
+              ),
+            );
+          }
+        }
+      } else if (action == 'share') {
+        // Save to temp location and share
+        final directory = await getApplicationDocumentsDirectory();
+        final file = File('${directory.path}/$filename');
+        await file.writeAsString(content);
+
+        await Share.shareXFiles(
+          [XFile(file.path, mimeType: mimeType)],
+          text: 'Products Export for POS',
+        );
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Exported ${products.length} product(s) successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Failed to export products',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isExporting = false;
+        });
+      }
+    }
   }
 }

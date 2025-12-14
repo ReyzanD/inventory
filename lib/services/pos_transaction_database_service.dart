@@ -19,6 +19,7 @@ class PosTransactionDatabaseService {
           'tax': transaction.tax,
           'discount': transaction.discount,
           'total': transaction.total,
+          'paymentMethod': transaction.paymentMethod.index,
           'transactionDate': transaction.transactionDate.millisecondsSinceEpoch,
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
@@ -26,17 +27,14 @@ class PosTransactionDatabaseService {
 
       // Insert transaction items
       for (final item in transaction.items) {
-        await txn.insert(
-          LocalDatabaseService.tablePosTransactionItems,
-          {
-            'transactionId': transaction.id,
-            'productId': item.productId,
-            'productName': item.productName,
-            'quantity': item.quantity,
-            'unitPrice': item.unitPrice,
-            'totalItemPrice': item.totalItemPrice,
-          },
-        );
+        await txn.insert(LocalDatabaseService.tablePosTransactionItems, {
+          'transactionId': transaction.id,
+          'productId': item.productId,
+          'productName': item.productName,
+          'quantity': item.quantity,
+          'unitPrice': item.unitPrice,
+          'totalItemPrice': item.totalItemPrice,
+        });
       }
     });
   }
@@ -52,7 +50,7 @@ class PosTransactionDatabaseService {
 
     for (final transactionMap in transactionMaps) {
       final transactionId = transactionMap['id'] as String;
-      
+
       // Get items for this transaction
       final List<Map<String, dynamic>> itemMaps = await _database.query(
         LocalDatabaseService.tablePosTransactionItems,
@@ -78,6 +76,9 @@ class PosTransactionDatabaseService {
           tax: (transactionMap['tax'] as num).toDouble(),
           discount: (transactionMap['discount'] as num).toDouble(),
           total: (transactionMap['total'] as num).toDouble(),
+          paymentMethod: transactionMap['paymentMethod'] != null
+              ? PaymentMethod.values[transactionMap['paymentMethod'] as int]
+              : PaymentMethod.cash,
           transactionDate: DateTime.fromMillisecondsSinceEpoch(
             transactionMap['transactionDate'] as int,
           ),
@@ -96,10 +97,7 @@ class PosTransactionDatabaseService {
     final List<Map<String, dynamic>> transactionMaps = await _database.query(
       LocalDatabaseService.tablePosTransactions,
       where: 'transactionDate >= ? AND transactionDate <= ?',
-      whereArgs: [
-        start.millisecondsSinceEpoch,
-        end.millisecondsSinceEpoch,
-      ],
+      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
       orderBy: 'transactionDate DESC',
     );
 
@@ -107,7 +105,7 @@ class PosTransactionDatabaseService {
 
     for (final transactionMap in transactionMaps) {
       final transactionId = transactionMap['id'] as String;
-      
+
       // Get items for this transaction
       final List<Map<String, dynamic>> itemMaps = await _database.query(
         LocalDatabaseService.tablePosTransactionItems,
@@ -133,6 +131,9 @@ class PosTransactionDatabaseService {
           tax: (transactionMap['tax'] as num).toDouble(),
           discount: (transactionMap['discount'] as num).toDouble(),
           total: (transactionMap['total'] as num).toDouble(),
+          paymentMethod: transactionMap['paymentMethod'] != null
+              ? PaymentMethod.values[transactionMap['paymentMethod'] as int]
+              : PaymentMethod.cash,
           transactionDate: DateTime.fromMillisecondsSinceEpoch(
             transactionMap['transactionDate'] as int,
           ),
@@ -220,5 +221,18 @@ class PosTransactionDatabaseService {
       await txn.delete(LocalDatabaseService.tablePosTransactions);
     });
   }
-}
 
+  /// Undo a transaction by deleting it
+  /// Returns the deleted transaction if found, null otherwise
+  Future<PosTransaction?> undoTransaction(String id) async {
+    // Get transaction before deleting
+    final transaction = await getPosTransactionById(id);
+    if (transaction == null) {
+      return null;
+    }
+
+    // Delete transaction and its items
+    await deletePosTransaction(id);
+    return transaction;
+  }
+}

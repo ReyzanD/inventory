@@ -73,5 +73,7 @@ class PosProductService {
     final dbService = await _dbService;
     return await dbService.getLastImportDate();
   }
-}
 
+  /// Get LocalDatabaseService instance (for syncing)
+  LocalDatabaseService get localService => _localService;
+}

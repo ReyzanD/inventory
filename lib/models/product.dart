@@ -41,6 +41,7 @@ class Product {
   components; // ingredients/components from inventory
   final DateTime dateCreated;
   final String category;
+  final String? barcode; // Optional barcode for scanning
 
   Product({
     required this.id,
@@ -50,6 +51,7 @@ class Product {
     required this.components,
     required this.dateCreated,
     required this.category,
+    this.barcode,
   });
 
   // Calculates the Cost of Goods Sold (COGS) for this product
@@ -112,6 +114,7 @@ class Product {
       'sellingPrice': sellingPrice,
       'dateCreated': dateCreated.millisecondsSinceEpoch,
       'category': category,
+      'barcode': barcode,
       'components': components.map((comp) => comp.toMap()).toList(),
     };
   }
@@ -130,6 +133,9 @@ class Product {
           [],
       dateCreated: TypeConverter.toDateTime(map['dateCreated']),
       category: TypeConverter.toStringValue(map['category']),
+      barcode: map['barcode'] != null && map['barcode'].toString().isNotEmpty
+          ? map['barcode'].toString()
+          : null,
     );
   }
 }

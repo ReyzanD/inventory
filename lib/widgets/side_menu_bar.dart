@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/app_icons.dart';
+import '../config/app_flavor_config.dart';
 
 class SideMenuBar extends StatelessWidget {
   final int currentIndex;
@@ -116,20 +117,24 @@ class SideMenuBar extends StatelessWidget {
                   onTap: onTap,
                   isCollapsed: collapsed,
                 ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.qr_code_scanner,
-                  title: localizations.scanItem,
-                  index: 6,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
+                // Only show scanner menu item in PRO flavor
+                // Adjust subsequent indices based on whether scanner is shown
+                if (AppFlavorConfig.hasBarcodeScanner)
+                  _buildSideMenuTile(
+                    context: context,
+                    icon: Icons.qr_code_scanner,
+                    title: localizations.scanItem,
+                    index: 6,
+                    currentIndex: currentIndex,
+                    onTap: onTap,
+                    isCollapsed: collapsed,
+                  ),
                 _buildSideMenuTile(
                   context: context,
                   icon: Icons.history,
                   title: localizations.transactionHistory,
-                  index: 7,
+                  // Index 7 if scanner shown, 6 if not
+                  index: AppFlavorConfig.hasBarcodeScanner ? 7 : 6,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,
@@ -138,7 +143,8 @@ class SideMenuBar extends StatelessWidget {
                   context: context,
                   icon: Icons.notifications,
                   title: localizations.notifications,
-                  index: 8,
+                  // Index 8 if scanner shown, 7 if not
+                  index: AppFlavorConfig.hasBarcodeScanner ? 8 : 7,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,
@@ -147,7 +153,8 @@ class SideMenuBar extends StatelessWidget {
                   context: context,
                   icon: Icons.settings,
                   title: localizations.settings,
-                  index: 9,
+                  // Index 9 if scanner shown, 8 if not
+                  index: AppFlavorConfig.hasBarcodeScanner ? 9 : 8,
                   currentIndex: currentIndex,
                   onTap: onTap,
                   isCollapsed: collapsed,

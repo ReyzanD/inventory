@@ -185,4 +185,63 @@ class ProductDatabaseService {
 
     return DatabaseMappers.mapToProduct(maps.first, componentMaps);
   }
+
+  /// Get product by barcode
+  Future<Product?> getProductByBarcode(String barcode) async {
+    final List<Map<String, dynamic>> maps = await db.query(
+      tableProducts,
+      where: "barcode = ?",
+      whereArgs: [barcode],
+    );
+
+    if (maps.isEmpty) return null;
+
+    // Get components for this product
+    final List<Map<String, dynamic>> componentMaps = await db.query(
+      'product_components',
+      where: "productId = ?",
+      whereArgs: [maps.first['id']],
+    );
+
+    return DatabaseMappers.mapToProduct(maps.first, componentMaps);
+  }
+
+  /// Get products without barcode
+  Future<List<Product>> getProductsWithoutBarcode() async {
+    final List<Map<String, dynamic>> maps = await db.query(
+      tableProducts,
+      where: "barcode IS NULL OR barcode = ''",
+    );
+
+    if (maps.isEmpty) return [];
+
+    // Get all components in one query
+    final List<String> productIds = maps.map((m) => m['id'] as String).toList();
+    final placeholders = productIds.map((_) => '?').join(',');
+
+    final List<Map<String, dynamic>> allComponentMaps = await db.query(
+      'product_components',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    // Group components by productId
+    final Map<String, List<Map<String, dynamic>>> componentsByProductId = {};
+    for (var componentMap in allComponentMaps) {
+      final productId = componentMap['productId'] as String;
+      componentsByProductId.putIfAbsent(productId, () => []).add(componentMap);
+    }
+
+    return DatabaseMapperHelper.mapToProducts(maps, componentsByProductId);
+  }
+
+  /// Update product barcode
+  Future<void> updateProductBarcode(String productId, String barcode) async {
+    await db.update(
+      tableProducts,
+      {'barcode': barcode},
+      where: "id = ?",
+      whereArgs: [productId],
+    );
+  }
 }

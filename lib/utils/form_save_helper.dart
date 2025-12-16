@@ -110,6 +110,7 @@ class FormSaveHelper {
     required String category,
     required List<ProductComponent> components,
     required Future<void> Function(Product) saveFunction,
+    String? barcode,
     String successMessage = 'Product saved successfully',
   }) async {
     if (!formKey.currentState!.validate()) {
@@ -117,6 +118,10 @@ class FormSaveHelper {
     }
 
     try {
+      final productBarcode = barcode != null && barcode.trim().isNotEmpty
+          ? barcode.trim()
+          : null;
+
       final product = existingProduct != null
           ? Product(
               id: existingProduct.id,
@@ -126,6 +131,7 @@ class FormSaveHelper {
               components: components,
               dateCreated: existingProduct.dateCreated,
               category: category,
+              barcode: productBarcode,
             )
           : Product(
               id: Uuid().v4(),
@@ -135,6 +141,7 @@ class FormSaveHelper {
               components: components,
               dateCreated: DateTime.now(),
               category: category,
+              barcode: productBarcode,
             );
 
       await saveFunction(product);
@@ -159,6 +166,7 @@ class FormSaveHelper {
             sellingPrice: sellingPrice,
             category: category,
             components: components,
+            barcode: barcode,
             saveFunction: saveFunction,
             successMessage: successMessage,
           );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/pos_product_provider.dart';
 import '../models/product.dart';
 import 'add_product_screen.dart';
 import '../widgets/product_card.dart';
@@ -21,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
+import '../services/logging_service.dart';
 
 class ProductScreen extends StatefulWidget {
   @override
@@ -71,9 +73,21 @@ class _ProductScreenState extends State<ProductScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => AddProductScreen()),
+            MaterialPageRoute(
+              builder: (context) => AddProductScreen(fromPosApp: false),
+            ),
           ).then((_) {
             context.inventoryProvider.loadProducts();
+            // Refresh POS products if available
+            try {
+              final posProvider = Provider.of<PosProductProvider>(
+                context,
+                listen: false,
+              );
+              posProvider.loadImportedProducts();
+            } catch (e) {
+              // PosProductProvider might not be available, ignore
+            }
           });
         },
         child: Icon(Icons.add),
@@ -253,13 +267,26 @@ class _ProductScreenState extends State<ProductScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      AddProductScreen(product: product),
+                                      AddProductScreen(
+                                        product: product,
+                                        fromPosApp: false,
+                                      ),
                                 ),
                               ).then((_) {
                                 Provider.of<InventoryProvider>(
                                   context,
                                   listen: false,
                                 ).loadProducts();
+                                // Refresh POS products if available
+                                try {
+                                  final posProvider = Provider.of<PosProductProvider>(
+                                    context,
+                                    listen: false,
+                                  );
+                                  posProvider.loadImportedProducts();
+                                } catch (e) {
+                                  // PosProductProvider might not be available, ignore
+                                }
                               });
                             },
                             onDelete: () {
@@ -281,10 +308,27 @@ class _ProductScreenState extends State<ProductScreen> {
                                         onPressed: () async {
                                           final deletedProduct = product;
                                           try {
+                                            // Delete product first
                                             await provider.deleteProduct(
                                               product.id,
                                             );
                                             Navigator.of(context).pop();
+                                            
+                                            // Wait a bit to ensure database transaction completes
+                                            await Future.delayed(Duration(milliseconds: 100));
+                                            
+                                            // Refresh POS products if available
+                                            try {
+                                              final posProvider = Provider.of<PosProductProvider>(
+                                                context,
+                                                listen: false,
+                                              );
+                                              await posProvider.loadImportedProducts(forceRefresh: true);
+                                              LoggingService.info('POS Product Provider refreshed after deletion of ${product.name}');
+                                            } catch (e) {
+                                              // PosProductProvider might not be available, ignore
+                                              LoggingService.warning('Failed to refresh POS provider: $e');
+                                            }
                                             // Show undoable delete message
                                             ScaffoldMessenger.of(context)
                                               ..hideCurrentSnackBar()
@@ -305,6 +349,16 @@ class _ProductScreenState extends State<ProductScreen> {
                                                           .addProduct(
                                                             deletedProduct,
                                                           );
+                                                      // Refresh POS products after undo
+                                                      try {
+                                                        final posProvider = Provider.of<PosProductProvider>(
+                                                          context,
+                                                          listen: false,
+                                                        );
+                                                        posProvider.loadImportedProducts();
+                                                      } catch (e) {
+                                                        // PosProductProvider might not be available, ignore
+                                                      }
                                                     },
                                                   ),
                                                 ),
@@ -323,6 +377,18 @@ class _ProductScreenState extends State<ProductScreen> {
                                                     product.id,
                                                   );
                                                   Navigator.of(context).pop();
+                                                  // Refresh POS products if available
+                                                  try {
+                                                    final posProvider = Provider.of<PosProductProvider>(
+                                                      context,
+                                                      listen: false,
+                                                    );
+                                                    await posProvider.loadImportedProducts(forceRefresh: true);
+                                                    print('POS Product Provider refreshed after deletion (retry)');
+                                                  } catch (e) {
+                                                    // PosProductProvider might not be available, ignore
+                                                    print('Failed to refresh POS provider (retry): $e');
+                                                  }
                                                   ErrorHandler.showSuccessSnackBar(
                                                     context,
                                                     'Product deleted successfully',

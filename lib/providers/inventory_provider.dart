@@ -11,6 +11,7 @@ import '../services/audit_service.dart';
 import '../services/inventory_service_interface.dart';
 import '../services/cache_service.dart';
 import '../services/service_locator.dart';
+import '../services/local_database_service.dart';
 import '../utils/list_extensions.dart';
 import '../utils/inventory_reduction_helper.dart';
 import '../utils/unit_converter.dart';
@@ -20,6 +21,7 @@ class InventoryProvider extends ChangeNotifier {
   final IInventoryService _inventoryService;
   final AuditService _auditService = AuditService();
   final CacheService _cacheService;
+  final LocalDatabaseService _localService = LocalDatabaseService();
 
   // Public constructor for normal use
   InventoryProvider()
@@ -349,6 +351,8 @@ class InventoryProvider extends ChangeNotifier {
       final quantityDifference = item.quantity - originalItem.quantity;
 
       await _inventoryService.updateInventoryItem(item);
+      // Invalidate cache before refreshing to ensure fresh data
+      _cacheService.invalidateInventoryCache();
       await loadInventoryItems(forceRefresh: true); // Refresh the list
 
       // Log transaction for audit trail (skip if already logged, e.g., from inventory reduction)
@@ -512,9 +516,37 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> addProduct(Product product) async {
+  Future<void> addProduct(Product product, {bool alsoAddToPos = true}) async {
     try {
       await _inventoryService.addProduct(product);
+
+      // If alsoAddToPos is true, also add to POS products table
+      if (alsoAddToPos) {
+        try {
+          final posProductService = await _localService.posProductService;
+          // Check if product already exists in POS products
+          final existing = await posProductService.getPosProductById(
+            product.id,
+          );
+          if (existing == null) {
+            // Only add if it doesn't exist (to avoid duplicates)
+            await posProductService.insertPosProduct(product);
+            LoggingService.info(
+              'Product ${product.name} automatically added to POS system',
+            );
+          } else {
+            // Product already exists - update it to ensure it's current
+            await posProductService.updatePosProduct(product);
+            LoggingService.info(
+              'Product ${product.name} already exists in POS system, updated',
+            );
+          }
+        } catch (e) {
+          // Log but don't fail the main operation if POS add fails
+          LoggingService.warning('Failed to add product to POS system: $e');
+        }
+      }
+
       // Invalidate cache and refresh
       _cacheService.invalidateProductCache();
       await loadProducts(forceRefresh: true); // Refresh the list
@@ -524,9 +556,34 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProduct(Product product) async {
+  Future<void> updateProduct(
+    Product product, {
+    bool alsoUpdatePos = true,
+  }) async {
     try {
       await _inventoryService.updateProduct(product);
+
+      // If alsoUpdatePos is true, also update in POS products table
+      if (alsoUpdatePos) {
+        try {
+          final posProductService = await _localService.posProductService;
+          // Check if product exists in POS products
+          final existing = await posProductService.getPosProductById(
+            product.id,
+          );
+          if (existing != null) {
+            // Update existing product in POS
+            await posProductService.updatePosProduct(product);
+            LoggingService.info(
+              'Product ${product.name} automatically updated in POS system',
+            );
+          }
+        } catch (e) {
+          // Log but don't fail the main operation if POS update fails
+          LoggingService.warning('Failed to update product in POS system: $e');
+        }
+      }
+
       // Invalidate cache for this product
       _cacheService.invalidateProduct(product.id);
       await loadProducts(forceRefresh: true); // Refresh the list
@@ -536,9 +593,46 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteProduct(String id) async {
+  Future<void> deleteProduct(String id, {bool alsoDeleteFromPos = true}) async {
     try {
       await _inventoryService.deleteProduct(id);
+
+      // If alsoDeleteFromPos is true, also delete from POS products table
+      if (alsoDeleteFromPos) {
+        try {
+          final posProductService = await _localService.posProductService;
+          // Check if product exists in POS products before deleting
+          final existing = await posProductService.getPosProductById(id);
+          if (existing != null) {
+            await posProductService.deletePosProduct(id);
+            LoggingService.info(
+              'Product ${existing.name} (ID: $id) automatically deleted from POS system',
+            );
+            // Verify deletion
+            final verify = await posProductService.getPosProductById(id);
+            if (verify != null) {
+              LoggingService.warning(
+                'Product $id still exists in POS after deletion attempt!',
+              );
+            } else {
+              LoggingService.info(
+                'Product $id successfully deleted from POS system (verified)',
+              );
+            }
+          } else {
+            LoggingService.info(
+              'Product $id not found in POS system, skipping deletion',
+            );
+          }
+        } catch (e, stackTrace) {
+          // Log but don't fail the main operation if POS delete fails
+          LoggingService.warning(
+            'Failed to delete product from POS system: $e',
+          );
+          LoggingService.warning('Stack trace: $stackTrace');
+        }
+      }
+
       // Invalidate cache and refresh
       _cacheService.invalidateProduct(id);
       await loadProducts(forceRefresh: true); // Refresh the list
@@ -628,14 +722,42 @@ class InventoryProvider extends ChangeNotifier {
     int quantity,
   ) async {
     try {
-      final product = _products.firstWhere((p) => p.id == productId);
+      // Try to get product from in-memory list first
+      Product? product;
+      try {
+        product = _products.firstWhere((p) => p.id == productId);
+      } catch (e) {
+        // Product not in memory, fetch from database
+        product = await _inventoryService.getProductById(productId);
+        if (product == null) {
+          LoggingService.warning(
+            'Product $productId not found in database for inventory reduction',
+          );
+          return;
+        }
+      }
 
       // Process each component reduction with quantity multiplier
       for (final component in product.components) {
         try {
-          final item = _inventoryItems.firstWhere(
-            (i) => i.id == component.inventoryItemId,
-          );
+          // Try to get inventory item from in-memory list first
+          InventoryItem? item;
+          try {
+            item = _inventoryItems.firstWhere(
+              (i) => i.id == component.inventoryItemId,
+            );
+          } catch (e) {
+            // Item not in memory, fetch from database
+            item = await _inventoryService.getInventoryItemById(
+              component.inventoryItemId,
+            );
+            if (item == null) {
+              LoggingService.warning(
+                'Inventory item ${component.inventoryItemId} not found for product ${product.name}',
+              );
+              continue;
+            }
+          }
 
           // Calculate total quantity needed for all units sold
           final totalQuantityNeeded = component.quantityNeeded * quantity;
@@ -657,16 +779,26 @@ class InventoryProvider extends ChangeNotifier {
 
           if (updatedItem != null) {
             // Skip transaction log since it's already logged in processComponentReduction
+            // Invalidate cache for this item before updating
+            _cacheService.invalidateInventoryItem(updatedItem.id);
             await updateInventoryItem(updatedItem, skipTransactionLog: true);
           }
         } catch (e) {
-          // Item not found, continue to next component
+          // Item processing failed, log and continue
+          LoggingService.warning('Error processing component reduction: $e');
           continue;
         }
       }
+
+      // Invalidate entire cache and refresh inventory items list to ensure UI shows updated quantities
+      _cacheService.invalidateInventoryCache();
+      await loadInventoryItems(forceRefresh: true);
     } catch (e) {
-      // Product not found, do nothing
-      return;
+      // Product processing failed
+      LoggingService.severe(
+        'Error reducing inventory for product $productId: $e',
+      );
+      rethrow;
     }
   }
 

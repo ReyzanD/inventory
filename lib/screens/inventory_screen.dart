@@ -21,6 +21,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../services/backup_restore_service.dart';
 import '../utils/app_icons.dart';
+import '../widgets/inventory_item_detail_sheet.dart';
 
 class InventoryScreen extends StatefulWidget {
   @override
@@ -348,18 +349,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
               Expanded(
                 child: filteredItems.isEmpty
                     ? EmptySearchStateWidget()
-                    : ListView.builder(
+                    : GridView.builder(
                         key: ValueKey(
-                          'inventory_list_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
+                          'inventory_grid_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
                         ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: _getColumnCount(context),
+                          childAspectRatio: 1.5,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
+                        padding: EdgeInsets.all(8),
                         itemCount: filteredItems.length,
-                        // Optimasi: cache lebih banyak item untuk scroll yang lebih smooth
                         cacheExtent: 1000,
-                        // Optimasi: gunakan addAutomaticKeepAlives untuk menjaga state
                         addAutomaticKeepAlives: true,
-                        // Hapus addRepaintBoundaries untuk menghindari layout issues
-                        // Gunakan shrinkWrap untuk menghindari layout issues
-                        shrinkWrap: false,
                         physics: AlwaysScrollableScrollPhysics(),
                         itemBuilder: (context, index) {
                           final item = filteredItems[index];
@@ -372,6 +375,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             sellingPricePerUnit: item.sellingPricePerUnit,
                             category: item.category,
                             dateAdded: item.dateAdded,
+                            onCardTap: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (context) =>
+                                    InventoryItemDetailSheet(item: item),
+                              );
+                            },
                             onAddStock: () async {
                               final result =
                                   await showDialog<Map<String, dynamic>>(
@@ -532,5 +544,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
         },
       ),
     );
+  }
+
+  int _getColumnCount(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    if (width < 600) {
+      return 2; // Small screens: 2 columns
+    } else if (width < 1200) {
+      return 3; // Medium screens: 3 columns
+    } else {
+      return 4; // Large screens: 4 columns
+    }
   }
 }

@@ -19,6 +19,13 @@ import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
 import 'pos_transaction_list_screen.dart';
+import '../config/app_flavor_config.dart';
+import 'barcode_scanner_screen.dart';
+import '../services/barcode_service.dart';
+import '../widgets/barcode/barcode_not_found_dialog.dart';
+import '../widgets/barcode/product_assignment_dialog.dart';
+import '../models/barcode_action.dart';
+import 'add_product_screen.dart';
 
 class POSScreen extends StatefulWidget {
   @override
@@ -37,6 +44,26 @@ class _POSScreenState extends State<POSScreen> {
   final LocalDatabaseService _databaseService = LocalDatabaseService();
   final PosExportService _exportService = PosExportService();
   final BackupRestoreService _backupService = BackupRestoreService();
+  final BarcodeService _barcodeService = BarcodeService();
+
+  @override
+  void initState() {
+    super.initState();
+    // Load POS products when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _refreshProducts();
+      }
+    });
+  }
+
+  void _refreshProducts() {
+    final posProvider = Provider.of<PosProductProvider>(
+      context,
+      listen: false,
+    );
+    posProvider.loadImportedProducts(forceRefresh: true);
+  }
 
   void _addToCart(Product product) {
     if (_isAddingToCart) return; // Prevent multiple rapid additions
@@ -675,15 +702,162 @@ class _POSScreenState extends State<POSScreen> {
     }
   }
 
+  Future<void> _handleBarcodeScan() async {
+    if (!AppFlavorConfig.hasBarcodeScanner) return;
+
+    try {
+      // Open barcode scanner
+      final barcode = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => BarcodeScannerScreen(),
+        ),
+      );
+
+      if (barcode == null || barcode.isEmpty) return;
+
+      // Search for product by barcode
+      final product = await _barcodeService.findProductByBarcode(barcode);
+
+      if (product != null) {
+        // Product found - add to cart
+        _addToCart(product);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Product added: ${product.name}'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        // Product not found - show options dialog
+        final action = await BarcodeNotFoundDialog.show(context, barcode);
+
+        if (action == null) return; // User cancelled
+
+        if (action == BarcodeAction.createNew) {
+          // Navigate to Add Product screen with barcode pre-filled
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddProductScreen(
+                    prefilledBarcode: barcode,
+                    fromPosApp: true,
+                  ),
+            ),
+          );
+
+          // If product was created, refresh POS products and add to cart if possible
+          if (result == true && mounted) {
+            // Reload products
+            final posProvider = Provider.of<PosProductProvider>(
+              context,
+              listen: false,
+            );
+            await posProvider.loadImportedProducts();
+
+            // Try to find the newly created product and add to cart
+            final newProduct = await _barcodeService.findProductByBarcode(barcode);
+            if (newProduct != null) {
+              _addToCart(newProduct);
+            }
+          }
+        } else if (action == BarcodeAction.assignExisting) {
+          // Show product selection dialog
+          final productsWithoutBarcode =
+              await _barcodeService.getProductsWithoutBarcode();
+
+          if (productsWithoutBarcode.isEmpty) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('No products without barcode found'),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+            }
+            return;
+          }
+
+          final selectedProduct = await ProductAssignmentDialog.show(
+            context,
+            productsWithoutBarcode,
+          );
+
+          if (selectedProduct != null) {
+            // Assign barcode to selected product
+            try {
+              await _barcodeService.assignBarcodeToProduct(
+                selectedProduct.id,
+                barcode,
+              );
+
+              // Reload products to get updated barcode
+              final posProvider = Provider.of<PosProductProvider>(
+                context,
+                listen: false,
+              );
+              await posProvider.loadImportedProducts();
+
+              // Find the updated product and add to cart
+              final updatedProduct =
+                  await _barcodeService.findProductByBarcode(barcode);
+              if (updatedProduct != null) {
+                _addToCart(updatedProduct);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Barcode assigned to ${updatedProduct.name} and added to cart',
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              }
+            } catch (e) {
+              ErrorHandler.showErrorSnackBar(
+                context,
+                e,
+                customMessage: 'Failed to assign barcode',
+              );
+            }
+          }
+        }
+      }
+    } catch (e) {
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Failed to scan barcode',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final hasScanner = AppFlavorConfig.hasBarcodeScanner;
+    
+    // Debug: Log the scanner availability
+    print('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
+    
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations!.posSystem),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
         actions: [
+          // Only show scanner button in PRO flavor
+          if (hasScanner) ...[
+            IconButton(
+              icon: Icon(Icons.qr_code_scanner),
+              onPressed: _handleBarcodeScan,
+              tooltip: 'Scan Barcode',
+            ),
+          ],
           IconButton(
             icon: Icon(Icons.receipt_long),
             onPressed: () {
@@ -724,6 +898,118 @@ class _POSScreenState extends State<POSScreen> {
             onPressed: _isExporting ? null : _exportTransactions,
             tooltip: 'Export Transactions',
           ),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert),
+            tooltip: 'More Options',
+            onSelected: (value) async {
+              final posProvider = Provider.of<PosProductProvider>(
+                context,
+                listen: false,
+              );
+              
+              if (value == 'refresh') {
+                _refreshProducts();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('POS products refreshed'),
+                    duration: Duration(seconds: 1),
+                  ),
+                );
+              } else if (value == 'sync') {
+                try {
+                  await posProvider.syncWithInventory();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('POS products synced with inventory'),
+                      backgroundColor: Colors.green,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to sync: $e'),
+                      backgroundColor: Colors.red,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              } else if (value == 'clear') {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text('Clear All Products'),
+                    content: Text(
+                      'Are you sure you want to remove all products from POS? This action cannot be undone.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: Text('Clear All', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+                
+                if (confirmed == true) {
+                  try {
+                    await posProvider.clearProducts();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('All POS products cleared'),
+                        backgroundColor: Colors.green,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to clear: $e'),
+                        backgroundColor: Colors.red,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'refresh',
+                child: Row(
+                  children: [
+                    Icon(Icons.refresh, size: 20),
+                    SizedBox(width: 8),
+                    Text('Refresh Products'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'sync',
+                child: Row(
+                  children: [
+                    Icon(Icons.sync, size: 20),
+                    SizedBox(width: 8),
+                    Text('Sync with Inventory'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'clear',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_sweep, size: 20, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Clear All Products', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Consumer<PosProductProvider>(
@@ -737,7 +1023,7 @@ class _POSScreenState extends State<POSScreen> {
                     // Product selection section (left side)
                     Expanded(
                       flex: 2,
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: POSProductGrid(onProductTap: _addToCart),
                       ),

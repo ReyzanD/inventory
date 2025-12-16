@@ -11,7 +11,7 @@ import 'expense_database_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 7;
+  static const _databaseVersion = 9;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -112,7 +112,8 @@ class LocalDatabaseService {
         description TEXT,
         sellingPrice REAL NOT NULL,
         dateCreated INTEGER NOT NULL,
-        category TEXT
+        category TEXT,
+        barcode TEXT
       )
     ''');
 
@@ -246,7 +247,8 @@ class LocalDatabaseService {
         sellingPrice REAL NOT NULL,
         dateCreated INTEGER NOT NULL,
         category TEXT,
-        importedAt INTEGER NOT NULL
+        importedAt INTEGER NOT NULL,
+        barcode TEXT
       )
     ''');
 
@@ -262,6 +264,12 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_pos_products_importedAt ON $tablePosProducts(importedAt)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_products_barcode ON $tableProducts(barcode)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pos_products_barcode ON $tablePosProducts(barcode)
     ''');
 
     // Create POS product components table
@@ -464,6 +472,25 @@ class LocalDatabaseService {
       // Create indexes for POS product components table
       await db.execute('''
         CREATE INDEX IF NOT EXISTS idx_pos_components_productId ON $tablePosProductComponents(productId)
+      ''');
+    }
+    if (oldVersion < 8) {
+      // Add barcode column to products table
+      await db.execute('''
+        ALTER TABLE $tableProducts ADD COLUMN barcode TEXT
+      ''');
+
+      // Add barcode column to pos_products table
+      await db.execute('''
+        ALTER TABLE $tablePosProducts ADD COLUMN barcode TEXT
+      ''');
+
+      // Create indexes for barcode lookup
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_products_barcode ON $tableProducts(barcode)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_pos_products_barcode ON $tablePosProducts(barcode)
       ''');
     }
   }

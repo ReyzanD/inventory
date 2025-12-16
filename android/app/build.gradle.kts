@@ -11,7 +11,8 @@ plugins {
 android {
     namespace = "com.example.inventory"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // NDK version will be auto-detected from installed NDK
+    // Remove ndkVersion to let Gradle use available NDK automatically
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,6 +32,22 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "version"
+    productFlavors {
+        create("regular") {
+            dimension = "version"
+            applicationIdSuffix = ""
+            versionNameSuffix = ""
+            resValue("string", "app_name", "Inventory")
+        }
+        create("pro") {
+            dimension = "version"
+            applicationIdSuffix = ".pro"
+            versionNameSuffix = "-pro"
+            resValue("string", "app_name", "Inventory Pro")
+        }
     }
 
     buildTypes {

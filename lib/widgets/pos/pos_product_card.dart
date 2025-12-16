@@ -7,11 +7,8 @@ class POSProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
 
-  const POSProductCard({
-    Key? key,
-    required this.product,
-    required this.onTap,
-  }) : super(key: key);
+  const POSProductCard({Key? key, required this.product, required this.onTap})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -95,4 +92,3 @@ class POSProductCard extends StatelessWidget {
     );
   }
 }
-

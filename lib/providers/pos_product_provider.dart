@@ -22,7 +22,7 @@ class PosProductProvider extends ChangeNotifier {
   int get productCount => _importedProducts.length;
 
   /// Load imported products from database
-  Future<void> loadImportedProducts() async {
+  Future<void> loadImportedProducts({bool forceRefresh = false}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -30,13 +30,20 @@ class PosProductProvider extends ChangeNotifier {
     try {
       _importedProducts = await _posProductService.getImportedProducts();
       _lastImportDate = await _posProductService.getLastImportDate();
-      LoggingService.info('Loaded ${_importedProducts.length} imported products');
+      LoggingService.info('Loaded ${_importedProducts.length} imported products (forceRefresh: $forceRefresh)');
+      // Debug: Log product details
+      for (var product in _importedProducts) {
+        LoggingService.info(
+          'POS Product: ${product.name} (ID: ${product.id}), Components: ${product.components.length}',
+        );
+      }
     } catch (e) {
       _error = e.toString();
       LoggingService.severe('Error loading imported products: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
+      LoggingService.info('PosProductProvider: Notified listeners, product count: ${_importedProducts.length}');
     }
   }
 
@@ -163,6 +170,58 @@ class PosProductProvider extends ChangeNotifier {
       return _importedProducts.firstWhere((p) => p.id == id);
     } catch (e) {
       return null;
+    }
+  }
+
+  /// Sync POS products with inventory products - remove products that don't exist in inventory
+  Future<void> syncWithInventory() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      // Get all inventory products
+      final localService = _posProductService.localService;
+      final allInventoryProducts = await localService.getAllProducts();
+      final inventoryProductIds = allInventoryProducts.map((p) => p.id).toSet();
+
+      // Get all POS products
+      final allPosProducts = await _posProductService.getImportedProducts();
+      
+      // Find products in POS that don't exist in inventory
+      final productsToDelete = allPosProducts
+          .where((posProduct) => !inventoryProductIds.contains(posProduct.id))
+          .toList();
+
+      // Delete orphaned products
+      int deletedCount = 0;
+      for (final product in productsToDelete) {
+        try {
+          await _posProductService.deleteImportedProduct(product.id);
+          deletedCount++;
+          LoggingService.info(
+            'Removed orphaned POS product: ${product.name} (ID: ${product.id})',
+          );
+        } catch (e) {
+          LoggingService.warning(
+            'Failed to delete orphaned POS product ${product.id}: $e',
+          );
+        }
+      }
+
+      // Reload products
+      await loadImportedProducts(forceRefresh: true);
+
+      LoggingService.info(
+        'Sync completed: Removed $deletedCount orphaned products from POS',
+      );
+    } catch (e) {
+      _error = e.toString();
+      LoggingService.severe('Error syncing POS products with inventory: $e');
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 }

@@ -13,6 +13,7 @@ import '../widgets/responsive_layout.dart';
 import '../widgets/side_menu_bar.dart';
 import '../widgets/breadcrumb.dart';
 import '../l10n/app_localizations.dart';
+import '../config/app_flavor_config.dart';
 
 class ResponsiveDashboardScreen extends StatefulWidget {
   @override
@@ -24,33 +25,53 @@ class _ResponsiveDashboardScreenState extends State<ResponsiveDashboardScreen> {
   int _selectedIndex = 0;
   bool _isSidebarCollapsed = false;
 
-  final List<Widget> _screens = [
-    AnalyticsDashboard(),
-    InventoryScreen(),
-    ProductScreen(),
-    POSScreen(),
-    FinancialDashboardScreen(),
-    ExpenseManagementScreen(),
-    BarcodeScannerScreen(),
-    TransactionHistoryScreen(),
-    NotificationScreen(),
-    SettingsScreen(),
-  ];
+  List<Widget> get _screens {
+    final screens = <Widget>[
+      AnalyticsDashboard(),
+      InventoryScreen(),
+      ProductScreen(),
+      POSScreen(),
+      FinancialDashboardScreen(),
+      ExpenseManagementScreen(),
+    ];
+    
+    // Only include scanner screen in PRO flavor
+    if (AppFlavorConfig.hasBarcodeScanner) {
+      screens.add(BarcodeScannerScreen());
+    }
+    
+    screens.addAll([
+      TransactionHistoryScreen(),
+      NotificationScreen(),
+      SettingsScreen(),
+    ]);
+    
+    return screens;
+  }
 
   List<String> _getScreenTitles(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    return [
+    final titles = <String>[
       localizations!.dashboard,
       localizations.inventory,
       localizations.products,
       localizations.pos,
       'Dashboard Keuangan',
       'Pengeluaran',
-      localizations.scanItem,
+    ];
+    
+    // Only include scanner title in PRO flavor
+    if (AppFlavorConfig.hasBarcodeScanner) {
+      titles.add(localizations.scanItem);
+    }
+    
+    titles.addAll([
       localizations.transactionHistory,
       localizations.notifications,
       localizations.settings,
-    ];
+    ]);
+    
+    return titles;
   }
 
   @override

@@ -34,6 +34,7 @@ final inventoryProvider =
 class InventoryState {
   final List<InventoryItem> inventoryItems;
   final List<Product> products;
+  final List<InventoryNotification> notifications;
   final bool isLoadingInventory;
   final bool isLoadingProducts;
   final bool isLoadingNotifications;
@@ -42,6 +43,7 @@ class InventoryState {
   InventoryState({
     this.inventoryItems = const [],
     this.products = const [],
+    this.notifications = const [],
     this.isLoadingInventory = false,
     this.isLoadingProducts = false,
     this.isLoadingNotifications = false,
@@ -51,6 +53,7 @@ class InventoryState {
   InventoryState copyWith({
     List<InventoryItem>? inventoryItems,
     List<Product>? products,
+    List<InventoryNotification>? notifications,
     bool? isLoadingInventory,
     bool? isLoadingProducts,
     bool? isLoadingNotifications,
@@ -59,6 +62,7 @@ class InventoryState {
     return InventoryState(
       inventoryItems: inventoryItems ?? this.inventoryItems,
       products: products ?? this.products,
+      notifications: notifications ?? this.notifications,
       isLoadingInventory: isLoadingInventory ?? this.isLoadingInventory,
       isLoadingProducts: isLoadingProducts ?? this.isLoadingProducts,
       isLoadingNotifications:
@@ -125,6 +129,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       );
 
       await loadInventoryItems(); // Refresh the list
+      await checkNotifications(); // Check for new notifications
     } catch (e) {
       LoggingService.severe('Error adding inventory item: $e');
       state = state.copyWith(errorMessage: e.toString());
@@ -159,6 +164,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       }
 
       await loadInventoryItems(); // Refresh the list
+      await checkNotifications(); // Check for new notifications
     } catch (e) {
       LoggingService.severe('Error updating inventory item: $e');
       state = state.copyWith(errorMessage: e.toString());
@@ -199,6 +205,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       }
 
       await loadInventoryItems(); // Refresh the list
+      await checkNotifications(); // Check for new notifications
     } catch (e) {
       LoggingService.severe('Error deleting inventory item: $e');
       state = state.copyWith(errorMessage: e.toString());
@@ -243,8 +250,15 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
     state = state.copyWith(isLoadingNotifications: true);
     try {
       // Check for low stock items
-      _checkLowStockItems();
-      state = state.copyWith(isLoadingNotifications: false);
+      final lowStockNotifications = _checkLowStockItems();
+      // Check for expiry items
+      final expiryNotifications = _checkExpiryItems();
+      // Combine all notifications
+      final allNotifications = [...lowStockNotifications, ...expiryNotifications];
+      state = state.copyWith(
+        notifications: allNotifications,
+        isLoadingNotifications: false,
+      );
     } catch (e) {
       LoggingService.severe('Error checking notifications: $e');
       state = state.copyWith(
@@ -268,6 +282,37 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
           threshold: item.lowStockThreshold,
         );
         notifications.add(notification);
+      }
+    }
+
+    return notifications;
+  }
+
+  List<InventoryNotification> _checkExpiryItems() {
+    List<InventoryNotification> notifications = [];
+    final now = DateTime.now();
+    const warningDays = 7; // Alert 7 days before expiry
+
+    for (final item in state.inventoryItems) {
+      if (item.expiryDate != null) {
+        final daysUntilExpiry = item.expiryDate!.difference(now).inDays;
+        if (daysUntilExpiry <= warningDays && daysUntilExpiry > 0) {
+          // Alert if item will expire soon
+          final notification = InventoryNotification.expiry(
+            id: 'expiry_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            itemName: item.name,
+            expiryDate: item.expiryDate!,
+          );
+          notifications.add(notification);
+        } else if (item.expiryDate!.isBefore(now)) {
+          // Alert if item is already expired
+          final notification = InventoryNotification.expiry(
+            id: 'expired_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            itemName: item.name,
+            expiryDate: item.expiryDate!,
+          );
+          notifications.add(notification);
+        }
       }
     }
 

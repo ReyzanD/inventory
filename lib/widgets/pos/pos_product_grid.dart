@@ -8,7 +8,8 @@ import 'pos_product_card.dart';
 class POSProductGrid extends StatefulWidget {
   final Function(Product) onProductTap;
 
-  const POSProductGrid({Key? key, required this.onProductTap}) : super(key: key);
+  const POSProductGrid({Key? key, required this.onProductTap})
+    : super(key: key);
 
   @override
   _POSProductGridState createState() => _POSProductGridState();
@@ -28,6 +29,11 @@ class _POSProductGridState extends State<POSProductGrid> {
   Widget build(BuildContext context) {
     return Consumer<PosProductProvider>(
       builder: (context, posProvider, child) {
+        // Debug: Log provider state
+        print(
+          'POSProductGrid: isLoading=${posProvider.isLoading}, productCount=${posProvider.importedProducts.length}',
+        );
+
         // Show loading state
         if (posProvider.isLoading) {
           return Center(
@@ -47,6 +53,7 @@ class _POSProductGridState extends State<POSProductGrid> {
 
         // Show empty state if no products imported
         if (posProvider.importedProducts.isEmpty) {
+          print('POSProductGrid: No products found, showing empty state');
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -69,10 +76,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                 Text(
                   'Import products from the inventory app to get started',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
@@ -80,11 +84,10 @@ class _POSProductGridState extends State<POSProductGrid> {
                     // Trigger import - this will be handled by parent POS screen
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Use the import button in the app bar to import products'),
-                        action: SnackBarAction(
-                          label: 'OK',
-                          onPressed: () {},
+                        content: Text(
+                          'Use the import button in the app bar to import products',
                         ),
+                        action: SnackBarAction(label: 'OK', onPressed: () {}),
                       ),
                     );
                   },
@@ -108,6 +111,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                     ),
                   )
                   .toList();
+
+        // Debug: Log filtered products
+        print(
+          'POSProductGrid: filteredProducts count=${filteredProducts.length}, searchQuery="$_searchQuery"',
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,23 +198,98 @@ class _POSProductGridState extends State<POSProductGrid> {
                         final crossAxisCount = (constraints.maxWidth / 180)
                             .clamp(3, 6)
                             .toInt();
-                        return GridView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossAxisCount,
-                                childAspectRatio: 0.85,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
+                        print(
+                          'POSProductGrid: LayoutBuilder - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}, crossAxisCount=$crossAxisCount, itemCount=${filteredProducts.length}',
+                        );
+                        if (constraints.maxWidth <= 0 ||
+                            constraints.maxHeight <= 0) {
+                          print(
+                            'POSProductGrid: Invalid constraints - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
+                          );
+                          return Center(
+                            child: Text('Invalid layout constraints'),
+                          );
+                        }
+
+                        // Debug: Show constraint info
+                        print(
+                          'POSProductGrid: GridView will render with maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
+                        );
+
+                        // Debug: Add a visible test widget to verify rendering
+                        return Stack(
+                          children: [
+                            GridView.builder(
+                              key: ValueKey(
+                                'pos_products_grid_${filteredProducts.length}',
                               ),
-                          itemCount: filteredProducts.length,
-                          itemBuilder: (context, index) {
-                            final product = filteredProducts[index];
-                            return POSProductCard(
-                              product: product,
-                              onTap: () => widget.onProductTap(product),
-                            );
-                          },
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    childAspectRatio: 0.85,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                  ),
+                              itemCount: filteredProducts.length,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              addAutomaticKeepAlives: true,
+                              addRepaintBoundaries: true,
+                              itemBuilder: (context, index) {
+                                if (index >= filteredProducts.length) {
+                                  print(
+                                    'POSProductGrid: Index out of bounds - index=$index, length=${filteredProducts.length}',
+                                  );
+                                  return SizedBox.shrink();
+                                }
+                                final product = filteredProducts[index];
+                                print(
+                                  'POSProductGrid: Building card for product ${product.name} at index $index',
+                                );
+                                try {
+                                  final card = POSProductCard(
+                                    product: product,
+                                    onTap: () => widget.onProductTap(product),
+                                  );
+                                  print(
+                                    'POSProductGrid: Card built successfully for ${product.name}',
+                                  );
+                                  return card;
+                                } catch (e, stackTrace) {
+                                  print(
+                                    'POSProductGrid: Error building card for ${product.name}: $e',
+                                  );
+                                  print(
+                                    'POSProductGrid: Stack trace: $stackTrace',
+                                  );
+                                  return Container(
+                                    color: Colors.red.withOpacity(0.3),
+                                    child: Center(
+                                      child: Text('Error: ${product.name}'),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                            // Debug: Show a visible indicator that GridView is rendering
+                            // Temporarily commented out to check if it's blocking cards
+                            // Positioned(
+                            //   top: 0,
+                            //   right: 0,
+                            //   child: Container(
+                            //     padding: EdgeInsets.all(4),
+                            //     color: Colors.red.withOpacity(0.7),
+                            //     child: Text(
+                            //       '${filteredProducts.length} products',
+                            //       style: TextStyle(
+                            //         color: Colors.white,
+                            //         fontSize: 10,
+                            //         fontWeight: FontWeight.bold,
+                            //       ),
+                            //     ),
+                            //   ),
+                            // ),
+                          ],
                         );
                       },
                     ),
@@ -217,4 +300,3 @@ class _POSProductGridState extends State<POSProductGrid> {
     );
   }
 }
-

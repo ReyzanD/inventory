@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/notification_item.dart';
-import '../providers/inventory_provider.dart';
+import '../providers/riverpod_inventory_provider.dart';
 import '../services/logging_service.dart';
 import '../l10n/app_localizations.dart';
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final localizations = AppLocalizations.of(context);
+    final inventoryState = ref.watch(inventoryProvider);
+    final notifications = inventoryState.notifications;
+    
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations!.notifications),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
       ),
-      body: Consumer<InventoryProvider>(
-        builder: (context, provider, child) {
-          final notifications = provider.notifications;
-
-          return notifications.isEmpty
+      body: notifications.isEmpty
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -61,9 +60,7 @@ class NotificationScreen extends StatelessWidget {
                       },
                     );
                   },
-                );
-        },
-      ),
+                )
     );
   }
 }

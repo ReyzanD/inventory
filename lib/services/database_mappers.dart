@@ -52,6 +52,9 @@ class DatabaseMappers {
         map['dateCreated'] as int,
       ),
       category: map['category'] as String,
+      barcode: map['barcode'] != null && map['barcode'].toString().isNotEmpty
+          ? map['barcode'].toString()
+          : null,
     );
   }
 

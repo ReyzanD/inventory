@@ -11,8 +11,14 @@ import '../l10n/app_localizations.dart';
 
 class AddProductScreen extends StatefulWidget {
   final Product? product; // Make product optional for editing
+  final String? prefilledBarcode; // Optional barcode to pre-fill
+  final bool fromPosApp; // Indicates if called from POS app (Android)
 
-  AddProductScreen({this.product});
+  AddProductScreen({
+    this.product,
+    this.prefilledBarcode,
+    this.fromPosApp = false, // Default to false (inventory app)
+  });
 
   @override
   _AddProductScreenState createState() => _AddProductScreenState();
@@ -24,6 +30,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   late TextEditingController _descriptionController;
   late TextEditingController _sellingPriceController;
   late TextEditingController _categoryController;
+  late TextEditingController _barcodeController;
 
   late String _selectedCategory;
   List<String> _categories = [
@@ -55,6 +62,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _categoryController = TextEditingController(
         text: widget.product!.category,
       );
+      _barcodeController = TextEditingController(
+        text: widget.product!.barcode ?? '',
+      );
       _selectedCategory = widget.product!.category;
       _components = List.from(widget.product!.components);
     } else {
@@ -63,6 +73,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _descriptionController = TextEditingController();
       _sellingPriceController = TextEditingController();
       _categoryController = TextEditingController();
+      _barcodeController = TextEditingController(
+        text: widget.prefilledBarcode ?? '',
+      );
       _selectedCategory = 'General';
       _components = [];
     }
@@ -74,6 +87,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _descriptionController.dispose();
     _sellingPriceController.dispose();
     _categoryController.dispose();
+    _barcodeController.dispose();
     super.dispose();
   }
 
@@ -142,6 +156,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       });
                     },
                   ),
+                  SizedBox(height: 16),
+                  TextFormField(
+                    controller: _barcodeController,
+                    decoration: InputDecoration(
+                      labelText: 'Barcode (Optional)',
+                      hintText: 'Enter or scan barcode',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.qr_code),
+                    ),
+                  ),
                   SizedBox(height: 24),
                   Text(
                     localizations?.productComponents ?? 'Product Components',
@@ -205,9 +229,18 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         sellingPrice: _sellingPriceController.text,
                         category: _selectedCategory,
                         components: _components,
+                        barcode: _barcodeController.text.trim().isNotEmpty
+                            ? _barcodeController.text.trim()
+                            : null,
                         saveFunction: widget.product != null
-                            ? (product) => provider.updateProduct(product)
-                            : (product) => provider.addProduct(product),
+                            ? (product) => provider.updateProduct(
+                                  product,
+                                  alsoUpdatePos: !widget.fromPosApp,
+                                )
+                            : (product) => provider.addProduct(
+                                  product,
+                                  alsoAddToPos: !widget.fromPosApp,
+                                ),
                         successMessage: widget.product != null
                             ? localizations?.productUpdatedSuccessfully ??
                                   'Product updated successfully'
@@ -216,7 +249,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       );
 
                       if (success) {
-                        Navigator.pop(context);
+                        Navigator.pop(context, true); // Return true to indicate product was created/updated
                       }
                     },
                     style: ElevatedButton.styleFrom(

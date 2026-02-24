@@ -5,11 +5,13 @@ import '../models/product.dart';
 import '../widgets/pos_widgets.dart';
 import '../utils/safe_state_helper.dart';
 import '../utils/currency_utils.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
+import '../models/inventory_item.dart';
 import '../services/pos_export_service.dart';
 import '../utils/error_handler.dart';
 import '../utils/app_icons.dart';
+import 'package:toastification/toastification.dart';
 import '../providers/pos_product_provider.dart';
 import '../services/backup_restore_service.dart';
 import 'package:file_picker/file_picker.dart';
@@ -26,6 +28,8 @@ import '../widgets/barcode/barcode_not_found_dialog.dart';
 import '../widgets/barcode/product_assignment_dialog.dart';
 import '../models/barcode_action.dart';
 import 'add_product_screen.dart';
+import '../widgets/pos/product_variant_dialog.dart';
+import '../widgets/pos/product_addon_dialog.dart';
 
 class POSScreen extends StatefulWidget {
   @override
@@ -58,37 +62,125 @@ class _POSScreenState extends State<POSScreen> {
   }
 
   void _refreshProducts() {
-    final posProvider = Provider.of<PosProductProvider>(
-      context,
-      listen: false,
-    );
+    final posProvider = Provider.of<PosProductProvider>(context, listen: false);
     posProvider.loadImportedProducts(forceRefresh: true);
   }
 
-  void _addToCart(Product product) {
+  Future<void> _addToCart(Product product) async {
     if (_isAddingToCart) return; // Prevent multiple rapid additions
 
     _isAddingToCart = true;
-    if (mounted) {
-      setState(() {
-        _cart.add(
-          PosTransactionItem(
-            productId: product.id,
-            productName: product.name,
-            quantity: 1,
-            unitPrice: product.sellingPrice,
-            totalItemPrice: product.sellingPrice,
-          ),
+
+    try {
+      // Debug: Log product variants and add-ons
+      print('POS: Adding product ${product.name} to cart');
+      print('POS: Product has ${product.variants.length} variants');
+      print('POS: Product has ${product.addOns.length} add-ons');
+
+      String? selectedVariantId;
+      String? selectedVariantName;
+      List<String> selectedAddOnIds = [];
+      List<String> selectedAddOnNames = [];
+
+      // Show variant selection dialog if product has variants
+      if (product.variants.isNotEmpty) {
+        print('POS: Showing variant dialog for ${product.name}');
+        selectedVariantId = await ProductVariantDialog.show(
+          context,
+          product.variants,
         );
+        if (selectedVariantId == null) {
+          // User cancelled variant selection
+          _isAddingToCart = false;
+          return;
+        }
+        final selectedVariant = product.variants.firstWhere(
+          (v) => v.id == selectedVariantId,
+        );
+        selectedVariantName = selectedVariant.name;
+      }
+
+      // Show add-on selection dialog if product has add-ons
+      if (product.addOns.isNotEmpty) {
+        print('POS: Showing add-on dialog for ${product.name}');
+        final result = await ProductAddOnDialog.show(context, product.addOns);
+        if (result == null) {
+          // User cancelled add-on selection
+          _isAddingToCart = false;
+          return;
+        }
+        selectedAddOnIds = result;
+        // Get add-on names
+        for (final addOnId in selectedAddOnIds) {
+          final addOn = product.addOns.firstWhere((a) => a.id == addOnId);
+          selectedAddOnNames.add(addOn.name);
+        }
+      }
+
+      // Calculate final price
+      final finalPrice = product.calculatePriceWithOptions(
+        variantId: selectedVariantId,
+        addOnIds: selectedAddOnIds,
+      );
+
+      // Build product name with variant
+      String displayName = product.name;
+      if (selectedVariantName != null) {
+        displayName = '$displayName ($selectedVariantName)';
+      }
+
+      if (mounted) {
+        setState(() {
+          // Create new item with variant and add-ons
+          final newItem = PosTransactionItem(
+            productId: product.id,
+            productName: displayName,
+            quantity: 1,
+            unitPrice: finalPrice,
+            totalItemPrice: finalPrice,
+            variantId: selectedVariantId,
+            variantName: selectedVariantName,
+            addOnIds: selectedAddOnIds,
+            addOnNames: selectedAddOnNames,
+          );
+
+          // Check if same item (same product + variant + add-ons) already exists
+          final existingItemIndex = _cart.indexWhere(
+            (item) => item.isSameItem(newItem),
+          );
+
+          if (existingItemIndex != -1) {
+            // Item sudah ada di cart, increment quantity
+            final existingItem = _cart[existingItemIndex];
+            final newQuantity = existingItem.quantity + 1;
+            final newTotalItemPrice = existingItem.unitPrice * newQuantity;
+
+            // Replace item dengan quantity baru
+            _cart[existingItemIndex] = PosTransactionItem(
+              productId: existingItem.productId,
+              productName: existingItem.productName,
+              quantity: newQuantity,
+              unitPrice: existingItem.unitPrice,
+              totalItemPrice: newTotalItemPrice,
+              variantId: existingItem.variantId,
+              variantName: existingItem.variantName,
+              addOnIds: existingItem.addOnIds,
+              addOnNames: existingItem.addOnNames,
+            );
+          } else {
+            // Item belum ada, tambahkan item baru
+            _cart.add(newItem);
+          }
+        });
+      }
+    } finally {
+      // Reset the flag after a short delay
+      Future.delayed(Duration(milliseconds: 150), () {
+        if (mounted) {
+          _isAddingToCart = false;
+        }
       });
     }
-
-    // Reset the flag after a short delay
-    Future.delayed(Duration(milliseconds: 150), () {
-      if (mounted) {
-        _isAddingToCart = false;
-      }
-    });
   }
 
   Future<void> _processTransaction() async {
@@ -121,11 +213,60 @@ class _POSScreenState extends State<POSScreen> {
         );
         for (final cartItem in _cart) {
           try {
-            // Reduce inventory for each sold item with quantity
-            await inventoryProvider.reduceInventoryForSoldProductWithQuantity(
-              cartItem.productId,
-              cartItem.quantity,
-            );
+            // Get product to access variants and add-ons
+            final dbService = LocalDatabaseService();
+            final product = await dbService.getProductById(cartItem.productId);
+
+            if (product != null) {
+              // Calculate inventory deductions including variant and add-on components
+              final deductions = product.deductInventoryQuantities(
+                variantId: cartItem.variantId,
+                addOnIds: cartItem.addOnIds,
+                allVariants: product.variants,
+                allAddOns: product.addOns,
+              );
+
+              // Reduce inventory for each component with quantity multiplier
+              for (final entry in deductions.entries) {
+                try {
+                  final inventoryItem = inventoryProvider.inventoryItems
+                      .firstWhere((i) => i.id == entry.key);
+
+                  final quantityToReduce = entry.value * cartItem.quantity;
+
+                  // Use unit conversion if needed
+                  final updatedQuantity =
+                      inventoryItem.quantity - quantityToReduce;
+
+                  if (updatedQuantity >= 0) {
+                    final updatedItem = InventoryItem(
+                      id: inventoryItem.id,
+                      name: inventoryItem.name,
+                      description: inventoryItem.description,
+                      quantity: updatedQuantity,
+                      unit: inventoryItem.unit,
+                      costPerUnit: inventoryItem.costPerUnit,
+                      sellingPricePerUnit: inventoryItem.sellingPricePerUnit,
+                      dateAdded: inventoryItem.dateAdded,
+                      category: inventoryItem.category,
+                      lowStockThreshold: inventoryItem.lowStockThreshold,
+                      expiryDate: inventoryItem.expiryDate,
+                    );
+
+                    await inventoryProvider.updateInventoryItem(updatedItem);
+                  }
+                } catch (e) {
+                  // Item not found, continue to next component
+                  continue;
+                }
+              }
+            } else {
+              // Fallback to old method if product not found
+              await inventoryProvider.reduceInventoryForSoldProductWithQuantity(
+                cartItem.productId,
+                cartItem.quantity,
+              );
+            }
           } catch (e) {
             // Product might not have inventory components or not found
             // This is OK for standalone POS mode - continue silently
@@ -164,14 +305,24 @@ class _POSScreenState extends State<POSScreen> {
       // Show success message
       final localizations = AppLocalizations.of(context);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${localizations?.transactionCompleted ?? 'Transaction completed! Total:'} ${CurrencyUtils.formatRupiah(transaction.total)}',
-            ),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
+        toastification.show(
+          context: context,
+          type: ToastificationType.success,
+          style: ToastificationStyle.fillColored,
+          title: Text(
+            localizations?.transactionCompleted ?? 'Transaction completed!',
           ),
+          description: Text(
+            'Total: ${CurrencyUtils.formatRupiah(transaction.total)}',
+          ),
+          alignment: Alignment.topRight,
+          autoCloseDuration: Duration(seconds: 3),
+          showProgressBar: true,
+          closeButtonShowType: CloseButtonShowType.always,
+          closeOnClick: true,
+          pauseOnHover: true,
+          dragToClose: true,
+          applyBlurEffect: true,
         );
       }
     } catch (e) {
@@ -184,19 +335,20 @@ class _POSScreenState extends State<POSScreen> {
   }
 
   Future<void> _undoTransaction(PosTransaction transaction) async {
+    final localizations = AppLocalizations.of(context);
     // Show confirmation dialog
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Batalkan Transaksi?'),
+        title: Text(localizations?.cancelTransaction ?? 'Cancel Transaction?'),
         content: Text(
-          'Apakah Anda yakin ingin membatalkan transaksi ini?\n\n'
-          'Transaksi akan dihapus dan inventory akan dikembalikan.',
+          '${localizations?.cancelTransactionConfirmation ?? 'Are you sure you want to cancel this transaction?'}\n\n'
+          '${localizations?.cancelTransactionDescription ?? 'The transaction will be deleted and inventory will be restored.'}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(localizations?.cancel ?? 'Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -204,7 +356,7 @@ class _POSScreenState extends State<POSScreen> {
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Ya, Batalkan'),
+            child: Text(localizations?.yesCancel ?? 'Yes, Cancel'),
           ),
         ],
       ),
@@ -240,25 +392,28 @@ class _POSScreenState extends State<POSScreen> {
       // Delete transaction from database
       await posService.undoTransaction(transaction.id);
 
+      final localizations = AppLocalizations.of(context);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Transaksi berhasil dibatalkan'),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
-          ),
+        ErrorHandler.showWarningToast(
+          context,
+          localizations?.transactionCancelled ??
+              'Transaction cancelled successfully',
         );
       }
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal membatalkan transaksi',
+        customMessage:
+            localizations?.failedToCancelTransaction ??
+            'Failed to cancel transaction',
       );
     }
   }
 
   Future<PaymentMethod?> _showPaymentMethodDialog() async {
+    final localizations = AppLocalizations.of(context);
     final transaction = PosTransaction.create(
       id: '',
       items: _cart,
@@ -296,20 +451,37 @@ class _POSScreenState extends State<POSScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Pilih Metode Pembayaran',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Total: ${CurrencyUtils.formatRupiah(transaction.total)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final isDark =
+                                Theme.of(context).brightness == Brightness.dark;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  localizations?.selectPaymentMethod ??
+                                      'Select Payment Method',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${localizations?.total ?? 'Total'}: ${CurrencyUtils.formatRupiah(transaction.total)}',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -323,80 +495,98 @@ class _POSScreenState extends State<POSScreen> {
                 Color color;
                 switch (method) {
                   case PaymentMethod.cash:
-                    methodName = 'Tunai';
+                    methodName = localizations?.paymentMethodCash ?? 'Cash';
                     icon = AppIcons.money;
                     color = Colors.green;
                     break;
                   case PaymentMethod.card:
-                    methodName = 'Kartu';
+                    methodName = localizations?.paymentMethodCard ?? 'Card';
                     icon = AppIcons.payment;
                     color = Colors.blue;
                     break;
                   case PaymentMethod.transfer:
-                    methodName = 'Transfer';
+                    methodName =
+                        localizations?.paymentMethodTransfer ?? 'Transfer';
                     icon = AppIcons.money;
                     color = Colors.orange;
                     break;
                   case PaymentMethod.eWallet:
-                    methodName = 'E-Wallet';
+                    methodName =
+                        localizations?.paymentMethodEWallet ?? 'E-Wallet';
                     icon = AppIcons.payment;
                     color = Colors.purple;
                     break;
                   case PaymentMethod.other:
-                    methodName = 'Lain-lain';
+                    methodName = localizations?.paymentMethodOther ?? 'Other';
                     icon = AppIcons.money;
                     color = Colors.grey;
                     break;
                 }
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => Navigator.pop(context, method),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey[300]!),
+                return Builder(
+                  builder: (context) {
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context, method),
                           borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isDark ? Color(0xFF2A3F3C) : Colors.white,
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withOpacity(0.15)
+                                    : Colors.grey[300]!,
                               ),
-                              child: Icon(icon, color: color, size: 24),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                methodName,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(icon, color: color, size: 24),
                                 ),
-                              ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    methodName,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_ios,
+                                  size: 16,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colors.grey[400],
+                                ),
+                              ],
                             ),
-                            Icon(
-                              Icons.arrow_forward_ios,
-                              size: 16,
-                              color: Colors.grey[400],
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 );
               }),
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Batal'),
+                child: Text(localizations?.cancel ?? 'Cancel'),
               ),
             ],
           ),
@@ -417,11 +607,10 @@ class _POSScreenState extends State<POSScreen> {
       final transactions = await posService.getAllPosTransactions();
 
       if (transactions.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No transactions to export'),
-            backgroundColor: Colors.orange,
-          ),
+        final localizations = AppLocalizations.of(context);
+        ErrorHandler.showWarningToast(
+          context,
+          localizations?.noTransactionsToExport ?? 'No transactions to export',
         );
         return;
       }
@@ -432,30 +621,39 @@ class _POSScreenState extends State<POSScreen> {
 
       final showSummary = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Export Transactions'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Ready to export:'),
-              const SizedBox(height: 8),
-              Text('• ${transactions.length} transaction(s)'),
-              Text('• $totalItems item(s)'),
-              Text('• Total value: ${CurrencyUtils.formatRupiah(totalValue)}'),
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          return AlertDialog(
+            title: Text(
+              localizations?.exportTransactions ?? 'Export Transactions',
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(localizations?.readyToExport ?? 'Ready to export:'),
+                const SizedBox(height: 8),
+                Text(
+                  '• ${transactions.length} ${localizations?.transactions ?? 'transaction(s)'}',
+                ),
+                Text('• $totalItems ${localizations?.items ?? 'item(s)'}'),
+                Text(
+                  '• ${localizations?.totalValue ?? 'Total value'}: ${CurrencyUtils.formatRupiah(totalValue)}',
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(localizations?.cancel ?? 'Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(localizations?.continueButton ?? 'Continue'),
+              ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
+          );
+        },
       );
 
       if (showSummary != true) {
@@ -468,26 +666,35 @@ class _POSScreenState extends State<POSScreen> {
       // Show format selection dialog
       final format = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Export Format'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(AppIcons.csv),
-                title: const Text('CSV'),
-                subtitle: const Text('Comma-separated values'),
-                onTap: () => Navigator.pop(context, 'csv'),
-              ),
-              ListTile(
-                leading: Icon(AppIcons.json),
-                title: const Text('JSON'),
-                subtitle: const Text('JavaScript Object Notation'),
-                onTap: () => Navigator.pop(context, 'json'),
-              ),
-            ],
-          ),
-        ),
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          return AlertDialog(
+            title: Text(localizations?.exportFormat ?? 'Export Format'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: Icon(AppIcons.csv),
+                  title: const Text('CSV'),
+                  subtitle: Text(
+                    localizations?.commaSeparatedValues ??
+                        'Comma-separated values',
+                  ),
+                  onTap: () => Navigator.pop(context, 'csv'),
+                ),
+                ListTile(
+                  leading: Icon(AppIcons.json),
+                  title: const Text('JSON'),
+                  subtitle: Text(
+                    localizations?.javascriptObjectNotation ??
+                        'JavaScript Object Notation',
+                  ),
+                  onTap: () => Navigator.pop(context, 'json'),
+                ),
+              ],
+            ),
+          );
+        },
       );
 
       if (format == null) {
@@ -500,26 +707,34 @@ class _POSScreenState extends State<POSScreen> {
       // Ask user: Save or Share
       final action = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Export Transactions'),
-          content: const Text('Choose how you want to export the file:'),
-          actions: [
-            TextButton.icon(
-              icon: Icon(Icons.save),
-              label: const Text('Save File'),
-              onPressed: () => Navigator.pop(context, 'save'),
+        builder: (context) {
+          final localizations = AppLocalizations.of(context);
+          return AlertDialog(
+            title: Text(
+              localizations?.exportTransactions ?? 'Export Transactions',
             ),
-            TextButton.icon(
-              icon: Icon(Icons.share),
-              label: const Text('Share'),
-              onPressed: () => Navigator.pop(context, 'share'),
+            content: Text(
+              localizations?.chooseExportMethod ??
+                  'Choose how you want to export the file:',
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton.icon(
+                icon: Icon(Icons.save),
+                label: Text(localizations?.saveFile ?? 'Save File'),
+                onPressed: () => Navigator.pop(context, 'save'),
+              ),
+              TextButton.icon(
+                icon: Icon(Icons.share),
+                label: Text(localizations?.share ?? 'Share'),
+                onPressed: () => Navigator.pop(context, 'share'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(localizations?.cancel ?? 'Cancel'),
+              ),
+            ],
+          );
+        },
       );
 
       if (action == null) {
@@ -559,11 +774,10 @@ class _POSScreenState extends State<POSScreen> {
           await file.writeAsString(content);
 
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('File saved to: $savedPath'),
-                backgroundColor: Colors.green,
-              ),
+            final localizations = AppLocalizations.of(context);
+            ErrorHandler.showSuccessSnackBar(
+              context,
+              '${localizations?.fileSavedTo ?? 'File saved to:'} $savedPath',
             );
           }
         }
@@ -576,21 +790,21 @@ class _POSScreenState extends State<POSScreen> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Exported ${transactions.length} transaction(s) successfully',
-              ),
-              backgroundColor: Colors.green,
-            ),
+          final localizations = AppLocalizations.of(context);
+          ErrorHandler.showSuccessSnackBar(
+            context,
+            '${localizations?.exportedTransactionsSuccessfully ?? 'Exported'} ${transactions.length} ${localizations?.transactions ?? 'transaction(s)'} successfully',
           );
         }
       }
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to export transactions',
+        customMessage:
+            localizations?.failedToExportTransactions ??
+            'Failed to export transactions',
       );
     } finally {
       if (mounted) {
@@ -609,11 +823,13 @@ class _POSScreenState extends State<POSScreen> {
     });
 
     try {
+      final localizations = AppLocalizations.of(context);
       // Pick file
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'json'],
-        dialogTitle: 'Select Products File',
+        dialogTitle:
+            localizations?.selectProductsFile ?? 'Select Products File',
       );
 
       if (result == null || result.files.single.path == null) {
@@ -635,7 +851,8 @@ class _POSScreenState extends State<POSScreen> {
         final jsonData = jsonDecode(fileContent);
         if (jsonData is! List) {
           throw Exception(
-            'Invalid JSON format. Expected an array of products.',
+            localizations?.invalidJsonFormat ??
+                'Invalid JSON format. Expected an array of products.',
           );
         }
         products = jsonData
@@ -646,15 +863,23 @@ class _POSScreenState extends State<POSScreen> {
       } else if (extension == 'csv') {
         // Validate and parse CSV
         if (!_backupService.validateProductCsv(fileContent)) {
-          throw Exception('Invalid CSV format');
+          throw Exception(
+            localizations?.invalidCsvFormat ?? 'Invalid CSV format',
+          );
         }
         products = _backupService.importProductsFromCsv(fileContent);
       } else {
-        throw Exception('Unsupported file format. Please use CSV or JSON.');
+        throw Exception(
+          localizations?.unsupportedFileFormat ??
+              'Unsupported file format. Please use CSV or JSON.',
+        );
       }
 
       if (products.isEmpty) {
-        throw Exception('No valid products found in file');
+        throw Exception(
+          localizations?.noValidProductsFound ??
+              'No valid products found in file',
+        );
       }
 
       // Show preview dialog
@@ -678,20 +903,20 @@ class _POSScreenState extends State<POSScreen> {
       await posProvider.importProducts(products);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Successfully imported ${products.length} product(s)',
-            ),
-            backgroundColor: Colors.green,
-          ),
+        final localizations = AppLocalizations.of(context);
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          '${localizations?.successfullyImportedProducts ?? 'Successfully imported'} ${products.length} ${localizations?.products ?? 'product(s)'}',
         );
       }
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to import products',
+        customMessage:
+            localizations?.failedToImportProducts ??
+            'Failed to import products',
       );
     } finally {
       if (mounted) {
@@ -709,9 +934,7 @@ class _POSScreenState extends State<POSScreen> {
       // Open barcode scanner
       final barcode = await Navigator.push<String>(
         context,
-        MaterialPageRoute(
-          builder: (context) => BarcodeScannerScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => BarcodeScannerScreen()),
       );
 
       if (barcode == null || barcode.isEmpty) return;
@@ -719,16 +942,14 @@ class _POSScreenState extends State<POSScreen> {
       // Search for product by barcode
       final product = await _barcodeService.findProductByBarcode(barcode);
 
+      final localizations = AppLocalizations.of(context);
       if (product != null) {
         // Product found - add to cart
         _addToCart(product);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Product added: ${product.name}'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
+          ErrorHandler.showSuccessSnackBar(
+            context,
+            '${localizations?.productAdded ?? 'Product added:'} ${product.name}',
           );
         }
       } else {
@@ -742,10 +963,8 @@ class _POSScreenState extends State<POSScreen> {
           final result = await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => AddProductScreen(
-                    prefilledBarcode: barcode,
-                    fromPosApp: true,
-                  ),
+              builder: (context) =>
+                  AddProductScreen(prefilledBarcode: barcode, fromPosApp: true),
             ),
           );
 
@@ -759,23 +978,24 @@ class _POSScreenState extends State<POSScreen> {
             await posProvider.loadImportedProducts();
 
             // Try to find the newly created product and add to cart
-            final newProduct = await _barcodeService.findProductByBarcode(barcode);
+            final newProduct = await _barcodeService.findProductByBarcode(
+              barcode,
+            );
             if (newProduct != null) {
               _addToCart(newProduct);
             }
           }
         } else if (action == BarcodeAction.assignExisting) {
           // Show product selection dialog
-          final productsWithoutBarcode =
-              await _barcodeService.getProductsWithoutBarcode();
+          final productsWithoutBarcode = await _barcodeService
+              .getProductsWithoutBarcode();
 
           if (productsWithoutBarcode.isEmpty) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('No products without barcode found'),
-                  backgroundColor: Colors.orange,
-                ),
+              ErrorHandler.showWarningToast(
+                context,
+                localizations?.noProductsWithoutBarcode ??
+                    'No products without barcode found',
               );
             }
             return;
@@ -802,18 +1022,15 @@ class _POSScreenState extends State<POSScreen> {
               await posProvider.loadImportedProducts();
 
               // Find the updated product and add to cart
-              final updatedProduct =
-                  await _barcodeService.findProductByBarcode(barcode);
+              final updatedProduct = await _barcodeService.findProductByBarcode(
+                barcode,
+              );
               if (updatedProduct != null) {
                 _addToCart(updatedProduct);
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Barcode assigned to ${updatedProduct.name} and added to cart',
-                      ),
-                      backgroundColor: Colors.green,
-                    ),
+                  ErrorHandler.showSuccessSnackBar(
+                    context,
+                    '${localizations?.barcodeAssignedAndAddedToCart ?? 'Barcode assigned to'} ${updatedProduct.name} and added to cart',
                   );
                 }
               }
@@ -821,32 +1038,36 @@ class _POSScreenState extends State<POSScreen> {
               ErrorHandler.showErrorSnackBar(
                 context,
                 e,
-                customMessage: 'Failed to assign barcode',
+                customMessage:
+                    localizations?.failedToAssignBarcode ??
+                    'Failed to assign barcode',
               );
             }
           }
         }
       }
     } catch (e) {
+      final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to scan barcode',
+        customMessage:
+            localizations?.failedToScanBarcode ?? 'Failed to scan barcode',
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final hasScanner = AppFlavorConfig.hasBarcodeScanner;
-    
+
     // Debug: Log the scanner availability
     print('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
-    
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(localizations!.posSystem),
+        title: Text(localizations.posSystem),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
         actions: [
@@ -855,7 +1076,7 @@ class _POSScreenState extends State<POSScreen> {
             IconButton(
               icon: Icon(Icons.qr_code_scanner),
               onPressed: _handleBarcodeScan,
-              tooltip: 'Scan Barcode',
+              tooltip: localizations.scanBarcode,
             ),
           ],
           IconButton(
@@ -868,7 +1089,7 @@ class _POSScreenState extends State<POSScreen> {
                 ),
               );
             },
-            tooltip: 'Daftar Transaksi',
+            tooltip: localizations.transactionList,
           ),
           IconButton(
             icon: _isImporting
@@ -882,7 +1103,7 @@ class _POSScreenState extends State<POSScreen> {
                   )
                 : Icon(Icons.download),
             onPressed: _isImporting ? null : _importProducts,
-            tooltip: 'Import Products',
+            tooltip: localizations.importProducts,
           ),
           IconButton(
             icon: _isExporting
@@ -896,82 +1117,73 @@ class _POSScreenState extends State<POSScreen> {
                   )
                 : Icon(AppIcons.export),
             onPressed: _isExporting ? null : _exportTransactions,
-            tooltip: 'Export Transactions',
+            tooltip: localizations.exportTransactionsTooltip,
           ),
           PopupMenuButton<String>(
             icon: Icon(Icons.more_vert),
-            tooltip: 'More Options',
+            tooltip: localizations.moreOptions,
             onSelected: (value) async {
               final posProvider = Provider.of<PosProductProvider>(
                 context,
                 listen: false,
               );
-              
+
               if (value == 'refresh') {
                 _refreshProducts();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('POS products refreshed'),
-                    duration: Duration(seconds: 1),
-                  ),
+                ErrorHandler.showInfoToast(
+                  context,
+                  localizations.posProductsRefreshed,
                 );
               } else if (value == 'sync') {
                 try {
                   await posProvider.syncWithInventory();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('POS products synced with inventory'),
-                      backgroundColor: Colors.green,
-                      duration: Duration(seconds: 2),
-                    ),
+                  ErrorHandler.showSuccessSnackBar(
+                    context,
+                    localizations.posProductsSynced,
                   );
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Failed to sync: $e'),
-                      backgroundColor: Colors.red,
-                      duration: Duration(seconds: 2),
-                    ),
+                  ErrorHandler.showErrorSnackBar(
+                    context,
+                    e,
+                    customMessage: '${localizations.failedToSync} $e',
                   );
                 }
               } else if (value == 'clear') {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: Text('Clear All Products'),
+                    title: Text(localizations.clearAllProducts),
                     content: Text(
-                      'Are you sure you want to remove all products from POS? This action cannot be undone.',
+                      '${localizations.clearAllProductsConfirmation} ${localizations.clearAllProductsDescription}',
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(false),
-                        child: Text('Cancel'),
+                        child: Text(localizations.cancel),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(true),
-                        child: Text('Clear All', style: TextStyle(color: Colors.red)),
+                        child: Text(
+                          localizations.clearAll,
+                          style: TextStyle(color: Colors.red),
+                        ),
                       ),
                     ],
                   ),
                 );
-                
+
                 if (confirmed == true) {
                   try {
                     await posProvider.clearProducts();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('All POS products cleared'),
-                        backgroundColor: Colors.green,
-                        duration: Duration(seconds: 2),
-                      ),
+                    ErrorHandler.showSuccessSnackBar(
+                      context,
+                      localizations.allPosProductsCleared,
                     );
                   } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Failed to clear: $e'),
-                        backgroundColor: Colors.red,
-                        duration: Duration(seconds: 2),
-                      ),
+                    ErrorHandler.showErrorSnackBar(
+                      context,
+                      e,
+                      customMessage: '${localizations.failedToClear} $e',
                     );
                   }
                 }
@@ -984,7 +1196,7 @@ class _POSScreenState extends State<POSScreen> {
                   children: [
                     Icon(Icons.refresh, size: 20),
                     SizedBox(width: 8),
-                    Text('Refresh Products'),
+                    Text(localizations.refreshProducts),
                   ],
                 ),
               ),
@@ -994,7 +1206,7 @@ class _POSScreenState extends State<POSScreen> {
                   children: [
                     Icon(Icons.sync, size: 20),
                     SizedBox(width: 8),
-                    Text('Sync with Inventory'),
+                    Text(localizations.syncWithInventory),
                   ],
                 ),
               ),
@@ -1004,7 +1216,10 @@ class _POSScreenState extends State<POSScreen> {
                   children: [
                     Icon(Icons.delete_sweep, size: 20, color: Colors.red),
                     SizedBox(width: 8),
-                    Text('Clear All Products', style: TextStyle(color: Colors.red)),
+                    Text(
+                      localizations.clearAllProductsMenu,
+                      style: TextStyle(color: Colors.red),
+                    ),
                   ],
                 ),
               ),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
+import '../models/product_variant.dart';
+import '../models/product_addon.dart';
 import '../utils/validation_utils.dart';
 import '../utils/error_handler.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'package:uuid/uuid.dart';
 
 /// Helper utility for saving form data with consistent error handling
@@ -111,6 +113,9 @@ class FormSaveHelper {
     required List<ProductComponent> components,
     required Future<void> Function(Product) saveFunction,
     String? barcode,
+    List<ProductVariant> variants = const [],
+    List<ProductAddOn> addOns = const [],
+    String? productId, // For new products, use this ID if provided
     String successMessage = 'Product saved successfully',
   }) async {
     if (!formKey.currentState!.validate()) {
@@ -122,6 +127,12 @@ class FormSaveHelper {
           ? barcode.trim()
           : null;
 
+      // Use provided productId for new products, or generate one
+      final newProductId = productId ?? 
+          (variants.isNotEmpty ? variants.first.productId : null) ??
+          (addOns.isNotEmpty ? addOns.first.productId : null) ??
+          Uuid().v4();
+
       final product = existingProduct != null
           ? Product(
               id: existingProduct.id,
@@ -132,9 +143,11 @@ class FormSaveHelper {
               dateCreated: existingProduct.dateCreated,
               category: category,
               barcode: productBarcode,
+              variants: variants,
+              addOns: addOns,
             )
           : Product(
-              id: Uuid().v4(),
+              id: newProductId,
               name: ValidationUtils.sanitizeString(name),
               description: ValidationUtils.sanitizeString(description),
               sellingPrice: double.parse(sellingPrice),
@@ -142,6 +155,8 @@ class FormSaveHelper {
               dateCreated: DateTime.now(),
               category: category,
               barcode: productBarcode,
+              variants: variants,
+              addOns: addOns,
             );
 
       await saveFunction(product);
@@ -167,6 +182,9 @@ class FormSaveHelper {
             category: category,
             components: components,
             barcode: barcode,
+            variants: variants,
+            addOns: addOns,
+            productId: productId,
             saveFunction: saveFunction,
             successMessage: successMessage,
           );

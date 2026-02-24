@@ -5,13 +5,12 @@ import '../../utils/currency_utils.dart';
 class ProductAssignmentDialog extends StatefulWidget {
   final List<Product> products;
 
-  const ProductAssignmentDialog({
-    Key? key,
-    required this.products,
-  }) : super(key: key);
+  const ProductAssignmentDialog({Key? key, required this.products})
+    : super(key: key);
 
   @override
-  _ProductAssignmentDialogState createState() => _ProductAssignmentDialogState();
+  _ProductAssignmentDialogState createState() =>
+      _ProductAssignmentDialogState();
 
   static Future<Product?> show(BuildContext context, List<Product> products) {
     return showDialog<Product>(
@@ -45,12 +44,22 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
                   final product = widget.products[index];
                   final isSelected = _selectedProduct?.id == product.id;
 
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  final selectedColor = isDark
+                      ? Color(
+                          0xFF34D399,
+                        ) // Emerald-400 - lighter green for dark theme
+                      : Theme.of(context).primaryColor;
+
                   return RadioListTile<Product>(
                     title: Text(product.name),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Price: ${CurrencyUtils.formatRupiah(product.sellingPrice)}'),
+                        Text(
+                          'Price: ${CurrencyUtils.formatRupiah(product.sellingPrice)}',
+                        ),
                         Text('Category: ${product.category}'),
                       ],
                     ),
@@ -62,6 +71,10 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
                       });
                     },
                     selected: isSelected,
+                    activeColor: selectedColor,
+                    selectedTileColor: isDark
+                        ? selectedColor.withOpacity(0.2)
+                        : selectedColor.withOpacity(0.1),
                   );
                 },
               ),
@@ -81,4 +94,3 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
     );
   }
 }
-

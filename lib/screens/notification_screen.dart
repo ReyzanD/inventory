@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/notification_item.dart';
 import '../providers/riverpod_inventory_provider.dart';
 import '../services/logging_service.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class NotificationScreen extends ConsumerWidget {
   @override

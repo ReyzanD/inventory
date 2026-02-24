@@ -16,7 +16,7 @@ class ReportTypeSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color ?? Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -56,6 +56,13 @@ class ReportTypeSelector extends StatelessWidget {
     IconData icon,
   ) {
     final isSelected = selectedReport == value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Use lighter green for selected state in dark theme
+    final selectedColor = isDark
+        ? Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
+        : Theme.of(context).primaryColor;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -65,13 +72,13 @@ class ReportTypeSelector extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isSelected
-                ? Theme.of(context).primaryColor.withOpacity(0.1)
-                : Colors.grey[100],
+                ? selectedColor.withOpacity(isDark ? 0.3 : 0.1)
+                : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100]),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? Theme.of(context).primaryColor
-                  : Colors.grey[300]!,
+                  ? selectedColor.withOpacity(isDark ? 0.8 : 1.0)
+                  : (isDark ? Colors.grey.shade700 : Colors.grey[300]!),
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -81,8 +88,8 @@ class ReportTypeSelector extends StatelessWidget {
               Icon(
                 icon,
                 color: isSelected
-                    ? Theme.of(context).primaryColor
-                    : Colors.grey[600],
+                    ? selectedColor
+                    : (isDark ? Colors.white70 : Colors.grey[600]),
               ),
               const SizedBox(width: 8),
               Text(
@@ -90,8 +97,8 @@ class ReportTypeSelector extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected
-                      ? Theme.of(context).primaryColor
-                      : Colors.grey[700],
+                      ? selectedColor
+                      : (isDark ? Colors.white70 : Colors.grey[700]),
                 ),
               ),
             ],
@@ -101,4 +108,3 @@ class ReportTypeSelector extends StatelessWidget {
     );
   }
 }
-

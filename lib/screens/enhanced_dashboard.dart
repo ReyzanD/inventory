@@ -7,7 +7,7 @@ import '../widgets/profit_margin_chart.dart';
 import '../widgets/top_value_items_chart.dart';
 import '../widgets/expiry_date_tracker_chart.dart';
 import '../services/analytics_service.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'pdf_report_generator.dart';
 
 class EnhancedDashboard extends StatefulWidget {

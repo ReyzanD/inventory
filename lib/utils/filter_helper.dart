@@ -43,6 +43,15 @@ class FilterHelper {
     }).toList();
   }
 
+  /// Filter inventory items by low stock (quantity < lowStockThreshold)
+  static List<InventoryItem> filterInventoryByLowStock(
+    List<InventoryItem> items,
+  ) {
+    return items.where((item) {
+      return item.quantity < item.lowStockThreshold;
+    }).toList();
+  }
+
   /// Filter inventory items by date range
   static List<InventoryItem> filterInventoryByDateRange(
     List<InventoryItem> items,
@@ -120,16 +129,21 @@ class FilterHelper {
     double? maxStock,
     DateTime? startDate,
     DateTime? endDate,
+    bool lowStockOnly = false,
   }) {
     List<InventoryItem> filtered = items;
 
     filtered = filterInventoryBySearch(filtered, searchQuery);
     filtered = filterInventoryByCategory(filtered, category);
-    
+
+    if (lowStockOnly) {
+      filtered = filterInventoryByLowStock(filtered);
+    }
+
     if (minStock != null && maxStock != null) {
       filtered = filterInventoryByStockRange(filtered, minStock, maxStock);
     }
-    
+
     if (startDate != null && endDate != null) {
       filtered = filterInventoryByDateRange(filtered, startDate, endDate);
     }
@@ -165,4 +179,3 @@ class FilterHelper {
     return filtered;
   }
 }
-

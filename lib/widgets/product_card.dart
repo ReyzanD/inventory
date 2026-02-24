@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 
 class ProductCard extends StatelessWidget {
@@ -36,6 +36,7 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final profitPercentage = cogs > 0 ? (profit / cogs) * 100 : 0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
       margin: EdgeInsets.all(8),
@@ -43,7 +44,9 @@ class ProductCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: Colors.grey.shade200.withOpacity(0.6),
+          color: isDark
+              ? Colors.white.withOpacity(0.08)
+              : Colors.grey.shade200.withOpacity(0.6),
           width: 1,
         ),
       ),
@@ -58,7 +61,7 @@ class ProductCard extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
-                  color: Colors.grey[850],
+                  color: isDark ? Colors.white : Colors.grey[850],
                   letterSpacing: -0.2,
                 ),
               ),
@@ -75,7 +78,10 @@ class ProductCard extends StatelessWidget {
         ),
         subtitle: Text(
           '${localizations?.cogs ?? 'COGS:'} ${cogs > 0 ? CurrencyUtils.formatRupiah(cogs) : 'N/A'} | ${cogs > 0 ? '${profitPercentage.toStringAsFixed(1)}%' : 'N/A'} ${localizations?.profit ?? 'profit'} | $componentsCount ${localizations?.components ?? 'components'}',
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? Colors.white70 : Colors.grey[600],
+          ),
         ),
         children: [
           Padding(
@@ -85,7 +91,11 @@ class ProductCard extends StatelessWidget {
               children: [
                 Text(
                   '${localizations?.componentsCount ?? 'Components'} ($componentsCount):',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
                 ),
                 SizedBox(height: 8),
                 ...componentsList
@@ -94,10 +104,20 @@ class ProductCard extends StatelessWidget {
                         margin: EdgeInsets.only(bottom: 4),
                         padding: EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey[300]!),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.2)
+                                : Colors.grey[300]!,
+                          ),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(component, style: TextStyle(fontSize: 12)),
+                        child: Text(
+                          component,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
                       ),
                     )
                     .toList(),

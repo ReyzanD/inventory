@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/app_settings.dart';
-import '../../l10n/app_localizations.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
 import '../../screens/backup_restore_screen.dart';
 
@@ -28,9 +28,7 @@ class OtherSettingsSection extends StatelessWidget {
               title: Text(localizations.autoBackup),
               value: settings.enableAutoBackup,
               onChanged: (value) {
-                onSettingsChanged(
-                  settings.copyWith(enableAutoBackup: value),
-                );
+                onSettingsChanged(settings.copyWith(enableAutoBackup: value));
               },
             ),
             if (settings.enableAutoBackup)
@@ -50,9 +48,7 @@ class OtherSettingsSection extends StatelessWidget {
                       onChanged: (value) {
                         if (value != null) {
                           onSettingsChanged(
-                            settings.copyWith(
-                              autoBackupIntervalDays: value,
-                            ),
+                            settings.copyWith(autoBackupIntervalDays: value),
                           );
                         }
                       },
@@ -64,9 +60,7 @@ class OtherSettingsSection extends StatelessWidget {
               title: Text(localizations.soundEffects),
               value: settings.enableSoundEffects,
               onChanged: (value) {
-                onSettingsChanged(
-                  settings.copyWith(enableSoundEffects: value),
-                );
+                onSettingsChanged(settings.copyWith(enableSoundEffects: value));
               },
             ),
             SwitchListTile(
@@ -81,7 +75,7 @@ class OtherSettingsSection extends StatelessWidget {
             Divider(),
             ListTile(
               leading: Icon(AppIcons.backup),
-              title: Text('Backup & Restore'),
+              title: Text(localizations.backupRestore),
               subtitle: Text('Export/Import data and POS transactions'),
               trailing: Icon(AppIcons.arrowRight),
               onTap: () {
@@ -99,4 +93,3 @@ class OtherSettingsSection extends StatelessWidget {
     );
   }
 }
-

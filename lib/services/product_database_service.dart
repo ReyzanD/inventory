@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import 'dart:convert';
 import '../models/product.dart';
 import '../services/database_mappers.dart';
 import '../utils/database_mapper_helper.dart';
@@ -12,10 +13,11 @@ class ProductDatabaseService {
 
   Future<void> insertProduct(Product product) async {
     await db.transaction((txn) async {
-      // Insert product (excluding components from product map)
+      // Insert product (excluding components, variants, addons from product map)
       var productMap = product.toMap();
-      // Remove components list from product map since they're stored separately
       productMap.remove('components');
+      productMap.remove('variants');
+      productMap.remove('addOns');
 
       await txn.insert(tableProducts, productMap);
 
@@ -26,22 +28,73 @@ class ProductDatabaseService {
           DatabaseMappers.productComponentToMap(product.id, component),
         );
       }
+
+      // Insert variants
+      for (final variant in product.variants) {
+        await txn.insert(
+          'product_variants',
+          DatabaseMappers.productVariantToMap(variant),
+        );
+        // Insert variant components
+        for (final component in variant.components) {
+          await txn.insert(
+            'product_variant_components',
+            DatabaseMappers.productVariantComponentToMap(variant.id, component),
+          );
+        }
+      }
+
+      // Insert add-ons
+      for (final addOn in product.addOns) {
+        await txn.insert(
+          'product_addons',
+          DatabaseMappers.productAddOnToMap(addOn),
+        );
+        // Insert add-on components
+        for (final component in addOn.components) {
+          await txn.insert(
+            'product_addon_components',
+            DatabaseMappers.productAddOnComponentToMap(addOn.id, component),
+          );
+        }
+      }
     });
   }
 
   Future<void> updateProduct(Product product) async {
     await db.transaction((txn) async {
-      // Delete existing components
+      // Delete existing components, variants, and add-ons
       await txn.delete(
         'product_components',
         where: "productId = ?",
         whereArgs: [product.id],
       );
+      await txn.delete(
+        'product_variant_components',
+        where: "variantId IN (SELECT id FROM product_variants WHERE productId = ?)",
+        whereArgs: [product.id],
+      );
+      await txn.delete(
+        'product_variants',
+        where: "productId = ?",
+        whereArgs: [product.id],
+      );
+      await txn.delete(
+        'product_addon_components',
+        where: "addonId IN (SELECT id FROM product_addons WHERE productId = ?)",
+        whereArgs: [product.id],
+      );
+      await txn.delete(
+        'product_addons',
+        where: "productId = ?",
+        whereArgs: [product.id],
+      );
 
-      // Update product (excluding components from product map)
+      // Update product (excluding components, variants, addons from product map)
       var productMap = product.toMap();
-      // Remove components list from product map since they're stored separately
       productMap.remove('components');
+      productMap.remove('variants');
+      productMap.remove('addOns');
 
       await txn.update(
         tableProducts,
@@ -57,14 +110,65 @@ class ProductDatabaseService {
           DatabaseMappers.productComponentToMap(product.id, component),
         );
       }
+
+      // Insert new variants
+      for (final variant in product.variants) {
+        await txn.insert(
+          'product_variants',
+          DatabaseMappers.productVariantToMap(variant),
+        );
+        // Insert variant components
+        for (final component in variant.components) {
+          await txn.insert(
+            'product_variant_components',
+            DatabaseMappers.productVariantComponentToMap(variant.id, component),
+          );
+        }
+      }
+
+      // Insert new add-ons
+      for (final addOn in product.addOns) {
+        await txn.insert(
+          'product_addons',
+          DatabaseMappers.productAddOnToMap(addOn),
+        );
+        // Insert add-on components
+        for (final component in addOn.components) {
+          await txn.insert(
+            'product_addon_components',
+            DatabaseMappers.productAddOnComponentToMap(addOn.id, component),
+          );
+        }
+      }
     });
   }
 
   Future<void> deleteProduct(String id) async {
     await db.transaction((txn) async {
-      // Delete components first
+      // Delete components, variant components, and addon components first
       await txn.delete(
         'product_components',
+        where: "productId = ?",
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'product_variant_components',
+        where: "variantId IN (SELECT id FROM product_variants WHERE productId = ?)",
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'product_addon_components',
+        where: "addonId IN (SELECT id FROM product_addons WHERE productId = ?)",
+        whereArgs: [id],
+      );
+      // Delete variants and add-ons
+      await txn.delete(
+        'product_variants',
+        where: "productId = ?",
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'product_addons',
         where: "productId = ?",
         whereArgs: [id],
       );
@@ -89,6 +193,38 @@ class ProductDatabaseService {
       whereArgs: productIds,
     );
 
+    // Get all variants and variant components
+    final List<Map<String, dynamic>> allVariantMaps = await db.query(
+      'product_variants',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> variantIds = allVariantMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allVariantComponentMaps = variantIds.isNotEmpty
+        ? await db.query(
+            'product_variant_components',
+            where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
+            whereArgs: variantIds,
+          )
+        : [];
+
+    // Get all add-ons and add-on components
+    final List<Map<String, dynamic>> allAddOnMaps = await db.query(
+      'product_addons',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> addOnIds = allAddOnMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allAddOnComponentMaps = addOnIds.isNotEmpty
+        ? await db.query(
+            'product_addon_components',
+            where: "addonId IN (${addOnIds.map((_) => '?').join(',')})",
+            whereArgs: addOnIds,
+          )
+        : [];
+
     // Group components by productId for O(1) lookup
     final Map<String, List<Map<String, dynamic>>> componentsByProductId = {};
     for (var componentMap in allComponentMaps) {
@@ -96,8 +232,50 @@ class ProductDatabaseService {
       componentsByProductId.putIfAbsent(productId, () => []).add(componentMap);
     }
 
-    // Build products list with pre-fetched components
-    return DatabaseMapperHelper.mapToProducts(maps, componentsByProductId);
+    // Group variants by productId
+    final Map<String, List<Map<String, dynamic>>> variantsByProductId = {};
+    for (var variantMap in allVariantMaps) {
+      final productId = variantMap['productId'] as String;
+      variantsByProductId.putIfAbsent(productId, () => []).add(variantMap);
+    }
+
+    // Group variant components by variantId
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    for (var componentMap in allVariantComponentMaps) {
+      final variantId = componentMap['variantId'] as String;
+      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+    }
+
+    // Group add-ons by productId
+    final Map<String, List<Map<String, dynamic>>> addOnsByProductId = {};
+    for (var addOnMap in allAddOnMaps) {
+      final productId = addOnMap['productId'] as String;
+      addOnsByProductId.putIfAbsent(productId, () => []).add(addOnMap);
+    }
+
+    // Group add-on components by addOnId
+    final Map<String, List<Map<String, dynamic>>> addOnComponentsByAddOnId = {};
+    for (var componentMap in allAddOnComponentMaps) {
+      final addOnId = componentMap['addonId'] as String;
+      addOnComponentsByAddOnId.putIfAbsent(addOnId, () => []).add(componentMap);
+    }
+
+    // Build products list with pre-fetched data
+    return List.generate(maps.length, (i) {
+      final productId = maps[i]['id'] as String;
+      final componentMaps = componentsByProductId[productId] ?? [];
+      final variantMaps = variantsByProductId[productId] ?? [];
+      final addOnMaps = addOnsByProductId[productId] ?? [];
+      
+      return DatabaseMappers.mapToProduct(
+        maps[i],
+        componentMaps,
+        variantMaps: variantMaps,
+        variantComponentMaps: variantComponentsByVariantId,
+        addOnMaps: addOnMaps,
+        addOnComponentMaps: addOnComponentsByAddOnId,
+      );
+    });
   }
 
   /// Get products with pagination
@@ -145,8 +323,82 @@ class ProductDatabaseService {
       componentsByProductId.putIfAbsent(productId, () => []).add(componentMap);
     }
 
+    // Get all variants and variant components
+    final List<Map<String, dynamic>> allVariantMaps = await db.query(
+      'product_variants',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> variantIds = allVariantMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allVariantComponentMaps = variantIds.isNotEmpty
+        ? await db.query(
+            'product_variant_components',
+            where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
+            whereArgs: variantIds,
+          )
+        : [];
+
+    // Get all add-ons and add-on components
+    final List<Map<String, dynamic>> allAddOnMaps = await db.query(
+      'product_addons',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> addOnIds = allAddOnMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allAddOnComponentMaps = addOnIds.isNotEmpty
+        ? await db.query(
+            'product_addon_components',
+            where: "addonId IN (${addOnIds.map((_) => '?').join(',')})",
+            whereArgs: addOnIds,
+          )
+        : [];
+
+    // Group variants by productId
+    final Map<String, List<Map<String, dynamic>>> variantsByProductId = {};
+    for (var variantMap in allVariantMaps) {
+      final productId = variantMap['productId'] as String;
+      variantsByProductId.putIfAbsent(productId, () => []).add(variantMap);
+    }
+
+    // Group variant components by variantId
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    for (var componentMap in allVariantComponentMaps) {
+      final variantId = componentMap['variantId'] as String;
+      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+    }
+
+    // Group add-ons by productId
+    final Map<String, List<Map<String, dynamic>>> addOnsByProductId = {};
+    for (var addOnMap in allAddOnMaps) {
+      final productId = addOnMap['productId'] as String;
+      addOnsByProductId.putIfAbsent(productId, () => []).add(addOnMap);
+    }
+
+    // Group add-on components by addOnId
+    final Map<String, List<Map<String, dynamic>>> addOnComponentsByAddOnId = {};
+    for (var componentMap in allAddOnComponentMaps) {
+      final addOnId = componentMap['addonId'] as String;
+      addOnComponentsByAddOnId.putIfAbsent(addOnId, () => []).add(componentMap);
+    }
+
     // Build products list
-    return DatabaseMapperHelper.mapToProducts(maps, componentsByProductId);
+    return List.generate(maps.length, (i) {
+      final productId = maps[i]['id'] as String;
+      final componentMaps = componentsByProductId[productId] ?? [];
+      final variantMaps = variantsByProductId[productId] ?? [];
+      final addOnMaps = addOnsByProductId[productId] ?? [];
+      
+      return DatabaseMappers.mapToProduct(
+        maps[i],
+        componentMaps,
+        variantMaps: variantMaps,
+        variantComponentMaps: variantComponentsByVariantId,
+        addOnMaps: addOnMaps,
+        addOnComponentMaps: addOnComponentsByAddOnId,
+      );
+    });
   }
 
   /// Get products count
@@ -183,7 +435,62 @@ class ProductDatabaseService {
       whereArgs: [id],
     );
 
-    return DatabaseMappers.mapToProduct(maps.first, componentMaps);
+    // Get variants for this product
+    final List<Map<String, dynamic>> variantMaps = await db.query(
+      'product_variants',
+      where: "productId = ?",
+      whereArgs: [id],
+    );
+
+    // Get variant components
+    final List<String> variantIds = variantMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> variantComponentMaps = variantIds.isNotEmpty
+        ? await db.query(
+            'product_variant_components',
+            where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
+            whereArgs: variantIds,
+          )
+        : [];
+
+    // Get add-ons for this product
+    final List<Map<String, dynamic>> addOnMaps = await db.query(
+      'product_addons',
+      where: "productId = ?",
+      whereArgs: [id],
+    );
+
+    // Get add-on components
+    final List<String> addOnIds = addOnMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> addOnComponentMaps = addOnIds.isNotEmpty
+        ? await db.query(
+            'product_addon_components',
+            where: "addonId IN (${addOnIds.map((_) => '?').join(',')})",
+            whereArgs: addOnIds,
+          )
+        : [];
+
+    // Group variant components by variantId
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    for (var componentMap in variantComponentMaps) {
+      final variantId = componentMap['variantId'] as String;
+      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+    }
+
+    // Group add-on components by addOnId
+    final Map<String, List<Map<String, dynamic>>> addOnComponentsByAddOnId = {};
+    for (var componentMap in addOnComponentMaps) {
+      final addOnId = componentMap['addonId'] as String;
+      addOnComponentsByAddOnId.putIfAbsent(addOnId, () => []).add(componentMap);
+    }
+
+    return DatabaseMappers.mapToProduct(
+      maps.first,
+      componentMaps,
+      variantMaps: variantMaps,
+      variantComponentMaps: variantComponentsByVariantId,
+      addOnMaps: addOnMaps,
+      addOnComponentMaps: addOnComponentsByAddOnId,
+    );
   }
 
   /// Get product by barcode
@@ -196,14 +503,8 @@ class ProductDatabaseService {
 
     if (maps.isEmpty) return null;
 
-    // Get components for this product
-    final List<Map<String, dynamic>> componentMaps = await db.query(
-      'product_components',
-      where: "productId = ?",
-      whereArgs: [maps.first['id']],
-    );
-
-    return DatabaseMappers.mapToProduct(maps.first, componentMaps);
+    final productId = maps.first['id'] as String;
+    return getProductById(productId);
   }
 
   /// Get products without barcode
@@ -232,7 +533,82 @@ class ProductDatabaseService {
       componentsByProductId.putIfAbsent(productId, () => []).add(componentMap);
     }
 
-    return DatabaseMapperHelper.mapToProducts(maps, componentsByProductId);
+    // Get all variants and variant components
+    final List<Map<String, dynamic>> allVariantMaps = await db.query(
+      'product_variants',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> variantIds = allVariantMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allVariantComponentMaps = variantIds.isNotEmpty
+        ? await db.query(
+            'product_variant_components',
+            where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
+            whereArgs: variantIds,
+          )
+        : [];
+
+    // Get all add-ons and add-on components
+    final List<Map<String, dynamic>> allAddOnMaps = await db.query(
+      'product_addons',
+      where: "productId IN ($placeholders)",
+      whereArgs: productIds,
+    );
+
+    final List<String> addOnIds = allAddOnMaps.map((m) => m['id'] as String).toList();
+    final List<Map<String, dynamic>> allAddOnComponentMaps = addOnIds.isNotEmpty
+        ? await db.query(
+            'product_addon_components',
+            where: "addonId IN (${addOnIds.map((_) => '?').join(',')})",
+            whereArgs: addOnIds,
+          )
+        : [];
+
+    // Group variants by productId
+    final Map<String, List<Map<String, dynamic>>> variantsByProductId = {};
+    for (var variantMap in allVariantMaps) {
+      final productId = variantMap['productId'] as String;
+      variantsByProductId.putIfAbsent(productId, () => []).add(variantMap);
+    }
+
+    // Group variant components by variantId
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    for (var componentMap in allVariantComponentMaps) {
+      final variantId = componentMap['variantId'] as String;
+      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+    }
+
+    // Group add-ons by productId
+    final Map<String, List<Map<String, dynamic>>> addOnsByProductId = {};
+    for (var addOnMap in allAddOnMaps) {
+      final productId = addOnMap['productId'] as String;
+      addOnsByProductId.putIfAbsent(productId, () => []).add(addOnMap);
+    }
+
+    // Group add-on components by addOnId
+    final Map<String, List<Map<String, dynamic>>> addOnComponentsByAddOnId = {};
+    for (var componentMap in allAddOnComponentMaps) {
+      final addOnId = componentMap['addonId'] as String;
+      addOnComponentsByAddOnId.putIfAbsent(addOnId, () => []).add(componentMap);
+    }
+
+    // Build products list
+    return List.generate(maps.length, (i) {
+      final productId = maps[i]['id'] as String;
+      final componentMaps = componentsByProductId[productId] ?? [];
+      final variantMaps = variantsByProductId[productId] ?? [];
+      final addOnMaps = addOnsByProductId[productId] ?? [];
+      
+      return DatabaseMappers.mapToProduct(
+        maps[i],
+        componentMaps,
+        variantMaps: variantMaps,
+        variantComponentMaps: variantComponentsByVariantId,
+        addOnMaps: addOnMaps,
+        addOnComponentMaps: addOnComponentsByAddOnId,
+      );
+    });
   }
 
   /// Update product barcode

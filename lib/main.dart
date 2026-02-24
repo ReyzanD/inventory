@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'providers/inventory_provider.dart';
 import 'providers/riverpod_inventory_provider.dart';
 import 'providers/settings_provider.dart';
@@ -16,7 +15,7 @@ import 'services/logging_service.dart';
 import 'services/service_locator.dart';
 import 'services/connectivity_service.dart';
 import 'services/settings_service.dart';
-import 'l10n/app_localizations.dart';
+import 'l10n/generated/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -143,13 +142,8 @@ class _MyAppState extends ConsumerState<MyApp> {
         darkTheme: InventoryTheme.darkTheme,
         themeMode: themeMode,
         locale: locale,
-        localizationsDelegates: [
-          AppLocalizationsDelegate(),
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: [Locale('id', 'ID'), Locale('en', 'US')],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: DashboardScreen(),
         debugShowCheckedModeBanner: false,
       ),

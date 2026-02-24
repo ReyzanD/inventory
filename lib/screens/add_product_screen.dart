@@ -4,10 +4,16 @@ import '../providers/inventory_provider.dart';
 import '../models/product.dart';
 import '../widgets/form_widgets.dart';
 import '../widgets/product_components_widget.dart';
+import '../widgets/product_variants_widget.dart';
+import '../widgets/product_addons_widget.dart';
 import '../utils/validation_utils.dart';
+import '../models/product_variant.dart';
+import '../models/product_addon.dart';
 import '../utils/error_handler.dart';
 import '../utils/form_save_helper.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../services/local_database_service.dart';
+import 'package:uuid/uuid.dart';
 
 class AddProductScreen extends StatefulWidget {
   final Product? product; // Make product optional for editing
@@ -33,21 +39,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
   late TextEditingController _barcodeController;
 
   late String _selectedCategory;
-  List<String> _categories = [
-    'General',
-    'Food',
-    'Beverages',
-    'Electronics',
-    'Clothing',
-    'Other',
-  ];
+  List<String> _categories = [];
+  bool _isLoadingCategories = true;
 
   // For product components
   late List<ProductComponent> _components;
+  // For product variants
+  late List<ProductVariant> _variants;
+  // For product add-ons
+  late List<ProductAddOn> _addOns;
+  // Product ID (generated for new products)
+  late String _productId;
 
   @override
   void initState() {
     super.initState();
+    _loadCategories();
 
     // Initialize values based on whether we're editing or creating
     if (widget.product != null) {
@@ -67,8 +74,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
       );
       _selectedCategory = widget.product!.category;
       _components = List.from(widget.product!.components);
+      _variants = List.from(widget.product!.variants);
+      _addOns = List.from(widget.product!.addOns);
+      _productId = widget.product!.id;
     } else {
-      // Creating new product
+      // Creating new product - generate ID upfront for variants/add-ons
+      _productId = Uuid().v4();
       _nameController = TextEditingController();
       _descriptionController = TextEditingController();
       _sellingPriceController = TextEditingController();
@@ -78,6 +89,79 @@ class _AddProductScreenState extends State<AddProductScreen> {
       );
       _selectedCategory = 'General';
       _components = [];
+      _variants = [];
+      _addOns = [];
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final dbService = LocalDatabaseService();
+      final categoryService = await dbService.categoryService;
+      final categories = await categoryService.getCategories('product');
+
+      // Add default categories if empty
+      if (categories.isEmpty) {
+        _categories = [
+          'General',
+          'Food',
+          'Beverages',
+          'Electronics',
+          'Clothing',
+          'Other',
+        ];
+      } else {
+        _categories = categories;
+      }
+
+      // Set default category if not set
+      if (_selectedCategory.isEmpty ||
+          !_categories.contains(_selectedCategory)) {
+        _selectedCategory = _categories.isNotEmpty
+            ? _categories.first
+            : 'General';
+      }
+
+      setState(() {
+        _isLoadingCategories = false;
+      });
+    } catch (e) {
+      // Fallback to default categories
+      _categories = [
+        'General',
+        'Food',
+        'Beverages',
+        'Electronics',
+        'Clothing',
+        'Other',
+      ];
+      setState(() {
+        _isLoadingCategories = false;
+      });
+    }
+  }
+
+  Future<void> _addNewCategory(String categoryName) async {
+    try {
+      final dbService = LocalDatabaseService();
+      final categoryService = await dbService.categoryService;
+      await categoryService.insertCategory(categoryName, 'product');
+      await _loadCategories();
+
+      if (mounted) {
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          'Category "$categoryName" added successfully',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: 'Failed to add category: ${e.toString()}',
+        );
+      }
     }
   }
 
@@ -136,26 +220,19 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     validator: ValidationUtils.validatePrice,
                   ),
                   SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    value: _selectedCategory,
-                    decoration: InputDecoration(
-                      labelText: localizations?.category ?? 'Category',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _categories
-                        .map(
-                          (category) => DropdownMenuItem(
-                            value: category,
-                            child: Text(category),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedCategory = value!;
-                      });
-                    },
-                  ),
+                  _isLoadingCategories
+                      ? CircularProgressIndicator()
+                      : CategoryDropdownFormField(
+                          value: _selectedCategory,
+                          categories: _categories,
+                          type: 'product',
+                          onAddCategory: _addNewCategory,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedCategory = value!;
+                            });
+                          },
+                        ),
                   SizedBox(height: 16),
                   TextFormField(
                     controller: _barcodeController,
@@ -206,6 +283,27 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                     SizedBox(height: 16),
                   ],
+                  SizedBox(height: 24),
+                  ProductVariantsWidget(
+                    variants: _variants,
+                    onVariantsChanged: (newVariants) {
+                      setState(() {
+                        _variants = newVariants;
+                      });
+                    },
+                    productId: _productId,
+                  ),
+                  SizedBox(height: 16),
+                  ProductAddOnsWidget(
+                    addOns: _addOns,
+                    onAddOnsChanged: (newAddOns) {
+                      setState(() {
+                        _addOns = newAddOns;
+                      });
+                    },
+                    productId: _productId,
+                  ),
+                  SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: () async {
                       if (_components.isEmpty) {
@@ -220,6 +318,23 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         return;
                       }
 
+                      // Update variant and add-on product IDs to match the product
+                      final updatedVariants = _variants.map((v) => ProductVariant(
+                        id: v.id,
+                        productId: _productId,
+                        name: v.name,
+                        priceModifier: v.priceModifier,
+                        components: v.components,
+                      )).toList();
+                      
+                      final updatedAddOns = _addOns.map((a) => ProductAddOn(
+                        id: a.id,
+                        productId: _productId,
+                        name: a.name,
+                        price: a.price,
+                        components: a.components,
+                      )).toList();
+
                       final success = await FormSaveHelper.saveProduct(
                         context: context,
                         formKey: _formKey,
@@ -232,15 +347,18 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         barcode: _barcodeController.text.trim().isNotEmpty
                             ? _barcodeController.text.trim()
                             : null,
+                        variants: updatedVariants,
+                        addOns: updatedAddOns,
+                        productId: widget.product == null ? _productId : null,
                         saveFunction: widget.product != null
                             ? (product) => provider.updateProduct(
-                                  product,
-                                  alsoUpdatePos: !widget.fromPosApp,
-                                )
+                                product,
+                                alsoUpdatePos: !widget.fromPosApp,
+                              )
                             : (product) => provider.addProduct(
-                                  product,
-                                  alsoAddToPos: !widget.fromPosApp,
-                                ),
+                                product,
+                                alsoAddToPos: !widget.fromPosApp,
+                              ),
                         successMessage: widget.product != null
                             ? localizations?.productUpdatedSuccessfully ??
                                   'Product updated successfully'
@@ -249,7 +367,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       );
 
                       if (success) {
-                        Navigator.pop(context, true); // Return true to indicate product was created/updated
+                        Navigator.pop(
+                          context,
+                          true,
+                        ); // Return true to indicate product was created/updated
                       }
                     },
                     style: ElevatedButton.styleFrom(

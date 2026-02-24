@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class AddStockDialog extends StatefulWidget {
   final String itemName;
@@ -21,6 +21,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
   final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _reasonController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _recordAsExpense = false;
 
   @override
   void dispose() {
@@ -38,7 +39,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
           Icon(Icons.add_circle, color: Colors.green),
           SizedBox(width: 8),
           Expanded(
-            child:             Text(
+            child: Text(
               'Tambah Stok',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
@@ -63,10 +64,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
               SizedBox(height: 8),
               Text(
                 'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
               SizedBox(height: 24),
               TextFormField(
@@ -112,6 +110,20 @@ class _AddStockDialogState extends State<AddStockDialog> {
                   color: Colors.green[700],
                 ),
               ),
+              SizedBox(height: 16),
+              CheckboxListTile(
+                title: Text('Record as Expense'),
+                subtitle: Text(
+                  'Automatically create expense entry for this purchase',
+                ),
+                value: _recordAsExpense,
+                onChanged: (value) {
+                  setState(() {
+                    _recordAsExpense = value ?? false;
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
             ],
           ),
         ),
@@ -130,6 +142,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
                 'reason': _reasonController.text.trim().isEmpty
                     ? null
                     : _reasonController.text.trim(),
+                'recordAsExpense': _recordAsExpense,
               });
             }
           },
@@ -159,4 +172,3 @@ class _AddStockDialogState extends State<AddStockDialog> {
     });
   }
 }
-

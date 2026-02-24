@@ -13,10 +13,55 @@ class AnalyticsService {
       0.0,
       (sum, item) => sum + item.totalCost,
     );
-    final totalSellingPrice = inventoryItems.fold(
+
+    // Calculate total cost of all items ever added (all time)
+    final totalCostAllTime = inventoryItems.fold(
       0.0,
-      (sum, item) => sum + (item.quantity * (item.sellingPricePerUnit ?? 0.0)),
+      (sum, item) => sum + item.totalCost,
     );
+
+    // Calculate potential revenue from products that can be made from inventory
+    double totalSellingPrice = 0.0;
+    final inventoryMap = inventoryItems.toMapById();
+
+    for (final product in products) {
+      // Calculate how many units of this product can be made from available inventory
+      double maxUnitsCanMake = double.infinity;
+      bool canMakeProduct = true;
+
+      for (final component in product.components) {
+        final inventoryItem = inventoryMap[component.inventoryItemId];
+        if (inventoryItem == null) {
+          // Missing component, can't make this product
+          canMakeProduct = false;
+          break;
+        }
+
+        // Calculate how much inventory is needed per unit of product
+        final conversionFactor = UnitConverter.getConversionFactor(
+          inventoryItem.unit,
+          component.unit,
+        );
+        final inventoryNeededPerUnit =
+            component.quantityNeeded / conversionFactor;
+
+        // Calculate how many units can be made from available inventory
+        final unitsFromThisComponent =
+            inventoryItem.quantity / inventoryNeededPerUnit;
+
+        // Take the minimum (bottleneck component)
+        if (unitsFromThisComponent < maxUnitsCanMake) {
+          maxUnitsCanMake = unitsFromThisComponent;
+        }
+      }
+
+      // Add potential revenue: max units × selling price
+      if (canMakeProduct &&
+          maxUnitsCanMake > 0 &&
+          maxUnitsCanMake != double.infinity) {
+        totalSellingPrice += maxUnitsCanMake * product.sellingPrice;
+      }
+    }
     final totalProducts = products.length;
     final totalInventoryItems = inventoryItems.length;
     final lowStockItems = inventoryItems
@@ -27,6 +72,7 @@ class AnalyticsService {
 
     return {
       'totalInventoryValue': totalInventoryValue,
+      'totalCostAllTime': totalCostAllTime,
       'totalSellingPrice': totalSellingPrice,
       'totalProducts': totalProducts,
       'totalInventoryItems': totalInventoryItems,

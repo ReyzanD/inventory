@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/settings_provider.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../utils/app_icons.dart';
 import '../widgets/settings/general_settings_section.dart';
@@ -9,6 +9,7 @@ import '../widgets/settings/appearance_settings_section.dart';
 import '../widgets/settings/notification_settings_section.dart';
 import '../widgets/settings/inventory_settings_section.dart';
 import '../widgets/settings/other_settings_section.dart';
+import '../utils/error_handler.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   @override
@@ -47,12 +48,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.savedSuccessfully),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          AppLocalizations.of(context)!.savedSuccessfully,
         );
 
         // If language changed, show message
@@ -62,25 +60,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Just show a message
           Future.delayed(Duration(milliseconds: 500), () {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Language changed. The app will update automatically.',
-                  ),
-                  backgroundColor: Colors.blue,
-                  duration: Duration(seconds: 2),
-                ),
+              ErrorHandler.showInfoToast(
+                context,
+                'Language changed. The app will update automatically.',
               );
             }
           });
         }
       }
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error saving settings'),
-          backgroundColor: Colors.red,
-        ),
+      ErrorHandler.showErrorSnackBar(
+        context,
+        'Error saving settings',
+        customMessage: 'Error saving settings',
       );
     }
   }

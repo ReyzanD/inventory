@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../models/product.dart';
+import '../utils/currency_utils.dart';
 
 class ProductComponentsWidget extends StatefulWidget {
   final List<ProductComponent> components;
@@ -50,7 +51,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                           (item) => DropdownMenuItem(
                             value: item.id,
                             child: Text(
-                              '${item.name} (${item.quantity.toStringAsFixed(2)} ${item.unit})',
+                              '${item.name} (${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit})',
                             ),
                           ),
                         )
@@ -226,7 +227,7 @@ class ProductComponentsList extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
-                    '${component.quantityNeeded.toStringAsFixed(2)} ${component.unit} required',
+                    '${CurrencyUtils.formatQuantity(component.quantityNeeded)} ${component.unit} required',
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

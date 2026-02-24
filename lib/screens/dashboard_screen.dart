@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/dashboard_chart.dart';
+import '../widgets/inventory_cost_summary_widget.dart';
 import '../services/analytics_service.dart';
 import 'pdf_report_generator.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
+import '../utils/currency_utils.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
   @override
@@ -108,13 +110,32 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                   DashboardCard(
                     title: localizations.inventoryDistributionByCategory,
                     accentColor: Colors.blue,
-                    child: SizedBox(
-                      height: 250,
-                      child: RepaintBoundary(
-                        child: DashboardCategoryChart(
-                          items: provider.inventoryItems,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.pie_chart,
+                                size: 16,
+                                color: Colors.blue[700],
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Total Inventory Value: ${CurrencyUtils.formatRupiah(analyticsData['totalInventoryValue'])}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        DashboardCategoryChart(items: provider.inventoryItems),
+                      ],
                     ),
                   ),
 
@@ -160,15 +181,24 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     child: Column(
                       children: [
                         DashboardFinancialSummaryItem(
+                          title: localizations.totalInventoryCostAllTime,
+                          value: analyticsData['totalCostAllTime'],
+                          color: Colors.blue[700]!,
+                          tooltip: localizations.totalInventoryCostAllTimeTooltip,
+                        ),
+                        Divider(),
+                        DashboardFinancialSummaryItem(
                           title: localizations.totalInventoryCost,
                           value: analyticsData['totalInventoryValue'],
                           color: Colors.blue,
+                          tooltip: localizations.currentInventoryValueTooltip,
                         ),
                         Divider(),
                         DashboardFinancialSummaryItem(
                           title: localizations.potentialRevenue,
                           value: analyticsData['totalSellingPrice'],
                           color: Colors.green,
+                          tooltip: localizations.potentialRevenueTooltip,
                         ),
                         Divider(),
                         DashboardFinancialSummaryItem(
@@ -177,10 +207,16 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                               (analyticsData['totalSellingPrice'] -
                               analyticsData['totalInventoryValue']),
                           color: Colors.purple,
+                          tooltip: localizations.potentialProfitTooltip,
                         ),
                       ],
                     ),
                   ),
+
+                  SizedBox(height: 16),
+
+                  // Inventory Cost Summary Widget
+                  InventoryCostSummaryWidget(items: provider.inventoryItems),
 
                   SizedBox(height: 16),
 

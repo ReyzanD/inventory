@@ -15,13 +15,15 @@ import '../utils/sort_helper.dart';
 import '../utils/list_extensions.dart';
 import '../utils/safe_state_helper.dart';
 import '../widgets/empty_state_widget.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../services/backup_restore_service.dart';
 import '../utils/app_icons.dart';
 import '../widgets/inventory_item_detail_sheet.dart';
+import '../models/expense.dart';
+import '../services/local_database_service.dart';
 
 class InventoryScreen extends StatefulWidget {
   @override
@@ -36,8 +38,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
   double _maxStock = 10000.0;
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _showLowStockOnly = false;
   bool _isInitialized = false;
   bool _isImporting = false;
+  bool _hasCheckedRouteArgs = false;
 
   final Debouncer _debouncer = Debouncer();
   final BackupRestoreService _backupService = BackupRestoreService();
@@ -56,6 +60,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
         });
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Check for route arguments only once
+    if (!_hasCheckedRouteArgs) {
+      _hasCheckedRouteArgs = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map<String, dynamic> && args['showLowStockOnly'] == true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            setState(() {
+              _showLowStockOnly = true;
+            });
+          }
+        });
+      }
+    }
   }
 
   Future<void> _importInventoryItems() async {
@@ -94,11 +117,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
       if (importedItems.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No valid items found in file'),
-              backgroundColor: Colors.orange,
-            ),
+          ErrorHandler.showWarningToast(
+            context,
+            'No valid items found in file',
           );
         }
         return;
@@ -139,13 +160,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
       await provider.importInventoryItems(importedItems);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Successfully imported ${importedItems.length} item(s)',
-            ),
-            backgroundColor: Colors.green,
-          ),
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          'Successfully imported ${importedItems.length} item(s)',
         );
       }
     } catch (e) {
@@ -286,6 +303,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               maxStock: _maxStock,
               startDate: _startDate,
               endDate: _endDate,
+              lowStockOnly: _showLowStockOnly,
             );
 
             // Apply sorting
@@ -345,192 +363,288 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   });
                 },
               ),
+              // Low stock filter indicator
+              if (_showLowStockOnly)
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.orange[50],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange[200]!),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        AppIcons.lowStock,
+                        size: 18,
+                        color: Colors.orange[700],
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Showing low stock items only',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.orange[900],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.close,
+                          size: 18,
+                          color: Colors.orange[700],
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(),
+                        onPressed: () {
+                          SafeStateHelper.safeSetState(this, () {
+                            _showLowStockOnly = false;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               // Inventory list
               Expanded(
                 child: filteredItems.isEmpty
                     ? EmptySearchStateWidget()
-                    : GridView.builder(
-                        key: ValueKey(
-                          'inventory_grid_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
-                        ),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: _getColumnCount(context),
-                          childAspectRatio: 1.5,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                        ),
-                        padding: EdgeInsets.all(8),
-                        itemCount: filteredItems.length,
-                        cacheExtent: 1000,
-                        addAutomaticKeepAlives: true,
-                        physics: AlwaysScrollableScrollPhysics(),
-                        itemBuilder: (context, index) {
-                          final item = filteredItems[index];
-                          return InventoryItemCard(
-                            name: item.name,
-                            description: item.description,
-                            quantity: item.quantity,
-                            unit: item.unit,
-                            costPerUnit: item.costPerUnit,
-                            sellingPricePerUnit: item.sellingPricePerUnit,
-                            category: item.category,
-                            dateAdded: item.dateAdded,
-                            onCardTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (context) =>
-                                    InventoryItemDetailSheet(item: item),
-                              );
-                            },
-                            onAddStock: () async {
-                              final result =
-                                  await showDialog<Map<String, dynamic>>(
-                                    context: context,
-                                    builder: (context) => AddStockDialog(
-                                      itemName: item.name,
-                                      unit: item.unit,
-                                      currentQuantity: item.quantity,
-                                    ),
-                                  );
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isVeryWideScreen = constraints.maxWidth > 600;
+                          final columnCount = _getColumnCount(context);
 
-                              if (result != null && mounted) {
-                                try {
-                                  final quantityToAdd =
-                                      result['quantity'] as double;
-                                  final reason = result['reason'] as String?;
-
-                                  await Provider.of<InventoryProvider>(
-                                    context,
-                                    listen: false,
-                                  ).addStockToItem(
-                                    item.id,
-                                    quantityToAdd,
-                                    reason: reason,
-                                  );
-
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
-                                        ),
-                                        backgroundColor: Colors.green,
-                                        duration: Duration(seconds: 2),
-                                      ),
-                                    );
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Error: ${e.toString()}'),
-                                        backgroundColor: Colors.red,
-                                        duration: Duration(seconds: 3),
-                                      ),
-                                    );
-                                  }
-                                }
-                              }
-                            },
-                            onEdit: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AddInventoryItemScreen(
-                                    inventoryItem: item,
-                                  ),
+                          return GridView.builder(
+                            key: ValueKey(
+                              'inventory_grid_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
+                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columnCount,
+                                  childAspectRatio: isVeryWideScreen
+                                      ? 2.0
+                                      : 0.65,
+                                  crossAxisSpacing: 6,
+                                  mainAxisSpacing: 6,
                                 ),
-                              ).then((_) {
-                                Provider.of<InventoryProvider>(
-                                  context,
-                                  listen: false,
-                                ).loadInventoryItems();
-                              });
-                            },
-                            onDelete: () {
-                              showDialog(
-                                context: context,
-                                builder: (BuildContext context) {
-                                  return AlertDialog(
-                                    title: Text(localizations.deleteItem),
-                                    content: Text(
-                                      '${localizations.areYouSure} ${localizations.thisActionCannotBeUndone}\n\n${item.name}?',
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(),
-                                        child: Text(localizations.cancel),
-                                      ),
-                                      TextButton(
-                                        onPressed: () async {
-                                          final deletedItem = item;
-                                          try {
-                                            await provider.deleteInventoryItem(
-                                              item.id,
-                                            );
-                                            Navigator.of(context).pop();
-                                            // Show undoable delete message
-                                            ScaffoldMessenger.of(context)
-                                              ..hideCurrentSnackBar()
-                                              ..showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    localizations.itemDeleted,
-                                                  ),
-                                                  action: SnackBarAction(
-                                                    label: 'UNDO',
-                                                    onPressed: () async {
-                                                      await Provider.of<
-                                                            InventoryProvider
-                                                          >(
-                                                            context,
-                                                            listen: false,
-                                                          )
-                                                          .addInventoryItem(
-                                                            deletedItem,
-                                                          );
-                                                    },
-                                                  ),
-                                                ),
-                                              );
-                                          } catch (e) {
-                                            Navigator.of(context).pop();
-                                            // Show user-friendly error message
-                                            ErrorHandler.showErrorSnackBar(
-                                              context,
-                                              e,
-                                              customMessage:
-                                                  'Failed to delete item',
-                                              onRetry: () async {
-                                                try {
-                                                  await provider
-                                                      .deleteInventoryItem(
-                                                        item.id,
-                                                      );
-                                                  Navigator.of(context).pop();
-                                                  ErrorHandler.showSuccessSnackBar(
-                                                    context,
-                                                    'Item deleted successfully',
-                                                  );
-                                                } catch (retryError) {
-                                                  ErrorHandler.showErrorSnackBar(
-                                                    context,
-                                                    retryError,
-                                                  );
-                                                }
-                                              },
-                                            );
-                                          }
-                                        },
-                                        child: Text(
-                                          localizations.delete,
-                                          style: TextStyle(color: Colors.red),
+                            padding: EdgeInsets.all(4),
+                            itemCount: filteredItems.length,
+                            cacheExtent: 1000,
+                            addAutomaticKeepAlives: true,
+                            physics: AlwaysScrollableScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final item = filteredItems[index];
+                              return InventoryItemCard(
+                                name: item.name,
+                                description: item.description,
+                                quantity: item.quantity,
+                                unit: item.unit,
+                                costPerUnit: item.costPerUnit,
+                                sellingPricePerUnit: item.sellingPricePerUnit,
+                                category: item.category,
+                                dateAdded: item.dateAdded,
+                                lowStockThreshold: item.lowStockThreshold,
+                                onLowStockTap: () {
+                                  SafeStateHelper.safeSetState(this, () {
+                                    _showLowStockOnly = true;
+                                  });
+                                },
+                                onCardTap: () {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) =>
+                                        InventoryItemDetailSheet(item: item),
+                                  );
+                                },
+                                onAddStock: () async {
+                                  final result =
+                                      await showDialog<Map<String, dynamic>>(
+                                        context: context,
+                                        builder: (context) => AddStockDialog(
+                                          itemName: item.name,
+                                          unit: item.unit,
+                                          currentQuantity: item.quantity,
                                         ),
-                                      ),
-                                    ],
+                                      );
+
+                                  if (result != null && mounted) {
+                                    try {
+                                      final quantityToAdd =
+                                          result['quantity'] as double;
+                                      final reason =
+                                          result['reason'] as String?;
+                                      final recordAsExpense =
+                                          result['recordAsExpense'] as bool? ??
+                                          false;
+
+                                      await Provider.of<InventoryProvider>(
+                                        context,
+                                        listen: false,
+                                      ).addStockToItem(
+                                        item.id,
+                                        quantityToAdd,
+                                        reason: reason,
+                                      );
+
+                                      // Create expense if checkbox is checked
+                                      if (recordAsExpense) {
+                                        try {
+                                          final databaseService =
+                                              LocalDatabaseService();
+                                          final expenseService =
+                                              await databaseService
+                                                  .expenseService;
+                                          final expense = Expense(
+                                            id: DateTime.now()
+                                                .millisecondsSinceEpoch
+                                                .toString(),
+                                            description:
+                                                'Stock Restock: ${item.name}',
+                                            amount:
+                                                quantityToAdd *
+                                                item.costPerUnit,
+                                            category: ExpenseCategory.supplies,
+                                            expenseDate: DateTime.now(),
+                                            notes:
+                                                'Restocked ${quantityToAdd} ${item.unit}',
+                                            dateCreated: DateTime.now(),
+                                          );
+                                          await expenseService.insertExpense(
+                                            expense,
+                                          );
+                                        } catch (e) {
+                                          // Log error but don't fail the operation
+                                          print('Failed to create expense: $e');
+                                        }
+                                      }
+
+                                      if (mounted) {
+                                        ErrorHandler.showSuccessSnackBar(
+                                          context,
+                                          'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (mounted) {
+                                        ErrorHandler.showErrorSnackBar(
+                                          context,
+                                          e,
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                                onEdit: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          AddInventoryItemScreen(
+                                            inventoryItem: item,
+                                          ),
+                                    ),
+                                  ).then((_) {
+                                    Provider.of<InventoryProvider>(
+                                      context,
+                                      listen: false,
+                                    ).loadInventoryItems();
+                                  });
+                                },
+                                onDelete: () {
+                                  showDialog(
+                                    context: context,
+                                    builder: (BuildContext context) {
+                                      return AlertDialog(
+                                        title: Text(localizations.deleteItem),
+                                        content: Text(
+                                          '${localizations.areYouSure} ${localizations.thisActionCannotBeUndone}\n\n${item.name}?',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(context).pop(),
+                                            child: Text(localizations.cancel),
+                                          ),
+                                          TextButton(
+                                            onPressed: () async {
+                                              final deletedItem = item;
+                                              try {
+                                                await provider
+                                                    .deleteInventoryItem(
+                                                      item.id,
+                                                    );
+                                                Navigator.of(context).pop();
+                                                // Show undoable delete message
+                                                ScaffoldMessenger.of(context)
+                                                  ..hideCurrentSnackBar()
+                                                  ..showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        localizations
+                                                            .itemDeleted,
+                                                      ),
+                                                      action: SnackBarAction(
+                                                        label: 'UNDO',
+                                                        onPressed: () async {
+                                                          await Provider.of<
+                                                                InventoryProvider
+                                                              >(
+                                                                context,
+                                                                listen: false,
+                                                              )
+                                                              .addInventoryItem(
+                                                                deletedItem,
+                                                              );
+                                                        },
+                                                      ),
+                                                    ),
+                                                  );
+                                              } catch (e) {
+                                                Navigator.of(context).pop();
+                                                // Show user-friendly error message
+                                                ErrorHandler.showErrorSnackBar(
+                                                  context,
+                                                  e,
+                                                  customMessage:
+                                                      'Failed to delete item',
+                                                  onRetry: () async {
+                                                    try {
+                                                      await provider
+                                                          .deleteInventoryItem(
+                                                            item.id,
+                                                          );
+                                                      Navigator.of(
+                                                        context,
+                                                      ).pop();
+                                                      ErrorHandler.showSuccessSnackBar(
+                                                        context,
+                                                        'Item deleted successfully',
+                                                      );
+                                                    } catch (retryError) {
+                                                      ErrorHandler.showErrorSnackBar(
+                                                        context,
+                                                        retryError,
+                                                      );
+                                                    }
+                                                  },
+                                                );
+                                              }
+                                            },
+                                            child: Text(
+                                              localizations.delete,
+                                              style: TextStyle(
+                                                color: Colors.red,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
                                   );
                                 },
                               );

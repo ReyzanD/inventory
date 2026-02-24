@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 import '../config/app_flavor_config.dart';
 
@@ -179,6 +179,11 @@ class SideMenuBar extends StatelessWidget {
     final bool isSelected = index == currentIndex;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // Use lighter green for selected state in dark theme
+    final selectedColor = isDark
+        ? Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
+        : Theme.of(context).primaryColor;
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -186,18 +191,25 @@ class SideMenuBar extends StatelessWidget {
             ? LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
-                colors: [
-                  Theme.of(context).primaryColor.withOpacity(0.2),
-                  Theme.of(context).primaryColor.withOpacity(0.1),
-                ],
+                colors: isDark
+                    ? [
+                        selectedColor.withOpacity(0.3),
+                        selectedColor.withOpacity(0.15),
+                      ]
+                    : [
+                        selectedColor.withOpacity(0.2),
+                        selectedColor.withOpacity(0.1),
+                      ],
               )
             : null,
         color: isSelected ? null : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         border: isSelected
             ? Border.all(
-                color: Theme.of(context).primaryColor.withOpacity(0.3),
-                width: 1,
+                color: isDark
+                    ? selectedColor.withOpacity(0.6)
+                    : selectedColor.withOpacity(0.3),
+                width: 1.5,
               )
             : null,
       ),
@@ -214,7 +226,7 @@ class SideMenuBar extends StatelessWidget {
                   padding: EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? Theme.of(context).primaryColor.withOpacity(0.2)
+                        ? selectedColor.withOpacity(isDark ? 0.3 : 0.2)
                         : (isDark
                               ? Colors.white.withOpacity(0.1)
                               : Colors.grey.withOpacity(0.1)),
@@ -223,7 +235,7 @@ class SideMenuBar extends StatelessWidget {
                   child: Icon(
                     icon,
                     color: isSelected
-                        ? Theme.of(context).primaryColor
+                        ? selectedColor
                         : Theme.of(context).textTheme.bodyMedium?.color,
                     size: 20,
                   ),
@@ -239,7 +251,7 @@ class SideMenuBar extends StatelessWidget {
                             : FontWeight.w500,
                         fontSize: 14,
                         color: isSelected
-                            ? Theme.of(context).primaryColor
+                            ? selectedColor
                             : Theme.of(context).textTheme.bodyMedium?.color,
                         letterSpacing: 0.2,
                       ),

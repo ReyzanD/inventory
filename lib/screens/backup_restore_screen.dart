@@ -11,6 +11,7 @@ import '../services/logging_service.dart';
 import 'pos_transaction_import_preview_screen.dart';
 import '../models/pos_transaction.dart';
 import '../utils/app_icons.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -30,9 +31,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Color _statusColor = Colors.grey;
 
   Future<void> _exportData() async {
+    final localizations = AppLocalizations.of(context);
     setState(() {
       _isExporting = true;
-      _statusMessage = 'Exporting data...';
+      _statusMessage = localizations?.exportingData ?? 'Exporting data...';
       _statusColor = Colors.blue;
     });
 
@@ -52,19 +54,19 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       await _showExportResult(inventoryCsv, productsCsv);
 
       setState(() {
-        _statusMessage = 'Export completed successfully!';
+        _statusMessage = localizations?.exportCompletedSuccessfully ?? 'Export completed successfully!';
         _statusColor = Colors.green;
       });
     } catch (e) {
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
-        _statusMessage = 'Export failed: $errorMessage';
+        _statusMessage = '${localizations?.exportFailed ?? 'Export failed:'} $errorMessage';
         _statusColor = Colors.red;
       });
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to export data',
+        customMessage: localizations?.failedToExportData ?? 'Failed to export data',
       );
     } finally {
       setState(() {
@@ -80,14 +82,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     return showDialog<void>(
       context: context,
       builder: (BuildContext context) {
+        final localizations = AppLocalizations.of(context);
         return AlertDialog(
-          title: const Text('Export Data'),
+          title: Text(localizations?.exportData ?? 'Export Data'),
           content: SizedBox(
             width: 500,
             height: 400,
             child: Column(
               children: [
-                const Text('Inventory Data:'),
+                Text(localizations?.inventoryData ?? 'Inventory Data:'),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Text(
@@ -97,7 +100,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text('Products Data:'),
+                Text(localizations?.productsData ?? 'Products Data:'),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Text(
@@ -111,7 +114,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           ),
           actions: [
             TextButton(
-              child: const Text('Close'),
+              child: Text(localizations?.close ?? 'Close'),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -123,9 +126,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _importData() async {
+    final localizations = AppLocalizations.of(context);
     setState(() {
       _isImporting = true;
-      _statusMessage = 'Please select a CSV file to import...';
+      _statusMessage = localizations?.pleaseSelectCsvFile ?? 'Please select a CSV file to import...';
       _statusColor = Colors.blue;
     });
 
@@ -384,9 +388,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Backup & Restore'),
+        title: Text(localizations?.backupRestore ?? 'Backup & Restore'),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
       ),
@@ -401,16 +406,16 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Backup Data',
+                    Text(
+                      localizations?.backupData ?? 'Backup Data',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Export your inventory and product data to CSV files for safekeeping or transfer to another system.',
+                    Text(
+                      localizations?.backupDataDescription ?? 'Export your inventory and product data to CSV files for safekeeping or transfer to another system.',
                       style: TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
@@ -423,7 +428,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.export),
-                      label: const Text('Export Data'),
+                      label: Text(localizations?.exportData ?? 'Export Data'),
                     ),
                   ],
                 ),
@@ -436,16 +441,16 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Restore Data',
+                    Text(
+                      localizations?.restoreData ?? 'Restore Data',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Import data from CSV files to restore your inventory and products.',
+                    Text(
+                      localizations?.restoreDataDescription ?? 'Import data from CSV files to restore your inventory and products.',
                       style: TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
@@ -458,7 +463,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.import),
-                      label: const Text('Import Data'),
+                      label: Text(localizations?.importData ?? 'Import Data'),
                     ),
                   ],
                 ),
@@ -471,16 +476,16 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Import POS Transactions',
+                    Text(
+                      localizations?.importPosTransactions ?? 'Import POS Transactions',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Import POS transaction files from Android POS app to update inventory.',
+                    Text(
+                      localizations?.importPosTransactionsDescription ?? 'Import POS transaction files from Android POS app to update inventory.',
                       style: TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
@@ -495,7 +500,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.upload),
-                      label: const Text('Import POS Transactions'),
+                      label: Text(localizations?.importPosTransactions ?? 'Import POS Transactions'),
                     ),
                   ],
                 ),
@@ -508,8 +513,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Status',
+                    Text(
+                      localizations?.status ?? 'Status',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

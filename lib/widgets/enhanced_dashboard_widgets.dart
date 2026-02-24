@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../utils/currency_utils.dart';
 
 class EnhancedStatsCard extends StatelessWidget {
   final String title;
@@ -131,49 +132,51 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
       child: ExcludeSemantics(
         child: BarChart(
           BarChartData(
-          titlesData: FlTitlesData(
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  int index = value.toInt();
-                  if (index >= 0 && index < xAxisLabels.length) {
-                    return SideTitleWidget(
-                      axisSide: meta.axisSide,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          return Transform.rotate(
-                            angle: -0.5,
-                            child: SizedBox(
-                              width: constraints.maxWidth,
-                              child: Text(
-                                xAxisLabels[index],
-                                style: TextStyle(fontSize: 10),
-                                overflow: TextOverflow.ellipsis,
+            titlesData: FlTitlesData(
+              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 40,
+                  getTitlesWidget: (value, meta) {
+                    int index = value.toInt();
+                    if (index >= 0 && index < xAxisLabels.length) {
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return Transform.rotate(
+                              angle: -0.5,
+                              child: SizedBox(
+                                width: constraints.maxWidth,
+                                child: Text(
+                                  xAxisLabels[index],
+                                  style: TextStyle(fontSize: 10),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  }
-                  return Text('');
-                },
+                            );
+                          },
+                        ),
+                      );
+                    }
+                    return Text('');
+                  },
+                ),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: true, reservedSize: 30),
               ),
             ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(showTitles: true, reservedSize: 30),
-            ),
+            borderData: FlBorderData(show: false),
+            barGroups: groups,
+            maxY: sortedItems.isNotEmpty
+                ? (sortedItems.first.quantity * 1.2)
+                : 10,
           ),
-          borderData: FlBorderData(show: false),
-          barGroups: groups,
-          maxY: sortedItems.isNotEmpty
-              ? (sortedItems.first.quantity * 1.2)
-              : 10,
-        ),
         ),
       ),
     );
@@ -226,7 +229,7 @@ class EnhancedLowStockList extends StatelessWidget {
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
             ),
             subtitle: Text(
-              '${item.quantity.toStringAsFixed(2)} ${item.unit}',
+              '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
               style: TextStyle(fontSize: 10),
             ),
             trailing: Builder(

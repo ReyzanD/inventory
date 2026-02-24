@@ -1,33 +1,49 @@
 import 'package:flutter/material.dart';
 
 class InventoryTheme {
-  // Modern color palette - softer and easier on the eyes
-  static const Color primaryBlue = Color(0xFF4A90E2); // Softer blue
-  static const Color primaryBlueDark = Color(0xFF357ABD);
-  static const Color primaryBlueLight = Color(0xFF6BA3E8);
+  // Modern green color palette - professional and fresh
+  static const Color primaryGreen = Color(
+    0xFF10B981,
+  ); // Emerald-500 - Main primary color
+  static const Color primaryGreenDark = Color(
+    0xFF059669,
+  ); // Emerald-600 - Hover/pressed states
+  static const Color primaryGreenLight = Color(
+    0xFF34D399,
+  ); // Emerald-400 - Light variants
+  static const Color primaryGreenVeryLight = Color(
+    0xFFA7F3D0,
+  ); // Emerald-200 - Subtle backgrounds
+  static const Color primaryGreenDarkMode = Color(
+    0xFF047857,
+  ); // Emerald-700 - Dark theme
   static const Color accentPurple = Color(0xFF8E6BB8); // Softer purple
-  static const Color accentGreen = Color(0xFF5CB85C); // Softer green
+  static const Color accentTeal = Color(
+    0xFF14B8A6,
+  ); // Teal-500 - Secondary accent
   static const Color accentOrange = Color(0xFFFFA366); // Softer orange
-  static const Color backgroundLight = Color(0xFFF5F7FA); // Softer background
+  static const Color backgroundLight = Color(
+    0xFFF0FDF4,
+  ); // Green-50 - Subtle green tint
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceGrey = Color(
-    0xFFFAFBFC,
-  ); // Very light grey for cards
+    0xFFF9FAFB,
+  ); // Very light grey for cards with slight green tint
 
   static ThemeData get theme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryBlue,
+        seedColor: primaryGreen,
         brightness: Brightness.light,
-        primary: primaryBlue,
-        secondary: accentPurple,
-        tertiary: accentGreen,
+        primary: primaryGreen,
+        secondary: accentTeal,
+        tertiary: primaryGreen,
       ),
       scaffoldBackgroundColor: backgroundLight,
       cardColor: surfaceGrey,
       appBarTheme: AppBarTheme(
-        backgroundColor: primaryBlue,
+        backgroundColor: primaryGreen,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
@@ -65,18 +81,18 @@ class InventoryTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryBlue,
+          backgroundColor: primaryGreen,
           foregroundColor: Colors.white,
           padding: EdgeInsets.symmetric(vertical: 14, horizontal: 28),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
-          shadowColor: primaryBlue.withOpacity(0.3),
+          shadowColor: primaryGreen.withOpacity(0.3),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: primaryBlue,
+        backgroundColor: primaryGreen,
         foregroundColor: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -94,7 +110,7 @@ class InventoryTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: primaryBlue, width: 2),
+          borderSide: BorderSide(color: primaryGreen, width: 2),
         ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
@@ -108,16 +124,22 @@ class InventoryTheme {
 
   static ThemeData get darkTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: Color(0xFF2196F3),
+      seedColor: primaryGreenDarkMode,
       brightness: Brightness.dark,
+      primary: primaryGreenDarkMode,
+      secondary: Color(0xFF14B8A6), // Teal-500 - lighter for dark mode
+      tertiary: Color(0xFF34D399), // Emerald-400 for accents
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: Color(0xFF121212),
+      scaffoldBackgroundColor: Color(
+        0xFF0D1B1A,
+      ), // Dark green-tinted background
+      cardColor: Color(0xFF2A3F3C), // Lighter dark green-tinted card background for better contrast
       appBarTheme: AppBarTheme(
-        backgroundColor: Color(0xFF1E1E1E),
+        backgroundColor: primaryGreenDarkMode, // Use green instead of grey
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
@@ -147,44 +169,54 @@ class InventoryTheme {
         labelSmall: TextStyle(color: Colors.white60),
       ),
       cardTheme: CardThemeData(
-        color: Color(0xFF1E1E1E),
+        color: Color(0xFF2A3F3C), // Lighter dark green-tinted card for better contrast
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: primaryGreenDarkMode.withOpacity(0.3),
+            width: 1,
+          ),
+        ),
         shadowColor: Colors.black.withOpacity(0.3),
         margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryBlue,
+          backgroundColor: primaryGreenDarkMode,
           foregroundColor: Colors.white,
           padding: EdgeInsets.symmetric(vertical: 14, horizontal: 28),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
-          shadowColor: primaryBlue.withOpacity(0.3),
+          shadowColor: primaryGreenDarkMode.withOpacity(0.3),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: primaryBlue,
+        backgroundColor: primaryGreenDarkMode,
         foregroundColor: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Color(0xFF2F4542), // Lighter dark green-tinted input background for better contrast
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xFF2196F3), width: 2),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: Colors.grey.shade700.withOpacity(0.6)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Colors.grey.shade700),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: Colors.grey.shade700.withOpacity(0.6)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: primaryGreenDarkMode, width: 2),
         ),
         labelStyle: TextStyle(color: Colors.white70),
         hintStyle: TextStyle(color: Colors.white54),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       listTileTheme: ListTileThemeData(
         textColor: Colors.white70,

@@ -8,10 +8,11 @@ import 'transaction_database_service.dart';
 import 'pos_transaction_database_service.dart';
 import 'pos_product_database_service.dart';
 import 'expense_database_service.dart';
+import 'category_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 9;
+  static const _databaseVersion = 11;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -29,6 +30,7 @@ class LocalDatabaseService {
   late PosTransactionDatabaseService _posTransactionService;
   late PosProductDatabaseService _posProductService;
   late ExpenseDatabaseService _expenseService;
+  late CategoryService _categoryService;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -39,6 +41,7 @@ class LocalDatabaseService {
     _posTransactionService = PosTransactionDatabaseService(_database!);
     _posProductService = PosProductDatabaseService(_database!);
     _expenseService = ExpenseDatabaseService(_database!);
+    _categoryService = CategoryService(_database!);
     return _database!;
   }
 
@@ -60,6 +63,11 @@ class LocalDatabaseService {
   Future<PosProductDatabaseService> get posProductService async {
     await database; // Ensure database and services are initialized
     return _posProductService;
+  }
+
+  Future<CategoryService> get categoryService async {
+    await database; // Ensure database and services are initialized
+    return _categoryService;
   }
 
   _initDatabase() async {
@@ -149,6 +157,68 @@ class LocalDatabaseService {
       CREATE INDEX idx_components_inventoryItemId ON product_components(inventoryItemId)
     ''');
 
+    // Create product variants table
+    await db.execute('''
+      CREATE TABLE product_variants (
+        id TEXT PRIMARY KEY,
+        productId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        priceModifier REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (productId) REFERENCES $tableProducts(id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Create product variant components table
+    await db.execute('''
+      CREATE TABLE product_variant_components (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        variantId TEXT NOT NULL,
+        inventoryItemId TEXT NOT NULL,
+        quantityNeeded REAL NOT NULL,
+        unit TEXT NOT NULL,
+        FOREIGN KEY (variantId) REFERENCES product_variants(id) ON DELETE CASCADE,
+        FOREIGN KEY (inventoryItemId) REFERENCES $tableInventory(id)
+      )
+    ''');
+
+    // Create product addons table
+    await db.execute('''
+      CREATE TABLE product_addons (
+        id TEXT PRIMARY KEY,
+        productId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        price REAL NOT NULL DEFAULT 0,
+        FOREIGN KEY (productId) REFERENCES $tableProducts(id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Create product addon components table
+    await db.execute('''
+      CREATE TABLE product_addon_components (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        addonId TEXT NOT NULL,
+        inventoryItemId TEXT NOT NULL,
+        quantityNeeded REAL NOT NULL,
+        unit TEXT NOT NULL,
+        FOREIGN KEY (addonId) REFERENCES product_addons(id) ON DELETE CASCADE,
+        FOREIGN KEY (inventoryItemId) REFERENCES $tableInventory(id)
+      )
+    ''');
+
+    // Create indexes for variants and addons
+    await db.execute('''
+      CREATE INDEX idx_variants_productId ON product_variants(productId)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_variant_components_variantId ON product_variant_components(variantId)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_addons_productId ON product_addons(productId)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_addon_components_addonId ON product_addon_components(addonId)
+    ''');
+
     // Create inventory transactions table for audit trail
     await db.execute('''
       CREATE TABLE $tableTransactions (
@@ -199,6 +269,10 @@ class LocalDatabaseService {
         quantity INTEGER NOT NULL,
         unitPrice REAL NOT NULL,
         totalItemPrice REAL NOT NULL,
+        variantId TEXT,
+        variantName TEXT,
+        addonIds TEXT,
+        addonNames TEXT,
         FOREIGN KEY (transactionId) REFERENCES $tablePosTransactions(id)
       )
     ''');
@@ -271,6 +345,24 @@ class LocalDatabaseService {
     await db.execute('''
       CREATE INDEX idx_pos_products_barcode ON $tablePosProducts(barcode)
     ''');
+
+    // Create categories table
+    await db.execute('''
+      CREATE TABLE categories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        type TEXT NOT NULL,
+        dateCreated INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_categories_name ON categories(name)
+    ''');
+
+    // Initialize default categories
+    final categoryService = CategoryService(db);
+    await categoryService.initializeDefaultCategories();
 
     // Create POS product components table
     await db.execute('''
@@ -491,6 +583,102 @@ class LocalDatabaseService {
       ''');
       await db.execute('''
         CREATE INDEX IF NOT EXISTS idx_pos_products_barcode ON $tablePosProducts(barcode)
+      ''');
+    }
+    if (oldVersion < 10) {
+      // Create categories table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL UNIQUE,
+          type TEXT NOT NULL,
+          dateCreated INTEGER NOT NULL
+        )
+      ''');
+
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_categories_name ON categories(name)
+      ''');
+
+      // Initialize default categories
+      final categoryService = CategoryService(db);
+      await categoryService.initializeDefaultCategories();
+    }
+    if (oldVersion < 11) {
+      // Create product variants table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS product_variants (
+          id TEXT PRIMARY KEY,
+          productId TEXT NOT NULL,
+          name TEXT NOT NULL,
+          priceModifier REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (productId) REFERENCES $tableProducts(id) ON DELETE CASCADE
+        )
+      ''');
+
+      // Create product variant components table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS product_variant_components (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          variantId TEXT NOT NULL,
+          inventoryItemId TEXT NOT NULL,
+          quantityNeeded REAL NOT NULL,
+          unit TEXT NOT NULL,
+          FOREIGN KEY (variantId) REFERENCES product_variants(id) ON DELETE CASCADE,
+          FOREIGN KEY (inventoryItemId) REFERENCES $tableInventory(id)
+        )
+      ''');
+
+      // Create product addons table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS product_addons (
+          id TEXT PRIMARY KEY,
+          productId TEXT NOT NULL,
+          name TEXT NOT NULL,
+          price REAL NOT NULL DEFAULT 0,
+          FOREIGN KEY (productId) REFERENCES $tableProducts(id) ON DELETE CASCADE
+        )
+      ''');
+
+      // Create product addon components table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS product_addon_components (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          addonId TEXT NOT NULL,
+          inventoryItemId TEXT NOT NULL,
+          quantityNeeded REAL NOT NULL,
+          unit TEXT NOT NULL,
+          FOREIGN KEY (addonId) REFERENCES product_addons(id) ON DELETE CASCADE,
+          FOREIGN KEY (inventoryItemId) REFERENCES $tableInventory(id)
+        )
+      ''');
+
+      // Create indexes for variants and addons
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_variants_productId ON product_variants(productId)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_variant_components_variantId ON product_variant_components(variantId)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_addons_productId ON product_addons(productId)
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_addon_components_addonId ON product_addon_components(addonId)
+      ''');
+
+      // Add variant and addon columns to POS transaction items table
+      await db.execute('''
+        ALTER TABLE $tablePosTransactionItems ADD COLUMN variantId TEXT
+      ''');
+      await db.execute('''
+        ALTER TABLE $tablePosTransactionItems ADD COLUMN variantName TEXT
+      ''');
+      await db.execute('''
+        ALTER TABLE $tablePosTransactionItems ADD COLUMN addonIds TEXT
+      ''');
+      await db.execute('''
+        ALTER TABLE $tablePosTransactionItems ADD COLUMN addonNames TEXT
       ''');
     }
   }

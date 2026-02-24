@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// Reusable empty state widget for list screens
 class EmptyStateWidget extends StatelessWidget {
@@ -68,10 +69,11 @@ class EmptySearchStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return EmptyStateWidget(
       icon: Icons.search_off,
-      title: 'No items match your search',
-      subtitle: 'Try adjusting your search or filter criteria',
+      title: localizations?.noItemsMatchSearch ?? 'No items match your search',
+      subtitle: localizations?.tryAdjustingSearch ?? 'Try adjusting your search or filter criteria',
     );
   }
 }

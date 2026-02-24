@@ -5,8 +5,9 @@ import '../models/inventory_transaction.dart';
 import '../services/audit_service.dart';
 import '../utils/error_handler.dart';
 import '../utils/filter_helper.dart';
+import '../utils/currency_utils.dart';
 import '../widgets/empty_state_widget.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../providers/inventory_provider.dart';
 
 // Helper class for grouped transactions
@@ -139,20 +140,39 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                 padding: EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    TextField(
-                      decoration: InputDecoration(
-                        hintText: 'Search transactions...',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                      ),
-                      onChanged: (value) {
-                        setState(() {
-                          _searchQuery = value;
-                        });
+                    Builder(
+                      builder: (context) {
+                        final isDark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        return TextField(
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search transactions...',
+                            hintStyle: TextStyle(
+                              color: isDark ? Colors.white54 : Colors.grey[600],
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              color: isDark ? Colors.white70 : Colors.grey[600],
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            filled: true,
+                            fillColor: isDark
+                                ? Color(
+                                    0xFF1F2F2D,
+                                  ) // Dark green-tinted background
+                                : Colors.grey[100],
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              _searchQuery = value;
+                            });
+                          },
+                        );
                       },
                     ),
                     SizedBox(height: 12),
@@ -262,69 +282,47 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 }
                               }
 
+                              // Generate a unique transaction ID from timestamp and type
+                              final transactionId =
+                                  'TXN-${group.timestamp.millisecondsSinceEpoch}-${group.type.toString().split('.').last}';
+
                               return Card(
                                 margin: EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 8,
                                 ),
+                                elevation: 2,
                                 child: InkWell(
                                   onTap: () => _showProductTransactionDetails(
                                     context,
                                     group,
                                   ),
-                                  child: ListTile(
-                                    leading: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: group.type
-                                            .getColor()
-                                            .withOpacity(0.1),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Icon(
-                                        group.type.getIcon(),
-                                        color: group.type.getColor(),
-                                      ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
                                     ),
-                                    title: Text(
-                                      displayProductName ??
-                                          'Transaksi Inventory',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    subtitle: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(height: 4),
-                                        Text(
-                                          '${group.type.getTypeDisplay()} • ${group.itemCount} item(s)',
-                                          style: TextStyle(
-                                            color: group.type.getColor(),
-                                          ),
-                                        ),
-                                        SizedBox(height: 4),
-                                        Text(
-                                          DateFormat(
-                                            'MMM dd, yyyy HH:mm',
-                                          ).format(group.timestamp),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey[600],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    trailing: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                    child: Row(
                                       children: [
                                         Icon(
-                                          Icons.arrow_forward_ios,
-                                          size: 16,
-                                          color: Colors.grey,
+                                          Icons.history,
+                                          color: Colors.grey[600],
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            'Transaction ID: $transactionId',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.chevron_right,
+                                          color: Colors.grey[400],
                                         ),
                                       ],
                                     ),
@@ -472,6 +470,10 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
             }
           }
 
+          // Generate transaction ID
+          final transactionId =
+              'TXN-${group.timestamp.millisecondsSinceEpoch}-${group.type.toString().split('.').last}';
+
           return Dialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -516,53 +518,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  // Product name
-                  if (displayProductName != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.blue[50],
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.blue[200]!),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.shopping_cart,
-                            size: 20,
-                            color: Colors.blue[700],
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Produk:',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.blue,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  displayProductName,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.blue[900],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  const SizedBox(height: 16),
+                  // Transaction ID
+                  _buildDetailRow('Transaction ID', transactionId),
                   _buildDetailRow(
                     'Tipe',
                     group.type.getTypeDisplay(),
@@ -578,77 +536,143 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                   ),
                   const Divider(),
                   const SizedBox(height: 8),
-                  // Show inventory items used
-                  const Text(
-                    'Item Inventory yang Digunakan:',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.orange,
+                  // Product name section
+                  if (displayProductName != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.blue[200]!),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.shopping_cart,
+                                size: 18,
+                                color: Colors.blue[700],
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Produk Terkait:',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blue,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            displayProductName,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.blue[900],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 16),
+                  ],
+                  // Show inventory items used
                   Container(
-                    constraints: const BoxConstraints(maxHeight: 300),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.orange[50],
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.orange[200]!),
                     ),
-                    padding: const EdgeInsets.all(12),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: group.transactions.length,
-                      itemBuilder: (context, index) {
-                        final transaction = group.transactions[index];
-                        final inventoryItem = inventoryProvider
-                            .getInventoryItemById(transaction.inventoryItemId);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              Icon(
-                                group.type == TransactionType.deduction
-                                    ? Icons.remove_circle_outline
-                                    : Icons.add_circle_outline,
-                                size: 18,
-                                color: group.type.getColor(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.inventory_2,
+                              size: 18,
+                              color: Colors.orange[700],
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Item Inventory yang Digunakan:',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.orange,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          constraints: const BoxConstraints(maxHeight: 250),
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: group.transactions.length,
+                            itemBuilder: (context, index) {
+                              final transaction = group.transactions[index];
+                              final inventoryItem = inventoryProvider
+                                  .getInventoryItemById(
+                                    transaction.inventoryItemId,
+                                  );
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
                                   children: [
-                                    Text(
-                                      transaction.itemName,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
+                                    Icon(
+                                      group.type == TransactionType.deduction
+                                          ? Icons.remove_circle_outline
+                                          : Icons.add_circle_outline,
+                                      size: 18,
+                                      color: group.type.getColor(),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            transaction.itemName,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          if (inventoryItem != null)
+                                            Text(
+                                              'Saat ini: ${CurrencyUtils.formatQuantity(inventoryItem.quantity)} ${inventoryItem.unit}',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey[600],
+                                                fontStyle: FontStyle.italic,
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    if (inventoryItem != null)
-                                      Text(
-                                        'Saat ini: ${inventoryItem.quantity} ${inventoryItem.unit}',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.grey[600],
-                                        ),
+                                    Text(
+                                      '${group.type == TransactionType.deduction ? '-' : '+'}${CurrencyUtils.formatQuantity(transaction.quantity)} ${transaction.unit}',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: group.type.getColor(),
                                       ),
+                                    ),
                                   ],
                                 ),
-                              ),
-                              Text(
-                                '${group.type == TransactionType.deduction ? '-' : '+'}${transaction.quantity.toStringAsFixed(2)} ${transaction.unit}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: group.type.getColor(),
-                                ),
-                              ),
-                            ],
+                              );
+                            },
                           ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 24),

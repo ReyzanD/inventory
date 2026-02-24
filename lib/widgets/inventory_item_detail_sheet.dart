@@ -8,10 +8,8 @@ import 'package:intl/intl.dart';
 class InventoryItemDetailSheet extends StatefulWidget {
   final InventoryItem item;
 
-  const InventoryItemDetailSheet({
-    Key? key,
-    required this.item,
-  }) : super(key: key);
+  const InventoryItemDetailSheet({Key? key, required this.item})
+    : super(key: key);
 
   @override
   State<InventoryItemDetailSheet> createState() =>
@@ -52,8 +50,9 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
     });
 
     try {
-      final transactions =
-          await _auditService.getTransactionsByItemId(widget.item.id);
+      final transactions = await _auditService.getTransactionsByItemId(
+        widget.item.id,
+      );
       setState(() {
         _allTransactions = transactions;
         _filteredTransactions = transactions;
@@ -90,9 +89,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
         return transaction.timestamp.isAfter(
               _startDate!.subtract(Duration(days: 1)),
             ) &&
-            transaction.timestamp.isBefore(
-              _endDate!.add(Duration(days: 1)),
-            );
+            transaction.timestamp.isBefore(_endDate!.add(Duration(days: 1)));
       }).toList();
       _hasDateFilter = true;
     });
@@ -110,12 +107,14 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
 
     for (final transaction in deductionTransactions) {
       String? productName;
-      
+
       // Parse reason to extract product name
       // Format: "Used in product: [ProductName]"
       if (transaction.reason != null && transaction.reason!.isNotEmpty) {
         if (transaction.reason!.startsWith('Used in product: ')) {
-          productName = transaction.reason!.substring('Used in product: '.length).trim();
+          productName = transaction.reason!
+              .substring('Used in product: '.length)
+              .trim();
         } else {
           // Fallback: use reason as product name if format doesn't match
           productName = transaction.reason;
@@ -126,7 +125,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
       }
 
       // Sum quantities by product
-      productUsage[productName!] = 
+      productUsage[productName!] =
           (productUsage[productName] ?? 0.0) + transaction.quantity;
     }
 
@@ -140,7 +139,9 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
     }).toList();
 
     // Sort by quantity (descending)
-    _productUsageSummary.sort((a, b) => b.totalQuantity.compareTo(a.totalQuantity));
+    _productUsageSummary.sort(
+      (a, b) => b.totalQuantity.compareTo(a.totalQuantity),
+    );
   }
 
   void _clearDateFilter() {
@@ -238,7 +239,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            '${widget.item.quantity.toStringAsFixed(2)} ${widget.item.unit}',
+                            '${CurrencyUtils.formatQuantity(widget.item.quantity)} ${widget.item.unit}',
                             style: TextStyle(
                               fontSize: 16,
                               color: Colors.grey[600],
@@ -287,9 +288,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                 margin: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.grey[850]
-                      : Colors.grey[100],
+                  color: isDark ? Colors.grey[850] : Colors.grey[100],
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: _isLoading
@@ -313,7 +312,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                               Expanded(
                                 child: _StatCard(
                                   label: 'Total Added',
-                                  value: '${_calculateTotalAdded().toStringAsFixed(2)} ${widget.item.unit}',
+                                  value:
+                                      '${_calculateTotalAdded().toStringAsFixed(2)} ${widget.item.unit}',
                                   valueAmount: _calculateTotalValueAdded(),
                                   color: Colors.green,
                                   icon: Icons.add_circle,
@@ -323,7 +323,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                               Expanded(
                                 child: _StatCard(
                                   label: 'Total Reduced',
-                                  value: '${_calculateTotalReduced().toStringAsFixed(2)} ${widget.item.unit}',
+                                  value:
+                                      '${_calculateTotalReduced().toStringAsFixed(2)} ${widget.item.unit}',
                                   valueAmount: _calculateTotalValueReduced(),
                                   color: Colors.red,
                                   icon: Icons.remove_circle,
@@ -335,7 +336,9 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                           Container(
                             padding: EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).primaryColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -351,12 +354,56 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 ),
                                 Text(
                                   CurrencyUtils.formatRupiah(
-                                    widget.item.quantity * widget.item.costPerUnit,
+                                    widget.item.quantity *
+                                        widget.item.costPerUnit,
                                   ),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                     color: Theme.of(context).primaryColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 12),
+                          Container(
+                            padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.account_balance_wallet,
+                                      size: 18,
+                                      color: Colors.blue[700],
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      _hasDateFilter
+                                          ? 'Total Cost (Filtered Period):'
+                                          : 'Total Cost All Time:',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey[700],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  CurrencyUtils.formatRupiah(
+                                    _calculateTotalValueAdded(),
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.blue[700],
                                   ),
                                 ),
                               ],
@@ -381,10 +428,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                     SizedBox(width: 8),
                     Text(
                       '(${_productUsageSummary.length} products)',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                     ),
                   ],
                 ),
@@ -394,55 +438,55 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                 child: _isLoading
                     ? Center(child: CircularProgressIndicator())
                     : _productUsageSummary.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.inventory_2_outlined,
-                                  size: 64,
-                                  color: Colors.grey[400],
-                                ),
-                                SizedBox(height: 16),
-                                Text(
-                                  'No product usage found',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'This inventory item has not been used in any products yet',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[500],
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                if (_hasDateFilter)
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 8),
-                                    child: TextButton(
-                                      onPressed: _clearDateFilter,
-                                      child: Text('Clear date filter'),
-                                    ),
-                                  ),
-                              ],
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 64,
+                              color: Colors.grey[400],
                             ),
-                          )
-                        : ListView.builder(
-                            controller: scrollController,
-                            padding: EdgeInsets.symmetric(horizontal: 20),
-                            itemCount: _productUsageSummary.length,
-                            itemBuilder: (context, index) {
-                              final summary = _productUsageSummary[index];
-                              return _ProductUsageItem(
-                                summary: summary,
-                                unit: widget.item.unit,
-                              );
-                            },
-                          ),
+                            SizedBox(height: 16),
+                            Text(
+                              'No product usage found',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'This inventory item has not been used in any products yet',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[500],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            if (_hasDateFilter)
+                              Padding(
+                                padding: EdgeInsets.only(top: 8),
+                                child: TextButton(
+                                  onPressed: _clearDateFilter,
+                                  child: Text('Clear date filter'),
+                                ),
+                              ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: scrollController,
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        itemCount: _productUsageSummary.length,
+                        itemBuilder: (context, index) {
+                          final summary = _productUsageSummary[index];
+                          return _ProductUsageItem(
+                            summary: summary,
+                            unit: widget.item.unit,
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -474,10 +518,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: color.withOpacity(0.3),
-          width: 1,
-        ),
+        border: Border.all(color: color.withOpacity(0.3), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,10 +529,7 @@ class _StatCard extends StatelessWidget {
               SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[700],
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
               ),
             ],
           ),
@@ -507,10 +545,7 @@ class _StatCard extends StatelessWidget {
           SizedBox(height: 4),
           Text(
             CurrencyUtils.formatRupiah(valueAmount),
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
           ),
         ],
       ),
@@ -522,10 +557,7 @@ class _ProductUsageItem extends StatelessWidget {
   final _ProductUsageSummary summary;
   final String unit;
 
-  const _ProductUsageItem({
-    required this.summary,
-    required this.unit,
-  });
+  const _ProductUsageItem({required this.summary, required this.unit});
 
   @override
   Widget build(BuildContext context) {
@@ -537,10 +569,7 @@ class _ProductUsageItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? Colors.grey[850] : Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.red.withOpacity(0.3),
-          width: 1,
-        ),
+        border: Border.all(color: Colors.red.withOpacity(0.3), width: 1),
       ),
       child: Row(
         children: [
@@ -550,11 +579,7 @@ class _ProductUsageItem extends StatelessWidget {
               color: Colors.red.withOpacity(0.2),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              Icons.inventory_2,
-              color: Colors.red,
-              size: 24,
-            ),
+            child: Icon(Icons.inventory_2, color: Colors.red, size: 24),
           ),
           SizedBox(width: 16),
           Expanded(
@@ -605,10 +630,7 @@ class _ProductUsageItem extends StatelessWidget {
               SizedBox(height: 2),
               Text(
                 'Total Value',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 11, color: Colors.grey[600]),
               ),
             ],
           ),
@@ -617,4 +639,3 @@ class _ProductUsageItem extends StatelessWidget {
     );
   }
 }
-

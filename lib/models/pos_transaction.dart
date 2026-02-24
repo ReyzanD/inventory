@@ -14,6 +14,10 @@ class PosTransactionItem {
   final int quantity;
   final double unitPrice;
   final double totalItemPrice;
+  final String? variantId; // Selected variant ID
+  final String? variantName; // Selected variant name (for display)
+  final List<String> addOnIds; // Selected add-on IDs
+  final List<String> addOnNames; // Selected add-on names (for display)
 
   PosTransactionItem({
     required this.productId,
@@ -21,7 +25,27 @@ class PosTransactionItem {
     required this.quantity,
     required this.unitPrice,
     required this.totalItemPrice,
+    this.variantId,
+    this.variantName,
+    this.addOnIds = const [],
+    this.addOnNames = const [],
   });
+
+  // Helper method to check if two items are the same (same product + variant + add-ons)
+  bool isSameItem(PosTransactionItem other) {
+    if (productId != other.productId) return false;
+    if (variantId != other.variantId) return false;
+    if (addOnIds.length != other.addOnIds.length) return false;
+    
+    // Check if add-on IDs match (order doesn't matter)
+    final sortedThis = List<String>.from(addOnIds)..sort();
+    final sortedOther = List<String>.from(other.addOnIds)..sort();
+    for (int i = 0; i < sortedThis.length; i++) {
+      if (sortedThis[i] != sortedOther[i]) return false;
+    }
+    
+    return true;
+  }
 }
 
 class PosTransaction {

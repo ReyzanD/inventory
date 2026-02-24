@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/app_settings.dart';
-import '../../l10n/app_localizations.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 class InventorySettingsSection extends StatelessWidget {
   final AppSettings settings;

@@ -33,7 +33,7 @@ class SettingsService {
         languageCode: prefs.getString(_keyLanguageCode) ?? 'id',
         countryCode: prefs.getString(_keyCountryCode) ?? 'ID',
         themeMode: prefs.getString(_keyThemeMode) ?? 'system',
-        primaryColorValue: prefs.getInt(_keyPrimaryColorValue) ?? 0xFF2196F3,
+        primaryColorValue: prefs.getInt(_keyPrimaryColorValue) ?? 0xFF10B981,
         enableLowStockNotifications:
             prefs.getBool(_keyEnableLowStockNotifications) ?? true,
         enableExpiryNotifications:

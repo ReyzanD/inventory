@@ -125,6 +125,79 @@ abstract class AppLocalizations {
   String get processTransaction;
   String get cartCleared;
   String get subtotal;
+  String get cart;
+  String get emptyCart;
+  String get addProductsToStartTransaction;
+  String get cancelTransaction;
+  String get cancelTransactionConfirmation;
+  String get cancelTransactionDescription;
+  String get yesCancel;
+  String get transactionCancelled;
+  String get failedToCancelTransaction;
+  String get selectPaymentMethod;
+  String get paymentMethodCash;
+  String get paymentMethodCard;
+  String get paymentMethodTransfer;
+  String get paymentMethodEWallet;
+  String get paymentMethodOther;
+  String get tax;
+  String get discount;
+  String get taxPercent;
+  String get discountRupiah;
+  String get processTransactionButton;
+  String get items;
+  String get item;
+  String get remove;
+  String get noTransactionsToExport;
+  String get exportTransactions;
+  String get readyToExport;
+  String get transactions;
+  String get continueButton;
+  String get exportFormat;
+  String get commaSeparatedValues;
+  String get javascriptObjectNotation;
+  String get chooseExportMethod;
+  String get saveFile;
+  String get share;
+  String get fileSavedTo;
+  String get exportedTransactionsSuccessfully;
+  String get failedToExportTransactions;
+  String get selectProductsFile;
+  String get invalidJsonFormat;
+  String get invalidCsvFormat;
+  String get unsupportedFileFormat;
+  String get noValidProductsFound;
+  String get successfullyImportedProducts;
+  String get failedToImportProducts;
+  String get productAdded;
+  String get noProductsWithoutBarcode;
+  String get barcodeAssignedAndAddedToCart;
+  String get failedToAssignBarcode;
+  String get failedToScanBarcode;
+  String get scanBarcode;
+  String get transactionList;
+  String get importProducts;
+  String get exportTransactionsTooltip;
+  String get moreOptions;
+  String get posProductsRefreshed;
+  String get posProductsSynced;
+  String get failedToSync;
+  String get clearAllProducts;
+  String get clearAllProductsConfirmation;
+  String get clearAllProductsDescription;
+  String get clearAll;
+  String get allPosProductsCleared;
+  String get failedToClear;
+  String get refreshProducts;
+  String get syncWithInventory;
+  String get clearAllProductsMenu;
+  String get noProductsImported;
+  String get importProductsFromInventory;
+  String get useImportButtonInAppBar;
+  String get ok;
+  String get importProductsButton;
+  String get noProductsAvailable;
+  String get searchProducts;
 
   // Transaction History
   String get allTransactions;
@@ -414,6 +487,163 @@ class AppLocalizationsId extends AppLocalizations {
   String get cartCleared => 'Keranjang dikosongkan';
   @override
   String get subtotal => 'Subtotal:';
+  @override
+  String get cart => 'Keranjang';
+  @override
+  String get emptyCart => 'Keranjang Kosong';
+  @override
+  String get addProductsToStartTransaction =>
+      'Tambahkan produk untuk memulai transaksi';
+  @override
+  String get cancelTransaction => 'Batalkan Transaksi?';
+  @override
+  String get cancelTransactionConfirmation =>
+      'Apakah Anda yakin ingin membatalkan transaksi ini?';
+  @override
+  String get cancelTransactionDescription =>
+      'Transaksi akan dihapus dan inventory akan dikembalikan.';
+  @override
+  String get yesCancel => 'Ya, Batalkan';
+  @override
+  String get transactionCancelled => 'Transaksi berhasil dibatalkan';
+  @override
+  String get failedToCancelTransaction => 'Gagal membatalkan transaksi';
+  @override
+  String get selectPaymentMethod => 'Pilih Metode Pembayaran';
+  @override
+  String get paymentMethodCash => 'Tunai';
+  @override
+  String get paymentMethodCard => 'Kartu';
+  @override
+  String get paymentMethodTransfer => 'Transfer';
+  @override
+  String get paymentMethodEWallet => 'E-Wallet';
+  @override
+  String get paymentMethodOther => 'Lain-lain';
+  @override
+  String get tax => 'Pajak';
+  @override
+  String get discount => 'Diskon';
+  @override
+  String get taxPercent => 'Pajak (%)';
+  @override
+  String get discountRupiah => 'Diskon (Rp)';
+  @override
+  String get processTransactionButton => 'PROSES TRANSAKSI';
+  @override
+  String get items => 'item';
+  @override
+  String get item => 'item';
+  @override
+  String get remove => 'Hapus';
+  @override
+  String get noTransactionsToExport => 'Tidak ada transaksi untuk diekspor';
+  @override
+  String get exportTransactions => 'Ekspor Transaksi';
+  @override
+  String get readyToExport => 'Siap untuk diekspor:';
+  @override
+  String get transactions => 'transaksi';
+  @override
+  String get continueButton => 'Lanjutkan';
+  @override
+  String get exportFormat => 'Format Ekspor';
+  @override
+  String get commaSeparatedValues => 'Nilai yang dipisahkan koma';
+  @override
+  String get javascriptObjectNotation => 'Notasi Objek JavaScript';
+  @override
+  String get chooseExportMethod => 'Pilih cara Anda ingin mengekspor file:';
+  @override
+  String get saveFile => 'Simpan File';
+  @override
+  String get share => 'Bagikan';
+  @override
+  String get fileSavedTo => 'File disimpan ke:';
+  @override
+  String get exportedTransactionsSuccessfully => 'Berhasil mengekspor';
+  @override
+  String get failedToExportTransactions => 'Gagal mengekspor transaksi';
+  @override
+  String get selectProductsFile => 'Pilih File Produk';
+  @override
+  String get invalidJsonFormat =>
+      'Format JSON tidak valid. Diharapkan array produk.';
+  @override
+  String get invalidCsvFormat => 'Format CSV tidak valid';
+  @override
+  String get unsupportedFileFormat =>
+      'Format file tidak didukung. Silakan gunakan CSV atau JSON.';
+  @override
+  String get noValidProductsFound =>
+      'Tidak ada produk valid yang ditemukan dalam file';
+  @override
+  String get successfullyImportedProducts => 'Berhasil mengimpor';
+  @override
+  String get failedToImportProducts => 'Gagal mengimpor produk';
+  @override
+  String get productAdded => 'Produk ditambahkan:';
+  @override
+  String get noProductsWithoutBarcode =>
+      'Tidak ada produk tanpa barcode ditemukan';
+  @override
+  String get barcodeAssignedAndAddedToCart => 'Barcode ditetapkan ke';
+  @override
+  String get failedToAssignBarcode => 'Gagal menetapkan barcode';
+  @override
+  String get failedToScanBarcode => 'Gagal memindai barcode';
+  @override
+  String get scanBarcode => 'Pindai Barcode';
+  @override
+  String get transactionList => 'Daftar Transaksi';
+  @override
+  String get importProducts => 'Impor Produk';
+  @override
+  String get exportTransactionsTooltip => 'Ekspor Transaksi';
+  @override
+  String get moreOptions => 'Opsi Lainnya';
+  @override
+  String get posProductsRefreshed => 'Produk POS diperbarui';
+  @override
+  String get posProductsSynced => 'Produk POS disinkronkan dengan inventori';
+  @override
+  String get failedToSync => 'Gagal menyinkronkan:';
+  @override
+  String get clearAllProducts => 'Hapus Semua Produk';
+  @override
+  String get clearAllProductsConfirmation =>
+      'Apakah Anda yakin ingin menghapus semua produk dari POS?';
+  @override
+  String get clearAllProductsDescription =>
+      'Tindakan ini tidak dapat dibatalkan.';
+  @override
+  String get clearAll => 'Hapus Semua';
+  @override
+  String get allPosProductsCleared => 'Semua produk POS dihapus';
+  @override
+  String get failedToClear => 'Gagal menghapus:';
+  @override
+  String get refreshProducts => 'Perbarui Produk';
+  @override
+  String get syncWithInventory => 'Sinkronkan dengan Inventori';
+  @override
+  String get clearAllProductsMenu => 'Hapus Semua Produk';
+  @override
+  String get noProductsImported => 'Tidak Ada Produk yang Diimpor';
+  @override
+  String get importProductsFromInventory =>
+      'Impor produk dari aplikasi inventori untuk memulai';
+  @override
+  String get useImportButtonInAppBar =>
+      'Gunakan tombol impor di bilah aplikasi untuk mengimpor produk';
+  @override
+  String get ok => 'OK';
+  @override
+  String get importProductsButton => 'Impor Produk';
+  @override
+  String get noProductsAvailable => 'Tidak ada produk tersedia';
+  @override
+  String get searchProducts => 'Cari produk...';
 
   @override
   String get cost => 'Biaya:';
@@ -765,6 +995,160 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartCleared => 'Cart cleared';
   @override
   String get subtotal => 'Subtotal:';
+  @override
+  String get cart => 'Cart';
+  @override
+  String get emptyCart => 'Empty Cart';
+  @override
+  String get addProductsToStartTransaction =>
+      'Add products to start transaction';
+  @override
+  String get cancelTransaction => 'Cancel Transaction?';
+  @override
+  String get cancelTransactionConfirmation =>
+      'Are you sure you want to cancel this transaction?';
+  @override
+  String get cancelTransactionDescription =>
+      'The transaction will be deleted and inventory will be restored.';
+  @override
+  String get yesCancel => 'Yes, Cancel';
+  @override
+  String get transactionCancelled => 'Transaction cancelled successfully';
+  @override
+  String get failedToCancelTransaction => 'Failed to cancel transaction';
+  @override
+  String get selectPaymentMethod => 'Select Payment Method';
+  @override
+  String get paymentMethodCash => 'Cash';
+  @override
+  String get paymentMethodCard => 'Card';
+  @override
+  String get paymentMethodTransfer => 'Transfer';
+  @override
+  String get paymentMethodEWallet => 'E-Wallet';
+  @override
+  String get paymentMethodOther => 'Other';
+  @override
+  String get tax => 'Tax';
+  @override
+  String get discount => 'Discount';
+  @override
+  String get taxPercent => 'Tax (%)';
+  @override
+  String get discountRupiah => 'Discount (Rp)';
+  @override
+  String get processTransactionButton => 'PROCESS TRANSACTION';
+  @override
+  String get items => 'item';
+  @override
+  String get item => 'item';
+  @override
+  String get remove => 'Remove';
+  @override
+  String get noTransactionsToExport => 'No transactions to export';
+  @override
+  String get exportTransactions => 'Export Transactions';
+  @override
+  String get readyToExport => 'Ready to export:';
+  @override
+  String get transactions => 'transaction(s)';
+  @override
+  String get continueButton => 'Continue';
+  @override
+  String get exportFormat => 'Export Format';
+  @override
+  String get commaSeparatedValues => 'Comma-separated values';
+  @override
+  String get javascriptObjectNotation => 'JavaScript Object Notation';
+  @override
+  String get chooseExportMethod => 'Choose how you want to export the file:';
+  @override
+  String get saveFile => 'Save File';
+  @override
+  String get share => 'Share';
+  @override
+  String get fileSavedTo => 'File saved to:';
+  @override
+  String get exportedTransactionsSuccessfully => 'Exported';
+  @override
+  String get failedToExportTransactions => 'Failed to export transactions';
+  @override
+  String get selectProductsFile => 'Select Products File';
+  @override
+  String get invalidJsonFormat =>
+      'Invalid JSON format. Expected an array of products.';
+  @override
+  String get invalidCsvFormat => 'Invalid CSV format';
+  @override
+  String get unsupportedFileFormat =>
+      'Unsupported file format. Please use CSV or JSON.';
+  @override
+  String get noValidProductsFound => 'No valid products found in file';
+  @override
+  String get successfullyImportedProducts => 'Successfully imported';
+  @override
+  String get failedToImportProducts => 'Failed to import products';
+  @override
+  String get productAdded => 'Product added:';
+  @override
+  String get noProductsWithoutBarcode => 'No products without barcode found';
+  @override
+  String get barcodeAssignedAndAddedToCart => 'Barcode assigned to';
+  @override
+  String get failedToAssignBarcode => 'Failed to assign barcode';
+  @override
+  String get failedToScanBarcode => 'Failed to scan barcode';
+  @override
+  String get scanBarcode => 'Scan Barcode';
+  @override
+  String get transactionList => 'Transaction List';
+  @override
+  String get importProducts => 'Import Products';
+  @override
+  String get exportTransactionsTooltip => 'Export Transactions';
+  @override
+  String get moreOptions => 'More Options';
+  @override
+  String get posProductsRefreshed => 'POS products refreshed';
+  @override
+  String get posProductsSynced => 'POS products synced with inventory';
+  @override
+  String get failedToSync => 'Failed to sync:';
+  @override
+  String get clearAllProducts => 'Clear All Products';
+  @override
+  String get clearAllProductsConfirmation =>
+      'Are you sure you want to remove all products from POS?';
+  @override
+  String get clearAllProductsDescription => 'This action cannot be undone.';
+  @override
+  String get clearAll => 'Clear All';
+  @override
+  String get allPosProductsCleared => 'All POS products cleared';
+  @override
+  String get failedToClear => 'Failed to clear:';
+  @override
+  String get refreshProducts => 'Refresh Products';
+  @override
+  String get syncWithInventory => 'Sync with Inventory';
+  @override
+  String get clearAllProductsMenu => 'Clear All Products';
+  @override
+  String get noProductsImported => 'No Products Imported';
+  @override
+  String get importProductsFromInventory =>
+      'Import products from the inventory app to get started';
+  @override
+  String get useImportButtonInAppBar =>
+      'Use the import button in the app bar to import products';
+  @override
+  String get ok => 'OK';
+  @override
+  String get importProductsButton => 'Import Products';
+  @override
+  String get noProductsAvailable => 'No products available';
+  @override
+  String get searchProducts => 'Search products...';
 
   @override
   String get cost => 'Cost:';

@@ -3,8 +3,9 @@ import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
+import '../screens/inventory_screen.dart';
 
 class DashboardStatCard extends StatefulWidget {
   final String title;
@@ -12,6 +13,7 @@ class DashboardStatCard extends StatefulWidget {
   final IconData icon;
   final Color color;
   final bool isCurrency;
+  final VoidCallback? onTap;
 
   const DashboardStatCard({
     super.key,
@@ -20,6 +22,7 @@ class DashboardStatCard extends StatefulWidget {
     required this.icon,
     required this.color,
     this.isCurrency = false,
+    this.onTap,
   });
 
   @override
@@ -38,7 +41,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
     ];
 
     // Removed animation for better performance
-    return Container(
+    Widget cardContent = Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -124,6 +127,19 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
         ),
       ),
     );
+
+    if (widget.onTap != null) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: cardContent,
+        ),
+      );
+    }
+
+    return cardContent;
   }
 }
 
@@ -171,6 +187,15 @@ class DashboardStatsRow extends StatelessWidget {
         value: lowStockItems,
         icon: AppIcons.lowStock,
         color: Colors.orange,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => InventoryScreen(),
+              settings: RouteSettings(arguments: {'showLowStockOnly': true}),
+            ),
+          );
+        },
       ),
     ];
 
@@ -326,27 +351,26 @@ class DashboardFinancialSummaryItem extends StatelessWidget {
   final String title;
   final dynamic value;
   final Color color;
+  final String? tooltip;
 
   const DashboardFinancialSummaryItem({
     super.key,
     required this.title,
     required this.value,
     required this.color,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    Widget content = Padding(
       padding: EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Container(
             width: 12,
             height: 12,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           SizedBox(width: 12),
           Expanded(
@@ -376,6 +400,12 @@ class DashboardFinancialSummaryItem extends StatelessWidget {
         ],
       ),
     );
+
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: content);
+    }
+
+    return content;
   }
 }
 
@@ -405,7 +435,7 @@ class DashboardTopInventoryItems extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  '${item.quantity.toStringAsFixed(2)} ${item.unit}',
+                  '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
                   textAlign: TextAlign.center,
                 ),
               ),

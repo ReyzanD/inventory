@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class CurrencyTextFormField extends StatelessWidget {
   final TextEditingController? controller;
@@ -46,16 +47,26 @@ class UnitDropdownFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return DropdownButtonFormField<String>(
       value: value,
       decoration: InputDecoration(
         labelText: 'Unit',
         border: OutlineInputBorder(),
+        labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
       ),
-      items: units.map((unit) => 
-        DropdownMenuItem(value: unit, child: Text(unit))
-      ).toList(),
+      dropdownColor: isDark
+          ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
+          : null,
+      style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+      items: units
+          .map((unit) => DropdownMenuItem(value: unit, child: Text(unit)))
+          .toList(),
       onChanged: onChanged,
+      icon: Icon(
+        Icons.arrow_drop_down,
+        color: isDark ? Colors.white70 : Colors.grey[600],
+      ),
     );
   }
 }
@@ -64,26 +75,114 @@ class CategoryDropdownFormField extends StatelessWidget {
   final String? value;
   final ValueChanged<String?>? onChanged;
   final List<String> categories;
+  final String type; // 'inventory' or 'product' or 'both'
+  final Future<void> Function(String)? onAddCategory;
 
   const CategoryDropdownFormField({
     Key? key,
     this.value,
     this.onChanged,
-    this.categories = const ['General', 'Food', 'Beverages', 'Electronics', 'Clothing', 'Other'],
+    required this.categories,
+    this.type = 'both',
+    this.onAddCategory,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localizations = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
       value: value,
       decoration: InputDecoration(
-        labelText: 'Category',
+        labelText: localizations?.category ?? 'Category',
         border: OutlineInputBorder(),
+        labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
       ),
-      items: categories.map((category) => 
-        DropdownMenuItem(value: category, child: Text(category))
-      ).toList(),
-      onChanged: onChanged,
+      dropdownColor: isDark
+          ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
+          : null,
+      style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+      items: [
+        ...categories.map(
+          (category) =>
+              DropdownMenuItem(value: category, child: Text(category)),
+        ),
+        DropdownMenuItem(
+          value: '__ADD_NEW__',
+          child: Row(
+            children: [
+              Icon(
+                Icons.add,
+                size: 18,
+                color: isDark ? Colors.white70 : Colors.black87,
+              ),
+              SizedBox(width: 8),
+              Text(localizations?.addNewCategoryMenu ?? 'Add New Category...'),
+            ],
+          ),
+        ),
+      ],
+      onChanged: (value) async {
+        if (value == '__ADD_NEW__') {
+          final newCategory = await _showAddCategoryDialog(context);
+          if (newCategory != null && newCategory.isNotEmpty) {
+            if (onAddCategory != null) {
+              await onAddCategory!(newCategory);
+            }
+            if (onChanged != null) {
+              onChanged!(newCategory);
+            }
+          }
+        } else {
+          onChanged?.call(value);
+        }
+      },
+      icon: Icon(
+        Icons.arrow_drop_down,
+        color: isDark ? Colors.white70 : Colors.grey[600],
+      ),
+    );
+  }
+
+  Future<String?> _showAddCategoryDialog(BuildContext context) async {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        final localizations = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(localizations?.addNewCategory ?? 'Add New Category'),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: localizations?.categoryName ?? 'Category Name',
+              hintText: localizations?.enterCategoryName ?? 'Enter category name',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.pop(context, value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(localizations?.cancel ?? 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              if (name.isNotEmpty) {
+                Navigator.pop(context, name);
+              }
+            },
+            child: Text(localizations?.add ?? 'Add'),
+          ),
+        ],
+      );
+      },
     );
   }
 }

@@ -35,6 +35,26 @@ class _PosTransactionImportPreviewScreenState
     _editedTransactions = List.from(widget.transactions);
   }
 
+  /// Helper method to recalculate transaction totals and return updated transaction
+  PosTransaction _recalculateTransactionTotal(
+    PosTransaction transaction,
+    List<PosTransactionItem> items,
+  ) {
+    final subtotal = items.fold(0.0, (sum, item) => sum + item.totalItemPrice);
+    final total = subtotal + transaction.tax - transaction.discount;
+
+    return PosTransaction(
+      id: transaction.id,
+      items: items,
+      subtotal: subtotal,
+      tax: transaction.tax,
+      discount: transaction.discount,
+      total: total,
+      paymentMethod: transaction.paymentMethod,
+      transactionDate: transaction.transactionDate,
+    );
+  }
+
   Future<void> _selectProduct(
     String transactionId,
     int itemIndex,
@@ -96,22 +116,9 @@ class _PosTransactionImportPreviewScreenState
           );
 
           // Recalculate transaction totals
-          final subtotal = updatedItems.fold(
-            0.0,
-            (sum, item) => sum + item.totalItemPrice,
-          );
-          final tax = transaction.tax;
-          final discount = transaction.discount;
-          final total = subtotal + tax - discount;
-
-          _editedTransactions[transactionIndex] = PosTransaction(
-            id: transaction.id,
-            items: updatedItems,
-            subtotal: subtotal,
-            tax: tax,
-            discount: discount,
-            total: total,
-            transactionDate: transaction.transactionDate,
+          _editedTransactions[transactionIndex] = _recalculateTransactionTotal(
+            transaction,
+            updatedItems,
           );
         }
       });
@@ -180,22 +187,9 @@ class _PosTransactionImportPreviewScreenState
         );
 
         // Recalculate transaction totals
-        final subtotal = updatedItems.fold(
-          0.0,
-          (sum, item) => sum + item.totalItemPrice,
-        );
-        final tax = transaction.tax;
-        final discount = transaction.discount;
-        final total = subtotal + tax - discount;
-
-        _editedTransactions[transactionIndex] = PosTransaction(
-          id: transaction.id,
-          items: updatedItems,
-          subtotal: subtotal,
-          tax: tax,
-          discount: discount,
-          total: total,
-          transactionDate: transaction.transactionDate,
+        _editedTransactions[transactionIndex] = _recalculateTransactionTotal(
+          transaction,
+          updatedItems,
         );
       }
     });
@@ -216,22 +210,9 @@ class _PosTransactionImportPreviewScreenState
           _editedTransactions.removeAt(transactionIndex);
         } else {
           // Recalculate transaction totals
-          final subtotal = updatedItems.fold(
-            0.0,
-            (sum, item) => sum + item.totalItemPrice,
-          );
-          final tax = transaction.tax;
-          final discount = transaction.discount;
-          final total = subtotal + tax - discount;
-
-          _editedTransactions[transactionIndex] = PosTransaction(
-            id: transaction.id,
-            items: updatedItems,
-            subtotal: subtotal,
-            tax: tax,
-            discount: discount,
-            total: total,
-            transactionDate: transaction.transactionDate,
+          _editedTransactions[transactionIndex] = _recalculateTransactionTotal(
+            transaction,
+            updatedItems,
           );
         }
       }
@@ -324,18 +305,17 @@ class _PosTransactionImportPreviewScreenState
       );
       if (transactionIndex != -1) {
         final transaction = _editedTransactions[transactionIndex];
-        final total = transaction.subtotal + tax - transaction.discount;
-
-        _editedTransactions[transactionIndex] = PosTransaction(
+        final updatedTransaction = PosTransaction(
           id: transaction.id,
           items: transaction.items,
           subtotal: transaction.subtotal,
           tax: tax,
           discount: transaction.discount,
-          total: total,
+          total: transaction.subtotal + tax - transaction.discount,
           paymentMethod: transaction.paymentMethod,
           transactionDate: transaction.transactionDate,
         );
+        _editedTransactions[transactionIndex] = updatedTransaction;
       }
     });
   }
@@ -347,18 +327,17 @@ class _PosTransactionImportPreviewScreenState
       );
       if (transactionIndex != -1) {
         final transaction = _editedTransactions[transactionIndex];
-        final total = transaction.subtotal + transaction.tax - discount;
-
-        _editedTransactions[transactionIndex] = PosTransaction(
+        final updatedTransaction = PosTransaction(
           id: transaction.id,
           items: transaction.items,
           subtotal: transaction.subtotal,
           tax: transaction.tax,
           discount: discount,
-          total: total,
+          total: transaction.subtotal + transaction.tax - discount,
           paymentMethod: transaction.paymentMethod,
           transactionDate: transaction.transactionDate,
         );
+        _editedTransactions[transactionIndex] = updatedTransaction;
       }
     });
   }
@@ -443,24 +422,21 @@ class _PosTransactionImportPreviewScreenState
               );
 
               // Recalculate transaction totals
-              final subtotal = updatedItems.fold(
-                0.0,
-                (sum, item) => sum + item.totalItemPrice,
-              );
-              final tax = transaction.tax;
-              final discount = transaction.discount;
-              final total = subtotal + tax - discount;
-
-              _editedTransactions[transactionIndex] = PosTransaction(
+              final updatedTransaction = PosTransaction(
                 id: transaction.id,
                 items: updatedItems,
-                subtotal: subtotal,
-                tax: tax,
-                discount: discount,
-                total: total,
+                subtotal: 0.0, // Will be recalculated
+                tax: transaction.tax,
+                discount: transaction.discount,
+                total: 0.0, // Will be recalculated
                 paymentMethod: transaction.paymentMethod,
                 transactionDate: transaction.transactionDate,
               );
+              _editedTransactions[transactionIndex] =
+                  _recalculateTransactionTotal(
+                    updatedTransaction,
+                    updatedItems,
+                  );
             }
           });
         }

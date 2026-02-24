@@ -4,7 +4,10 @@ import '../widgets/form_widgets.dart';
 import '../utils/validation_utils.dart';
 import '../utils/form_save_helper.dart';
 import '../utils/provider_extensions.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../services/local_database_service.dart';
+import '../models/expense.dart';
+import '../utils/error_handler.dart';
 
 class AddInventoryItemScreen extends StatefulWidget {
   final InventoryItem? inventoryItem; // Make this optional for editing
@@ -29,20 +32,16 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   late String _selectedCategory;
   DateTime? _expiryDate;
   bool _sellAsProduct = false;
+  bool _recordAsExpense = false;
 
   List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
-  List<String> _categories = [
-    'General',
-    'Food',
-    'Beverages',
-    'Electronics',
-    'Clothing',
-    'Other',
-  ];
+  List<String> _categories = [];
+  bool _isLoadingCategories = true;
 
   @override
   void initState() {
     super.initState();
+    _loadCategories();
 
     // Initialize controllers based on whether we're editing or adding a new item
     if (widget.inventoryItem != null) {
@@ -82,6 +81,77 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _selectedUnit = 'kg';
       _selectedCategory = 'General';
       _expiryDate = null;
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final dbService = LocalDatabaseService();
+      final categoryService = await dbService.categoryService;
+      final categories = await categoryService.getCategories('inventory');
+
+      // Add default categories if empty
+      if (categories.isEmpty) {
+        _categories = [
+          'General',
+          'Food',
+          'Beverages',
+          'Electronics',
+          'Clothing',
+          'Other',
+        ];
+      } else {
+        _categories = categories;
+      }
+
+      // Set default category if not set
+      if (_selectedCategory.isEmpty ||
+          !_categories.contains(_selectedCategory)) {
+        _selectedCategory = _categories.isNotEmpty
+            ? _categories.first
+            : 'General';
+      }
+
+      setState(() {
+        _isLoadingCategories = false;
+      });
+    } catch (e) {
+      // Fallback to default categories
+      _categories = [
+        'General',
+        'Food',
+        'Beverages',
+        'Electronics',
+        'Clothing',
+        'Other',
+      ];
+      setState(() {
+        _isLoadingCategories = false;
+      });
+    }
+  }
+
+  Future<void> _addNewCategory(String categoryName) async {
+    try {
+      final dbService = LocalDatabaseService();
+      final categoryService = await dbService.categoryService;
+      await categoryService.insertCategory(categoryName, 'inventory');
+      await _loadCategories();
+
+      if (mounted) {
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          'Category "$categoryName" added successfully',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: 'Failed to add category: ${e.toString()}',
+        );
+      }
     }
   }
 
@@ -199,26 +269,30 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
               ),
               if (_sellAsProduct) ...[
                 SizedBox(height: 8),
-              CurrencyTextFormField(
-                controller: _sellingPriceController,
-                label:
-                    localizations?.sellingPricePerUnit ??
-                    'Selling Price Per Unit',
+                CurrencyTextFormField(
+                  controller: _sellingPriceController,
+                  label:
+                      localizations?.sellingPricePerUnit ??
+                      'Selling Price Per Unit',
                   validator: _sellAsProduct
                       ? ValidationUtils.validatePrice
                       : null,
-              ),
+                ),
               ],
               SizedBox(height: 16),
-              CategoryDropdownFormField(
-                value: _selectedCategory,
-                categories: _categories,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedCategory = value!;
-                  });
-                },
-              ),
+              _isLoadingCategories
+                  ? CircularProgressIndicator()
+                  : CategoryDropdownFormField(
+                      value: _selectedCategory,
+                      categories: _categories,
+                      type: 'inventory',
+                      onAddCategory: _addNewCategory,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedCategory = value!;
+                        });
+                      },
+                    ),
               SizedBox(height: 16),
               TextFormField(
                 controller: _lowStockThresholdController,
@@ -267,6 +341,20 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                   }
                 },
               ),
+              SizedBox(height: 16),
+              CheckboxListTile(
+                title: Text('Record as Expense'),
+                subtitle: Text(
+                  'Automatically create expense entry for this purchase',
+                ),
+                value: _recordAsExpense,
+                onChanged: (value) {
+                  setState(() {
+                    _recordAsExpense = value ?? false;
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
               SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () async {
@@ -294,6 +382,35 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                         : localizations?.inventoryItemAddedSuccessfully ??
                               'Inventory item added successfully',
                   );
+
+                  if (success &&
+                      _recordAsExpense &&
+                      widget.inventoryItem == null) {
+                    // Create expense for new items only (not edits)
+                    try {
+                      final databaseService = LocalDatabaseService();
+                      final expenseService =
+                          await databaseService.expenseService;
+                      final quantity = double.parse(_quantityController.text);
+                      final costPerUnit = double.parse(
+                        _costPerUnitController.text,
+                      );
+                      final expense = Expense(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        description:
+                            'Inventory Purchase: $_nameController.text',
+                        amount: quantity * costPerUnit,
+                        category: ExpenseCategory.supplies,
+                        expenseDate: DateTime.now(),
+                        notes: 'Initial purchase: ${quantity} ${_selectedUnit}',
+                        dateCreated: DateTime.now(),
+                      );
+                      await expenseService.insertExpense(expense);
+                    } catch (e) {
+                      // Log error but don't fail the operation
+                      print('Failed to create expense: $e');
+                    }
+                  }
 
                   if (success) {
                     Navigator.pop(context);

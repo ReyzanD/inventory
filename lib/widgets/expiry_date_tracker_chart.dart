@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
 import '../services/analytics_service.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class ExpiryDateTrackerChart extends StatelessWidget {
   final List<InventoryItem> items;

@@ -9,7 +9,8 @@ import 'package:intl/intl.dart';
 
 class ExpenseManagementScreen extends StatefulWidget {
   @override
-  _ExpenseManagementScreenState createState() => _ExpenseManagementScreenState();
+  _ExpenseManagementScreenState createState() =>
+      _ExpenseManagementScreenState();
 }
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
@@ -35,14 +36,18 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     try {
       final expenseService = await _databaseService.expenseService;
       final expenses = await expenseService.getAllExpenses();
-      
+
       setState(() {
         _expenses = expenses;
         _applyFilters();
         _isLoading = false;
       });
     } catch (e) {
-      ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to load expenses');
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Failed to load expenses',
+      );
       setState(() {
         _isLoading = false;
       });
@@ -53,18 +58,20 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     setState(() {
       _filteredExpenses = _expenses.where((expense) {
         // Category filter
-        if (_selectedCategory != null && expense.category != _selectedCategory) {
+        if (_selectedCategory != null &&
+            expense.category != _selectedCategory) {
           return false;
         }
-        
+
         // Date range filter
         if (_startDate != null && expense.expenseDate.isBefore(_startDate!)) {
           return false;
         }
-        if (_endDate != null && expense.expenseDate.isAfter(_endDate!.add(Duration(days: 1)))) {
+        if (_endDate != null &&
+            expense.expenseDate.isAfter(_endDate!.add(Duration(days: 1)))) {
           return false;
         }
-        
+
         return true;
       }).toList();
     });
@@ -73,9 +80,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   Future<void> _addExpense() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => AddEditExpenseScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => AddEditExpenseScreen()),
     );
 
     if (result == true) {
@@ -101,7 +106,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus Pengeluaran'),
-        content: Text('Apakah Anda yakin ingin menghapus pengeluaran "${expense.description}"?'),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus pengeluaran "${expense.description}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -121,7 +128,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
         final expenseService = await _databaseService.expenseService;
         await expenseService.deleteExpense(expense.id);
         _loadExpenses();
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -131,7 +138,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           );
         }
       } catch (e) {
-        ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to delete expense');
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: 'Failed to delete expense',
+        );
       }
     }
   }
@@ -233,14 +244,18 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          CurrencyUtils.formatRupiah(_getTotalFilteredExpenses()),
+                          CurrencyUtils.formatRupiah(
+                            _getTotalFilteredExpenses(),
+                          ),
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context).primaryColor,
                           ),
                         ),
-                        if (_startDate != null || _endDate != null || _selectedCategory != null)
+                        if (_startDate != null ||
+                            _endDate != null ||
+                            _selectedCategory != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Row(
@@ -318,7 +333,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                   width: 48,
                                   height: 48,
                                   decoration: BoxDecoration(
-                                    color: _getCategoryColor(expense.category).withOpacity(0.2),
+                                    color: _getCategoryColor(
+                                      expense.category,
+                                    ).withOpacity(0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
@@ -328,7 +345,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                 ),
                                 title: Text(
                                   expense.description,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,56 +356,90 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                     Text(
                                       expense.categoryName,
                                       style: TextStyle(
-                                        color: _getCategoryColor(expense.category),
+                                        color: _getCategoryColor(
+                                          expense.category,
+                                        ),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       expense.formattedDate,
-                                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[600],
+                                      ),
                                     ),
-                                    if (expense.notes != null && expense.notes!.isNotEmpty)
+                                    if (expense.notes != null &&
+                                        expense.notes!.isNotEmpty)
                                       Padding(
                                         padding: const EdgeInsets.only(top: 4),
                                         child: Text(
                                           expense.notes!,
-                                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[600],
+                                          ),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                   ],
                                 ),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      CurrencyUtils.formatRupiah(expense.amount),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.red,
+                                trailing: SizedBox(
+                                  height: 48,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          CurrencyUtils.formatRupiah(
+                                            expense.amount,
+                                          ),
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.red,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: Icon(AppIcons.edit, size: 20),
-                                          onPressed: () => _editExpense(expense),
-                                          tooltip: 'Edit',
-                                        ),
-                                        IconButton(
-                                          icon: Icon(AppIcons.delete, size: 20, color: Colors.red),
-                                          onPressed: () => _deleteExpense(expense),
-                                          tooltip: 'Hapus',
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: Icon(AppIcons.edit, size: 16),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 28,
+                                              minHeight: 28,
+                                            ),
+                                            onPressed: () =>
+                                                _editExpense(expense),
+                                            tooltip: 'Edit',
+                                          ),
+                                          IconButton(
+                                            icon: Icon(
+                                              AppIcons.delete,
+                                              size: 16,
+                                              color: Colors.red,
+                                            ),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 28,
+                                              minHeight: 28,
+                                            ),
+                                            onPressed: () =>
+                                                _deleteExpense(expense),
+                                            tooltip: 'Hapus',
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 isThreeLine: true,
                               ),
@@ -417,48 +470,88 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           ),
           const SizedBox(height: 16),
           // Category filter
-          const Text('Kategori:', style: TextStyle(fontWeight: FontWeight.w500)),
+          const Text(
+            'Kategori:',
+            style: TextStyle(fontWeight: FontWeight.w500),
+          ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Semua'),
-                selected: _selectedCategory == null,
-                onSelected: (selected) {
-                  if (selected) {
-                    setState(() {
-                      _selectedCategory = null;
-                      _applyFilters();
-                    });
-                  }
-                },
-              ),
-              ...ExpenseCategory.values.map((category) {
-                final expense = Expense(
-                  id: '',
-                  description: '',
-                  amount: 0,
-                  category: category,
-                  expenseDate: DateTime.now(),
-                  dateCreated: DateTime.now(),
-                );
-                return ChoiceChip(
-                  label: Text(expense.categoryName),
-                  selected: _selectedCategory == category,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedCategory = selected ? category : null;
-                      _applyFilters();
-                    });
-                  },
-                );
-              }),
-            ],
+          Builder(
+            builder: (context) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final selectedColor = isDark
+                  ? Color(
+                      0xFF34D399,
+                    ) // Emerald-400 - lighter green for dark theme
+                  : Theme.of(context).primaryColor;
+
+              return Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Semua'),
+                    selected: _selectedCategory == null,
+                    onSelected: (selected) {
+                      if (selected) {
+                        setState(() {
+                          _selectedCategory = null;
+                          _applyFilters();
+                        });
+                      }
+                    },
+                    selectedColor: selectedColor.withOpacity(
+                      isDark ? 0.3 : 0.2,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _selectedCategory == null
+                          ? selectedColor
+                          : (isDark ? Colors.white70 : Colors.black87),
+                      fontWeight: _selectedCategory == null
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
+                  ...ExpenseCategory.values.map((category) {
+                    final expense = Expense(
+                      id: '',
+                      description: '',
+                      amount: 0,
+                      category: category,
+                      expenseDate: DateTime.now(),
+                      dateCreated: DateTime.now(),
+                    );
+                    final isCategorySelected = _selectedCategory == category;
+                    return ChoiceChip(
+                      label: Text(expense.categoryName),
+                      selected: isCategorySelected,
+                      onSelected: (selected) {
+                        setState(() {
+                          _selectedCategory = selected ? category : null;
+                          _applyFilters();
+                        });
+                      },
+                      selectedColor: selectedColor.withOpacity(
+                        isDark ? 0.3 : 0.2,
+                      ),
+                      labelStyle: TextStyle(
+                        color: isCategorySelected
+                            ? selectedColor
+                            : (isDark ? Colors.white70 : Colors.black87),
+                        fontWeight: isCategorySelected
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                    );
+                  }),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           // Date range filter
-          const Text('Rentang Tanggal:', style: TextStyle(fontWeight: FontWeight.w500)),
+          const Text(
+            'Rentang Tanggal:',
+            style: TextStyle(fontWeight: FontWeight.w500),
+          ),
           const SizedBox(height: 8),
           ElevatedButton.icon(
             onPressed: _selectDateRange,
@@ -491,4 +584,3 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
     );
   }
 }
-

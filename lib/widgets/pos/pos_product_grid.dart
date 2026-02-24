@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/pos_product_provider.dart';
 import '../../models/product.dart';
 import '../../utils/app_icons.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'pos_product_card.dart';
 
 class POSProductGrid extends StatefulWidget {
@@ -43,8 +44,12 @@ class _POSProductGridState extends State<POSProductGrid> {
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
                 Text(
-                  'Loading products...',
-                  style: TextStyle(color: Colors.grey[600]),
+                  AppLocalizations.of(context)?.loadingProducts ?? 'Loading products...',
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark 
+                        ? Colors.white70 
+                        : Colors.grey[600],
+                  ),
                 ),
               ],
             ),
@@ -64,38 +69,54 @@ class _POSProductGridState extends State<POSProductGrid> {
                   color: Colors.grey[400],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'No Products Imported',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[700],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Import products from the inventory app to get started',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    // Trigger import - this will be handled by parent POS screen
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Use the import button in the app bar to import products',
+                Builder(
+                  builder: (context) {
+                    final isDark = Theme.of(context).brightness == Brightness.dark;
+                    final localizations = AppLocalizations.of(context);
+                    return Column(
+                      children: [
+                        Text(
+                          localizations?.noProductsImported ?? 'No Products Imported',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : Colors.grey[700],
+                          ),
                         ),
-                        action: SnackBarAction(label: 'OK', onPressed: () {}),
-                      ),
+                        const SizedBox(height: 8),
+                        Text(
+                          localizations?.importProductsFromInventory ?? 'Import products from the inventory app to get started',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14, 
+                            color: isDark ? Colors.white60 : Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            // Trigger import - this will be handled by parent POS screen
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  localizations?.useImportButtonInAppBar ?? 'Use the import button in the app bar to import products',
+                                ),
+                                action: SnackBarAction(
+                                  label: localizations?.ok ?? 'OK', 
+                                  onPressed: () {},
+                                ),
+                              ),
+                            );
+                          },
+                          icon: Icon(Icons.download),
+                          label: Text(localizations?.importProductsButton ?? 'Import Products'),
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          ),
+                        ),
+                      ],
                     );
                   },
-                  icon: Icon(Icons.download),
-                  label: Text('Import Products'),
-                  style: ElevatedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  ),
                 ),
               ],
             ),
@@ -121,52 +142,72 @@ class _POSProductGridState extends State<POSProductGrid> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Search bar
-            Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Cari produk...',
-                  prefixIcon: Icon(AppIcons.search, color: Colors.grey[600]),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(Icons.clear, size: 20),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchQuery = '';
-                            });
-                          },
-                        )
-                      : null,
-                  border: OutlineInputBorder(
+            Builder(
+              builder: (context) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: isDark ? Color(0xFF2F4542) : Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                  child: TextField(
+                    controller: _searchController,
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: AppLocalizations.of(context)?.searchProducts ?? 'Search products...',
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.grey[600],
+                      ),
+                      prefixIcon: Icon(
+                        AppIcons.search,
+                        color: isDark ? Colors.white70 : Colors.grey[600],
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                size: 20,
+                                color: isDark
+                                    ? Colors.white70
+                                    : Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.transparent, // Use transparent since container already has background
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value;
+                      });
+                    },
                   ),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value;
-                  });
-                },
-              ),
+                );
+              },
             ),
             // Products grid
             Expanded(
@@ -181,14 +222,20 @@ class _POSProductGridState extends State<POSProductGrid> {
                             color: Colors.grey[400],
                           ),
                           const SizedBox(height: 16),
-                          Text(
-                            _searchQuery.isEmpty
-                                ? 'No products available'
-                                : 'No products found',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                            ),
+                          Builder(
+                            builder: (context) {
+                              final isDark = Theme.of(context).brightness == Brightness.dark;
+                              final localizations = AppLocalizations.of(context);
+                              return Text(
+                                _searchQuery.isEmpty
+                                    ? (localizations?.noProductsAvailable ?? 'No products available')
+                                    : (localizations?.noProductsFound ?? 'No products found'),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: isDark ? Colors.white70 : Colors.grey[600],
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),

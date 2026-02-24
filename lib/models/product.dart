@@ -1,6 +1,8 @@
 import 'inventory_item.dart';
 import '../utils/type_converter.dart';
 import '../utils/unit_converter.dart';
+import 'product_variant.dart';
+import 'product_addon.dart';
 
 // Represents a component used in a product
 class ProductComponent {
@@ -42,6 +44,8 @@ class Product {
   final DateTime dateCreated;
   final String category;
   final String? barcode; // Optional barcode for scanning
+  final List<ProductVariant> variants; // Product variants (e.g., Hot, Iced, Cold)
+  final List<ProductAddOn> addOns; // Product-specific add-ons (e.g., Extra Shot)
 
   Product({
     required this.id,
@@ -52,6 +56,8 @@ class Product {
     required this.dateCreated,
     required this.category,
     this.barcode,
+    this.variants = const [],
+    this.addOns = const [],
   });
 
   // Calculates the Cost of Goods Sold (COGS) for this product
@@ -95,14 +101,109 @@ class Product {
   }
 
   // Deduct inventory quantities after selling a product
-  Map<String, double> deductInventoryQuantities() {
+  // Optionally include variant and add-on components
+  Map<String, double> deductInventoryQuantities({
+    String? variantId,
+    List<String>? addOnIds,
+    List<ProductVariant>? allVariants,
+    List<ProductAddOn>? allAddOns,
+  }) {
     Map<String, double> deductions = {};
+    
+    // Base product components
     for (final component in components) {
       deductions[component.inventoryItemId] =
           (deductions[component.inventoryItemId] ?? 0) +
           component.quantityNeeded;
     }
+    
+    // Variant components (if variant selected)
+    if (variantId != null && allVariants != null) {
+      final variant = allVariants.firstWhere(
+        (v) => v.id == variantId && v.productId == id,
+        orElse: () => ProductVariant(
+          id: '',
+          productId: '',
+          name: '',
+          priceModifier: 0,
+          components: [],
+        ),
+      );
+      if (variant.components.isNotEmpty) {
+        for (final component in variant.components) {
+          deductions[component.inventoryItemId] =
+              (deductions[component.inventoryItemId] ?? 0) +
+              component.quantityNeeded;
+        }
+      }
+    }
+    
+    // Add-on components (for each selected add-on)
+    if (addOnIds != null && addOnIds.isNotEmpty && allAddOns != null) {
+      for (final addOnId in addOnIds) {
+        final addOn = allAddOns.firstWhere(
+          (a) => a.id == addOnId && a.productId == id,
+          orElse: () => ProductAddOn(
+            id: '',
+            productId: '',
+            name: '',
+            price: 0,
+            components: [],
+          ),
+        );
+        if (addOn.components.isNotEmpty) {
+          for (final component in addOn.components) {
+            deductions[component.inventoryItemId] =
+                (deductions[component.inventoryItemId] ?? 0) +
+                component.quantityNeeded;
+          }
+        }
+      }
+    }
+    
     return deductions;
+  }
+
+  // Calculate price with variant and add-ons
+  double calculatePriceWithOptions({
+    String? variantId,
+    List<String>? addOnIds,
+  }) {
+    double finalPrice = sellingPrice;
+    
+    // Add variant price modifier
+    if (variantId != null) {
+      final variant = variants.firstWhere(
+        (v) => v.id == variantId,
+        orElse: () => ProductVariant(
+          id: '',
+          productId: id,
+          name: '',
+          priceModifier: 0,
+          components: [],
+        ),
+      );
+      finalPrice += variant.priceModifier;
+    }
+    
+    // Add add-on prices
+    if (addOnIds != null && addOnIds.isNotEmpty) {
+      for (final addOnId in addOnIds) {
+        final addOn = addOns.firstWhere(
+          (a) => a.id == addOnId,
+          orElse: () => ProductAddOn(
+            id: '',
+            productId: id,
+            name: '',
+            price: 0,
+            components: [],
+          ),
+        );
+        finalPrice += addOn.price;
+      }
+    }
+    
+    return finalPrice;
   }
 
   // Convert to Map for database storage
@@ -116,6 +217,8 @@ class Product {
       'category': category,
       'barcode': barcode,
       'components': components.map((comp) => comp.toMap()).toList(),
+      'variants': variants.map((v) => v.toMap()).toList(),
+      'addOns': addOns.map((a) => a.toMap()).toList(),
     };
   }
 
@@ -136,6 +239,14 @@ class Product {
       barcode: map['barcode'] != null && map['barcode'].toString().isNotEmpty
           ? map['barcode'].toString()
           : null,
+      variants: (map['variants'] as List<dynamic>?)
+              ?.map((v) => ProductVariant.fromMap(v))
+              .toList() ??
+          [],
+      addOns: (map['addOns'] as List<dynamic>?)
+              ?.map((a) => ProductAddOn.fromMap(a))
+              .toList() ??
+          [],
     );
   }
 }

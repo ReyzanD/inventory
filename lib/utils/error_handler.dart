@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:toastification/toastification.dart';
 
 /// Utility class for handling and displaying errors in a user-friendly way
 class ErrorHandler {
@@ -70,7 +71,7 @@ class ErrorHandler {
     );
   }
 
-  /// Show error snackbar with user-friendly message
+  /// Show error toast with user-friendly message
   static void showErrorSnackBar(
     BuildContext context,
     dynamic error, {
@@ -80,50 +81,91 @@ class ErrorHandler {
   }) {
     final message = customMessage ?? getUserFriendlyMessage(error);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.error_outline, color: Colors.white),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(message, style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.red,
-        duration: duration,
-        action: onRetry != null
-            ? SnackBarAction(
-                label: 'RETRY',
-                textColor: Colors.white,
-                onPressed: onRetry,
-              )
-            : null,
-      ),
+    toastification.show(
+      context: context,
+      type: ToastificationType.error,
+      style: ToastificationStyle.fillColored,
+      title: Text('Error'),
+      description: Text(message),
+      alignment: Alignment.topRight,
+      autoCloseDuration: duration,
+      showProgressBar: true,
+      closeButtonShowType: CloseButtonShowType.always,
+      closeOnClick: true,
+      pauseOnHover: true,
+      dragToClose: true,
+      applyBlurEffect: true,
     );
   }
 
-  /// Show success snackbar
+  /// Show success toast
   static void showSuccessSnackBar(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 2),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: Colors.white),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(message, style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.green,
-        duration: duration,
-      ),
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      style: ToastificationStyle.fillColored,
+      title: Text('Success'),
+      description: Text(message),
+      alignment: Alignment.topRight,
+      autoCloseDuration: duration,
+      showProgressBar: true,
+      closeButtonShowType: CloseButtonShowType.always,
+      closeOnClick: true,
+      pauseOnHover: true,
+      dragToClose: true,
+      applyBlurEffect: true,
+    );
+  }
+
+  /// Show info toast
+  static void showInfoToast(
+    BuildContext context,
+    String message, {
+    String title = 'Info',
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    toastification.show(
+      context: context,
+      type: ToastificationType.info,
+      style: ToastificationStyle.fillColored,
+      title: Text(title),
+      description: Text(message),
+      alignment: Alignment.topRight,
+      autoCloseDuration: duration,
+      showProgressBar: true,
+      closeButtonShowType: CloseButtonShowType.always,
+      closeOnClick: true,
+      pauseOnHover: true,
+      dragToClose: true,
+      applyBlurEffect: true,
+    );
+  }
+
+  /// Show warning toast
+  static void showWarningToast(
+    BuildContext context,
+    String message, {
+    String title = 'Warning',
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    toastification.show(
+      context: context,
+      type: ToastificationType.warning,
+      style: ToastificationStyle.fillColored,
+      title: Text(title),
+      description: Text(message),
+      alignment: Alignment.topRight,
+      autoCloseDuration: duration,
+      showProgressBar: true,
+      closeButtonShowType: CloseButtonShowType.always,
+      closeOnClick: true,
+      pauseOnHover: true,
+      dragToClose: true,
+      applyBlurEffect: true,
     );
   }
 

@@ -91,6 +91,9 @@ dependencies:
   # For modern icons (POS-friendly)
   lucide_icons: ^0.257.0 # Modern, clean icons for POS/Inventory app
 
+  # For toast notifications
+  toastification: ^1.1.0
+
   # For localization
   flutter_localizations:
     sdk: flutter
@@ -112,6 +115,9 @@ dev_dependencies:
   build_runner: ^2.4.11
   flutter_launcher_icons: ^0.13.1
 
+  # For localization code generation
+  intl_utils: ^2.8.7
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -121,6 +127,7 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  generate: true
 
   # To add assets to your application, add an assets section, like this:
   # assets:

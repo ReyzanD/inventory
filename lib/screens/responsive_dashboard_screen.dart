@@ -12,7 +12,7 @@ import 'expense_management_screen.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/side_menu_bar.dart';
 import '../widgets/breadcrumb.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
 
 class ResponsiveDashboardScreen extends StatefulWidget {

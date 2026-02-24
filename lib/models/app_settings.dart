@@ -32,7 +32,7 @@ class AppSettings {
     this.languageCode = 'id',
     this.countryCode = 'ID',
     this.themeMode = 'system',
-    this.primaryColorValue = 0xFF2196F3,
+    this.primaryColorValue = 0xFF10B981,
     this.enableLowStockNotifications = true,
     this.enableExpiryNotifications = true,
     this.enableTransactionNotifications = true,
@@ -75,8 +75,8 @@ class AppSettings {
           enableLowStockNotifications ?? this.enableLowStockNotifications,
       enableExpiryNotifications:
           enableExpiryNotifications ?? this.enableExpiryNotifications,
-      enableTransactionNotifications: enableTransactionNotifications ??
-          this.enableTransactionNotifications,
+      enableTransactionNotifications:
+          enableTransactionNotifications ?? this.enableTransactionNotifications,
       defaultLowStockThreshold:
           defaultLowStockThreshold ?? this.defaultLowStockThreshold,
       defaultLowStockItemsThreshold:
@@ -120,16 +120,14 @@ class AppSettings {
       languageCode: map['languageCode'] ?? 'id',
       countryCode: map['countryCode'] ?? 'ID',
       themeMode: map['themeMode'] ?? 'system',
-      primaryColorValue: map['primaryColorValue'] ?? 0xFF2196F3,
-      enableLowStockNotifications:
-          map['enableLowStockNotifications'] ?? true,
+      primaryColorValue: map['primaryColorValue'] ?? 0xFF10B981,
+      enableLowStockNotifications: map['enableLowStockNotifications'] ?? true,
       enableExpiryNotifications: map['enableExpiryNotifications'] ?? true,
       enableTransactionNotifications:
           map['enableTransactionNotifications'] ?? true,
-      defaultLowStockThreshold:
-          (map['defaultLowStockThreshold'] ?? 5.0).toDouble(),
-      defaultLowStockItemsThreshold:
-          map['defaultLowStockItemsThreshold'] ?? 10,
+      defaultLowStockThreshold: (map['defaultLowStockThreshold'] ?? 5.0)
+          .toDouble(),
+      defaultLowStockItemsThreshold: map['defaultLowStockItemsThreshold'] ?? 10,
       dateFormat: map['dateFormat'] ?? 'MMM dd, yyyy',
       currencySymbol: map['currencySymbol'] ?? 'Rp ',
       currencyLocale: map['currencyLocale'] ?? 'id_ID',
@@ -143,4 +141,3 @@ class AppSettings {
   /// Mendapatkan Locale dari languageCode dan countryCode
   String get localeString => '${languageCode}_$countryCode';
 }
-

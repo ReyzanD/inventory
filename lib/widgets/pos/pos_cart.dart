@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/pos_transaction.dart';
 import '../../widgets/currency_widgets.dart';
-import '../../l10n/app_localizations.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import 'package:toastification/toastification.dart';
 
 class POSCart extends StatefulWidget {
   final List<PosTransactionItem> cart;
@@ -42,13 +43,18 @@ class _POSCartState extends State<POSCart> {
     return Container(
       width: 400,
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[900] : Colors.grey[50],
+        color: isDark ? Color(0xFF2A3F3C) : Colors.grey[50],
         border: Border(
-          left: BorderSide(color: Colors.grey[300]!.withOpacity(0.5), width: 1),
+          left: BorderSide(
+            color: isDark
+                ? Colors.white.withOpacity(0.1)
+                : Colors.grey[300]!.withOpacity(0.5),
+            width: 1,
+          ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
             blurRadius: 10,
             offset: const Offset(-2, 0),
           ),
@@ -80,7 +86,7 @@ class _POSCartState extends State<POSCart> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Keranjang',
+                          AppLocalizations.of(context)?.cart ?? 'Cart',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -88,7 +94,7 @@ class _POSCartState extends State<POSCart> {
                           ),
                         ),
                         Text(
-                          '${widget.cart.length} item${widget.cart.length != 1 ? 's' : ''}',
+                          '${widget.cart.length} ${AppLocalizations.of(context)?.items ?? 'item'}${widget.cart.length != 1 ? 's' : ''}',
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.white.withOpacity(0.9),
@@ -102,26 +108,24 @@ class _POSCartState extends State<POSCart> {
                   IconButton(
                     icon: Icon(AppIcons.delete, color: Colors.white),
                     onPressed: () {
-                      final removedItems = List<PosTransactionItem>.from(
-                        widget.cart,
-                      );
                       widget.onCartChanged([]);
                       final localizations = AppLocalizations.of(context);
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              localizations?.cartCleared ?? 'Cart cleared',
-                            ),
-                            action: SnackBarAction(
-                              label: 'UNDO',
-                              onPressed: () {
-                                widget.onCartChanged(removedItems);
-                              },
-                            ),
-                          ),
-                        );
+                      toastification.show(
+                        context: context,
+                        type: ToastificationType.info,
+                        style: ToastificationStyle.fillColored,
+                        title: Text(
+                          localizations?.cartCleared ?? 'Cart cleared',
+                        ),
+                        alignment: Alignment.topRight,
+                        autoCloseDuration: Duration(seconds: 3),
+                        showProgressBar: true,
+                        closeButtonShowType: CloseButtonShowType.always,
+                        closeOnClick: true,
+                        pauseOnHover: true,
+                        dragToClose: true,
+                        applyBlurEffect: true,
+                      );
                     },
                     tooltip: 'Clear Cart',
                   ),
@@ -138,24 +142,28 @@ class _POSCartState extends State<POSCart> {
                         Icon(
                           AppIcons.emptyCart,
                           size: 80,
-                          color: Colors.grey[400],
+                          color: isDark ? Colors.white54 : Colors.grey[400],
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Keranjang Kosong',
+                          AppLocalizations.of(context)?.emptyCart ??
+                              'Empty Cart',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey[600],
+                            color: isDark ? Colors.white70 : Colors.grey[600],
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Tambahkan produk untuk memulai transaksi',
+                          AppLocalizations.of(
+                                context,
+                              )?.addProductsToStartTransaction ??
+                              'Add products to start transaction',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.grey[500],
+                            color: isDark ? Colors.white60 : Colors.grey[500],
                           ),
                         ),
                       ],
@@ -188,7 +196,10 @@ class _POSCartState extends State<POSCart> {
                       onPressed: widget.onProcessTransaction,
                       icon: Icon(AppIcons.processTransaction, size: 24),
                       label: Text(
-                        'PROSES TRANSAKSI',
+                        AppLocalizations.of(
+                              context,
+                            )?.processTransactionButton ??
+                            'PROCESS TRANSACTION',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -227,21 +238,26 @@ class _POSCartState extends State<POSCart> {
         final newCart = List<PosTransactionItem>.from(widget.cart);
         final removed = newCart.removeAt(index);
         widget.onCartChanged(newCart);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('${removed.productName} dihapus'),
-              action: SnackBarAction(
-                label: 'UNDO',
-                onPressed: () {
-                  final restored = List<PosTransactionItem>.from(newCart);
-                  restored.insert(index, removed);
-                  widget.onCartChanged(restored);
-                },
-              ),
-            ),
-          );
+        final localizations = AppLocalizations.of(context);
+        toastification.show(
+          context: context,
+          type: ToastificationType.info,
+          style: ToastificationStyle.fillColored,
+          title: Text(localizations?.remove ?? 'Removed'),
+          description: Text(
+            '${removed.productName} ${localizations?.remove ?? 'removed'}',
+          ),
+          alignment: Alignment.topRight,
+          autoCloseDuration: Duration(seconds: 3),
+          showProgressBar: true,
+          closeButtonShowType: CloseButtonShowType.always,
+          closeOnClick: true,
+          pauseOnHover: true,
+          dragToClose: true,
+          applyBlurEffect: true,
+        );
+        // Store undo callback in a variable for potential future use
+        // Note: toastification doesn't support actions, so we'll show a simple message
       },
       background: Container(
         margin: const EdgeInsets.only(bottom: 8),
@@ -253,82 +269,275 @@ class _POSCartState extends State<POSCart> {
         padding: const EdgeInsets.only(right: 20),
         child: Icon(AppIcons.delete, color: Colors.white, size: 24),
       ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[200]!),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 8,
-          ),
-          leading: Container(
-            width: 48,
-            height: 48,
+      child: Builder(
+        builder: (context) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              AppIcons.product,
-              color: Theme.of(context).primaryColor,
-              size: 24,
-            ),
-          ),
-          title: Text(
-            item.productName,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              children: [
-                Text(
-                  CurrencyUtils.formatRupiah(item.unitPrice),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                ),
-                Text(
-                  ' × ${item.quantity}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              color: isDark ? Color(0xFF2F4542) : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.15)
+                    : Colors.grey[200]!,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-          ),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              RupiahText(
-                amount: item.totalItemPrice,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              leading: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  AppIcons.product,
+                  color: Theme.of(context).primaryColor,
+                  size: 24,
                 ),
               ),
-              IconButton(
-                icon: Icon(AppIcons.delete, size: 18, color: Colors.red[300]),
-                onPressed: () {
-                  final newCart = List<PosTransactionItem>.from(widget.cart);
-                  newCart.removeAt(index);
-                  widget.onCartChanged(newCart);
-                },
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: 'Hapus',
+              title: Text(
+                item.productName,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
-        ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          CurrencyUtils.formatRupiah(item.unitPrice),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.grey[600],
+                          ),
+                        ),
+                        Text(
+                          ' × ${item.quantity}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (item.addOnNames.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 2,
+                        children: item.addOnNames.map((addOnName) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '+ $addOnName',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Theme.of(context).primaryColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              trailing: SizedBox(
+                width: 120,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RupiahText(
+                      amount: item.totalItemPrice,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Decrement button
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.1)
+                                : Colors.grey[200],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                final newCart = List<PosTransactionItem>.from(
+                                  widget.cart,
+                                );
+                                if (item.quantity > 1) {
+                                  // Reduce quantity
+                                  newCart[index] = PosTransactionItem(
+                                    productId: item.productId,
+                                    productName: item.productName,
+                                    quantity: item.quantity - 1,
+                                    unitPrice: item.unitPrice,
+                                    totalItemPrice:
+                                        item.unitPrice * (item.quantity - 1),
+                                    variantId: item.variantId,
+                                    variantName: item.variantName,
+                                    addOnIds: item.addOnIds,
+                                    addOnNames: item.addOnNames,
+                                  );
+                                } else {
+                                  // Remove item if quantity would be 0
+                                  newCart.removeAt(index);
+                                }
+                                widget.onCartChanged(newCart);
+                              },
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.remove,
+                                  size: 13,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colors.grey[700],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        // Quantity display
+                        Container(
+                          constraints: BoxConstraints(minWidth: 24),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.05)
+                                : Colors.grey[100],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '${item.quantity}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        // Increment button
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withOpacity(0.1)
+                                : Colors.grey[200],
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                final newCart = List<PosTransactionItem>.from(
+                                  widget.cart,
+                                );
+                                newCart[index] = PosTransactionItem(
+                                  productId: item.productId,
+                                  productName: item.productName,
+                                  quantity: item.quantity + 1,
+                                  unitPrice: item.unitPrice,
+                                  totalItemPrice:
+                                      item.unitPrice * (item.quantity + 1),
+                                  variantId: item.variantId,
+                                  variantName: item.variantName,
+                                  addOnIds: item.addOnIds,
+                                  addOnNames: item.addOnNames,
+                                );
+                                widget.onCartChanged(newCart);
+                              },
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.add,
+                                  size: 13,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colors.grey[700],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        // Delete button
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              final newCart = List<PosTransactionItem>.from(
+                                widget.cart,
+                              );
+                              newCart.removeAt(index);
+                              widget.onCartChanged(newCart);
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: Icon(
+                                AppIcons.delete,
+                                size: 14,
+                                color: Colors.red[300],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -339,20 +548,26 @@ class _POSCartState extends State<POSCart> {
     double taxAmount,
     double total,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey[300]!,
+        ),
       ),
       child: Column(
         children: [
-          _buildSummaryRow('Subtotal', subtotal),
+          _buildSummaryRow(
+            AppLocalizations.of(context)?.subtotal ?? 'Subtotal',
+            subtotal,
+          ),
           if (widget.taxRate > 0) ...[
             const SizedBox(height: 8),
             _buildSummaryRow(
-              'Pajak (${widget.taxRate.toStringAsFixed(1)}%)',
+              '${AppLocalizations.of(context)?.tax ?? 'Tax'} (${widget.taxRate.toStringAsFixed(1)}%)',
               taxAmount,
               isSecondary: true,
             ),
@@ -360,14 +575,18 @@ class _POSCartState extends State<POSCart> {
           if (widget.discount > 0) ...[
             const SizedBox(height: 8),
             _buildSummaryRow(
-              'Diskon',
+              AppLocalizations.of(context)?.discount ?? 'Discount',
               -widget.discount,
               isSecondary: true,
               isDiscount: true,
             ),
           ],
           const Divider(height: 24),
-          _buildSummaryRow('TOTAL', total, isTotal: true),
+          _buildSummaryRow(
+            AppLocalizations.of(context)?.total ?? 'TOTAL',
+            total,
+            isTotal: true,
+          ),
         ],
       ),
     );
@@ -380,81 +599,125 @@ class _POSCartState extends State<POSCart> {
     bool isDiscount = false,
     bool isTotal = false,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: isTotal ? 16 : 14,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
-            color: isSecondary ? Colors.grey[600] : Colors.grey[800],
-          ),
-        ),
-        RupiahText(
-          amount: amount,
-          style: TextStyle(
-            fontSize: isTotal ? 18 : 14,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-            color: isDiscount
-                ? Colors.red[600]
-                : isTotal
-                ? Theme.of(context).primaryColor
-                : Colors.grey[800],
-          ),
-        ),
-      ],
+    return Builder(
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: isTotal ? 16 : 14,
+                fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
+                color: isDark
+                    ? (isSecondary ? Colors.white60 : Colors.white70)
+                    : (isSecondary ? Colors.grey[600] : Colors.grey[800]),
+              ),
+            ),
+            RupiahText(
+              amount: amount,
+              style: TextStyle(
+                fontSize: isTotal ? 18 : 14,
+                fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
+                color: isDiscount
+                    ? Colors.red[600]
+                    : isTotal
+                    ? Theme.of(context).primaryColor
+                    : (isDark ? Colors.white : Colors.grey[800]),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildTaxDiscountFields() {
-    return Column(
-      children: [
-        Row(
+    return Builder(
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Column(
           children: [
-            Expanded(
-              child: TextField(
-                decoration: InputDecoration(
-                  labelText: 'Pajak (%)',
-                  hintText: '0',
-                  prefixIcon: Icon(AppIcons.money, size: 20),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      labelText:
+                          AppLocalizations.of(context)?.taxPercent ?? 'Tax (%)',
+                      labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : null,
+                      ),
+                      hintText: '0',
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.grey[600],
+                      ),
+                      prefixIcon: Icon(
+                        AppIcons.money,
+                        size: 20,
+                        color: isDark ? Colors.white70 : Colors.grey[600],
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      filled: true,
+                      fillColor: isDark ? Color(0xFF2F4542) : Colors.white,
+                    ),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (value) {
+                      final parsed = double.tryParse(value);
+                      widget.onTaxRateChanged(parsed ?? 0.0);
+                    },
                   ),
-                  filled: true,
-                  fillColor: Colors.white,
                 ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                onChanged: (value) {
-                  final parsed = double.tryParse(value);
-                  widget.onTaxRateChanged(parsed ?? 0.0);
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                decoration: InputDecoration(
-                  labelText: 'Diskon (Rp)',
-                  hintText: '0',
-                  prefixIcon: Icon(AppIcons.money, size: 20),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      labelText:
+                          AppLocalizations.of(context)?.discountRupiah ??
+                          'Discount (Rp)',
+                      labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : null,
+                      ),
+                      hintText: '0',
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.grey[600],
+                      ),
+                      prefixIcon: Icon(
+                        AppIcons.money,
+                        size: 20,
+                        color: isDark ? Colors.white70 : Colors.grey[600],
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      filled: true,
+                      fillColor: isDark ? Color(0xFF2F4542) : Colors.white,
+                    ),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (value) {
+                      final parsed = double.tryParse(value);
+                      widget.onDiscountChanged(parsed ?? 0.0);
+                    },
                   ),
-                  filled: true,
-                  fillColor: Colors.white,
                 ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                onChanged: (value) {
-                  final parsed = double.tryParse(value);
-                  widget.onDiscountChanged(parsed ?? 0.0);
-                },
-              ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
-

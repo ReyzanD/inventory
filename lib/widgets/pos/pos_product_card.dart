@@ -21,10 +21,12 @@ class POSProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark ? Colors.grey[850] : Colors.white,
+            color: isDark ? Color(0xFF2A3F3C) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.grey[300]!.withOpacity(0.5),
+              color: isDark 
+                  ? Colors.white.withOpacity(0.15)
+                  : Colors.grey[300]!.withOpacity(0.5),
               width: 1,
             ),
             boxShadow: [

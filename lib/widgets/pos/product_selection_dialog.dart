@@ -32,22 +32,28 @@ class ProductSelectionDialog extends StatelessWidget {
       content: SizedBox(
         width: double.maxFinite,
         child: products.isEmpty
-            ? const Center(
-                child: Text('No products available'),
-              )
+            ? const Center(child: Text('No products available'))
             : ListView.builder(
                 shrinkWrap: true,
                 itemCount: products.length,
                 itemBuilder: (context, index) {
                   final product = products[index];
                   final isSelected = currentProduct?.id == product.id;
-                  
+
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  final selectedColor = isDark
+                      ? Color(
+                          0xFF34D399,
+                        ) // Emerald-400 - lighter green for dark theme
+                      : Theme.of(context).primaryColor;
+
                   return ListTile(
                     leading: Icon(
                       isSelected ? AppIcons.success : AppIcons.info,
                       color: isSelected
-                          ? Theme.of(context).primaryColor
-                          : Colors.grey,
+                          ? selectedColor
+                          : (isDark ? Colors.white60 : Colors.grey),
                     ),
                     title: Text(product.name),
                     subtitle: Text(
@@ -55,6 +61,9 @@ class ProductSelectionDialog extends StatelessWidget {
                     ),
                     onTap: () => Navigator.pop(context, product),
                     selected: isSelected,
+                    selectedTileColor: isDark
+                        ? selectedColor.withOpacity(0.2)
+                        : selectedColor.withOpacity(0.1),
                   );
                 },
               ),
@@ -68,4 +77,3 @@ class ProductSelectionDialog extends StatelessWidget {
     );
   }
 }
-

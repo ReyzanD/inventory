@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class SearchAndFilterBar extends StatefulWidget {
   final TextEditingController? controller;
@@ -14,7 +14,7 @@ class SearchAndFilterBar extends StatefulWidget {
   final Function(DateTime?, DateTime?)? onDateRangeChanged;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
-  final String hintText;
+  final String? hintText;
 
   const SearchAndFilterBar({
     Key? key,
@@ -30,7 +30,7 @@ class SearchAndFilterBar extends StatefulWidget {
     this.onDateRangeChanged,
     this.prefixIcon,
     this.suffixIcon,
-    this.hintText = 'Search...',
+    this.hintText,
   }) : super(key: key);
 
   @override
@@ -102,28 +102,52 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
       padding: const EdgeInsets.all(8.0),
       child: Column(
         children: [
-          TextField(
-            controller: _effectiveController,
-            decoration: InputDecoration(
-              hintText: widget.hintText,
-              prefixIcon: widget.prefixIcon ?? const Icon(Icons.search),
-              suffixIcon:
-                  widget.suffixIcon ??
-                  (_effectiveController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _effectiveController.clear();
-                            widget.onSearchChanged?.call('');
-                          },
-                        )
-                      : null),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
-              ),
-              filled: true,
-              fillColor: Colors.grey[100],
-            ),
+          Builder(
+            builder: (context) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final localizations = AppLocalizations.of(context);
+              return TextField(
+                controller: _effectiveController,
+                style: TextStyle(
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  hintText: widget.hintText ?? localizations?.searchHint ?? 'Search...',
+                  hintStyle: TextStyle(
+                    color: isDark ? Colors.white54 : Colors.grey[600],
+                  ),
+                  prefixIcon:
+                      widget.prefixIcon ??
+                      Icon(
+                        Icons.search,
+                        color: isDark ? Colors.white70 : Colors.grey[600],
+                      ),
+                  suffixIcon:
+                      widget.suffixIcon ??
+                      (_effectiveController.text.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                color: isDark
+                                    ? Colors.white70
+                                    : Colors.grey[600],
+                              ),
+                              onPressed: () {
+                                _effectiveController.clear();
+                                widget.onSearchChanged?.call('');
+                              },
+                            )
+                          : null),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.0),
+                  ),
+                  filled: true,
+                  fillColor: isDark
+                      ? Color(0xFF1F2F2D) // Dark green-tinted background
+                      : Colors.grey[100],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 8),
           Row(
@@ -151,12 +175,17 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
                       mainAxisSize: MainAxisSize
                           .min, // Important: prevent taking infinite space
                       children: [
-                        Text(
-                          'Stock: ${_minStock.toInt()} - ${_maxStock.toInt()}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final localizations = AppLocalizations.of(context);
+                            return Text(
+                              '${localizations?.stock ?? 'Stock'}: ${_minStock.toInt()} - ${_maxStock.toInt()}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -238,26 +267,50 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
       return Container(); // Return empty container if no categories
     }
 
-    return DropdownButtonFormField<String>(
-      value: widget.selectedCategory,
-      decoration: const InputDecoration(
-        labelText: 'Category',
-        border: OutlineInputBorder(),
-      ),
-      items: [
-        DropdownMenuItem(
-          value: '',
-          child: Builder(
-            builder: (context) {
-              final localizations = AppLocalizations.of(context);
-              return Text(localizations?.allCategories ?? 'All Categories');
-            },
+    return Builder(
+      builder: (context) {
+        final localizations = AppLocalizations.of(context);
+        return DropdownButtonFormField<String>(
+          value: widget.selectedCategory,
+          decoration: InputDecoration(
+            labelText: localizations?.category ?? 'Category',
+            border: OutlineInputBorder(),
+            labelStyle: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white70
+                  : null,
+            ),
           ),
-        ),
-        for (String category in widget.categories!)
-          DropdownMenuItem(value: category, child: Text(category)),
-      ],
-      onChanged: widget.onCategoryChanged,
+          dropdownColor: Theme.of(context).brightness == Brightness.dark
+              ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
+              : null,
+          style: TextStyle(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : Colors.black87,
+          ),
+          items: [
+            DropdownMenuItem(
+              value: '',
+              child: Builder(
+                builder: (context) {
+                  final localizations = AppLocalizations.of(context);
+                  return Text(localizations?.allCategories ?? 'All Categories');
+                },
+              ),
+            ),
+            for (String category in widget.categories!)
+              DropdownMenuItem(value: category, child: Text(category)),
+          ],
+          onChanged: widget.onCategoryChanged,
+          icon: Icon(
+            Icons.arrow_drop_down,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : Colors.grey[600],
+          ),
+        );
+      },
     );
   }
 
@@ -266,17 +319,40 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
       return const SizedBox.shrink();
     }
 
-    return DropdownButtonFormField<String>(
-      initialValue: widget.selectedSort,
-      decoration: const InputDecoration(
-        labelText: 'Sort By',
-        border: OutlineInputBorder(),
-      ),
-      items: [
-        for (String sortOption in widget.sortOptions!)
-          DropdownMenuItem(value: sortOption, child: Text(sortOption)),
-      ],
-      onChanged: widget.onSortChanged,
+    return Builder(
+      builder: (context) {
+        return DropdownButtonFormField<String>(
+          initialValue: widget.selectedSort,
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context)?.sortBy ?? 'Sort By',
+            border: OutlineInputBorder(),
+            labelStyle: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white70
+                  : null,
+            ),
+          ),
+          dropdownColor: Theme.of(context).brightness == Brightness.dark
+              ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
+              : null,
+          style: TextStyle(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : Colors.black87,
+          ),
+          items: [
+            for (String sortOption in widget.sortOptions!)
+              DropdownMenuItem(value: sortOption, child: Text(sortOption)),
+          ],
+          onChanged: widget.onSortChanged,
+          icon: Icon(
+            Icons.arrow_drop_down,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : Colors.grey[600],
+          ),
+        );
+      },
     );
   }
 }

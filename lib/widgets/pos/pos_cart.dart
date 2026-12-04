@@ -15,7 +15,12 @@ class POSCart extends StatefulWidget {
   final Function(double) onDiscountChanged;
   final Function() onProcessTransaction;
 
+  /// Lebar panel. Di ponsel panel ditampilkan penuh di bottom sheet, sehingga
+  /// lebarnya null (mengikuti parent).
+  final double? width;
+
   const POSCart({
+    super.key,
     required this.cart,
     required this.taxRate,
     required this.discount,
@@ -23,10 +28,11 @@ class POSCart extends StatefulWidget {
     required this.onTaxRateChanged,
     required this.onDiscountChanged,
     required this.onProcessTransaction,
+    this.width = 400,
   });
 
   @override
-  _POSCartState createState() => _POSCartState();
+  State<POSCart> createState() => _POSCartState();
 }
 
 class _POSCartState extends State<POSCart> {
@@ -41,20 +47,20 @@ class _POSCartState extends State<POSCart> {
     final total = subtotal + taxAmount - widget.discount;
 
     return Container(
-      width: 400,
+      width: widget.width,
       decoration: BoxDecoration(
         color: isDark ? Color(0xFF2A3F3C) : Colors.grey[50],
         border: Border(
           left: BorderSide(
             color: isDark
-                ? Colors.white.withOpacity(0.1)
-                : Colors.grey[300]!.withOpacity(0.5),
+                ? Colors.white.withValues(alpha: 0.1)
+                : Colors.grey[300]!.withValues(alpha: 0.5),
             width: 1,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
             blurRadius: 10,
             offset: const Offset(-2, 0),
           ),
@@ -69,7 +75,7 @@ class _POSCartState extends State<POSCart> {
               color: Theme.of(context).primaryColor,
               boxShadow: [
                 BoxShadow(
-                  color: Theme.of(context).primaryColor.withOpacity(0.3),
+                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -97,7 +103,7 @@ class _POSCartState extends State<POSCart> {
                           '${widget.cart.length} ${AppLocalizations.of(context)?.items ?? 'item'}${widget.cart.length != 1 ? 's' : ''}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                           ),
                         ),
                       ],
@@ -235,6 +241,7 @@ class _POSCartState extends State<POSCart> {
       direction: DismissDirection.endToStart,
       onDismissed: (direction) async {
         await Future.delayed(const Duration(milliseconds: 50));
+        if (!context.mounted) return;
         final newCart = List<PosTransactionItem>.from(widget.cart);
         final removed = newCart.removeAt(index);
         widget.onCartChanged(newCart);
@@ -279,12 +286,12 @@ class _POSCartState extends State<POSCart> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isDark
-                    ? Colors.white.withOpacity(0.15)
+                    ? Colors.white.withValues(alpha: 0.15)
                     : Colors.grey[200]!,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -299,7 +306,7 @@ class _POSCartState extends State<POSCart> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withOpacity(0.1),
+                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -353,7 +360,9 @@ class _POSCartState extends State<POSCart> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -394,7 +403,7 @@ class _POSCartState extends State<POSCart> {
                         Container(
                           decoration: BoxDecoration(
                             color: isDark
-                                ? Colors.white.withOpacity(0.1)
+                                ? Colors.white.withValues(alpha: 0.1)
                                 : Colors.grey[200],
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -449,7 +458,7 @@ class _POSCartState extends State<POSCart> {
                           ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? Colors.white.withOpacity(0.05)
+                                ? Colors.white.withValues(alpha: 0.05)
                                 : Colors.grey[100],
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -468,7 +477,7 @@ class _POSCartState extends State<POSCart> {
                         Container(
                           decoration: BoxDecoration(
                             color: isDark
-                                ? Colors.white.withOpacity(0.1)
+                                ? Colors.white.withValues(alpha: 0.1)
                                 : Colors.grey[200],
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -552,10 +561,12 @@ class _POSCartState extends State<POSCart> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[100],
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey[300]!,
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.1)
+              : Colors.grey[300]!,
         ),
       ),
       child: Column(

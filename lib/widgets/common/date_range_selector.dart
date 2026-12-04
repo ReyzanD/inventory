@@ -12,7 +12,7 @@ class DateRangeSelector extends StatelessWidget {
   final String? label;
 
   const DateRangeSelector({
-    Key? key,
+    super.key,
     required this.startDate,
     required this.endDate,
     required this.onDateRangeSelected,
@@ -20,7 +20,7 @@ class DateRangeSelector extends StatelessWidget {
     this.firstDate,
     this.lastDate,
     this.label,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

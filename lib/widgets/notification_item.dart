@@ -7,11 +7,11 @@ class NotificationItem extends StatelessWidget {
   final VoidCallback onDismiss;
 
   const NotificationItem({
-    Key? key,
+    super.key,
     required this.notification,
     required this.onTap,
     required this.onDismiss,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class NotificationItem extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: notification.getColor(context).withOpacity(0.1),
+              color: notification.getColor(context).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Icon(

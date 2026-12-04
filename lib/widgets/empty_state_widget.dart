@@ -10,13 +10,13 @@ class EmptyStateWidget extends StatelessWidget {
   final VoidCallback? onAction;
 
   const EmptyStateWidget({
-    Key? key,
+    super.key,
     required this.icon,
     required this.title,
     this.subtitle,
     this.actionLabel,
     this.onAction,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +65,7 @@ class EmptyStateWidget extends StatelessWidget {
 
 /// Empty state widget for search results
 class EmptySearchStateWidget extends StatelessWidget {
-  const EmptySearchStateWidget({Key? key}) : super(key: key);
+  const EmptySearchStateWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -4,12 +4,11 @@ import '../l10n/generated/app_localizations.dart';
 class LoadingIndicator extends StatelessWidget {
   final String message;
 
-  const LoadingIndicator({Key? key, this.message = 'Loading...'})
-    : super(key: key);
+  const LoadingIndicator({super.key, this.message = 'Loading...'});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: 200,
       child: Column(
@@ -32,8 +31,7 @@ class ErrorBoundary extends StatefulWidget {
   final Widget child;
   final Widget Function(Object error, StackTrace stackTrace)? onError;
 
-  const ErrorBoundary({Key? key, required this.child, this.onError})
-    : super(key: key);
+  const ErrorBoundary({super.key, required this.child, this.onError});
 
   @override
   State<ErrorBoundary> createState() => _ErrorBoundaryState();

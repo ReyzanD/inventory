@@ -5,14 +5,14 @@ class StockRangePopup extends StatefulWidget {
   final double initialMin;
   final double initialMax;
 
-  const StockRangePopup({
+  const StockRangePopup({super.key, 
     required this.onApply,
     this.initialMin = 0,
     this.initialMax = 10000,
   });
 
   @override
-  _StockRangePopupState createState() => _StockRangePopupState();
+  State<StockRangePopup> createState() => _StockRangePopupState();
 }
 
 class _StockRangePopupState extends State<StockRangePopup> {
@@ -84,14 +84,14 @@ class DateRangePopup extends StatefulWidget {
   final DateTime? initialStart;
   final DateTime? initialEnd;
 
-  const DateRangePopup({
+  const DateRangePopup({super.key, 
     required this.onApply,
     this.initialStart,
     this.initialEnd,
   });
 
   @override
-  _DateRangePopupState createState() => _DateRangePopupState();
+  State<DateRangePopup> createState() => _DateRangePopupState();
 }
 
 class _DateRangePopupState extends State<DateRangePopup> {

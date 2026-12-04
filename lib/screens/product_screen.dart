@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
@@ -25,8 +26,10 @@ import 'dart:convert';
 import '../services/logging_service.dart';
 
 class ProductScreen extends StatefulWidget {
+  const ProductScreen({super.key});
+
   @override
-  _ProductScreenState createState() => _ProductScreenState();
+  State<ProductScreen> createState() => _ProductScreenState();
 }
 
 class _ProductScreenState extends State<ProductScreen> {
@@ -77,6 +80,7 @@ class _ProductScreenState extends State<ProductScreen> {
               builder: (context) => AddProductScreen(fromPosApp: false),
             ),
           ).then((_) {
+            if (!context.mounted) return;
             context.inventoryProvider.loadProducts();
             // Refresh POS products if available
             try {
@@ -105,7 +109,7 @@ class _ProductScreenState extends State<ProductScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  color: Colors.red.withOpacity(0.1),
+                  color: Colors.red.withValues(alpha: 0.1),
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
@@ -228,12 +232,10 @@ class _ProductScreenState extends State<ProductScreen> {
                         ),
                       )
                     : ListView.builder(
-                        key: ValueKey(
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(1000), key: ValueKey(
                           'product_list_${filteredProducts.length}',
                         ),
                         itemCount: filteredProducts.length,
-                        // Optimasi: cache lebih banyak item untuk scroll yang lebih smooth
-                        cacheExtent: 1000,
                         // Optimasi: gunakan addAutomaticKeepAlives untuk menjaga state
                         addAutomaticKeepAlives: true,
                         // Hapus addRepaintBoundaries untuk menghindari layout issues
@@ -272,6 +274,7 @@ class _ProductScreenState extends State<ProductScreen> {
                                   ),
                                 ),
                               ).then((_) {
+                                if (!context.mounted) return;
                                 Provider.of<InventoryProvider>(
                                   context,
                                   listen: false,
@@ -311,12 +314,14 @@ class _ProductScreenState extends State<ProductScreen> {
                                             await provider.deleteProduct(
                                               product.id,
                                             );
+                                            if (!context.mounted) return;
                                             Navigator.of(context).pop();
 
                                             // Wait a bit to ensure database transaction completes
                                             await Future.delayed(
                                               Duration(milliseconds: 100),
                                             );
+                                            if (!context.mounted) return;
 
                                             // Refresh POS products if available
                                             try {
@@ -337,6 +342,7 @@ class _ProductScreenState extends State<ProductScreen> {
                                                 'Failed to refresh POS provider: $e',
                                               );
                                             }
+                                            if (!context.mounted) return;
                                             // Show delete message (toastification doesn't support undo actions)
                                             ErrorHandler.showInfoToast(
                                               context,
@@ -344,6 +350,7 @@ class _ProductScreenState extends State<ProductScreen> {
                                               title: 'Deleted',
                                             );
                                           } catch (e) {
+                                            if (!context.mounted) return;
                                             Navigator.of(context).pop();
                                             // Show user-friendly error message
                                             ErrorHandler.showErrorSnackBar(
@@ -356,6 +363,7 @@ class _ProductScreenState extends State<ProductScreen> {
                                                   await provider.deleteProduct(
                                                     product.id,
                                                   );
+                                                  if (!context.mounted) return;
                                                   Navigator.of(context).pop();
                                                   // Refresh POS products if available
                                                   try {
@@ -370,20 +378,22 @@ class _ProductScreenState extends State<ProductScreen> {
                                                         .loadImportedProducts(
                                                           forceRefresh: true,
                                                         );
-                                                    print(
+                                                    debugPrint(
                                                       'POS Product Provider refreshed after deletion (retry)',
                                                     );
                                                   } catch (e) {
                                                     // PosProductProvider might not be available, ignore
-                                                    print(
+                                                    debugPrint(
                                                       'Failed to refresh POS provider (retry): $e',
                                                     );
                                                   }
+                                                  if (!context.mounted) return;
                                                   ErrorHandler.showSuccessSnackBar(
                                                     context,
                                                     'Product deleted successfully',
                                                   );
                                                 } catch (retryError) {
+                                                  if (!context.mounted) return;
                                                   ErrorHandler.showErrorSnackBar(
                                                     context,
                                                     retryError,
@@ -491,6 +501,8 @@ class _ProductScreenState extends State<ProductScreen> {
         fileExtension = 'json';
       }
 
+      if (!mounted) return;
+
       // Ask user: Save or Share
       final action = await showDialog<String>(
         context: context,
@@ -525,21 +537,18 @@ class _ProductScreenState extends State<ProductScreen> {
 
       if (action == 'save') {
         // Save file directly using file picker
-        final savedPath = await FilePicker.platform.saveFile(
+        final savedUri = await FilePicker.saveFile(
           dialogTitle: 'Save Products Export',
           fileName: filename,
-          type: FileType.custom,
-          allowedExtensions: [fileExtension],
+          bytes: utf8.encode(content),
+          mimeType: fileExtension == 'csv' ? 'text/csv' : 'application/json',
         );
 
-        if (savedPath != null) {
-          final file = File(savedPath);
-          await file.writeAsString(content);
-
+        if (savedUri != null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('File saved to: $savedPath'),
+                content: Text('File saved to: ${savedUri.path}'),
                 backgroundColor: Colors.green,
                 action: SnackBarAction(
                   label: 'Open',
@@ -557,9 +566,12 @@ class _ProductScreenState extends State<ProductScreen> {
         final file = File('${directory.path}/$filename');
         await file.writeAsString(content);
 
-        await Share.shareXFiles([
-          XFile(file.path, mimeType: mimeType),
-        ], text: 'Products Export for POS');
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: mimeType)],
+            text: 'Products Export for POS',
+          ),
+        );
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -573,6 +585,7 @@ class _ProductScreenState extends State<ProductScreen> {
         }
       }
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,

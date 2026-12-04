@@ -14,7 +14,7 @@ class EnhancedDashboard extends StatefulWidget {
   const EnhancedDashboard({super.key});
 
   @override
-  _EnhancedDashboardState createState() => _EnhancedDashboardState();
+  State<EnhancedDashboard> createState() => _EnhancedDashboardState();
 }
 
 class _EnhancedDashboardState extends State<EnhancedDashboard> {

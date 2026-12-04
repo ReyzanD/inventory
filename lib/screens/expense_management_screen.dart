@@ -8,9 +8,10 @@ import 'add_edit_expense_screen.dart';
 import 'package:intl/intl.dart';
 
 class ExpenseManagementScreen extends StatefulWidget {
+  const ExpenseManagementScreen({super.key});
+
   @override
-  _ExpenseManagementScreenState createState() =>
-      _ExpenseManagementScreenState();
+  State<ExpenseManagementScreen> createState() => _ExpenseManagementScreenState();
 }
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
@@ -43,6 +44,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
@@ -138,6 +140,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           );
         }
       } catch (e) {
+        if (!mounted) return;
         ErrorHandler.showErrorSnackBar(
           context,
           e,
@@ -229,7 +232,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                     margin: const EdgeInsets.all(16),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -335,7 +338,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                   decoration: BoxDecoration(
                                     color: _getCategoryColor(
                                       expense.category,
-                                    ).withOpacity(0.2),
+                                    ).withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
@@ -451,8 +454,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addExpense,
-        child: Icon(AppIcons.add),
         tooltip: 'Tambah Pengeluaran',
+        child: Icon(AppIcons.add),
       ),
     );
   }
@@ -498,8 +501,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                         });
                       }
                     },
-                    selectedColor: selectedColor.withOpacity(
-                      isDark ? 0.3 : 0.2,
+                    selectedColor: selectedColor.withValues(
+                      alpha: isDark ? 0.3 : 0.2,
                     ),
                     labelStyle: TextStyle(
                       color: _selectedCategory == null
@@ -529,8 +532,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           _applyFilters();
                         });
                       },
-                      selectedColor: selectedColor.withOpacity(
-                        isDark ? 0.3 : 0.2,
+                      selectedColor: selectedColor.withValues(
+                        alpha: isDark ? 0.3 : 0.2,
                       ),
                       labelStyle: TextStyle(
                         color: isCategorySelected

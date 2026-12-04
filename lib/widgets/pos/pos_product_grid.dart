@@ -9,11 +9,10 @@ import 'pos_product_card.dart';
 class POSProductGrid extends StatefulWidget {
   final Function(Product) onProductTap;
 
-  const POSProductGrid({Key? key, required this.onProductTap})
-    : super(key: key);
+  const POSProductGrid({super.key, required this.onProductTap});
 
   @override
-  _POSProductGridState createState() => _POSProductGridState();
+  State<POSProductGrid> createState() => _POSProductGridState();
 }
 
 class _POSProductGridState extends State<POSProductGrid> {
@@ -31,7 +30,7 @@ class _POSProductGridState extends State<POSProductGrid> {
     return Consumer<PosProductProvider>(
       builder: (context, posProvider, child) {
         // Debug: Log provider state
-        print(
+        debugPrint(
           'POSProductGrid: isLoading=${posProvider.isLoading}, productCount=${posProvider.importedProducts.length}',
         );
 
@@ -44,10 +43,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
                 Text(
-                  AppLocalizations.of(context)?.loadingProducts ?? 'Loading products...',
+                  AppLocalizations.of(context)?.loadingProducts ??
+                      'Loading products...',
                   style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? Colors.white70 
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white70
                         : Colors.grey[600],
                   ),
                 ),
@@ -58,7 +58,7 @@ class _POSProductGridState extends State<POSProductGrid> {
 
         // Show empty state if no products imported
         if (posProvider.importedProducts.isEmpty) {
-          print('POSProductGrid: No products found, showing empty state');
+          debugPrint('POSProductGrid: No products found, showing empty state');
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -71,12 +71,14 @@ class _POSProductGridState extends State<POSProductGrid> {
                 const SizedBox(height: 16),
                 Builder(
                   builder: (context) {
-                    final isDark = Theme.of(context).brightness == Brightness.dark;
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
                     final localizations = AppLocalizations.of(context);
                     return Column(
                       children: [
                         Text(
-                          localizations?.noProductsImported ?? 'No Products Imported',
+                          localizations?.noProductsImported ??
+                              'No Products Imported',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -85,10 +87,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          localizations?.importProductsFromInventory ?? 'Import products from the inventory app to get started',
+                          localizations?.importProductsFromInventory ??
+                              'Import products from the inventory app to get started',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 14, 
+                            fontSize: 14,
                             color: isDark ? Colors.white60 : Colors.grey[600],
                           ),
                         ),
@@ -99,19 +102,26 @@ class _POSProductGridState extends State<POSProductGrid> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  localizations?.useImportButtonInAppBar ?? 'Use the import button in the app bar to import products',
+                                  localizations?.useImportButtonInAppBar ??
+                                      'Use the import button in the app bar to import products',
                                 ),
                                 action: SnackBarAction(
-                                  label: localizations?.ok ?? 'OK', 
+                                  label: localizations?.ok ?? 'OK',
                                   onPressed: () {},
                                 ),
                               ),
                             );
                           },
                           icon: Icon(Icons.download),
-                          label: Text(localizations?.importProductsButton ?? 'Import Products'),
+                          label: Text(
+                            localizations?.importProductsButton ??
+                                'Import Products',
+                          ),
                           style: ElevatedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -134,7 +144,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                   .toList();
 
         // Debug: Log filtered products
-        print(
+        debugPrint(
           'POSProductGrid: filteredProducts count=${filteredProducts.length}, searchQuery="$_searchQuery"',
         );
 
@@ -152,7 +162,9 @@ class _POSProductGridState extends State<POSProductGrid> {
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.2 : 0.05,
+                        ),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -164,7 +176,9 @@ class _POSProductGridState extends State<POSProductGrid> {
                       color: isDark ? Colors.white70 : Colors.black87,
                     ),
                     decoration: InputDecoration(
-                      hintText: AppLocalizations.of(context)?.searchProducts ?? 'Search products...',
+                      hintText:
+                          AppLocalizations.of(context)?.searchProducts ??
+                          'Search products...',
                       hintStyle: TextStyle(
                         color: isDark ? Colors.white54 : Colors.grey[600],
                       ),
@@ -194,7 +208,8 @@ class _POSProductGridState extends State<POSProductGrid> {
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: Colors.transparent, // Use transparent since container already has background
+                      fillColor: Colors
+                          .transparent, // Use transparent since container already has background
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -224,15 +239,23 @@ class _POSProductGridState extends State<POSProductGrid> {
                           const SizedBox(height: 16),
                           Builder(
                             builder: (context) {
-                              final isDark = Theme.of(context).brightness == Brightness.dark;
-                              final localizations = AppLocalizations.of(context);
+                              final isDark =
+                                  Theme.of(context).brightness ==
+                                  Brightness.dark;
+                              final localizations = AppLocalizations.of(
+                                context,
+                              );
                               return Text(
                                 _searchQuery.isEmpty
-                                    ? (localizations?.noProductsAvailable ?? 'No products available')
-                                    : (localizations?.noProductsFound ?? 'No products found'),
+                                    ? (localizations?.noProductsAvailable ??
+                                          'No products available')
+                                    : (localizations?.noProductsFound ??
+                                          'No products found'),
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: isDark ? Colors.white70 : Colors.grey[600],
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colors.grey[600],
                                 ),
                               );
                             },
@@ -243,14 +266,14 @@ class _POSProductGridState extends State<POSProductGrid> {
                   : LayoutBuilder(
                       builder: (context, constraints) {
                         final crossAxisCount = (constraints.maxWidth / 180)
-                            .clamp(3, 6)
+                            .clamp(2, 6)
                             .toInt();
-                        print(
+                        debugPrint(
                           'POSProductGrid: LayoutBuilder - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}, crossAxisCount=$crossAxisCount, itemCount=${filteredProducts.length}',
                         );
                         if (constraints.maxWidth <= 0 ||
                             constraints.maxHeight <= 0) {
-                          print(
+                          debugPrint(
                             'POSProductGrid: Invalid constraints - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
                           );
                           return Center(
@@ -259,7 +282,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                         }
 
                         // Debug: Show constraint info
-                        print(
+                        debugPrint(
                           'POSProductGrid: GridView will render with maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
                         );
 
@@ -274,7 +297,9 @@ class _POSProductGridState extends State<POSProductGrid> {
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: crossAxisCount,
-                                    childAspectRatio: 0.85,
+                                    // Tinggi tetap supaya kartu tidak mepet
+                                    // dan teks tidak terpotong di ponsel.
+                                    mainAxisExtent: 188,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 12,
                                   ),
@@ -284,13 +309,13 @@ class _POSProductGridState extends State<POSProductGrid> {
                               addRepaintBoundaries: true,
                               itemBuilder: (context, index) {
                                 if (index >= filteredProducts.length) {
-                                  print(
+                                  debugPrint(
                                     'POSProductGrid: Index out of bounds - index=$index, length=${filteredProducts.length}',
                                   );
                                   return SizedBox.shrink();
                                 }
                                 final product = filteredProducts[index];
-                                print(
+                                debugPrint(
                                   'POSProductGrid: Building card for product ${product.name} at index $index',
                                 );
                                 try {
@@ -298,19 +323,19 @@ class _POSProductGridState extends State<POSProductGrid> {
                                     product: product,
                                     onTap: () => widget.onProductTap(product),
                                   );
-                                  print(
+                                  debugPrint(
                                     'POSProductGrid: Card built successfully for ${product.name}',
                                   );
                                   return card;
                                 } catch (e, stackTrace) {
-                                  print(
+                                  debugPrint(
                                     'POSProductGrid: Error building card for ${product.name}: $e',
                                   );
-                                  print(
+                                  debugPrint(
                                     'POSProductGrid: Stack trace: $stackTrace',
                                   );
                                   return Container(
-                                    color: Colors.red.withOpacity(0.3),
+                                    color: Colors.red.withValues(alpha: 0.3),
                                     child: Center(
                                       child: Text('Error: ${product.name}'),
                                     ),

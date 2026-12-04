@@ -10,14 +10,14 @@ class ProductAddOnsWidget extends StatefulWidget {
   final String productId;
 
   const ProductAddOnsWidget({
-    Key? key,
+    super.key,
     required this.addOns,
     required this.onAddOnsChanged,
     required this.productId,
-  }) : super(key: key);
+  });
 
   @override
-  _ProductAddOnsWidgetState createState() => _ProductAddOnsWidgetState();
+  State<ProductAddOnsWidget> createState() => _ProductAddOnsWidgetState();
 }
 
 class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
@@ -188,7 +188,7 @@ class _AddAddOnDialog extends StatefulWidget {
   });
 
   @override
-  _AddAddOnDialogState createState() => _AddAddOnDialogState();
+  State<_AddAddOnDialog> createState() => _AddAddOnDialogState();
 }
 
 class _AddAddOnDialogState extends State<_AddAddOnDialog> {

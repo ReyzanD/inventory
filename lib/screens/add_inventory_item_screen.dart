@@ -12,10 +12,10 @@ import '../utils/error_handler.dart';
 class AddInventoryItemScreen extends StatefulWidget {
   final InventoryItem? inventoryItem; // Make this optional for editing
 
-  AddInventoryItemScreen({this.inventoryItem});
+  const AddInventoryItemScreen({super.key, this.inventoryItem});
 
   @override
-  _AddInventoryItemScreenState createState() => _AddInventoryItemScreenState();
+  State<AddInventoryItemScreen> createState() => _AddInventoryItemScreenState();
 }
 
 class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
@@ -23,6 +23,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
   late TextEditingController _quantityController;
+  final FocusNode _quantityFocusNode = FocusNode();
   late TextEditingController _costPerUnitController;
   late TextEditingController _sellingPriceController;
   late TextEditingController _lowStockThresholdController;
@@ -34,7 +35,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   bool _sellAsProduct = false;
   bool _recordAsExpense = false;
 
-  List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
+  final List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
   List<String> _categories = [];
   bool _isLoadingCategories = true;
 
@@ -81,6 +82,19 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _selectedUnit = 'kg';
       _selectedCategory = 'General';
       _expiryDate = null;
+    }
+
+    // Select the current quantity when the field gains focus so typing
+    // replaces the existing value instead of appending to it.
+    _quantityFocusNode.addListener(_selectQuantityTextOnFocus);
+  }
+
+  void _selectQuantityTextOnFocus() {
+    if (_quantityFocusNode.hasFocus && _quantityController.text.isNotEmpty) {
+      _quantityController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _quantityController.text.length,
+      );
     }
   }
 
@@ -160,6 +174,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     _nameController.dispose();
     _descriptionController.dispose();
     _quantityController.dispose();
+    _quantityFocusNode.dispose();
     _costPerUnitController.dispose();
     _sellingPriceController.dispose();
     _lowStockThresholdController.dispose();
@@ -210,11 +225,14 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                     flex: 2,
                     child: TextFormField(
                       controller: _quantityController,
+                      focusNode: _quantityFocusNode,
                       decoration: InputDecoration(
                         labelText: localizations?.quantity ?? 'Quantity',
                         border: OutlineInputBorder(),
                       ),
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       validator: ValidationUtils.validateQuantity,
                     ),
                   ),
@@ -222,7 +240,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                   Expanded(
                     flex: 1,
                     child: DropdownButtonFormField<String>(
-                      value: _selectedUnit,
+                      initialValue: _selectedUnit,
                       decoration: InputDecoration(
                         labelText: localizations?.unit ?? 'Unit',
                         border: OutlineInputBorder(),
@@ -402,16 +420,17 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                         amount: quantity * costPerUnit,
                         category: ExpenseCategory.supplies,
                         expenseDate: DateTime.now(),
-                        notes: 'Initial purchase: ${quantity} ${_selectedUnit}',
+                        notes: 'Initial purchase: $quantity $_selectedUnit',
                         dateCreated: DateTime.now(),
                       );
                       await expenseService.insertExpense(expense);
                     } catch (e) {
                       // Log error but don't fail the operation
-                      print('Failed to create expense: $e');
+                      debugPrint('Failed to create expense: $e');
                     }
                   }
 
+                  if (!context.mounted) return;
                   if (success) {
                     Navigator.pop(context);
                   }

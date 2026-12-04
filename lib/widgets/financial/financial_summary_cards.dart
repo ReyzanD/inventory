@@ -9,12 +9,12 @@ class FinancialSummaryCards extends StatelessWidget {
   final double profitMargin;
 
   const FinancialSummaryCards({
-    Key? key,
+    super.key,
     required this.revenue,
     required this.expenses,
     required this.profit,
     required this.profitMargin,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

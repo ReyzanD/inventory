@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
@@ -9,7 +12,6 @@ import 'providers/riverpod_pos_product_provider.dart';
 import 'models/app_settings.dart';
 import 'screens/main_dashboard_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:path/path.dart';
 import 'themes/app_theme.dart';
 import 'services/logging_service.dart';
 import 'services/service_locator.dart';
@@ -40,15 +42,15 @@ void main() async {
     );
   }
 
-  // Initialize sqflite for desktop
-  sqfliteFfiInit();
-  databaseFactory = databaseFactoryFfi;
-
-  // Log database path for debugging
-  String databasesPath = await getDatabasesPath();
-  String path = join(databasesPath, 'InventoryManagement.db');
-  LoggingService.info('DATABASE INFO - Databases path: $databasesPath');
-  LoggingService.info('DATABASE INFO - Full database path: $path');
+  // Use the FFI SQLite implementation on desktop only. On Android/iOS the
+  // native sqflite implementation must stay in place, otherwise the database
+  // cannot be opened.
+  if (!kIsWeb &&
+      (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    LoggingService.info('SQLite FFI initialized for desktop');
+  }
 
   // Pre-load settings to avoid accessibility bridge errors
   try {
@@ -63,6 +65,8 @@ void main() async {
 }
 
 class MyApp extends ConsumerStatefulWidget {
+  const MyApp({super.key});
+
   @override
   ConsumerState<MyApp> createState() => _MyAppState();
 }
@@ -137,7 +141,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       child: MaterialApp(
         key: _materialAppKey,
         navigatorKey: _navigatorKey,
-        title: 'Inventory Management System',
+        title: 'BonInv',
         theme: InventoryTheme.theme,
         darkTheme: InventoryTheme.darkTheme,
         themeMode: themeMode,

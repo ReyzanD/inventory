@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
@@ -26,8 +27,10 @@ import '../models/expense.dart';
 import '../services/local_database_service.dart';
 
 class InventoryScreen extends StatefulWidget {
+  const InventoryScreen({super.key});
+
   @override
-  _InventoryScreenState createState() => _InventoryScreenState();
+  State<InventoryScreen> createState() => _InventoryScreenState();
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
@@ -90,20 +93,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
     try {
       // Pick file
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv'],
         dialogTitle: 'Select Inventory CSV File',
       );
 
-      if (result == null || result.files.single.path == null) {
+      if (files.isEmpty || files.single.path == null) {
         setState(() {
           _isImporting = false;
         });
         return;
       }
 
-      final filePath = result.files.single.path!;
+      final filePath = files.single.path!;
       final file = File(filePath);
       final fileContent = await file.readAsString();
 
@@ -124,6 +127,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
         }
         return;
       }
+
+      if (!mounted) return;
 
       // Show confirmation dialog
       final confirmed = await showDialog<bool>(
@@ -154,6 +159,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
         });
         return;
       }
+
+      if (!mounted) return;
 
       // Import items
       final provider = Provider.of<InventoryProvider>(context, listen: false);
@@ -219,6 +226,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             context,
             MaterialPageRoute(builder: (context) => AddInventoryItemScreen()),
           ).then((_) {
+            if (!context.mounted) return;
             context.inventoryProvider.loadInventoryItems();
           });
         },
@@ -242,7 +250,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  color: Colors.red.withOpacity(0.1),
+                  color: Colors.red.withValues(alpha: 0.1),
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
@@ -418,21 +426,23 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           final columnCount = _getColumnCount(context);
 
                           return GridView.builder(
+                            scrollCacheExtent: const ScrollCacheExtent.pixels(
+                              1000,
+                            ),
                             key: ValueKey(
-                              'inventory_grid_${filteredItems.length}_${_searchQuery}_${_selectedCategory}',
+                              'inventory_grid_${filteredItems.length}_${_searchQuery}_$_selectedCategory',
                             ),
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: columnCount,
-                                  childAspectRatio: isVeryWideScreen
-                                      ? 2.0
-                                      : 0.65,
+                                  // Tinggi tetap: rasio aspek lama membuat kartu
+                                  // jauh lebih tinggi dari isinya di ponsel.
+                                  mainAxisExtent: isVeryWideScreen ? 210 : 196,
                                   crossAxisSpacing: 6,
                                   mainAxisSpacing: 6,
                                 ),
                             padding: EdgeInsets.all(4),
                             itemCount: filteredItems.length,
-                            cacheExtent: 1000,
                             addAutomaticKeepAlives: true,
                             physics: AlwaysScrollableScrollPhysics(),
                             itemBuilder: (context, index) {
@@ -472,7 +482,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                         ),
                                       );
 
-                                  if (result != null && mounted) {
+                                  if (result != null && context.mounted) {
                                     try {
                                       final quantityToAdd =
                                           result['quantity'] as double;
@@ -511,7 +521,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                             category: ExpenseCategory.supplies,
                                             expenseDate: DateTime.now(),
                                             notes:
-                                                'Restocked ${quantityToAdd} ${item.unit}',
+                                                'Restocked $quantityToAdd ${item.unit}',
                                             dateCreated: DateTime.now(),
                                           );
                                           await expenseService.insertExpense(
@@ -519,18 +529,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                           );
                                         } catch (e) {
                                           // Log error but don't fail the operation
-                                          print('Failed to create expense: $e');
+                                          debugPrint(
+                                            'Failed to create expense: $e',
+                                          );
                                         }
                                       }
 
-                                      if (mounted) {
+                                      if (context.mounted) {
                                         ErrorHandler.showSuccessSnackBar(
                                           context,
                                           'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
                                         );
                                       }
                                     } catch (e) {
-                                      if (mounted) {
+                                      if (context.mounted) {
                                         ErrorHandler.showErrorSnackBar(
                                           context,
                                           e,
@@ -549,6 +561,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                           ),
                                     ),
                                   ).then((_) {
+                                    if (!context.mounted) return;
                                     Provider.of<InventoryProvider>(
                                       context,
                                       listen: false,
@@ -578,6 +591,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                                     .deleteInventoryItem(
                                                       item.id,
                                                     );
+                                                if (!context.mounted) return;
                                                 Navigator.of(context).pop();
                                                 // Show undoable delete message
                                                 ScaffoldMessenger.of(context)
@@ -605,6 +619,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                                     ),
                                                   );
                                               } catch (e) {
+                                                if (!context.mounted) return;
                                                 Navigator.of(context).pop();
                                                 // Show user-friendly error message
                                                 ErrorHandler.showErrorSnackBar(
@@ -618,6 +633,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                                           .deleteInventoryItem(
                                                             item.id,
                                                           );
+                                                      if (!context.mounted) {
+                                                        return;
+                                                      }
                                                       Navigator.of(
                                                         context,
                                                       ).pop();
@@ -626,6 +644,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                                         'Item deleted successfully',
                                                       );
                                                     } catch (retryError) {
+                                                      if (!context.mounted) {
+                                                        return;
+                                                      }
                                                       ErrorHandler.showErrorSnackBar(
                                                         context,
                                                         retryError,

@@ -28,6 +28,18 @@ class AppSettings {
   final bool enableSoundEffects;
   final bool enableHapticFeedback;
 
+  // Store / role settings
+  /// 'owner' (pemilik, akses penuh) atau 'cashier' (kasir, hanya POS).
+  final String storeRole;
+  final String storeName;
+  final String cashierName;
+
+  /// PIN opsional yang diminta saat kembali dari mode kasir ke mode pemilik.
+  final String ownerPin;
+
+  /// Awal shift kasir saat ini (epoch millis). 0 berarti mulai hari ini.
+  final int shiftStartedAtMillis;
+
   AppSettings({
     this.languageCode = 'id',
     this.countryCode = 'ID',
@@ -45,7 +57,14 @@ class AppSettings {
     this.autoBackupIntervalDays = 7,
     this.enableSoundEffects = true,
     this.enableHapticFeedback = true,
+    this.storeRole = 'owner',
+    this.storeName = '',
+    this.cashierName = '',
+    this.ownerPin = '',
+    this.shiftStartedAtMillis = 0,
   });
+
+  bool get isCashier => storeRole == 'cashier';
 
   /// Membuat copy dari settings dengan beberapa nilai yang diubah
   AppSettings copyWith({
@@ -65,6 +84,11 @@ class AppSettings {
     int? autoBackupIntervalDays,
     bool? enableSoundEffects,
     bool? enableHapticFeedback,
+    String? storeRole,
+    String? storeName,
+    String? cashierName,
+    String? ownerPin,
+    int? shiftStartedAtMillis,
   }) {
     return AppSettings(
       languageCode: languageCode ?? this.languageCode,
@@ -89,6 +113,11 @@ class AppSettings {
           autoBackupIntervalDays ?? this.autoBackupIntervalDays,
       enableSoundEffects: enableSoundEffects ?? this.enableSoundEffects,
       enableHapticFeedback: enableHapticFeedback ?? this.enableHapticFeedback,
+      storeRole: storeRole ?? this.storeRole,
+      storeName: storeName ?? this.storeName,
+      cashierName: cashierName ?? this.cashierName,
+      ownerPin: ownerPin ?? this.ownerPin,
+      shiftStartedAtMillis: shiftStartedAtMillis ?? this.shiftStartedAtMillis,
     );
   }
 
@@ -111,6 +140,11 @@ class AppSettings {
       'autoBackupIntervalDays': autoBackupIntervalDays,
       'enableSoundEffects': enableSoundEffects,
       'enableHapticFeedback': enableHapticFeedback,
+      'storeRole': storeRole,
+      'storeName': storeName,
+      'cashierName': cashierName,
+      'ownerPin': ownerPin,
+      'shiftStartedAtMillis': shiftStartedAtMillis,
     };
   }
 
@@ -135,6 +169,11 @@ class AppSettings {
       autoBackupIntervalDays: map['autoBackupIntervalDays'] ?? 7,
       enableSoundEffects: map['enableSoundEffects'] ?? true,
       enableHapticFeedback: map['enableHapticFeedback'] ?? true,
+      storeRole: map['storeRole'] ?? 'owner',
+      storeName: map['storeName'] ?? '',
+      cashierName: map['cashierName'] ?? '',
+      ownerPin: map['ownerPin'] ?? '',
+      shiftStartedAtMillis: map['shiftStartedAtMillis'] ?? 0,
     );
   }
 

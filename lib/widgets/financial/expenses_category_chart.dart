@@ -7,9 +7,9 @@ class ExpensesCategoryChart extends StatelessWidget {
   final Map<ExpenseCategory, double> expensesByCategory;
 
   const ExpensesCategoryChart({
-    Key? key,
+    super.key,
     required this.expensesByCategory,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

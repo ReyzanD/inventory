@@ -36,8 +36,8 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gradientColors = [
-      widget.color.withOpacity(0.1),
-      widget.color.withOpacity(0.05),
+      widget.color.withValues(alpha: 0.1),
+      widget.color.withValues(alpha: 0.05),
     ];
 
     // Removed animation for better performance
@@ -47,14 +47,20 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? [widget.color.withOpacity(0.15), widget.color.withOpacity(0.05)]
+              ? [
+                  widget.color.withValues(alpha: 0.15),
+                  widget.color.withValues(alpha: 0.05),
+                ]
               : gradientColors,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: widget.color.withOpacity(0.2), width: 1),
+        border: Border.all(
+          color: widget.color.withValues(alpha: 0.2),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: widget.color.withOpacity(0.08),
+            color: widget.color.withValues(alpha: 0.08),
             blurRadius: 10,
             offset: Offset(0, 3),
             spreadRadius: 0,
@@ -71,7 +77,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                 Container(
                   padding: EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: widget.color.withOpacity(0.2),
+                    color: widget.color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(widget.icon, color: widget.color, size: 20),
@@ -85,7 +91,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       fontWeight: FontWeight.w500,
                       color: Theme.of(
                         context,
-                      ).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -247,13 +253,13 @@ class DashboardCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
-              ? Colors.white.withOpacity(0.08)
-              : Colors.grey.shade200.withOpacity(0.6),
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200.withValues(alpha: 0.6),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
             blurRadius: 12,
             offset: Offset(0, 3),
             spreadRadius: 0,
@@ -275,13 +281,17 @@ class DashboardCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                SizedBox(width: 12),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.3,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.3,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -493,18 +503,24 @@ class DashboardTopProducts extends StatelessWidget {
   // Simple conversion factor - could be expanded to handle more complex conversions
   double _getConversionFactor(String inventoryUnit, String componentUnit) {
     // Standard conversions
-    if (inventoryUnit == 'kg' && componentUnit == 'g')
+    if (inventoryUnit == 'kg' && componentUnit == 'g') {
       return 1000.0; // 1kg = 1000g
-    if (inventoryUnit == 'g' && componentUnit == 'kg')
+    }
+    if (inventoryUnit == 'g' && componentUnit == 'kg') {
       return 0.001; // 1g = 0.001kg
-    if (inventoryUnit == 'kg' && componentUnit == 'mg')
+    }
+    if (inventoryUnit == 'kg' && componentUnit == 'mg') {
       return 1000000.0; // 1kg = 1000000mg
-    if (inventoryUnit == 'g' && componentUnit == 'mg')
+    }
+    if (inventoryUnit == 'g' && componentUnit == 'mg') {
       return 1000.0; // 1g = 1000mg
-    if (inventoryUnit == 'L' && componentUnit == 'ml')
+    }
+    if (inventoryUnit == 'L' && componentUnit == 'ml') {
       return 1000.0; // 1L = 1000ml
-    if (inventoryUnit == 'ml' && componentUnit == 'L')
+    }
+    if (inventoryUnit == 'ml' && componentUnit == 'L') {
       return 0.001; // 1ml = 0.001L
+    }
 
     // Same units
     if (inventoryUnit == componentUnit) return 1.0;

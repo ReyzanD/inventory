@@ -17,7 +17,7 @@ class SearchAndFilterBar extends StatefulWidget {
   final String? hintText;
 
   const SearchAndFilterBar({
-    Key? key,
+    super.key,
     this.controller,
     this.onSearchChanged,
     this.categories,
@@ -31,7 +31,7 @@ class SearchAndFilterBar extends StatefulWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.hintText,
-  }) : super(key: key);
+  });
 
   @override
   State<SearchAndFilterBar> createState() => _SearchAndFilterBarState();
@@ -271,7 +271,7 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
       builder: (context) {
         final localizations = AppLocalizations.of(context);
         return DropdownButtonFormField<String>(
-          value: widget.selectedCategory,
+          initialValue: widget.selectedCategory,
           decoration: InputDecoration(
             labelText: localizations?.category ?? 'Category',
             border: OutlineInputBorder(),

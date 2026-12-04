@@ -5,9 +5,9 @@ class BarcodeNotFoundDialog extends StatelessWidget {
   final String barcode;
 
   const BarcodeNotFoundDialog({
-    Key? key,
+    super.key,
     required this.barcode,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

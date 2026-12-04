@@ -9,9 +9,10 @@ import '../utils/unit_converter.dart';
 import 'package:intl/intl.dart';
 
 class PosTransactionListScreen extends StatefulWidget {
+  const PosTransactionListScreen({super.key});
+
   @override
-  _PosTransactionListScreenState createState() =>
-      _PosTransactionListScreenState();
+  State<PosTransactionListScreen> createState() => _PosTransactionListScreenState();
 }
 
 class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
@@ -80,6 +81,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
 
     try {
       final posService = await _databaseService.posTransactionService;
+      if (!mounted) return;
 
       // Restore inventory if InventoryProvider is available
       try {
@@ -119,6 +121,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,

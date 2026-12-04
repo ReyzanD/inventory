@@ -13,13 +13,12 @@ class PosTransactionImportPreviewScreen extends StatefulWidget {
   final List<PosTransaction> transactions;
 
   const PosTransactionImportPreviewScreen({
-    Key? key,
+    super.key,
     required this.transactions,
-  }) : super(key: key);
+  });
 
   @override
-  _PosTransactionImportPreviewScreenState createState() =>
-      _PosTransactionImportPreviewScreenState();
+  State<PosTransactionImportPreviewScreen> createState() => _PosTransactionImportPreviewScreenState();
 }
 
 class _PosTransactionImportPreviewScreenState
@@ -362,6 +361,7 @@ class _PosTransactionImportPreviewScreenState
           ProductSelectionDialog(products: products, itemName: ''),
     );
 
+    if (!mounted) return;
     if (selectedProduct != null) {
       // Ask for quantity
       final quantityController = TextEditingController(text: '1');
@@ -663,7 +663,7 @@ class _PosTransactionImportPreviewScreenState
                     color: Colors.white,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 4,
                         offset: const Offset(0, -2),
                       ),

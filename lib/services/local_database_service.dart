@@ -70,7 +70,7 @@ class LocalDatabaseService {
     return _categoryService;
   }
 
-  _initDatabase() async {
+  Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), _databaseName);
     return await openDatabase(
       path,

@@ -2,7 +2,6 @@ import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../models/product_addon.dart';
-import '../utils/type_converter.dart';
 
 class DatabaseMappers {
   static InventoryItem mapToInventoryItem(Map<String, dynamic> map) {

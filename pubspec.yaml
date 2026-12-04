@@ -48,8 +48,8 @@ dependencies:
   pdf: ^3.10.8
   printing: ^5.12.1
 
-  # For barcode scanning (web/desktop compatible)
-  qr_code_scanner: ^1.0.1
+  # For barcode scanning (Android/iOS/macOS/web)
+  mobile_scanner: ^7.5.0
 
   # For local database
   sqflite: ^2.3.0
@@ -84,12 +84,9 @@ dependencies:
   shared_preferences: ^2.2.2
 
   # For file operations
-  share_plus: ^7.2.1 # For sharing files on Android/iOS
-  file_picker: ^6.1.1 # For picking files on Desktop
+  share_plus: ^13.3.1 # For sharing files on Android/iOS
+  file_picker: ^13.4.1 # For picking files on Desktop
   path_provider: ^2.1.1 # For getting app directories
-
-  # For modern icons (POS-friendly)
-  lucide_icons: ^0.257.0 # Modern, clean icons for POS/Inventory app
 
   # For toast notifications
   toastification: ^1.1.0
@@ -128,6 +125,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   generate: true
+
+  assets:
+    - assets/branding/boninv_icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

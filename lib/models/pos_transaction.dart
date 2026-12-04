@@ -36,14 +36,14 @@ class PosTransactionItem {
     if (productId != other.productId) return false;
     if (variantId != other.variantId) return false;
     if (addOnIds.length != other.addOnIds.length) return false;
-    
+
     // Check if add-on IDs match (order doesn't matter)
     final sortedThis = List<String>.from(addOnIds)..sort();
     final sortedOther = List<String>.from(other.addOnIds)..sort();
     for (int i = 0; i < sortedThis.length; i++) {
       if (sortedThis[i] != sortedOther[i]) return false;
     }
-    
+
     return true;
   }
 }
@@ -102,7 +102,9 @@ class PosTransaction {
 
     return PosTransaction(
       id: id,
-      items: items,
+      // Simpan salinan agar perubahan pada list keranjang setelah transaksi
+      // tidak mengosongkan item transaksi yang sudah tersimpan.
+      items: List<PosTransactionItem>.from(items),
       subtotal: subtotal,
       tax: taxAmount,
       discount: discountAmount,

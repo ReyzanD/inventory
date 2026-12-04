@@ -5,6 +5,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../utils/app_icons.dart';
 import '../widgets/settings/general_settings_section.dart';
+import '../widgets/settings/role_settings_section.dart';
 import '../widgets/settings/appearance_settings_section.dart';
 import '../widgets/settings/notification_settings_section.dart';
 import '../widgets/settings/inventory_settings_section.dart';
@@ -12,6 +13,8 @@ import '../widgets/settings/other_settings_section.dart';
 import '../utils/error_handler.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -142,6 +145,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: EdgeInsets.all(16.0),
         children: [
+          // Store role Section
+          _buildSectionHeader('Toko & Peran'),
+          RoleSettingsSection(
+            settings: _tempSettings,
+            onSettingsChanged: _updateTempSettings,
+          ),
+
+          SizedBox(height: 16),
+
           // Language Section
           _buildSectionHeader(localizations.language),
           GeneralSettingsSection(

@@ -12,8 +12,10 @@ import '../widgets/financial/revenue_payment_chart.dart';
 import '../widgets/financial/expenses_category_chart.dart';
 
 class FinancialDashboardScreen extends StatefulWidget {
+  const FinancialDashboardScreen({super.key});
+
   @override
-  _FinancialDashboardScreenState createState() => _FinancialDashboardScreenState();
+  State<FinancialDashboardScreen> createState() => _FinancialDashboardScreenState();
 }
 
 class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
@@ -45,6 +47,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
       
       _loadFinancialData();
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(context, e);
       setState(() {
         _isLoading = false;
@@ -70,6 +73,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to load financial data');
       setState(() {
         _isLoading = false;
@@ -152,7 +156,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
                             padding: const EdgeInsets.all(12),
                             margin: const EdgeInsets.only(bottom: 16),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withOpacity(0.1),
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(

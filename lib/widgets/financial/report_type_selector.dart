@@ -6,10 +6,10 @@ class ReportTypeSelector extends StatelessWidget {
   final Function(String) onReportTypeChanged;
 
   const ReportTypeSelector({
-    Key? key,
+    super.key,
     required this.selectedReport,
     required this.onReportTypeChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +19,7 @@ class ReportTypeSelector extends StatelessWidget {
         color: Theme.of(context).cardTheme.color ?? Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -72,12 +72,12 @@ class ReportTypeSelector extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isSelected
-                ? selectedColor.withOpacity(isDark ? 0.3 : 0.1)
-                : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100]),
+                ? selectedColor.withValues(alpha: isDark ? 0.3 : 0.1)
+                : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[100]),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? selectedColor.withOpacity(isDark ? 0.8 : 1.0)
+                  ? selectedColor.withValues(alpha: isDark ? 0.8 : 1.0)
                   : (isDark ? Colors.grey.shade700 : Colors.grey[300]!),
               width: isSelected ? 2 : 1,
             ),

@@ -48,13 +48,19 @@ class WebSocketService {
         
         switch (eventType) {
           case 'inventory_update':
-            _inventoryUpdateCallbacks.forEach((callback) => callback(data));
+            for (var callback in _inventoryUpdateCallbacks) {
+              callback(data);
+            }
             break;
           case 'product_update':
-            _productUpdateCallbacks.forEach((callback) => callback(data));
+            for (var callback in _productUpdateCallbacks) {
+              callback(data);
+            }
             break;
           case 'notification':
-            _notificationCallbacks.forEach((callback) => callback(data));
+            for (var callback in _notificationCallbacks) {
+              callback(data);
+            }
             break;
           default:
             // Handle other events

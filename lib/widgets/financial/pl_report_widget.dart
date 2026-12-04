@@ -16,7 +16,7 @@ class PLReportWidget extends StatelessWidget {
   final DateTime? endDate;
 
   const PLReportWidget({
-    Key? key,
+    super.key,
     required this.revenue,
     required this.expenses,
     required this.profit,
@@ -25,7 +25,7 @@ class PLReportWidget extends StatelessWidget {
     required this.expensesByCategory,
     this.startDate,
     this.endDate,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

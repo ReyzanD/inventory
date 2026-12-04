@@ -7,10 +7,10 @@ class InventorySettingsSection extends StatelessWidget {
   final Function(AppSettings) onSettingsChanged;
 
   const InventorySettingsSection({
-    Key? key,
+    super.key,
     required this.settings,
     required this.onSettingsChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +51,7 @@ class InventorySettingsSection extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: 16),
-                Container(
+                SizedBox(
                   width: 80,
                   child: TextFormField(
                     initialValue: settings.defaultLowStockThreshold

@@ -24,6 +24,11 @@ class SettingsService {
   static const String _keyAutoBackupIntervalDays = 'autoBackupIntervalDays';
   static const String _keyEnableSoundEffects = 'enableSoundEffects';
   static const String _keyEnableHapticFeedback = 'enableHapticFeedback';
+  static const String _keyStoreRole = 'storeRole';
+  static const String _keyStoreName = 'storeName';
+  static const String _keyCashierName = 'cashierName';
+  static const String _keyOwnerPin = 'ownerPin';
+  static const String _keyShiftStartedAt = 'shiftStartedAtMillis';
 
   /// Memuat settings dari SharedPreferences
   Future<AppSettings> loadSettings() async {
@@ -51,6 +56,11 @@ class SettingsService {
         autoBackupIntervalDays: prefs.getInt(_keyAutoBackupIntervalDays) ?? 7,
         enableSoundEffects: prefs.getBool(_keyEnableSoundEffects) ?? true,
         enableHapticFeedback: prefs.getBool(_keyEnableHapticFeedback) ?? true,
+        storeRole: prefs.getString(_keyStoreRole) ?? 'owner',
+        storeName: prefs.getString(_keyStoreName) ?? '',
+        cashierName: prefs.getString(_keyCashierName) ?? '',
+        ownerPin: prefs.getString(_keyOwnerPin) ?? '',
+        shiftStartedAtMillis: prefs.getInt(_keyShiftStartedAt) ?? 0,
       );
 
       LoggingService.info('Settings loaded successfully');
@@ -119,6 +129,14 @@ class SettingsService {
       await prefs.setBool(
         _keyEnableHapticFeedback,
         map['enableHapticFeedback'] as bool,
+      );
+      await prefs.setString(_keyStoreRole, map['storeRole'] as String);
+      await prefs.setString(_keyStoreName, map['storeName'] as String);
+      await prefs.setString(_keyCashierName, map['cashierName'] as String);
+      await prefs.setString(_keyOwnerPin, map['ownerPin'] as String);
+      await prefs.setInt(
+        _keyShiftStartedAt,
+        map['shiftStartedAtMillis'] as int,
       );
 
       LoggingService.info('Settings saved successfully');

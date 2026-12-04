@@ -20,7 +20,7 @@ class InventoryItemCard extends StatelessWidget {
   final double lowStockThreshold;
 
   const InventoryItemCard({
-    Key? key,
+    super.key,
     required this.name,
     required this.description,
     required this.quantity,
@@ -35,7 +35,7 @@ class InventoryItemCard extends StatelessWidget {
     this.onCardTap,
     this.onLowStockTap,
     this.lowStockThreshold = 5.0,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +80,15 @@ class InventoryItemCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isDark
-                            ? Colors.white.withOpacity(0.08)
-                            : Colors.grey.shade200.withOpacity(0.6),
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade200.withValues(alpha: 0.6),
                         width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.25 : 0.04,
+                          ),
                           blurRadius: 12,
                           offset: Offset(0, 3),
                           spreadRadius: 0,
@@ -177,13 +179,15 @@ class InventoryItemCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.grey.shade200.withOpacity(0.6),
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.grey.shade200.withValues(alpha: 0.6),
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.25 : 0.04,
+                      ),
                       blurRadius: 12,
                       offset: Offset(0, 3),
                       spreadRadius: 0,
@@ -324,6 +328,7 @@ class InventoryItemCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
@@ -347,6 +352,32 @@ class InventoryItemCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                // Indikator stok menipis, sejajar dengan nama supaya tidak
+                // terpotong sudut kartu seperti badge melayang sebelumnya.
+                if (quantity < lowStockThreshold)
+                  GestureDetector(
+                    onTap: onLowStockTap,
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 6, top: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Low',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             SizedBox(
@@ -373,13 +404,15 @@ class InventoryItemCard extends StatelessWidget {
                 gradient: LinearGradient(
                   colors: [
                     Theme.of(context).primaryColor,
-                    Theme.of(context).primaryColor.withOpacity(0.8),
+                    Theme.of(context).primaryColor.withValues(alpha: 0.8),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Theme.of(context).primaryColor.withOpacity(0.25),
+                    color: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.25),
                     blurRadius: 4,
                     offset: Offset(0, 2),
                     spreadRadius: 0,
@@ -387,7 +420,7 @@ class InventoryItemCard extends StatelessWidget {
                 ],
               ),
               child: Text(
-                '${CurrencyUtils.formatQuantity(quantity)} ${unit}',
+                '${CurrencyUtils.formatQuantity(quantity)} $unit',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: isWideScreen
@@ -403,23 +436,6 @@ class InventoryItemCard extends StatelessWidget {
             ),
           ],
         ),
-        // Low stock indicator
-        if (quantity < lowStockThreshold)
-          Positioned(
-            top: 4,
-            right: 4,
-            child: GestureDetector(
-              onTap: onLowStockTap,
-              child: Chip(
-                label: Text('Low', style: TextStyle(fontSize: 8)),
-                backgroundColor: Colors.redAccent,
-                labelStyle: TextStyle(
-                  color: Colors.white,
-                  fontSize: isWideScreen ? 11 : 10,
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -489,7 +505,9 @@ class InventoryItemCard extends StatelessWidget {
                 : 1,
           ),
           decoration: BoxDecoration(
-            color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey[200],
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.1)
+                : Colors.grey[200],
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -552,7 +570,7 @@ class InventoryItemCard extends StatelessWidget {
 
               // Cost per unit
               Text(
-                CurrencyUtils.formatRupiah(costPerUnit) + '/${unit}',
+                '${CurrencyUtils.formatRupiah(costPerUnit)}/$unit',
                 style: TextStyle(
                   fontSize: isWideScreen
                       ? 10
@@ -572,7 +590,7 @@ class InventoryItemCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'Sell: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/${unit}',
+                      'Sell: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/$unit',
                       style: TextStyle(
                         fontSize: isWideScreen ? 10 : 9,
                         color: Colors.green[600],
@@ -588,12 +606,12 @@ class InventoryItemCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? Colors.green.withOpacity(0.2)
+                              ? Colors.green.withValues(alpha: 0.2)
                               : Colors.green[50],
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          '+${CurrencyUtils.formatRupiah(sellingPricePerUnit! - costPerUnit)}/${unit}',
+                          '+${CurrencyUtils.formatRupiah(sellingPricePerUnit! - costPerUnit)}/$unit',
                           style: TextStyle(
                             fontSize: 9,
                             color: Colors.green[700],

@@ -11,13 +11,13 @@ class TransactionItemEditor extends StatelessWidget {
   final Function(int itemIndex) onRemoveItem;
 
   const TransactionItemEditor({
-    Key? key,
+    super.key,
     required this.item,
     required this.itemIndex,
     required this.onEditQuantity,
     required this.onSelectProduct,
     required this.onRemoveItem,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

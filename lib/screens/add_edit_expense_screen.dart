@@ -10,10 +10,10 @@ import 'package:intl/intl.dart';
 class AddEditExpenseScreen extends StatefulWidget {
   final Expense? expense;
 
-  AddEditExpenseScreen({this.expense});
+  const AddEditExpenseScreen({super.key, this.expense});
 
   @override
-  _AddEditExpenseScreenState createState() => _AddEditExpenseScreenState();
+  State<AddEditExpenseScreen> createState() => _AddEditExpenseScreenState();
 }
 
 class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
@@ -111,6 +111,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
@@ -208,7 +209,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
               // Category dropdown
               DropdownButtonFormField<ExpenseCategory>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: const InputDecoration(
                   labelText: 'Kategori',
                   border: OutlineInputBorder(),

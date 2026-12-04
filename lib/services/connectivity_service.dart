@@ -17,7 +17,7 @@ class ConnectivityService {
   bool _isPluginAvailable = false;
 
   // Stream to broadcast connectivity status
-  StreamController<bool> _connectionStatusController = StreamController.broadcast();
+  final StreamController<bool> _connectionStatusController = StreamController.broadcast();
   Stream<bool> get connectionStatus => _connectionStatusController.stream;
 
   bool _hasConnection = true; // Assume online by default

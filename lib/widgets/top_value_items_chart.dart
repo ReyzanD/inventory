@@ -7,7 +7,7 @@ import '../l10n/generated/app_localizations.dart';
 class TopValueItemsChart extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const TopValueItemsChart({required this.items});
+  const TopValueItemsChart({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {

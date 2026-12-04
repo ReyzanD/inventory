@@ -7,10 +7,10 @@ class NotificationSettingsSection extends StatelessWidget {
   final Function(AppSettings) onSettingsChanged;
 
   const NotificationSettingsSection({
-    Key? key,
+    super.key,
     required this.settings,
     required this.onSettingsChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

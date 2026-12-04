@@ -9,14 +9,13 @@ class ProductComponentsWidget extends StatefulWidget {
   final List<ProductComponent> components;
   final Function(List<ProductComponent>) onComponentsChanged;
 
-  const ProductComponentsWidget({
+  const ProductComponentsWidget({super.key, 
     required this.components,
     required this.onComponentsChanged,
   });
 
   @override
-  _ProductComponentsWidgetState createState() =>
-      _ProductComponentsWidgetState();
+  State<ProductComponentsWidget> createState() => _ProductComponentsWidgetState();
 }
 
 class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
@@ -37,7 +36,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
               children: [
                 if (availableItems.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
-                    value:
+                    initialValue:
                         _selectedInventoryItem.isEmpty &&
                             availableItems.isNotEmpty
                         ? availableItems.first.id
@@ -88,7 +87,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                       Expanded(
                         flex: 1,
                         child: DropdownButtonFormField<String>(
-                          value: _unit,
+                          initialValue: _unit,
                           decoration: InputDecoration(
                             labelText: 'Unit',
                             border: OutlineInputBorder(),
@@ -196,7 +195,7 @@ class ProductComponentsList extends StatelessWidget {
   final Function(int, ProductComponent) onComponentUpdated;
   final Function(int) onComponentRemoved;
 
-  const ProductComponentsList({
+  const ProductComponentsList({super.key, 
     required this.components,
     required this.onComponentUpdated,
     required this.onComponentRemoved,
@@ -206,7 +205,7 @@ class ProductComponentsList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
-        return Container(
+        return SizedBox(
           height: 200,
           child: ListView.builder(
             itemCount: components.length,
@@ -223,7 +222,7 @@ class ProductComponentsList extends StatelessWidget {
                     vertical: 8,
                   ),
                   title: Text(
-                    '${item?.name ?? 'Unknown Item'}',
+                    item?.name ?? 'Unknown Item',
                     style: TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
@@ -281,7 +280,7 @@ class ProductComponentsList extends StatelessWidget {
               ),
               SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: newUnit,
+                initialValue: newUnit,
                 decoration: InputDecoration(labelText: 'Unit'),
                 items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
                     .map(

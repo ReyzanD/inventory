@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppFlavorConfig {
   // Use String.fromEnvironment and check for "true" explicitly
   // This is more reliable than bool.fromEnvironment
@@ -8,7 +10,7 @@ class AppFlavorConfig {
     final value = _flavorPro.toLowerCase().trim();
     // Debug: Print the value to verify it's being read correctly
     // Remove this in production if needed
-    print('🔍 AppFlavorConfig: FLAVOR_PRO value = "$_flavorPro" (normalized: "$value")');
+    debugPrint('🔍 AppFlavorConfig: FLAVOR_PRO value = "$_flavorPro" (normalized: "$value")');
     return value == 'true';
   }
   
@@ -16,7 +18,7 @@ class AppFlavorConfig {
   
   static bool get hasBarcodeScanner {
     final result = isPro;
-    print('🔍 AppFlavorConfig: hasBarcodeScanner = $result');
+    debugPrint('🔍 AppFlavorConfig: hasBarcodeScanner = $result');
     return result;
   }
 }

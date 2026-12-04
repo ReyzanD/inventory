@@ -6,9 +6,9 @@ class ProductImportPreviewDialog extends StatelessWidget {
   final List<Product> products;
 
   const ProductImportPreviewDialog({
-    Key? key,
+    super.key,
     required this.products,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.1),
+                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -130,7 +130,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                   final count = categoryCounts[category] ?? 0;
                   return Chip(
                     label: Text('$category ($count)'),
-                    backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                    backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                   );
                 }).toList(),
               ),
@@ -151,7 +151,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                     return ListTile(
                       dense: true,
                       leading: CircleAvatar(
-                        backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                        backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                         child: Icon(
                           Icons.shopping_bag,
                           size: 20,

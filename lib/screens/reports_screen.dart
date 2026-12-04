@@ -123,6 +123,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _statusColor = Colors.green;
       });
     } catch (e) {
+      if (!mounted) return;
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = 'Error generating report: $errorMessage';
@@ -134,9 +135,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         customMessage: 'Failed to generate report',
       );
     } finally {
-      setState(() {
-        _isGenerating = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+      }
     }
   }
 
@@ -165,6 +168,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _statusColor = Colors.green;
       });
     } catch (e) {
+      if (!mounted) return;
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = 'Error generating comparison: $errorMessage';
@@ -176,9 +180,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         customMessage: 'Failed to generate monthly comparison',
       );
     } finally {
-      setState(() {
-        _isGenerating = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+      }
     }
   }
 
@@ -245,6 +251,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _statusColor = Colors.green;
       });
     } catch (e) {
+      if (!mounted) return;
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = 'Error generating custom report: $errorMessage';
@@ -256,9 +263,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         customMessage: 'Failed to generate custom report',
       );
     } finally {
-      setState(() {
-        _isGenerating = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isGenerating = false;
+        });
+      }
     }
   }
 

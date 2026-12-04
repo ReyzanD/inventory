@@ -13,8 +13,10 @@ import '../widgets/common/pdf_export_button.dart';
 import 'package:printing/printing.dart';
 
 class FinancialReportsScreen extends StatefulWidget {
+  const FinancialReportsScreen({super.key});
+
   @override
-  _FinancialReportsScreenState createState() => _FinancialReportsScreenState();
+  State<FinancialReportsScreen> createState() => _FinancialReportsScreenState();
 }
 
 class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
@@ -61,6 +63,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
       _loadFinancialData();
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(context, e);
       setState(() {
         _isLoading = false;
@@ -102,6 +105,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
@@ -160,6 +164,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
       await Printing.layoutPdf(onLayout: (format) async => pdf.save());
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,

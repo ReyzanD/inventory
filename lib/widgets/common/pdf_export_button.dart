@@ -8,12 +8,12 @@ class PdfExportButton extends StatelessWidget {
   final IconData? icon;
 
   const PdfExportButton({
-    Key? key,
+    super.key,
     required this.onExport,
     this.isLoading = false,
     this.label,
     this.icon,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

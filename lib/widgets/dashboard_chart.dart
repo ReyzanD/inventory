@@ -7,7 +7,7 @@ import '../utils/currency_utils.dart';
 class DashboardCategoryChart extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const DashboardCategoryChart({required this.items});
+  const DashboardCategoryChart({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +59,7 @@ class DashboardCategoryChart extends StatelessWidget {
     final sortedCategories = categoryValues.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
-    sortedCategories.forEach((entry) {
+    for (var entry in sortedCategories) {
       final category = entry.key;
       final value = entry.value;
       final color = colors[index % colors.length];
@@ -87,7 +87,7 @@ class DashboardCategoryChart extends StatelessWidget {
       });
 
       index++;
-    });
+    }
 
     // Build legend widget
     Widget legendWidget = Column(

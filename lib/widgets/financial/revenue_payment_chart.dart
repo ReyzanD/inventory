@@ -7,9 +7,9 @@ class RevenuePaymentChart extends StatelessWidget {
   final Map<PaymentMethod, double> revenueByMethod;
 
   const RevenuePaymentChart({
-    Key? key,
+    super.key,
     required this.revenueByMethod,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

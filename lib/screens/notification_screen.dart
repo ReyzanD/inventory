@@ -6,6 +6,8 @@ import '../services/logging_service.dart';
 import '../l10n/generated/app_localizations.dart';
 
 class NotificationScreen extends ConsumerWidget {
+  const NotificationScreen({super.key});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final localizations = AppLocalizations.of(context);

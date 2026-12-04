@@ -14,43 +14,53 @@ class InventoryService implements IInventoryService {
   }
 
   // Inventory Items - Local database only
+  @override
   Future<void> addInventoryItem(InventoryItem item) async {
     await _localService.insertInventoryItem(item);
   }
 
+  @override
   Future<void> updateInventoryItem(InventoryItem item) async {
     await _localService.updateInventoryItem(item);
   }
 
+  @override
   Future<void> deleteInventoryItem(String id) async {
     await _localService.deleteInventoryItem(id);
   }
 
+  @override
   Future<List<InventoryItem>> getAllInventoryItems() async {
     return await _localService.getAllInventoryItems();
   }
 
+  @override
   Future<InventoryItem?> getInventoryItemById(String id) async {
     return await _localService.getInventoryItemById(id);
   }
 
   // Products - Local database only
+  @override
   Future<void> addProduct(Product product) async {
     await _localService.insertProduct(product);
   }
 
+  @override
   Future<void> updateProduct(Product product) async {
     await _localService.updateProduct(product);
   }
 
+  @override
   Future<void> deleteProduct(String id) async {
     await _localService.deleteProduct(id);
   }
 
+  @override
   Future<List<Product>> getAllProducts() async {
     return await _localService.getAllProducts();
   }
 
+  @override
   Future<Product?> getProductById(String id) async {
     return await _localService.getProductById(id);
   }

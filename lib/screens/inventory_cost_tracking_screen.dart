@@ -5,8 +5,10 @@ import '../services/inventory_cost_service.dart';
 import '../utils/currency_utils.dart';
 
 class InventoryCostTrackingScreen extends StatefulWidget {
+  const InventoryCostTrackingScreen({super.key});
+
   @override
-  _InventoryCostTrackingScreenState createState() => _InventoryCostTrackingScreenState();
+  State<InventoryCostTrackingScreen> createState() => _InventoryCostTrackingScreenState();
 }
 
 class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScreen> {
@@ -59,7 +61,7 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
               Container(
                 padding: EdgeInsets.all(16),
                 child: DropdownButtonFormField<String>(
-                  value: _selectedPeriod,
+                  initialValue: _selectedPeriod,
                   decoration: InputDecoration(
                     labelText: 'Period',
                     border: OutlineInputBorder(),

@@ -7,7 +7,7 @@ import '../l10n/generated/app_localizations.dart';
 class ProfitMarginChart extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const ProfitMarginChart({required this.items});
+  const ProfitMarginChart({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {

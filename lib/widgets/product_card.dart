@@ -18,7 +18,7 @@ class ProductCard extends StatelessWidget {
   final VoidCallback onExpansionChanged;
 
   const ProductCard({
-    Key? key,
+    super.key,
     required this.name,
     required this.sellingPrice,
     required this.cogs,
@@ -30,7 +30,7 @@ class ProductCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onExpansionChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +45,8 @@ class ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
           color: isDark
-              ? Colors.white.withOpacity(0.08)
-              : Colors.grey.shade200.withOpacity(0.6),
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200.withValues(alpha: 0.6),
           width: 1,
         ),
       ),
@@ -106,7 +106,7 @@ class ProductCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: isDark
-                                ? Colors.white.withOpacity(0.2)
+                                ? Colors.white.withValues(alpha: 0.2)
                                 : Colors.grey[300]!,
                           ),
                           borderRadius: BorderRadius.circular(4),
@@ -120,7 +120,7 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                     )
-                    .toList(),
+                    ,
                 SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,

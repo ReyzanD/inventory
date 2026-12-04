@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../widgets/pos_widgets.dart';
-import '../utils/safe_state_helper.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
@@ -32,8 +31,10 @@ import '../widgets/pos/product_variant_dialog.dart';
 import '../widgets/pos/product_addon_dialog.dart';
 
 class POSScreen extends StatefulWidget {
+  const POSScreen({super.key});
+
   @override
-  _POSScreenState createState() => _POSScreenState();
+  State<POSScreen> createState() => _POSScreenState();
 }
 
 class _POSScreenState extends State<POSScreen> {
@@ -73,9 +74,9 @@ class _POSScreenState extends State<POSScreen> {
 
     try {
       // Debug: Log product variants and add-ons
-      print('POS: Adding product ${product.name} to cart');
-      print('POS: Product has ${product.variants.length} variants');
-      print('POS: Product has ${product.addOns.length} add-ons');
+      debugPrint('POS: Adding product ${product.name} to cart');
+      debugPrint('POS: Product has ${product.variants.length} variants');
+      debugPrint('POS: Product has ${product.addOns.length} add-ons');
 
       String? selectedVariantId;
       String? selectedVariantName;
@@ -84,7 +85,7 @@ class _POSScreenState extends State<POSScreen> {
 
       // Show variant selection dialog if product has variants
       if (product.variants.isNotEmpty) {
-        print('POS: Showing variant dialog for ${product.name}');
+        debugPrint('POS: Showing variant dialog for ${product.name}');
         selectedVariantId = await ProductVariantDialog.show(
           context,
           product.variants,
@@ -102,7 +103,8 @@ class _POSScreenState extends State<POSScreen> {
 
       // Show add-on selection dialog if product has add-ons
       if (product.addOns.isNotEmpty) {
-        print('POS: Showing add-on dialog for ${product.name}');
+        debugPrint('POS: Showing add-on dialog for ${product.name}');
+        if (!mounted) return;
         final result = await ProductAddOnDialog.show(context, product.addOns);
         if (result == null) {
           // User cancelled add-on selection
@@ -193,7 +195,9 @@ class _POSScreenState extends State<POSScreen> {
     // Process transaction - no inventory check now
     final transaction = PosTransaction.create(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      items: _cart,
+      // Salin list: _cart dikosongkan setelah transaksi, dan kalau referensinya
+      // ikut tersimpan, struk serta data transaksi jadi tanpa item.
+      items: List<PosTransactionItem>.from(_cart),
       taxRate: _taxRate / 100,
       discount: _discount,
       paymentMethod: paymentMethod,
@@ -203,6 +207,7 @@ class _POSScreenState extends State<POSScreen> {
       // Save transaction to database
       final posService = await _databaseService.posTransactionService;
       await posService.insertPosTransaction(transaction);
+      if (!mounted) return;
 
       // Try to reduce inventory if InventoryProvider is available (full app mode)
       // This allows inventory reduction when using the full app
@@ -302,6 +307,7 @@ class _POSScreenState extends State<POSScreen> {
         return; // Exit early, don't show success message
       }
 
+      if (!mounted) return;
       // Show success message
       final localizations = AppLocalizations.of(context);
       if (mounted) {
@@ -326,6 +332,7 @@ class _POSScreenState extends State<POSScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
@@ -366,6 +373,7 @@ class _POSScreenState extends State<POSScreen> {
 
     try {
       final posService = await _databaseService.posTransactionService;
+      if (!mounted) return;
 
       // Restore inventory if InventoryProvider is available
       try {
@@ -391,6 +399,7 @@ class _POSScreenState extends State<POSScreen> {
 
       // Delete transaction from database
       await posService.undoTransaction(transaction.id);
+      if (!mounted) return;
 
       final localizations = AppLocalizations.of(context);
       if (mounted) {
@@ -401,6 +410,7 @@ class _POSScreenState extends State<POSScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
@@ -437,7 +447,9 @@ class _POSScreenState extends State<POSScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
+                      color: Theme.of(
+                        context,
+                      ).primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -539,7 +551,7 @@ class _POSScreenState extends State<POSScreen> {
                               color: isDark ? Color(0xFF2A3F3C) : Colors.white,
                               border: Border.all(
                                 color: isDark
-                                    ? Colors.white.withOpacity(0.15)
+                                    ? Colors.white.withValues(alpha: 0.15)
                                     : Colors.grey[300]!,
                               ),
                               borderRadius: BorderRadius.circular(12),
@@ -549,7 +561,7 @@ class _POSScreenState extends State<POSScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: color.withOpacity(0.1),
+                                    color: color.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(icon, color: color, size: 24),
@@ -605,6 +617,7 @@ class _POSScreenState extends State<POSScreen> {
     try {
       final posService = await _databaseService.posTransactionService;
       final transactions = await posService.getAllPosTransactions();
+      if (!mounted) return;
 
       if (transactions.isEmpty) {
         final localizations = AppLocalizations.of(context);
@@ -663,6 +676,7 @@ class _POSScreenState extends State<POSScreen> {
         return;
       }
 
+      if (!mounted) return;
       // Show format selection dialog
       final format = await showDialog<String>(
         context: context,
@@ -704,6 +718,7 @@ class _POSScreenState extends State<POSScreen> {
         return;
       }
 
+      if (!mounted) return;
       // Ask user: Save or Share
       final action = await showDialog<String>(
         context: context,
@@ -762,22 +777,19 @@ class _POSScreenState extends State<POSScreen> {
 
       if (action == 'save') {
         // Save file directly using file picker
-        final savedPath = await FilePicker.platform.saveFile(
+        final savedUri = await FilePicker.saveFile(
           dialogTitle: 'Save Transactions Export',
           fileName: filename,
-          type: FileType.custom,
-          allowedExtensions: [fileExtension],
+          bytes: utf8.encode(content),
+          mimeType: fileExtension == 'csv' ? 'text/csv' : 'application/json',
         );
 
-        if (savedPath != null) {
-          final file = File(savedPath);
-          await file.writeAsString(content);
-
+        if (savedUri != null) {
           if (mounted) {
             final localizations = AppLocalizations.of(context);
             ErrorHandler.showSuccessSnackBar(
               context,
-              '${localizations?.fileSavedTo ?? 'File saved to:'} $savedPath',
+              '${localizations?.fileSavedTo ?? 'File saved to:'} ${savedUri.path}',
             );
           }
         }
@@ -798,6 +810,7 @@ class _POSScreenState extends State<POSScreen> {
         }
       }
     } catch (e) {
+      if (!mounted) return;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
@@ -825,21 +838,21 @@ class _POSScreenState extends State<POSScreen> {
     try {
       final localizations = AppLocalizations.of(context);
       // Pick file
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'json'],
         dialogTitle:
             localizations?.selectProductsFile ?? 'Select Products File',
       );
 
-      if (result == null || result.files.single.path == null) {
+      if (files.isEmpty || files.single.path == null) {
         setState(() {
           _isImporting = false;
         });
         return;
       }
 
-      final filePath = result.files.single.path!;
+      final filePath = files.single.path!;
       final file = File(filePath);
       final fileContent = await file.readAsString();
       final extension = filePath.split('.').last.toLowerCase();
@@ -882,6 +895,7 @@ class _POSScreenState extends State<POSScreen> {
         );
       }
 
+      if (!mounted) return;
       // Show preview dialog
       final confirmed = await showDialog<bool>(
         context: context,
@@ -895,6 +909,7 @@ class _POSScreenState extends State<POSScreen> {
         return;
       }
 
+      if (!mounted) return;
       // Import products using PosProductProvider
       final posProvider = Provider.of<PosProductProvider>(
         context,
@@ -910,6 +925,7 @@ class _POSScreenState extends State<POSScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
@@ -941,6 +957,7 @@ class _POSScreenState extends State<POSScreen> {
 
       // Search for product by barcode
       final product = await _barcodeService.findProductByBarcode(barcode);
+      if (!mounted) return;
 
       final localizations = AppLocalizations.of(context);
       if (product != null) {
@@ -955,6 +972,7 @@ class _POSScreenState extends State<POSScreen> {
       } else {
         // Product not found - show options dialog
         final action = await BarcodeNotFoundDialog.show(context, barcode);
+        if (!mounted) return;
 
         if (action == null) return; // User cancelled
 
@@ -1001,6 +1019,7 @@ class _POSScreenState extends State<POSScreen> {
             return;
           }
 
+          if (!mounted) return;
           final selectedProduct = await ProductAssignmentDialog.show(
             context,
             productsWithoutBarcode,
@@ -1014,6 +1033,7 @@ class _POSScreenState extends State<POSScreen> {
                 barcode,
               );
 
+              if (!mounted) return;
               // Reload products to get updated barcode
               final posProvider = Provider.of<PosProductProvider>(
                 context,
@@ -1035,6 +1055,7 @@ class _POSScreenState extends State<POSScreen> {
                 }
               }
             } catch (e) {
+              if (!mounted) return;
               ErrorHandler.showErrorSnackBar(
                 context,
                 e,
@@ -1047,6 +1068,7 @@ class _POSScreenState extends State<POSScreen> {
         }
       }
     } catch (e) {
+      if (!mounted) return;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
@@ -1063,7 +1085,7 @@ class _POSScreenState extends State<POSScreen> {
     final hasScanner = AppFlavorConfig.hasBarcodeScanner;
 
     // Debug: Log the scanner availability
-    print('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
+    debugPrint('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
 
     return Scaffold(
       appBar: AppBar(
@@ -1137,11 +1159,13 @@ class _POSScreenState extends State<POSScreen> {
               } else if (value == 'sync') {
                 try {
                   await posProvider.syncWithInventory();
+                  if (!context.mounted) return;
                   ErrorHandler.showSuccessSnackBar(
                     context,
                     localizations.posProductsSynced,
                   );
                 } catch (e) {
+                  if (!context.mounted) return;
                   ErrorHandler.showErrorSnackBar(
                     context,
                     e,
@@ -1175,11 +1199,13 @@ class _POSScreenState extends State<POSScreen> {
                 if (confirmed == true) {
                   try {
                     await posProvider.clearProducts();
+                    if (!context.mounted) return;
                     ErrorHandler.showSuccessSnackBar(
                       context,
                       localizations.allPosProductsCleared,
                     );
                   } catch (e) {
+                    if (!context.mounted) return;
                     ErrorHandler.showErrorSnackBar(
                       context,
                       e,
@@ -1227,13 +1253,15 @@ class _POSScreenState extends State<POSScreen> {
           ),
         ],
       ),
-      body: Consumer<PosProductProvider>(
-        builder: (context, posProvider, child) {
-          return Column(
-            children: [
-              // Main content area (products and cart)
-              Expanded(
-                child: Row(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Di layar sempit, keranjang tidak muat di samping produk. Produk
+          // ditampilkan penuh dan keranjang dibuka sebagai bottom sheet.
+          final isCompact = constraints.maxWidth < 760;
+          return Consumer<PosProductProvider>(
+            builder: (context, posProvider, child) {
+              if (!isCompact) {
+                return Row(
                   children: [
                     // Product selection section (left side)
                     Expanded(
@@ -1244,37 +1272,146 @@ class _POSScreenState extends State<POSScreen> {
                       ),
                     ),
                     // Cart section (right side)
-                    POSCart(
-                      cart: _cart,
-                      taxRate: _taxRate,
-                      discount: _discount,
-                      onCartChanged: (newCart) {
-                        // Prevent multiple rapid updates that can interfere with mouse tracking
-                        SafeStateHelper.safeSetState(this, () {
-                          _cart = newCart;
-                        });
-                      },
-                      onTaxRateChanged: (newTaxRate) {
-                        // Prevent multiple rapid updates that can interfere with mouse tracking
-                        SafeStateHelper.safeSetState(this, () {
-                          _taxRate = newTaxRate;
-                        });
-                      },
-                      onDiscountChanged: (newDiscount) {
-                        // Prevent multiple rapid updates that can interfere with mouse tracking
-                        SafeStateHelper.safeSetState(this, () {
-                          _discount = newDiscount;
-                        });
-                      },
-                      onProcessTransaction: _processTransaction,
-                    ),
+                    _buildCartPanel(),
                   ],
-                ),
-              ),
-            ],
+                );
+              }
+
+              return Column(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                      child: POSProductGrid(onProductTap: _addToCart),
+                    ),
+                  ),
+                  _buildMobileCartBar(context),
+                ],
+              );
+            },
           );
         },
       ),
+    );
+  }
+
+  Widget _buildCartPanel({
+    double? width,
+    VoidCallback? onCheckout,
+    StateSetter? setSheetState,
+  }) {
+    void refreshSheet() => setSheetState?.call(() {});
+
+    return POSCart(
+      width: width,
+      cart: _cart,
+      taxRate: _taxRate,
+      discount: _discount,
+      onCartChanged: (newCart) {
+        setState(() {
+          _cart = newCart;
+        });
+        refreshSheet();
+      },
+      onTaxRateChanged: (newTaxRate) {
+        setState(() {
+          _taxRate = newTaxRate;
+        });
+        refreshSheet();
+      },
+      onDiscountChanged: (newDiscount) {
+        setState(() {
+          _discount = newDiscount;
+        });
+        refreshSheet();
+      },
+      onProcessTransaction: onCheckout ?? _processTransaction,
+    );
+  }
+
+  Widget _buildMobileCartBar(BuildContext context) {
+    final subtotal = _cart.fold(0.0, (sum, item) => sum + item.totalItemPrice);
+    final total = subtotal + subtotal * (_taxRate / 100) - _discount;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_cart.length} item',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  Text(
+                    CurrencyUtils.formatRupiah(total),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: _showCartSheet,
+              icon: Icon(AppIcons.cart),
+              label: const Text('Keranjang'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCartSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return FractionallySizedBox(
+              heightFactor: 0.9,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
+                child: _buildCartPanel(
+                  width: double.infinity,
+                  setSheetState: setSheetState,
+                  onCheckout: () {
+                    Navigator.of(context).pop();
+                    _processTransaction();
+                  },
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

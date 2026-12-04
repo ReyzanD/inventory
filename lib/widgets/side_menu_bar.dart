@@ -1,25 +1,45 @@
 import 'package:flutter/material.dart';
-import '../l10n/generated/app_localizations.dart';
-import '../utils/app_icons.dart';
-import '../config/app_flavor_config.dart';
+
+/// Satu entri menu samping. Daftar entri ditentukan oleh pemanggil supaya
+/// menu bisa berbeda untuk pemilik dan kasir.
+class SideMenuItem {
+  final IconData icon;
+  final String title;
+  final int index;
+
+  const SideMenuItem({
+    required this.icon,
+    required this.title,
+    required this.index,
+  });
+}
 
 class SideMenuBar extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTap;
   final bool isCollapsed;
+  final List<SideMenuItem> items;
+
+  /// Keeps the labels visible even on narrow screens. Use this when the menu
+  /// is shown inside a drawer, where the screen width no longer reflects the
+  /// space available to the menu itself.
+  final bool forceExpanded;
 
   const SideMenuBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    required this.items,
     this.isCollapsed = false,
+    this.forceExpanded = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
     final screenWidth = MediaQuery.of(context).size.width;
-    final collapsed = isCollapsed || screenWidth < 720;
+    final collapsed = forceExpanded
+        ? false
+        : (isCollapsed || screenWidth < 720);
 
     return Container(
       width: collapsed ? 60 : 240,
@@ -27,22 +47,34 @@ class SideMenuBar extends StatelessWidget {
         color: Theme.of(context).cardTheme.color,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 5,
-            offset: Offset(0, 5),
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Column(
         children: [
           Container(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.symmetric(
+              horizontal: collapsed ? 12 : 16,
+              vertical: 16,
+            ),
             child: Row(
               children: [
-                if (!collapsed)
-                  Expanded(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/branding/boninv_icon.png',
+                    width: 28,
+                    height: 28,
+                  ),
+                ),
+                if (!collapsed) ...[
+                  const SizedBox(width: 10),
+                  const Expanded(
                     child: Text(
-                      'Inventory System',
+                      'BonInv',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -51,115 +83,26 @@ class SideMenuBar extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                     ),
-                  )
-                else
-                  Text(
-                    'I',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
+                ],
               ],
             ),
           ),
           Expanded(
             child: ListView(
-              children: [
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.dashboard,
-                  title: localizations!.dashboard,
-                  index: 0,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.inventory,
-                  title: localizations.inventory,
-                  index: 1,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.production_quantity_limits,
-                  title: localizations.products,
-                  index: 2,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.point_of_sale,
-                  title: localizations.pos,
-                  index: 3,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: AppIcons.money,
-                  title: 'Dashboard Keuangan',
-                  index: 4,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: AppIcons.cost,
-                  title: 'Pengeluaran',
-                  index: 5,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                // Only show scanner menu item in PRO flavor
-                // Adjust subsequent indices based on whether scanner is shown
-                if (AppFlavorConfig.hasBarcodeScanner)
-                  _buildSideMenuTile(
-                    context: context,
-                    icon: Icons.qr_code_scanner,
-                    title: localizations.scanItem,
-                    index: 6,
-                    currentIndex: currentIndex,
-                    onTap: onTap,
-                    isCollapsed: collapsed,
-                  ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.history,
-                  title: localizations.transactionHistory,
-                  // Index 7 if scanner shown, 6 if not
-                  index: AppFlavorConfig.hasBarcodeScanner ? 7 : 6,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.notifications,
-                  title: localizations.notifications,
-                  // Index 8 if scanner shown, 7 if not
-                  index: AppFlavorConfig.hasBarcodeScanner ? 8 : 7,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-                _buildSideMenuTile(
-                  context: context,
-                  icon: Icons.settings,
-                  title: localizations.settings,
-                  // Index 9 if scanner shown, 8 if not
-                  index: AppFlavorConfig.hasBarcodeScanner ? 9 : 8,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                  isCollapsed: collapsed,
-                ),
-              ],
+              children: items
+                  .map(
+                    (item) => _buildSideMenuTile(
+                      context: context,
+                      icon: item.icon,
+                      title: item.title,
+                      index: item.index,
+                      currentIndex: currentIndex,
+                      onTap: onTap,
+                      isCollapsed: collapsed,
+                    ),
+                  )
+                  .toList(),
             ),
           ),
         ],
@@ -181,11 +124,11 @@ class SideMenuBar extends StatelessWidget {
 
     // Use lighter green for selected state in dark theme
     final selectedColor = isDark
-        ? Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
+        ? const Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
         : Theme.of(context).primaryColor;
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         gradient: isSelected
             ? LinearGradient(
@@ -193,12 +136,12 @@ class SideMenuBar extends StatelessWidget {
                 end: Alignment.centerRight,
                 colors: isDark
                     ? [
-                        selectedColor.withOpacity(0.3),
-                        selectedColor.withOpacity(0.15),
+                        selectedColor.withValues(alpha: 0.3),
+                        selectedColor.withValues(alpha: 0.15),
                       ]
                     : [
-                        selectedColor.withOpacity(0.2),
-                        selectedColor.withOpacity(0.1),
+                        selectedColor.withValues(alpha: 0.2),
+                        selectedColor.withValues(alpha: 0.1),
                       ],
               )
             : null,
@@ -207,8 +150,8 @@ class SideMenuBar extends StatelessWidget {
         border: isSelected
             ? Border.all(
                 color: isDark
-                    ? selectedColor.withOpacity(0.6)
-                    : selectedColor.withOpacity(0.3),
+                    ? selectedColor.withValues(alpha: 0.6)
+                    : selectedColor.withValues(alpha: 0.3),
                 width: 1.5,
               )
             : null,
@@ -219,17 +162,17 @@ class SideMenuBar extends StatelessWidget {
           onTap: () => onTap(index),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? selectedColor.withOpacity(isDark ? 0.3 : 0.2)
+                        ? selectedColor.withValues(alpha: isDark ? 0.3 : 0.2)
                         : (isDark
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.grey.withOpacity(0.1)),
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : Colors.grey.withValues(alpha: 0.1)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -241,10 +184,12 @@ class SideMenuBar extends StatelessWidget {
                   ),
                 ),
                 if (!isCollapsed) ...[
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: isSelected
                             ? FontWeight.w600

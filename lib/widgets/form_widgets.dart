@@ -39,17 +39,17 @@ class UnitDropdownFormField extends StatelessWidget {
   final List<String> units;
 
   const UnitDropdownFormField({
-    Key? key,
+    super.key,
     this.value,
     this.onChanged,
     this.units = const ['kg', 'g', 'mg', 'L', 'ml', 'pieces'],
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(
         labelText: 'Unit',
         border: OutlineInputBorder(),
@@ -79,20 +79,20 @@ class CategoryDropdownFormField extends StatelessWidget {
   final Future<void> Function(String)? onAddCategory;
 
   const CategoryDropdownFormField({
-    Key? key,
+    super.key,
     this.value,
     this.onChanged,
     required this.categories,
     this.type = 'both',
     this.onAddCategory,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localizations = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(
         labelText: localizations?.category ?? 'Category',
         border: OutlineInputBorder(),

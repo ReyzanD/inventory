@@ -76,7 +76,7 @@ class InventoryTheme {
         color: surfaceGrey,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        shadowColor: Colors.black.withOpacity(0.04),
+        shadowColor: Colors.black.withValues(alpha: 0.04),
         margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -88,7 +88,7 @@ class InventoryTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
-          shadowColor: primaryGreen.withOpacity(0.3),
+          shadowColor: primaryGreen.withValues(alpha: 0.3),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -102,11 +102,11 @@ class InventoryTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade300.withOpacity(0.6)),
+          borderSide: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade300.withOpacity(0.6)),
+          borderSide: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -174,11 +174,11 @@ class InventoryTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: primaryGreenDarkMode.withOpacity(0.3),
+            color: primaryGreenDarkMode.withValues(alpha: 0.3),
             width: 1,
           ),
         ),
-        shadowColor: Colors.black.withOpacity(0.3),
+        shadowColor: Colors.black.withValues(alpha: 0.3),
         margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -190,7 +190,7 @@ class InventoryTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
-          shadowColor: primaryGreenDarkMode.withOpacity(0.3),
+          shadowColor: primaryGreenDarkMode.withValues(alpha: 0.3),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -204,11 +204,11 @@ class InventoryTheme {
         fillColor: Color(0xFF2F4542), // Lighter dark green-tinted input background for better contrast
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade700.withOpacity(0.6)),
+          borderSide: BorderSide(color: Colors.grey.shade700.withValues(alpha: 0.6)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade700.withOpacity(0.6)),
+          borderSide: BorderSide(color: Colors.grey.shade700.withValues(alpha: 0.6)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),

@@ -7,10 +7,10 @@ class AppearanceSettingsSection extends StatelessWidget {
   final Function(AppSettings) onSettingsChanged;
 
   const AppearanceSettingsSection({
-    Key? key,
+    super.key,
     required this.settings,
     required this.onSettingsChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,35 +27,29 @@ class AppearanceSettingsSection extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             SizedBox(height: 12),
-            RadioListTile<String>(
-              title: Text(localizations.lightTheme),
-              value: 'light',
+            RadioGroup<String>(
               groupValue: settings.themeMode,
               onChanged: (value) {
                 if (value != null) {
                   onSettingsChanged(settings.copyWith(themeMode: value));
                 }
               },
-            ),
-            RadioListTile<String>(
-              title: Text(localizations.darkTheme),
-              value: 'dark',
-              groupValue: settings.themeMode,
-              onChanged: (value) {
-                if (value != null) {
-                  onSettingsChanged(settings.copyWith(themeMode: value));
-                }
-              },
-            ),
-            RadioListTile<String>(
-              title: Text(localizations.systemTheme),
-              value: 'system',
-              groupValue: settings.themeMode,
-              onChanged: (value) {
-                if (value != null) {
-                  onSettingsChanged(settings.copyWith(themeMode: value));
-                }
-              },
+              child: Column(
+                children: [
+                  RadioListTile<String>(
+                    title: Text(localizations.lightTheme),
+                    value: 'light',
+                  ),
+                  RadioListTile<String>(
+                    title: Text(localizations.darkTheme),
+                    value: 'dark',
+                  ),
+                  RadioListTile<String>(
+                    title: Text(localizations.systemTheme),
+                    value: 'system',
+                  ),
+                ],
+              ),
             ),
             Divider(),
             ListTile(

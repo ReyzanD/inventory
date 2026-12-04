@@ -9,11 +9,11 @@ class ProductSelectionDialog extends StatelessWidget {
   final String itemName;
 
   const ProductSelectionDialog({
-    Key? key,
+    super.key,
     required this.products,
     this.currentProduct,
     required this.itemName,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +62,8 @@ class ProductSelectionDialog extends StatelessWidget {
                     onTap: () => Navigator.pop(context, product),
                     selected: isSelected,
                     selectedTileColor: isDark
-                        ? selectedColor.withOpacity(0.2)
-                        : selectedColor.withOpacity(0.1),
+                        ? selectedColor.withValues(alpha: 0.2)
+                        : selectedColor.withValues(alpha: 0.1),
                   );
                 },
               ),

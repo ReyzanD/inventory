@@ -7,10 +7,10 @@ class GeneralSettingsSection extends StatelessWidget {
   final Function(AppSettings) onSettingsChanged;
 
   const GeneralSettingsSection({
-    Key? key,
+    super.key,
     required this.settings,
     required this.onSettingsChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,35 +27,30 @@ class GeneralSettingsSection extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             SizedBox(height: 12),
-            RadioListTile<String>(
-              title: Text(localizations.bahasaIndonesia),
-              value: 'id',
+            RadioGroup<String>(
               groupValue: settings.languageCode,
               onChanged: (value) {
                 if (value != null) {
                   onSettingsChanged(
                     settings.copyWith(
                       languageCode: value,
-                      countryCode: 'ID',
+                      countryCode: value == 'id' ? 'ID' : 'US',
                     ),
                   );
                 }
               },
-            ),
-            RadioListTile<String>(
-              title: Text(localizations.english),
-              value: 'en',
-              groupValue: settings.languageCode,
-              onChanged: (value) {
-                if (value != null) {
-                  onSettingsChanged(
-                    settings.copyWith(
-                      languageCode: value,
-                      countryCode: 'US',
-                    ),
-                  );
-                }
-              },
+              child: Column(
+                children: [
+                  RadioListTile<String>(
+                    title: Text(localizations.bahasaIndonesia),
+                    value: 'id',
+                  ),
+                  RadioListTile<String>(
+                    title: Text(localizations.english),
+                    value: 'en',
+                  ),
+                ],
+              ),
             ),
           ],
         ),

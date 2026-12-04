@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 
 class UserProfileScreen extends StatefulWidget {
+  const UserProfileScreen({super.key});
+
   @override
-  _UserProfileScreenState createState() => _UserProfileScreenState();
+  State<UserProfileScreen> createState() => _UserProfileScreenState();
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
@@ -146,9 +148,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   void _signOut() async {
     try {
       await _authService.signOut();
+      if (!mounted) return;
       // Navigate back to login screen after signing out
       Navigator.of(context).pushReplacementNamed('/login');
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error signing out: $e'),

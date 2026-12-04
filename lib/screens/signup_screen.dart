@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 
 class SignupScreen extends StatefulWidget {
+  const SignupScreen({super.key});
+
   @override
-  _SignupScreenState createState() => _SignupScreenState();
+  State<SignupScreen> createState() => _SignupScreenState();
 }
 
 class _SignupScreenState extends State<SignupScreen> {
@@ -182,6 +184,7 @@ class _SignupScreenState extends State<SignupScreen> {
           _passwordController.text,
         );
 
+        if (!mounted) return;
         if (result) {
           // After successful signup, show message and possibly navigate to login
           ScaffoldMessenger.of(context).showSnackBar(
@@ -195,6 +198,7 @@ class _SignupScreenState extends State<SignupScreen> {
           Navigator.of(context).pop();
         }
       } catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),

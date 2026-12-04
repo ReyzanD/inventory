@@ -71,12 +71,41 @@ class InventoryProvider extends ChangeNotifier {
   Timer? _productsNotificationTimer;
   Timer? _notificationsNotificationTimer;
 
+  /// Mengirim notifikasi saat frame tidak sedang sibuk. Jika dipanggil di
+  /// tengah frame, coba lagi setelah frame selesai — versi lama membuang
+  /// notifikasi dalam kondisi itu, sehingga dashboard bisa tetap kosong
+  /// setelah data selesai dimuat saat aplikasi dibuka.
+  void _dispatchNotification() {
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.transientCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks ||
+        phase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _dispatchNotification(),
+      );
+      // Pastikan frame berikutnya benar-benar dijalankan; tanpa ini callback
+      // post-frame tidak pernah dieksekusi saat layar diam.
+      SchedulerBinding.instance.ensureVisualUpdate();
+      return;
+    }
+
+    try {
+      notifyListeners();
+    } catch (e) {
+      // Abaikan error saat provider sudah dibuang.
+      LoggingService.warning('Error notifying listeners: $e');
+    }
+  }
+
   // Safe notification method to debounce UI updates and prevent mouse tracking conflicts
   void _safeNotifyListeners(String operation) {
     // Schedule notification after current frame to avoid conflicts with mouse tracking
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _scheduleNotification(operation);
     });
+    // Tanpa permintaan frame, callback di atas tidak pernah dijalankan saat
+    // layar diam dan UI tidak pernah menerima data yang baru dimuat.
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   // Schedule notification with debouncing
@@ -85,82 +114,37 @@ class InventoryProvider extends ChangeNotifier {
       case 'inventory':
         _inventoryNotificationTimer?.cancel();
         _inventoryNotificationTimer = Timer(Duration(milliseconds: 250), () {
-          // Wait for next frame to ensure semantics update is complete
-          SchedulerBinding.instance.addPostFrameCallback((_) {
-            // Wait one more frame to ensure semantics is fully updated
-            SchedulerBinding.instance.addPostFrameCallback((_) {
-              // Double check phase after frame
-              final phase = SchedulerBinding.instance.schedulerPhase;
-              if (phase != SchedulerPhase.transientCallbacks &&
-                  phase != SchedulerPhase.midFrameMicrotasks &&
-                  phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
-                  LoggingService.warning('Error notifying listeners: $e');
-                }
-              }
-              _inventoryNotificationTimer = null;
-            });
-          });
+          // Timer berjalan di antara frame, jadi aman untuk langsung
+          // memberi tahu listener tanpa menunggu frame berikutnya.
+          _dispatchNotification();
+          _inventoryNotificationTimer = null;
         });
         break;
       case 'products':
         _productsNotificationTimer?.cancel();
         _productsNotificationTimer = Timer(Duration(milliseconds: 250), () {
-          // Wait for next frame to ensure semantics update is complete
-          SchedulerBinding.instance.addPostFrameCallback((_) {
-            // Wait one more frame to ensure semantics is fully updated
-            SchedulerBinding.instance.addPostFrameCallback((_) {
-              // Double check phase after frame
-              final phase = SchedulerBinding.instance.schedulerPhase;
-              if (phase != SchedulerPhase.transientCallbacks &&
-                  phase != SchedulerPhase.midFrameMicrotasks &&
-                  phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
-                  LoggingService.warning('Error notifying listeners: $e');
-                }
-              }
-              _productsNotificationTimer = null;
-            });
-          });
+          _dispatchNotification();
+          _productsNotificationTimer = null;
         });
         break;
       case 'notifications':
         _notificationsNotificationTimer?.cancel();
-        _notificationsNotificationTimer = Timer(Duration(milliseconds: 250), () {
-          // Wait for next frame to ensure semantics update is complete
-          SchedulerBinding.instance.addPostFrameCallback((_) {
-            // Wait one more frame to ensure semantics is fully updated
-            SchedulerBinding.instance.addPostFrameCallback((_) {
-              // Double check phase after frame
-              final phase = SchedulerBinding.instance.schedulerPhase;
-              if (phase != SchedulerPhase.transientCallbacks &&
-                  phase != SchedulerPhase.midFrameMicrotasks &&
-                  phase != SchedulerPhase.persistentCallbacks) {
-                try {
-                  notifyListeners();
-                } catch (e) {
-                  // If there's an error during notification (like during disposal), catch it silently
-                  LoggingService.warning('Error notifying listeners: $e');
-                }
-              }
-              _notificationsNotificationTimer = null;
-            });
-          });
-        });
+        _notificationsNotificationTimer = Timer(
+          Duration(milliseconds: 250),
+          () {
+            _dispatchNotification();
+            _notificationsNotificationTimer = null;
+          },
+        );
         break;
     }
   }
 
   // Check for notifications (low stock, expiry, etc.)
   Future<void> checkNotifications() async {
-    if (_isLoadingNotificationsOperation)
+    if (_isLoadingNotificationsOperation) {
       return; // Prevent concurrent operations
+    }
     _isLoadingNotificationsOperation = true;
 
     _isLoadingNotifications = true;

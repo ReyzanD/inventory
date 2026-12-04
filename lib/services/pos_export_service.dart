@@ -87,9 +87,11 @@ class PosExportService {
   /// Share export file (Android/iOS)
   Future<void> shareExportFile(File file, {String? text}) async {
     try {
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: text ?? 'POS Transaction Export',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: text ?? 'POS Transaction Export',
+        ),
       );
       LoggingService.info('File shared successfully: ${file.path}');
     } catch (e) {

@@ -4,10 +4,10 @@ import '../../models/supplier.dart';
 class SupplierFormDialog extends StatefulWidget {
   final Supplier? supplier; // For editing existing supplier
 
-  const SupplierFormDialog({Key? key, this.supplier}) : super(key: key);
+  const SupplierFormDialog({super.key, this.supplier});
 
   @override
-  _SupplierFormDialogState createState() => _SupplierFormDialogState();
+  State<SupplierFormDialog> createState() => _SupplierFormDialogState();
 }
 
 class _SupplierFormDialogState extends State<SupplierFormDialog> {

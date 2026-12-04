@@ -6,11 +6,11 @@ class NotificationBadge extends StatelessWidget {
   final bool showBadge;
 
   const NotificationBadge({
-    Key? key,
+    super.key,
     required this.count,
     required this.child,
     this.showBadge = true,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -9,14 +9,14 @@ class AsyncStateBuilder<T> extends StatelessWidget {
   final T? initialData;
 
   const AsyncStateBuilder({
-    Key? key,
+    super.key,
     required this.future,
     required this.builder,
     this.loading,
     this.error,
     this.empty,
     this.initialData,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

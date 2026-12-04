@@ -8,12 +8,12 @@ class RupiahText extends StatelessWidget {
   final TextAlign? textAlign;
 
   const RupiahText({
-    Key? key,
+    super.key,
     required this.amount,
     this.withDecimals = false,
     this.style,
     this.textAlign,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +48,11 @@ class NumberText extends StatelessWidget {
   final TextAlign? textAlign;
 
   const NumberText({
-    Key? key,
+    super.key,
     required this.number,
     this.style,
     this.textAlign,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

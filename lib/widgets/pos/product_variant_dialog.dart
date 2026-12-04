@@ -8,10 +8,10 @@ class ProductVariantDialog extends StatelessWidget {
   final String? selectedVariantId;
 
   const ProductVariantDialog({
-    Key? key,
+    super.key,
     required this.variants,
     this.selectedVariantId,
-  }) : super(key: key);
+  });
 
   static Future<String?> show(
     BuildContext context,
@@ -44,7 +44,7 @@ class ProductVariantDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.1),
+                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -98,13 +98,13 @@ class ProductVariantDialog extends StatelessWidget {
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? selectedColor.withOpacity(0.2)
+                                      ? selectedColor.withValues(alpha: 0.2)
                                       : (isDark ? const Color(0xFF2A3F3C) : Colors.white),
                                   border: Border.all(
                                     color: isSelected
                                         ? selectedColor
                                         : (isDark
-                                            ? Colors.white.withOpacity(0.15)
+                                            ? Colors.white.withValues(alpha: 0.15)
                                             : Colors.grey[300]!),
                                     width: isSelected ? 2 : 1,
                                   ),
@@ -116,7 +116,7 @@ class ProductVariantDialog extends StatelessWidget {
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? selectedColor.withOpacity(0.2)
+                                            ? selectedColor.withValues(alpha: 0.2)
                                             : Colors.transparent,
                                         borderRadius: BorderRadius.circular(8),
                                       ),

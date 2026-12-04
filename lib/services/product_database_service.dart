@@ -1,8 +1,6 @@
 import 'package:sqflite/sqflite.dart';
-import 'dart:convert';
 import '../models/product.dart';
 import '../services/database_mappers.dart';
-import '../utils/database_mapper_helper.dart';
 
 class ProductDatabaseService {
   static const String tableProducts = "products";

@@ -10,7 +10,7 @@ class EnhancedStatsCard extends StatelessWidget {
   final Color? backgroundColor;
   final Color? textColor;
 
-  const EnhancedStatsCard({
+  const EnhancedStatsCard({super.key, 
     required this.title,
     required this.value,
     this.backgroundColor,
@@ -50,7 +50,7 @@ class EnhancedStatsRow extends StatelessWidget {
   final int totalProducts;
   final int lowStockItems;
 
-  const EnhancedStatsRow({
+  const EnhancedStatsRow({super.key, 
     required this.totalItems,
     required this.totalValue,
     required this.totalProducts,
@@ -99,7 +99,7 @@ class EnhancedStatsRow extends StatelessWidget {
 class EnhancedInventoryLevelsChart extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const EnhancedInventoryLevelsChart({required this.items});
+  const EnhancedInventoryLevelsChart({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +192,7 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
 class EnhancedLowStockList extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const EnhancedLowStockList({required this.items});
+  const EnhancedLowStockList({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +215,7 @@ class EnhancedLowStockList extends StatelessWidget {
       );
     }
 
-    return Container(
+    return SizedBox(
       height: 200,
       child: ListView.builder(
         itemCount: lowStockItems.length > 5 ? 5 : lowStockItems.length,

@@ -9,10 +9,10 @@ class OtherSettingsSection extends StatelessWidget {
   final Function(AppSettings) onSettingsChanged;
 
   const OtherSettingsSection({
-    Key? key,
+    super.key,
     required this.settings,
     required this.onSettingsChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -6,9 +6,9 @@ class TransactionImportSummaryCard extends StatelessWidget {
   final List<PosTransaction> transactions;
 
   const TransactionImportSummaryCard({
-    Key? key,
+    super.key,
     required this.transactions,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -8,7 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 class InventoryCostSummaryWidget extends StatelessWidget {
   final List<InventoryItem> items;
 
-  const InventoryCostSummaryWidget({required this.items});
+  const InventoryCostSummaryWidget({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {

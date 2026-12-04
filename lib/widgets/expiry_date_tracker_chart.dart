@@ -8,7 +8,7 @@ class ExpiryDateTrackerChart extends StatelessWidget {
   final List<InventoryItem> items;
   final int daysAhead;
 
-  const ExpiryDateTrackerChart({required this.items, this.daysAhead = 30});
+  const ExpiryDateTrackerChart({super.key, required this.items, this.daysAhead = 30});
 
   @override
   Widget build(BuildContext context) {

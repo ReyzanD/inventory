@@ -4,12 +4,14 @@ import '../widgets/supplier/supplier_card.dart';
 import '../widgets/supplier/supplier_form_dialog.dart';
 
 class SupplierScreen extends StatefulWidget {
+  const SupplierScreen({super.key});
+
   @override
-  _SupplierScreenState createState() => _SupplierScreenState();
+  State<SupplierScreen> createState() => _SupplierScreenState();
 }
 
 class _SupplierScreenState extends State<SupplierScreen> {
-  List<Supplier> _suppliers = [];
+  final List<Supplier> _suppliers = [];
   String _searchQuery = '';
 
   @override
@@ -122,8 +124,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
 class SupplierDetailsScreen extends StatelessWidget {
   final Supplier supplier;
 
-  const SupplierDetailsScreen({Key? key, required this.supplier})
-    : super(key: key);
+  const SupplierDetailsScreen({super.key, required this.supplier});
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +143,7 @@ class SupplierDetailsScreen extends StatelessWidget {
                     builder: (context) => SupplierFormDialog(supplier: supplier),
                   ),
                 ).then((value) {
+                  if (!context.mounted) return;
                   if (value == true) {
                     // Refresh the screen if supplier was updated
                     Navigator.of(context).pop();

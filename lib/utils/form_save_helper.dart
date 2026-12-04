@@ -67,9 +67,11 @@ class FormSaveHelper {
 
       await saveFunction(item);
 
+      if (!context.mounted) return false;
       ErrorHandler.showSuccessSnackBar(context, successMessage);
       return true;
     } catch (e) {
+      if (!context.mounted) return false;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,
@@ -161,9 +163,11 @@ class FormSaveHelper {
 
       await saveFunction(product);
 
+      if (!context.mounted) return false;
       ErrorHandler.showSuccessSnackBar(context, successMessage);
       return true;
     } catch (e) {
+      if (!context.mounted) return false;
       final localizations = AppLocalizations.of(context);
       ErrorHandler.showErrorSnackBar(
         context,

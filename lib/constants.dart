@@ -62,7 +62,7 @@ class AppGradients {
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
-  const CustomAppBar({required this.title});
+  const CustomAppBar({super.key, required this.title});
 
   @override
   Widget build(BuildContext contex) {
@@ -82,7 +82,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 class GradientCard extends StatelessWidget {
   final Widget child;
 
-  const GradientCard({required this.child});
+  const GradientCard({super.key, required this.child});
 
   @override
   Widget build(BuildContext contex) {

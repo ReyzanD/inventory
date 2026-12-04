@@ -33,19 +33,20 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     // Load settings asynchronously after initialization to avoid blocking
     _loadSettings();
   }
-  
+
   /// Helper untuk debounce state updates
   void _updateStateWithDebounce(AppSettings newSettings) {
     final now = DateTime.now();
     // For language changes, update immediately to ensure MaterialApp rebuilds
-    final isLanguageChange = newSettings.languageCode != state.languageCode ||
+    final isLanguageChange =
+        newSettings.languageCode != state.languageCode ||
         newSettings.countryCode != state.countryCode;
-    
+
     if (isLanguageChange) {
       // Language changes need immediate update to trigger MaterialApp rebuild
       state = newSettings;
       _lastUpdateTime = now;
-    } else if (_lastUpdateTime != null && 
+    } else if (_lastUpdateTime != null &&
         now.difference(_lastUpdateTime!).inMilliseconds < 100) {
       // Debounce: wait a bit before updating for other changes
       Future.delayed(Duration(milliseconds: 150), () {
@@ -183,14 +184,36 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     return success;
   }
 
+  /// Mengganti peran perangkat (pemilik/kasir) dan langsung memperbarui state
+  Future<bool> updateStoreRole(String role) async {
+    final newSettings = state.copyWith(storeRole: role);
+    final success = await _settingsService.saveSettings(newSettings);
+    if (success) {
+      state = newSettings;
+    }
+    return success;
+  }
+
+  /// Menandai awal shift kasir. Null berarti mulai dari awal hari ini.
+  Future<bool> updateShiftStart(DateTime? start) async {
+    final millis = start?.millisecondsSinceEpoch ?? 0;
+    final newSettings = state.copyWith(shiftStartedAtMillis: millis);
+    final success = await _settingsService.saveSettings(newSettings);
+    if (success) {
+      state = newSettings;
+    }
+    return success;
+  }
+
   /// Menyimpan semua settings sekaligus
   Future<bool> saveAllSettings(AppSettings settings) async {
     final success = await _settingsService.saveSettings(settings);
     if (success) {
       // Check if language changed - if so, update immediately without debounce
-      final isLanguageChange = settings.languageCode != state.languageCode ||
+      final isLanguageChange =
+          settings.languageCode != state.languageCode ||
           settings.countryCode != state.countryCode;
-      
+
       if (isLanguageChange) {
         // Language changes need immediate update to trigger MaterialApp rebuild
         state = settings;

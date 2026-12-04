@@ -10,14 +10,14 @@ class ProductVariantsWidget extends StatefulWidget {
   final String productId;
 
   const ProductVariantsWidget({
-    Key? key,
+    super.key,
     required this.variants,
     required this.onVariantsChanged,
     required this.productId,
-  }) : super(key: key);
+  });
 
   @override
-  _ProductVariantsWidgetState createState() => _ProductVariantsWidgetState();
+  State<ProductVariantsWidget> createState() => _ProductVariantsWidgetState();
 }
 
 class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
@@ -192,7 +192,7 @@ class _AddVariantDialog extends StatefulWidget {
   });
 
   @override
-  _AddVariantDialogState createState() => _AddVariantDialogState();
+  State<_AddVariantDialog> createState() => _AddVariantDialogState();
 }
 
 class _AddVariantDialogState extends State<_AddVariantDialog> {

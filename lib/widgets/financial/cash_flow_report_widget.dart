@@ -13,7 +13,7 @@ class CashFlowReportWidget extends StatelessWidget {
   final DateTime? endDate;
 
   const CashFlowReportWidget({
-    Key? key,
+    super.key,
     required this.revenue,
     required this.expenses,
     required this.operatingCashFlow,
@@ -22,7 +22,7 @@ class CashFlowReportWidget extends StatelessWidget {
     required this.netCashFlow,
     this.startDate,
     this.endDate,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

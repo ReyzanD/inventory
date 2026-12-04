@@ -1,80 +1,108 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class BarcodeScannerScreen extends StatefulWidget {
+  const BarcodeScannerScreen({super.key});
+
   @override
-  _BarcodeScannerScreenState createState() => _BarcodeScannerScreenState();
+  State<BarcodeScannerScreen> createState() => _BarcodeScannerScreenState();
 }
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
-  bool _isScanning = false;
+  MobileScannerController? _controller;
+  final TextEditingController _barcodeController = TextEditingController();
+  bool _handled = false;
+
+  /// Camera scanning is available on Android, iOS, macOS and web.
+  bool get _supportsCamera =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
 
   @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    if (_supportsCamera) {
+      _controller = MobileScannerController(
+        detectionSpeed: DetectionSpeed.noDuplicates,
+      );
+    }
   }
 
   @override
-  void reassemble() {
-    super.reassemble();
-    if (Platform.isAndroid) {
-      controller!.pauseCamera();
-    }
-    controller!.resumeCamera();
+  void dispose() {
+    _controller?.dispose();
+    _barcodeController.dispose();
+    super.dispose();
+  }
+
+  void _handleBarcode(String code) {
+    if (_handled || code.isEmpty) return;
+    _handled = true;
+    _controller?.stop();
+    Navigator.of(context).pop(code);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Check if we're on a platform that supports camera
-    bool supportsCamera = true; // Default to true
-
-    // On desktop platforms, the QR scanner may not work
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      supportsCamera = false;
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: Text('Scan Barcode'),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
       ),
-      body: supportsCamera ? _buildCameraScanner() : _buildManualEntry(),
+      body: _supportsCamera ? _buildCameraScanner() : _buildManualEntry(),
     );
   }
 
   Widget _buildCameraScanner() {
-    return QRView(
-      key: qrKey,
-      onQRViewCreated: _onQRViewCreated,
-      overlay: QrScannerOverlayShape(
-        borderColor: Theme.of(context).primaryColor,
-        borderRadius: 10,
-        borderLength: 30,
-        borderWidth: 10,
-        cutOutSize: 250,
-      ),
+    return Stack(
+      children: [
+        MobileScanner(
+          controller: _controller,
+          onDetect: (BarcodeCapture capture) {
+            if (capture.barcodes.isEmpty) return;
+            final code = capture.barcodes.first.rawValue;
+            if (code != null) {
+              _handleBarcode(code);
+            }
+          },
+        ),
+        // Scan frame overlay
+        Center(
+          child: Container(
+            width: 250,
+            height: 250,
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: Theme.of(context).primaryColor,
+                width: 3,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 40,
+          child: Text(
+            'Point the camera at a barcode',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  void _onQRViewCreated(QRViewController controller) {
-    this.controller = controller;
-    controller.scannedDataStream.listen((scanData) {
-      if (!_isScanning && scanData.code != null) {
-        _isScanning = true;
-        controller.pauseCamera();
-        Navigator.of(context).pop(scanData.code);
-      }
-    });
-  }
-
   Widget _buildManualEntry() {
-    final TextEditingController _barcodeController = TextEditingController();
-
     return Center(
       child: Padding(
         padding: EdgeInsets.all(16),

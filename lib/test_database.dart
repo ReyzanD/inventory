@@ -8,6 +8,8 @@ void main() {
 }
 
 class TestApp extends StatelessWidget {
+  const TestApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(title: 'Database Test', home: TestScreen());
@@ -15,8 +17,10 @@ class TestApp extends StatelessWidget {
 }
 
 class TestScreen extends StatefulWidget {
+  const TestScreen({super.key});
+
   @override
-  _TestScreenState createState() => _TestScreenState();
+  State<TestScreen> createState() => _TestScreenState();
 }
 
 class _TestScreenState extends State<TestScreen> {

@@ -20,14 +20,14 @@ class AddProductScreen extends StatefulWidget {
   final String? prefilledBarcode; // Optional barcode to pre-fill
   final bool fromPosApp; // Indicates if called from POS app (Android)
 
-  AddProductScreen({
+  const AddProductScreen({super.key, 
     this.product,
     this.prefilledBarcode,
     this.fromPosApp = false, // Default to false (inventory app)
   });
 
   @override
-  _AddProductScreenState createState() => _AddProductScreenState();
+  State<AddProductScreen> createState() => _AddProductScreenState();
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
@@ -366,6 +366,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   'Product created successfully',
                       );
 
+                      if (!context.mounted) return;
                       if (success) {
                         Navigator.pop(
                           context,

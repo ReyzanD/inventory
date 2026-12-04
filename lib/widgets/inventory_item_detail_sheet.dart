@@ -8,8 +8,7 @@ import 'package:intl/intl.dart';
 class InventoryItemDetailSheet extends StatefulWidget {
   final InventoryItem item;
 
-  const InventoryItemDetailSheet({Key? key, required this.item})
-    : super(key: key);
+  const InventoryItemDetailSheet({super.key, required this.item});
 
   @override
   State<InventoryItemDetailSheet> createState() =>
@@ -338,7 +337,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                             decoration: BoxDecoration(
                               color: Theme.of(
                                 context,
-                              ).primaryColor.withOpacity(0.1),
+                              ).primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -370,7 +369,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                           Container(
                             padding: EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
+                              color: Colors.blue.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -516,9 +515,9 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3), width: 1),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,14 +568,14 @@ class _ProductUsageItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? Colors.grey[850] : Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.withOpacity(0.3), width: 1),
+        border: Border.all(color: Colors.red.withValues(alpha: 0.3), width: 1),
       ),
       child: Row(
         children: [
           Container(
             padding: EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.2),
+              color: Colors.red.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(Icons.inventory_2, color: Colors.red, size: 24),

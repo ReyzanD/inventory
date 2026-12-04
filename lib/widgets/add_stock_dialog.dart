@@ -7,11 +7,11 @@ class AddStockDialog extends StatefulWidget {
   final double currentQuantity;
 
   const AddStockDialog({
-    Key? key,
+    super.key,
     required this.itemName,
     required this.unit,
     required this.currentQuantity,
-  }) : super(key: key);
+  });
 
   @override
   State<AddStockDialog> createState() => _AddStockDialogState();

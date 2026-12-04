@@ -34,7 +34,7 @@ Future<void> generatePdfReport({
 
   final pdf = Document(
     title: 'Inventory Report',
-    author: 'Inventory Management System',
+    author: 'BonInv',
   );
 
   // Add cover page
@@ -114,7 +114,7 @@ Future<void> generatePdfReport({
               ),
               SizedBox(height: 20),
               Expanded(
-                child: Table.fromTextArray(
+                child: TableHelper.fromTextArray(
                   headers: [
                     'Name',
                     'Description',
@@ -170,7 +170,7 @@ Future<void> generatePdfReport({
               ),
               SizedBox(height: 20),
               Expanded(
-                child: Table.fromTextArray(
+                child: TableHelper.fromTextArray(
                   headers: [
                     'Name',
                     'Description',

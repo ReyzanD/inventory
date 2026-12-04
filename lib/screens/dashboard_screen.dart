@@ -11,15 +11,31 @@ import '../utils/app_icons.dart';
 import '../utils/currency_utils.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
+  const AnalyticsDashboard({super.key});
+
   @override
-  _AnalyticsDashboardState createState() => _AnalyticsDashboardState();
+  State<AnalyticsDashboard> createState() => _AnalyticsDashboardState();
 }
 
 class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
-  // Cache analytics data to avoid recalculation on every rebuild
-  Map<String, dynamic>? _cachedAnalyticsData;
-  List<dynamic>? _lastInventoryItems;
-  List<dynamic>? _lastProducts;
+  @override
+  void initState() {
+    super.initState();
+    // Provider utama sudah memuat data, tetapi pada cold start dashboard bisa
+    // tampil lebih dulu dengan daftar kosong. Pastikan datanya dimuat sekali
+    // lagi; pemanggilan kedua diabaikan bila pemuatan masih berjalan.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final provider = context.read<InventoryProvider>();
+      if (provider.inventoryItems.isEmpty) {
+        await provider.loadInventoryItems();
+      }
+      if (!mounted) return;
+      if (provider.products.isEmpty) {
+        await provider.loadProducts();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,20 +44,12 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         // Prevent rebuilds during layout
         if (!mounted) return SizedBox.shrink();
 
-        // Only recalculate if data changed
-        final itemsChanged = _lastInventoryItems != provider.inventoryItems;
-        final productsChanged = _lastProducts != provider.products;
-
-        if (itemsChanged || productsChanged || _cachedAnalyticsData == null) {
-          _cachedAnalyticsData = AnalyticsService.calculateDashboardData(
-            inventoryItems: provider.inventoryItems,
-            products: provider.products,
-          );
-          _lastInventoryItems = provider.inventoryItems;
-          _lastProducts = provider.products;
-        }
-
-        final analyticsData = _cachedAnalyticsData!;
+        // Hitung ulang setiap build. Provider bisa memuat data secara
+        // bertahap, jadi cache berbasis identitas list bisa tertinggal di 0.
+        final analyticsData = AnalyticsService.calculateDashboardData(
+          inventoryItems: provider.inventoryItems,
+          products: provider.products,
+        );
         final localizations = AppLocalizations.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
@@ -55,16 +63,18 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                   colors: isDark
                       ? [
                           Theme.of(context).primaryColor,
-                          Theme.of(context).primaryColor.withOpacity(0.8),
+                          Theme.of(context).primaryColor.withValues(alpha: 0.8),
                         ]
                       : [
                           Theme.of(context).primaryColor,
-                          Theme.of(context).primaryColor.withOpacity(0.9),
+                          Theme.of(context).primaryColor.withValues(alpha: 0.9),
                         ],
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Theme.of(context).primaryColor.withOpacity(0.3),
+                    color: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: Offset(0, 2),
                   ),
@@ -123,12 +133,15 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                                 color: Colors.blue[700],
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'Total Inventory Value: ${CurrencyUtils.formatRupiah(analyticsData['totalInventoryValue'])}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                  fontWeight: FontWeight.w500,
+                              Expanded(
+                                child: Text(
+                                  'Total Inventory Value: ${CurrencyUtils.formatRupiah(analyticsData['totalInventoryValue'])}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
@@ -184,7 +197,8 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                           title: localizations.totalInventoryCostAllTime,
                           value: analyticsData['totalCostAllTime'],
                           color: Colors.blue[700]!,
-                          tooltip: localizations.totalInventoryCostAllTimeTooltip,
+                          tooltip:
+                              localizations.totalInventoryCostAllTimeTooltip,
                         ),
                         Divider(),
                         DashboardFinancialSummaryItem(

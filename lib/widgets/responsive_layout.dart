@@ -6,11 +6,11 @@ class ResponsiveLayout extends StatelessWidget {
   final Widget? desktop;
 
   const ResponsiveLayout({
-    Key? key,
+    super.key,
     this.mobile,
     this.tablet,
     this.desktop,
-  }) : super(key: key);
+  });
 
   static bool isMobile(BuildContext context) => MediaQuery.of(context).size.width < 800;
   static bool isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 800 && MediaQuery.of(context).size.width < 1200;

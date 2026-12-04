@@ -58,6 +58,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         _statusColor = Colors.green;
       });
     } catch (e) {
+      if (!mounted) return;
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = '${localizations?.exportFailed ?? 'Export failed:'} $errorMessage';
@@ -86,7 +87,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         return AlertDialog(
           title: Text(localizations?.exportData ?? 'Export Data'),
           content: SizedBox(
-            width: 500,
+            width: double.maxFinite,
             height: 400,
             child: Column(
               children: [
@@ -196,13 +197,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
     try {
       // Pick file
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'json'],
         dialogTitle: 'Select POS Transaction File',
       );
 
-      if (result == null || result.files.single.path == null) {
+      if (files.isEmpty || files.single.path == null) {
         setState(() {
           _statusMessage = 'No file selected';
           _statusColor = Colors.orange;
@@ -211,10 +212,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         return;
       }
 
-      final filePath = result.files.single.path!;
+      final filePath = files.single.path!;
       final file = File(filePath);
       final fileContent = await file.readAsString();
-      final fileName = result.files.single.name.toLowerCase();
+      final fileName = files.single.name.toLowerCase();
 
       // Determine file type and import
       List<PosTransaction> transactions;
@@ -243,6 +244,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         return;
       }
 
+      if (!mounted) return;
+
       // Show preview and edit screen
       final editedTransactions = await Navigator.push<List<PosTransaction>>(
         context,
@@ -260,6 +263,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         });
         return;
       }
+
+      if (!mounted) return;
 
       // Show final confirmation dialog
       final confirmed = await showDialog<bool>(
@@ -295,6 +300,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
       // Save transactions to database and process
       final posService = await _databaseService.posTransactionService;
+      if (!mounted) return;
       final provider = context.read<InventoryProvider>();
 
       int savedCount = 0;
@@ -369,6 +375,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = 'Import failed: $errorMessage';

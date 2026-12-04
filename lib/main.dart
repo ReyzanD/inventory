@@ -10,7 +10,7 @@ import 'providers/settings_provider.dart';
 import 'providers/pos_product_provider.dart';
 import 'providers/riverpod_pos_product_provider.dart';
 import 'models/app_settings.dart';
-import 'screens/main_dashboard_screen.dart';
+import 'screens/splash_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'themes/app_theme.dart';
 import 'services/logging_service.dart';
@@ -148,7 +148,7 @@ class _MyAppState extends ConsumerState<MyApp> {
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: DashboardScreen(),
+        home: const SplashScreen(),
         debugShowCheckedModeBanner: false,
       ),
     );

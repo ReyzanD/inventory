@@ -33,6 +33,10 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Client handoff packages (APK + guide + instructions)
+/handoff/
+*.zip
+
 # Symbolication related
 app.*.symbols
 

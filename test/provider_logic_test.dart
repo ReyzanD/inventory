@@ -4,6 +4,7 @@ import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
+import 'package:inventory/services/cache_service.dart';
 
 class _FakeInventoryService implements IInventoryService {
   final List<InventoryItem> items;
@@ -56,6 +57,11 @@ class _FakeInventoryService implements IInventoryService {
 }
 
 void main() {
+  setUp(() {
+    // CacheService adalah singleton: bersihkan agar tiap test memuat datanya sendiri.
+    CacheService().clearAll();
+  });
+
   test('calculateProductCogs uses inventory cost', () async {
     final items = [
       InventoryItem(

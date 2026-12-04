@@ -75,20 +75,17 @@ class InventoryProvider extends ChangeNotifier {
   /// tengah frame, coba lagi setelah frame selesai — versi lama membuang
   /// notifikasi dalam kondisi itu, sehingga dashboard bisa tetap kosong
   /// setelah data selesai dimuat saat aplikasi dibuka.
-  void _dispatchNotification() {
-    final phase = SchedulerBinding.instance.schedulerPhase;
-    if (phase == SchedulerPhase.transientCallbacks ||
-        phase == SchedulerPhase.midFrameMicrotasks ||
-        phase == SchedulerPhase.persistentCallbacks) {
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) => _dispatchNotification(),
-      );
-      // Pastikan frame berikutnya benar-benar dijalankan; tanpa ini callback
-      // post-frame tidak pernah dieksekusi saat layar diam.
-      SchedulerBinding.instance.ensureVisualUpdate();
-      return;
+  /// Binding jendela tidak selalu ada: unit test murni memakai provider tanpa
+  /// widget tree, dan getter `instance` melempar error pada kondisi itu.
+  SchedulerBinding? get _schedulerBinding {
+    try {
+      return SchedulerBinding.instance;
+    } catch (_) {
+      return null;
     }
+  }
 
+  void _notifyListenersSafely() {
     try {
       notifyListeners();
     } catch (e) {
@@ -97,15 +94,44 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
+  void _dispatchNotification() {
+    final binding = _schedulerBinding;
+    if (binding == null) {
+      // Tanpa binding tidak ada frame untuk ditunggu: kirim langsung.
+      _notifyListenersSafely();
+      return;
+    }
+
+    final phase = binding.schedulerPhase;
+    if (phase == SchedulerPhase.transientCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks ||
+        phase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) => _dispatchNotification());
+      // Pastikan frame berikutnya benar-benar dijalankan; tanpa ini callback
+      // post-frame tidak pernah dieksekusi saat layar diam.
+      binding.ensureVisualUpdate();
+      return;
+    }
+
+    _notifyListenersSafely();
+  }
+
   // Safe notification method to debounce UI updates and prevent mouse tracking conflicts
   void _safeNotifyListeners(String operation) {
+    final binding = _schedulerBinding;
+    if (binding == null) {
+      // Tanpa frame (unit test murni) tidak ada post-frame callback yang akan
+      // dijalankan, jadi notifikasi dikirim langsung daripada dibuang.
+      _notifyListenersSafely();
+      return;
+    }
     // Schedule notification after current frame to avoid conflicts with mouse tracking
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    binding.addPostFrameCallback((_) {
       _scheduleNotification(operation);
     });
     // Tanpa permintaan frame, callback di atas tidak pernah dijalankan saat
     // layar diam dan UI tidak pernah menerima data yang baru dimuat.
-    SchedulerBinding.instance.ensureVisualUpdate();
+    binding.ensureVisualUpdate();
   }
 
   // Schedule notification with debouncing
@@ -277,7 +303,7 @@ class InventoryProvider extends ChangeNotifier {
       _cacheService.cacheInventoryList(_inventoryItems);
       // Schedule notifications check after frame to avoid semantics conflicts
       // This prevents rebuild during layout when items are added (with or without expiry date)
-      SchedulerBinding.instance.addPostFrameCallback((_) {
+      _schedulerBinding?.addPostFrameCallback((_) {
         Future.delayed(Duration(milliseconds: 150), () {
           checkNotifications();
         });

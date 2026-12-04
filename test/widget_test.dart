@@ -135,5 +135,10 @@ void main() {
     expect(find.text('Product count: 1'), findsOneWidget);
     expect(find.text('Sample Item'), findsOneWidget);
     expect(find.textContaining('kg'), findsOneWidget);
+
+    // Habiskan timer debounce notifikasi (250 ms) dan pengecekan stok tertunda
+    // (150 ms) supaya tidak ada timer tertinggal saat widget tree dibuang.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
   });
 }

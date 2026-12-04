@@ -28,8 +28,9 @@ void main() {
     );
 
     expect(find.textContaining('12.50 kg'), findsOneWidget);
-    expect(find.textContaining('Cost'), findsOneWidget);
-    expect(find.textContaining('Sell'), findsOneWidget);
+    // Harga modal per unit ditampilkan sebagai "Rp <harga>/kg" tanpa label.
+    expect(find.textContaining('10/kg'), findsOneWidget);
+    expect(find.textContaining('Sell:'), findsOneWidget);
   });
 
   testWidgets('ProductCard shows selling price and component count', (

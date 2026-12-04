@@ -27,6 +27,10 @@ class AuditService {
   }
 
   /// Log a transaction to the database
+  /// Mencatat transaksi ke database audit.
+  ///
+  /// Kegagalan menyimpan jejak audit tidak pernah menggagalkan operasi stok
+  /// yang sudah tersimpan; kegagalan hanya dicatat sebagai log.
   Future<void> logTransaction({
     required String inventoryItemId,
     required String itemName,
@@ -36,8 +40,6 @@ class AuditService {
     String? reason,
     String? userId,
   }) async {
-    await initialize();
-
     final transaction = InventoryTransaction(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       inventoryItemId: inventoryItemId,
@@ -51,6 +53,7 @@ class AuditService {
     );
 
     try {
+      await initialize();
       final service = await _databaseService.transactionService;
       await service.insertTransaction(transaction);
       _logger.info(
@@ -58,7 +61,6 @@ class AuditService {
       );
     } catch (e) {
       _logger.severe('Error logging transaction: $e');
-      rethrow;
     }
   }
 

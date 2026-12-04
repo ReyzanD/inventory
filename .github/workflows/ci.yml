@@ -13,10 +13,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Versi dikunci ke versi yang dipakai membangun rilis: stable terbaru
+      # (3.50) mendeprekasi package:flutter/material.dart di semua berkas.
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: 3.44.9
 
       - name: Flutter pub get
         run: flutter pub get
@@ -33,10 +35,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Versi dikunci ke versi yang dipakai membangun rilis: stable terbaru
+      # (3.50) mendeprekasi package:flutter/material.dart di semua berkas.
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: 3.44.9
 
       - name: Read app version
         shell: pwsh

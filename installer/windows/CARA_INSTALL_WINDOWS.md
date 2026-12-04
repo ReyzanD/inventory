@@ -62,6 +62,18 @@ folder itu secara manual hanya bila data benar-benar ingin dibuang.
 Jalankan installer versi baru; folder instalasi yang sama akan ditimpa dan data
 toko tetap. Tutup aplikasi sebelum memasang versi baru.
 
+## Catatan untuk membangun installer
+
+- Pakai **Flutter 3.44.9** untuk `flutter build windows --release`. Versi ini yang
+dipakai membuat rilis dan dikunci di `.github/workflows/ci.yml`; Flutter 3.50
+ke atas mendeprekasi `package:flutter/material.dart` sehingga `flutter analyze`
+gagal.
+- **`installer/windows/Indonesian.isl` ikut disimpan di repo.** Inno Setup tidak
+menyertakan terjemahan Bahasa Indonesia, jadi `BonInv.iss` membacanya dari
+folder itu (`MessagesFile: "{#SourcePath}\Indonesian.isl"`). Kalau berkas ini
+hilang, compiler akan berhenti dengan pesan *Couldn't open include file ...
+Indonesian.isl*.
+
 ## Versi
 
 - Aplikasi: **BonInv 1.0.0**

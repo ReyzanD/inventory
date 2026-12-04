@@ -8,6 +8,10 @@
 ;
 ; The wizard shows a welcome page, license/guide page, install location,
 ; shortcut choices, installs the bundle, then offers to run BonInv.
+;
+; Use Flutter 3.44.9 for the release build (CI pins it too). Indonesian.isl is
+; not part of Inno Setup, so it is committed next to this script and read from
+; there; keep it updated if the compiler reports missing messages.
 
 #ifndef AppVersion
   #define AppVersion "1.0.0"

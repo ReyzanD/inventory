@@ -26,3 +26,73 @@ jobs:
 
       - name: Flutter test
         run: flutter test
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Read app version
+        shell: pwsh
+        run: |
+          $match = Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$' | Select-Object -First 1
+          if (-not $match) { throw "Baris 'version:' tidak ditemukan di pubspec.yaml" }
+          # "1.0.0+1" atau "1.0.0+1  # komentar" -> "1.0.0"
+          $value = ($match.Matches[0].Groups[1].Value -replace '#.*$', '').Trim()
+          $version = ($value -split '\+')[0].Trim()
+          if (-not $version -or $version -match '\s') {
+            throw "Versi tidak terbaca dari pubspec.yaml: '$value'"
+          }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+          Write-Host "Versi aplikasi: $version"
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Locate Inno Setup
+        shell: pwsh
+        run: |
+          $paths = @(
+            (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source,
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { $_ -and (Test-Path $_) }
+
+          $iscc = @($paths)[0]
+          if (-not $iscc) {
+            Write-Host "Inno Setup tidak ditemukan di image, memasang lewat Chocolatey..."
+            choco install innosetup --no-progress -y
+            $iscc = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe (Inno Setup 6) tidak ditemukan" }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+          Write-Host "Memakai ISCC: $iscc"
+
+      - name: Compile installer wizard
+        shell: pwsh
+        run: |
+          & $env:ISCC "/DAppVersion=$env:APP_VERSION" "installer\windows\BonInv.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC gagal dengan kode keluar $LASTEXITCODE" }
+
+          $exe = "handoff\BonInv-$env:APP_VERSION-windows-setup.exe"
+          if (-not (Test-Path $exe)) { throw "Installer tidak dihasilkan: $exe" }
+          Get-Item $exe | Format-List Name, Length
+
+      - name: Upload setup exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: BonInv-${{ env.APP_VERSION }}-windows-setup
+          path: handoff/BonInv-${{ env.APP_VERSION }}-windows-setup.exe
+          if-no-files-found: error

@@ -19,6 +19,7 @@ import '../providers/settings_provider.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/side_menu_bar.dart';
 import '../widgets/breadcrumb.dart';
+import '../widgets/audit_failure_banner.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
 
@@ -213,7 +214,13 @@ class _ResponsiveDashboardScreenState
           ),
         ),
       ),
-      body: current.screen,
+      // Banner diletakkan di bawah AppBar agar tidak menutupi status bar.
+      body: Column(
+        children: [
+          const AuditFailureBanner(),
+          Expanded(child: current.screen),
+        ],
+      ),
     );
   }
 
@@ -235,6 +242,7 @@ class _ResponsiveDashboardScreenState
                   BreadcrumbItem(title: current.title),
                 ],
               ),
+              const AuditFailureBanner(),
               Expanded(child: current.screen),
             ],
           ),
@@ -262,6 +270,7 @@ class _ResponsiveDashboardScreenState
                   BreadcrumbItem(title: current.title),
                 ],
               ),
+              const AuditFailureBanner(),
               Expanded(child: current.screen),
             ],
           ),

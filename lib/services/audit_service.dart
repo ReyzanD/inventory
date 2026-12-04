@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import '../models/inventory_transaction.dart';
 import 'local_database_service.dart';
@@ -10,6 +11,12 @@ class AuditService {
   final _logger = Logger('AuditService');
   final LocalDatabaseService _databaseService = LocalDatabaseService();
   bool _initialized = false;
+
+  /// Jumlah entri audit yang gagal disimpan pada sesi ini.
+  ///
+  /// Dipakai UI untuk memberi tahu pengguna bahwa riwayat stok tidak lengkap.
+  /// Nilainya bertambah setiap kegagalan dan tidak pernah dikurangi otomatis.
+  final ValueNotifier<int> failedWriteCount = ValueNotifier<int>(0);
 
   /// Initialize the audit service and load existing transactions
   Future<void> initialize() async {
@@ -60,6 +67,7 @@ class AuditService {
         'Audit log: ${transaction.getTypeDisplay()} ${transaction.quantity} ${transaction.unit} of ${transaction.itemName}',
       );
     } catch (e) {
+      failedWriteCount.value++;
       _logger.severe('Error logging transaction: $e');
     }
   }

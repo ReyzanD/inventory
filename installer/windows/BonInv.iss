@@ -41,7 +41,10 @@ InfoBeforeFile=..\..\docs\PANDUAN_PENGGUNA.md
 MinVersion=10.0
 
 [Languages]
-Name: "indonesian"; MessagesFile: "compiler:Languages\Indonesian.isl"
+; Inno Setup tidak menyertakan terjemahan Bahasa Indonesia, jadi berkas
+; Indonesian.isl ikut disimpan di folder ini (sumber: jrsoftware/issrc,
+; Files/Languages/Unofficial).
+Name: "indonesian"; MessagesFile: "{#SourcePath}\Indonesian.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]

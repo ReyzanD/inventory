@@ -166,11 +166,19 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  windows: true
-  macos: true
-  web: true
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#014D2F"
+    theme_color: "#014D2F"
   image_path: "assets/icon/app_icon.png" # Source image (1024x1024 recommended)
   min_sdk_android: 21 # Android min sdk version
-  adaptive_icon_background: "#0175C2" # Background color for adaptive icon
+  adaptive_icon_background: "#014D2F" # Background color matching Bonanno Coffee logo green
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png" # Optional: separate foreground
   remove_alpha_ios: true # Remove alpha channel for iOS

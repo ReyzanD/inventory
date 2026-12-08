@@ -1,34 +1,34 @@
 import 'package:flutter/material.dart';
 
 class InventoryTheme {
-  // Modern green color palette - professional and fresh
+  // Bonanno Coffee logo green & white palette
   static const Color primaryGreen = Color(
-    0xFF10B981,
-  ); // Emerald-500 - Main primary color
+    0xFF014D2F,
+  ); // Logo primary deep green
   static const Color primaryGreenDark = Color(
-    0xFF059669,
-  ); // Emerald-600 - Hover/pressed states
+    0xFF013822,
+  ); // Darker hover/pressed state
   static const Color primaryGreenLight = Color(
-    0xFF34D399,
-  ); // Emerald-400 - Light variants
+    0xFF0B6E46,
+  ); // Lighter green variant
   static const Color primaryGreenVeryLight = Color(
-    0xFFA7F3D0,
-  ); // Emerald-200 - Subtle backgrounds
+    0xFFE6F2EC,
+  ); // Subtle green tint
   static const Color primaryGreenDarkMode = Color(
-    0xFF047857,
-  ); // Emerald-700 - Dark theme
+    0xFF0E7A4F,
+  ); // Accessible green for dark mode
   static const Color accentPurple = Color(0xFF8E6BB8); // Softer purple
   static const Color accentTeal = Color(
-    0xFF14B8A6,
-  ); // Teal-500 - Secondary accent
+    0xFF0B6E46,
+  ); // Secondary green accent
   static const Color accentOrange = Color(0xFFFFA366); // Softer orange
   static const Color backgroundLight = Color(
-    0xFFF0FDF4,
-  ); // Green-50 - Subtle green tint
+    0xFFFFFFFF,
+  ); // Pure white background
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceGrey = Color(
-    0xFFF9FAFB,
-  ); // Very light grey for cards with slight green tint
+    0xFFF9FBFA,
+  ); // Crisp near-white surface for cards on white scaffold
 
   static ThemeData get theme {
     return ThemeData(
@@ -38,7 +38,8 @@ class InventoryTheme {
         brightness: Brightness.light,
         primary: primaryGreen,
         secondary: accentTeal,
-        tertiary: primaryGreen,
+        tertiary: primaryGreenLight,
+        surface: surfaceLight,
       ),
       scaffoldBackgroundColor: backgroundLight,
       cardColor: surfaceGrey,

@@ -69,7 +69,10 @@ class _SplashScreenState extends State<SplashScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF065F46), InventoryTheme.primaryGreen],
+            colors: [
+              InventoryTheme.primaryGreenDark,
+              InventoryTheme.primaryGreen,
+            ],
           ),
         ),
         child: SafeArea(
@@ -127,22 +130,29 @@ class _LogoBadge extends StatelessWidget {
     return Container(
       width: 136,
       height: 136,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: InventoryTheme.primaryGreen,
         borderRadius: BorderRadius.circular(32),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.9),
+          width: 2.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: Colors.black.withValues(alpha: 0.28),
             blurRadius: 30,
             offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Image.asset(
-        'assets/branding/boninv_icon.png',
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Image.asset(
+          'assets/branding/boninv_icon.png',
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
+        ),
       ),
     );
   }

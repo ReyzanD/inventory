@@ -1,12 +1,12 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/pos_product_provider.dart';
 import '../models/product.dart';
 import 'add_product_screen.dart';
-import '../widgets/product_card.dart';
-import '../widgets/search_and_filter_bar.dart';
+import '../widgets/product/product_filter_toolbar.dart';
+import '../widgets/product/product_table_view.dart';
+import '../themes/app_theme.dart';
 import '../widgets/loading_widgets.dart';
 import '../utils/error_handler.dart';
 import '../utils/provider_extensions.dart';
@@ -37,11 +37,36 @@ class _ProductScreenState extends State<ProductScreen> {
   String _searchQuery = '';
   String _selectedCategory = '';
   String _selectedSort = 'Name A-Z';
+  ProductRecipeFilter _recipeFilter = ProductRecipeFilter.all;
+  DateTime? _startDate;
+  DateTime? _endDate;
   bool _isExporting = false;
   bool _showArchived = false;
 
   final Debouncer _debouncer = Debouncer();
   final BackupRestoreService _backupService = BackupRestoreService();
+
+  void _openAddOrEditProduct([Product? product]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            AddProductScreen(product: product, fromPosApp: false),
+      ),
+    ).then((_) {
+      if (!mounted) return;
+      context.inventoryProvider.loadProducts();
+      try {
+        final posProvider = Provider.of<PosProductProvider>(
+          context,
+          listen: false,
+        );
+        posProvider.loadImportedProducts();
+      } catch (e) {
+        // PosProductProvider might not be available, ignore
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -58,6 +83,7 @@ class _ProductScreenState extends State<ProductScreen> {
         subtitle: 'Menu jual, komponen resep, dan margin keuntungan.',
         actions: [
           TextButton.icon(
+            key: const Key('product-archive-button'),
             onPressed: () => SafeStateHelper.safeSetState(this, () {
               _showArchived = !_showArchived;
             }),
@@ -73,8 +99,8 @@ class _ProductScreenState extends State<ProductScreen> {
                   : 'Arsip (${context.watch<InventoryProvider>().archivedProducts.length})',
             ),
           ),
-          const SizedBox(width: 8),
           OutlinedButton.icon(
+            key: const Key('product-export-button'),
             onPressed: _isExporting ? null : _exportProducts,
             icon: _isExporting
                 ? const SizedBox(
@@ -84,32 +110,29 @@ class _ProductScreenState extends State<ProductScreen> {
                   )
                 : const Icon(Icons.upload_file, size: 18),
             label: const Text('Ekspor ke POS'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          ElevatedButton.icon(
+            key: const Key('product-add-button'),
+            onPressed: () => _openAddOrEditProduct(),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Tambah Produk'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: InventoryTheme.primaryGreen,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => AddProductScreen(fromPosApp: false),
-            ),
-          ).then((_) {
-            if (!context.mounted) return;
-            context.inventoryProvider.loadProducts();
-            // Refresh POS products if available
-            try {
-              final posProvider = Provider.of<PosProductProvider>(
-                context,
-                listen: false,
-              );
-              posProvider.loadImportedProducts();
-            } catch (e) {
-              // PosProductProvider might not be available, ignore
-            }
-          });
-        },
-        child: Icon(Icons.add),
       ),
       body: Consumer<InventoryProvider>(
         builder: (context, provider, child) {
@@ -174,156 +197,123 @@ class _ProductScreenState extends State<ProductScreen> {
             );
           }
 
-          // Apply all filters and sorting using helper utilities
+          // Apply filters
           List<Product> filteredProducts = FilterHelper.applyProductFilters(
             products: provider.products,
             searchQuery: _searchQuery,
             category: _selectedCategory,
           );
 
+          if (_recipeFilter == ProductRecipeFilter.complete) {
+            filteredProducts = filteredProducts
+                .where((p) => p.components.isNotEmpty)
+                .toList();
+          } else if (_recipeFilter == ProductRecipeFilter.missing) {
+            filteredProducts = filteredProducts
+                .where((p) => p.components.isEmpty)
+                .toList();
+          }
+
+          if (_startDate != null && _endDate != null) {
+            final start = DateTime(
+              _startDate!.year,
+              _startDate!.month,
+              _startDate!.day,
+            );
+            final end = DateTime(
+              _endDate!.year,
+              _endDate!.month,
+              _endDate!.day,
+              23,
+              59,
+              59,
+            );
+            filteredProducts = filteredProducts
+                .where(
+                  (p) =>
+                      !p.dateCreated.isBefore(start) &&
+                      !p.dateCreated.isAfter(end),
+                )
+                .toList();
+          }
+
           // Apply sorting
-          filteredProducts = SortHelper.sortProducts(
-            filteredProducts,
-            _selectedSort,
-          );
+          if (_selectedSort == 'Margin High-Low') {
+            filteredProducts = List<Product>.from(filteredProducts)
+              ..sort((a, b) {
+                final aProfit =
+                    a.sellingPrice - provider.calculateProductCogs(a.id);
+                final bProfit =
+                    b.sellingPrice - provider.calculateProductCogs(b.id);
+                return bProfit.compareTo(aProfit);
+              });
+          } else {
+            filteredProducts = SortHelper.sortProducts(
+              filteredProducts,
+              _selectedSort,
+            );
+          }
+
+          final inventoryById = provider.inventoryItems.toMapById();
 
           return Column(
             children: [
-              // Search and filter bar
-              SearchAndFilterBar(
-                hintText: 'Search products...',
-                categories: categories,
-                sortOptions: [
-                  'Name A-Z',
-                  'Name Z-A',
-                  'Price High-Low',
-                  'Price Low-High',
-                  'Date Added (Newest)',
-                ],
+              // Compact single-row filter & search toolbar
+              ProductFilterToolbar(
+                searchQuery: _searchQuery,
                 onSearchChanged: (query) {
-                  // Optimasi: gunakan debounced search untuk mengurangi rebuilds
                   _debouncer.call(() {
                     if (mounted && _searchQuery != query) {
                       SafeStateHelper.safeSetState(this, () {
                         _searchQuery = query;
                       });
                     }
-                  }, milliseconds: 500);
+                  }, milliseconds: 350);
                 },
+                categories: categories,
+                selectedCategory: _selectedCategory,
                 onCategoryChanged: (category) {
                   SafeStateHelper.safeSetState(this, () {
-                    _selectedCategory = category ?? '';
+                    _selectedCategory = category;
                   });
                 },
+                recipeFilter: _recipeFilter,
+                onRecipeFilterChanged: (filter) {
+                  SafeStateHelper.safeSetState(this, () {
+                    _recipeFilter = filter;
+                  });
+                },
+                startDate: _startDate,
+                endDate: _endDate,
+                onDateRangeChanged: (start, end) {
+                  SafeStateHelper.safeSetState(this, () {
+                    _startDate = start;
+                    _endDate = end;
+                  });
+                },
+                selectedSort: _selectedSort,
                 onSortChanged: (sortOption) {
                   SafeStateHelper.safeSetState(this, () {
-                    _selectedSort = sortOption ?? 'Name A-Z';
+                    _selectedSort = sortOption;
                   });
                 },
-                onStockRangeChanged: (min, max) {
-                  // Do nothing for product screen
-                },
-                onDateRangeChanged: (start, end) {
-                  // Do nothing for product screen
-                },
               ),
-              // Products list
+              // Expandable product table
               Expanded(
                 child: filteredProducts.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.search_off,
-                              size: 60,
-                              color: Colors.grey[400],
-                            ),
-                            SizedBox(height: 16),
-                            Text(
-                              'No products match your search',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
+                    ? const EmptySearchStateWidget()
+                    : ProductTableView(
+                        products: filteredProducts,
+                        inventoryById: inventoryById,
+                        calculateCogs: (product) =>
+                            provider.calculateProductCogs(product.id),
+                        onEdit: (product) => _openAddOrEditProduct(product),
+                        onArchive: (product) => _confirmArchiveProduct(
+                          context,
+                          provider,
+                          product,
+                          localizations,
                         ),
-                      )
-                    : ListView.builder(
-                        scrollCacheExtent: const ScrollCacheExtent.pixels(1000), key: ValueKey(
-                          'product_list_${filteredProducts.length}',
-                        ),
-                        itemCount: filteredProducts.length,
-                        // Optimasi: gunakan addAutomaticKeepAlives untuk menjaga state
-                        addAutomaticKeepAlives: true,
-                        // Hapus addRepaintBoundaries untuk menghindari layout issues
-                        itemBuilder: (context, index) {
-                          final product = filteredProducts[index];
-                          final cogs = provider.calculateProductCogs(
-                            product.id,
-                          );
-                          final profit = product.sellingPrice - cogs;
-
-                          // Create a list of component descriptions
-                          List<String> componentsList = product.components.map((
-                            component,
-                          ) {
-                            final inventoryItem = provider.getInventoryItemById(
-                              component.inventoryItemId,
-                            );
-                            return '${inventoryItem?.name ?? 'Unknown Item'}: ${component.quantityNeeded.toStringAsFixed(2)} ${component.unit}';
-                          }).toList();
-
-                          return ProductCard(
-                            name: product.name,
-                            sellingPrice: product.sellingPrice,
-                            cogs: cogs,
-                            profit: profit,
-                            componentsCount: product.components.length,
-                            category: product.category,
-                            componentsList: componentsList,
-                            onEdit: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AddProductScreen(
-                                    product: product,
-                                    fromPosApp: false,
-                                  ),
-                                ),
-                              ).then((_) {
-                                if (!context.mounted) return;
-                                Provider.of<InventoryProvider>(
-                                  context,
-                                  listen: false,
-                                ).loadProducts();
-                                // Refresh POS products if available
-                                try {
-                                  final posProvider =
-                                      Provider.of<PosProductProvider>(
-                                        context,
-                                        listen: false,
-                                      );
-                                  posProvider.loadImportedProducts();
-                                } catch (e) {
-                                  // PosProductProvider might not be available, ignore
-                                }
-                              });
-                            },
-                            onDelete: () {
-                              _confirmArchiveProduct(
-                                context,
-                                provider,
-                                product,
-                                localizations,
-                              );
-                            },
-                            onExpansionChanged: () {
-                              // Optional: Handle expansion changes if needed
-                            },
-                          );
-                        },
                       ),
               ),
             ],
@@ -568,7 +558,7 @@ class _ProductScreenState extends State<ProductScreen> {
       if (products.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No products to export'),
+            content: Text('Tidak ada produk untuk diekspor'),
             backgroundColor: Colors.orange,
           ),
         );
@@ -579,18 +569,18 @@ class _ProductScreenState extends State<ProductScreen> {
       final format = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Export Format'),
+          title: const Text('Format Ekspor'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: Icon(Icons.table_chart),
+                leading: const Icon(Icons.table_chart),
                 title: const Text('CSV'),
-                subtitle: const Text('Comma-separated values'),
+                subtitle: const Text('Nilai dipisahkan koma'),
                 onTap: () => Navigator.pop(context, 'csv'),
               ),
               ListTile(
-                leading: Icon(Icons.code),
+                leading: const Icon(Icons.code),
                 title: const Text('JSON'),
                 subtitle: const Text('JavaScript Object Notation'),
                 onTap: () => Navigator.pop(context, 'json'),
@@ -634,22 +624,22 @@ class _ProductScreenState extends State<ProductScreen> {
       final action = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Export Products'),
-          content: const Text('Choose how you want to export the file:'),
+          title: const Text('Ekspor Produk'),
+          content: const Text('Pilih cara mengekspor file:'),
           actions: [
             TextButton.icon(
-              icon: Icon(Icons.save),
-              label: const Text('Save File'),
+              icon: const Icon(Icons.save),
+              label: const Text('Simpan File'),
               onPressed: () => Navigator.pop(context, 'save'),
             ),
             TextButton.icon(
-              icon: Icon(Icons.share),
-              label: const Text('Share'),
+              icon: const Icon(Icons.share),
+              label: const Text('Bagikan'),
               onPressed: () => Navigator.pop(context, 'share'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: const Text('Batal'),
             ),
           ],
         ),
@@ -665,7 +655,7 @@ class _ProductScreenState extends State<ProductScreen> {
       if (action == 'save') {
         // Save file directly using file picker
         final savedUri = await FilePicker.saveFile(
-          dialogTitle: 'Save Products Export',
+          dialogTitle: 'Simpan Ekspor Produk',
           fileName: filename,
           bytes: utf8.encode(content),
           mimeType: fileExtension == 'csv' ? 'text/csv' : 'application/json',
@@ -675,14 +665,8 @@ class _ProductScreenState extends State<ProductScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('File saved to: ${savedUri.path}'),
+                content: Text('File disimpan di: ${savedUri.path}'),
                 backgroundColor: Colors.green,
-                action: SnackBarAction(
-                  label: 'Open',
-                  onPressed: () {
-                    // On some platforms, you might want to open the file location
-                  },
-                ),
               ),
             );
           }
@@ -696,7 +680,7 @@ class _ProductScreenState extends State<ProductScreen> {
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile(file.path, mimeType: mimeType)],
-            text: 'Products Export for POS',
+            text: 'Ekspor Produk untuk POS',
           ),
         );
 
@@ -704,7 +688,7 @@ class _ProductScreenState extends State<ProductScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Exported ${products.length} product(s) successfully',
+                'Berhasil mengekspor ${products.length} produk',
               ),
               backgroundColor: Colors.green,
             ),
@@ -716,7 +700,7 @@ class _ProductScreenState extends State<ProductScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to export products',
+        customMessage: 'Gagal mengekspor produk',
       );
     } finally {
       if (mounted) {

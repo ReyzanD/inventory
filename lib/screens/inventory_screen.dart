@@ -40,8 +40,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
   String _searchQuery = '';
   String _selectedCategory = '';
   String _selectedSort = 'Name A-Z';
-  double _minStock = 0.0;
-  double _maxStock = 10000.0;
+  double? _minStock;
+  double? _maxStock;
   DateTime? _startDate;
   DateTime? _endDate;
   bool _showLowStockOnly = false;

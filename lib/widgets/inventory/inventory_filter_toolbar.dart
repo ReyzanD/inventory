@@ -28,9 +28,9 @@ class InventoryFilterToolbar extends StatefulWidget {
   final List<String> categories;
   final String selectedCategory;
   final ValueChanged<String> onCategoryChanged;
-  final double minStock;
-  final double maxStock;
-  final void Function(double min, double max) onStockRangeChanged;
+  final double? minStock;
+  final double? maxStock;
+  final void Function(double? min, double? max) onStockRangeChanged;
   final DateTime? startDate;
   final DateTime? endDate;
   final void Function(DateTime? start, DateTime? end) onDateRangeChanged;
@@ -75,10 +75,12 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     super.initState();
     _searchController = TextEditingController(text: widget.searchQuery);
     _minStockController = TextEditingController(
-      text: widget.minStock.toInt().toString(),
+      text: (widget.minStock ?? 0).toInt().toString(),
     );
     _maxStockController = TextEditingController(
-      text: widget.maxStock.toInt().toString(),
+      text: (widget.maxStock ?? InventoryFilterToolbar.stockSliderMax)
+          .toInt()
+          .toString(),
     );
   }
 
@@ -86,13 +88,16 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   void didUpdateWidget(covariant InventoryFilterToolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.minStock != oldWidget.minStock) {
-      final target = widget.minStock.toInt().toString();
+      final target = (widget.minStock ?? 0).toInt().toString();
       if (_minStockController.text != target) {
         _minStockController.text = target;
       }
     }
     if (widget.maxStock != oldWidget.maxStock) {
-      final target = widget.maxStock.toInt().toString();
+      final target =
+          (widget.maxStock ?? InventoryFilterToolbar.stockSliderMax)
+              .toInt()
+              .toString();
       if (_maxStockController.text != target) {
         _maxStockController.text = target;
       }
@@ -107,8 +112,15 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     super.dispose();
   }
 
+  double get _effectiveMinStock => widget.minStock ?? 0.0;
+  double get _effectiveMaxStock =>
+      widget.maxStock ?? InventoryFilterToolbar.stockSliderMax;
+
   bool get _hasStockFilter =>
-      widget.minStock > 0 || widget.maxStock < InventoryFilterToolbar.stockSliderMax;
+      widget.minStock != null &&
+      widget.maxStock != null &&
+      (_effectiveMinStock > 0 ||
+          _effectiveMaxStock < InventoryFilterToolbar.stockSliderMax);
 
   bool get _hasDateFilter =>
       widget.startDate != null && widget.endDate != null;
@@ -143,18 +155,18 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   void _onMinFieldChanged(String value) {
     final parsed = double.tryParse(value);
     if (parsed == null) return;
-    final clamped = parsed.clamp(0.0, widget.maxStock);
-    widget.onStockRangeChanged(clamped, widget.maxStock);
+    final clamped = parsed.clamp(0.0, _effectiveMaxStock);
+    widget.onStockRangeChanged(clamped, _effectiveMaxStock);
   }
 
   void _onMaxFieldChanged(String value) {
     final parsed = double.tryParse(value);
     if (parsed == null) return;
     final clamped = parsed.clamp(
-      widget.minStock,
+      _effectiveMinStock,
       InventoryFilterToolbar.stockSliderMax,
     );
-    widget.onStockRangeChanged(widget.minStock, clamped);
+    widget.onStockRangeChanged(_effectiveMinStock, clamped);
   }
 
   @override
@@ -427,7 +439,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   ) {
     final textColor = isDark ? Colors.white : Colors.black87;
     final label = _hasStockFilter
-        ? 'Stok: ${widget.minStock.toInt()}–${widget.maxStock.toInt()}'
+        ? 'Stok: ${_effectiveMinStock.toInt()}–${_effectiveMaxStock.toInt()}'
         : 'Stok: Semua';
 
     return MenuAnchor(
@@ -473,10 +485,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                         onPressed: () {
                           _minStockController.text = '0';
                           _maxStockController.text = '10000';
-                          widget.onStockRangeChanged(
-                            0,
-                            InventoryFilterToolbar.stockSliderMax,
-                          );
+                          widget.onStockRangeChanged(null, null);
                           setPopoverState(() {});
                         },
                         style: TextButton.styleFrom(
@@ -510,12 +519,12 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                         child: RangeSlider(
                           key: const Key('inventory-stock-range-slider'),
                           values: RangeValues(
-                            widget.minStock.clamp(
+                            _effectiveMinStock.clamp(
                               0.0,
                               InventoryFilterToolbar.stockSliderMax,
                             ),
-                            widget.maxStock.clamp(
-                              widget.minStock,
+                            _effectiveMaxStock.clamp(
+                              _effectiveMinStock,
                               InventoryFilterToolbar.stockSliderMax,
                             ),
                           ),

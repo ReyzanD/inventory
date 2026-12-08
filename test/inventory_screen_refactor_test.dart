@@ -243,8 +243,8 @@ void main() {
                   maxStock: currentMax,
                   onStockRangeChanged: (min, max) {
                     setState(() {
-                      currentMin = min;
-                      currentMax = max;
+                      currentMin = min ?? 0;
+                      currentMax = max ?? 10000;
                     });
                   },
                   startDate: null,

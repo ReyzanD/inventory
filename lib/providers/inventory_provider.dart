@@ -427,8 +427,12 @@ class InventoryProvider extends ChangeNotifier {
       );
 
       await _inventoryService.deleteInventoryItem(id);
-      // Invalidate cache and refresh
-      _cacheService.invalidateInventoryItem(id);
+      // Remove immediately from in-memory state and invalidate list/item caches
+      // so ProductComponentsWidget and Dashboard reflect the deletion right away,
+      // even if a background loadInventoryItems() is currently in flight.
+      _inventoryItems = _inventoryItems.where((i) => i.id != id).toList();
+      _cacheService.invalidateInventoryCache();
+      _safeNotifyListeners('inventory');
       await loadInventoryItems(forceRefresh: true); // Refresh the list
 
       // Log transaction for audit trail (log as deduction of all remaining quantity)

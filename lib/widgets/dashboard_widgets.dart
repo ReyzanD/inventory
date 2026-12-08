@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
+import '../services/inventory_cost_service.dart';
 import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -68,21 +69,21 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: widget.color.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(widget.icon, color: widget.color, size: 20),
+                  child: Icon(widget.icon, color: widget.color, size: 18),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     widget.title,
@@ -91,42 +92,50 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       fontWeight: FontWeight.w500,
                       color: Theme.of(
                         context,
-                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-                      letterSpacing: 0.3,
+                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.72),
+                      letterSpacing: 0.2,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (widget.onTap != null)
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: widget.color.withValues(alpha: 0.8),
+                  ),
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 12),
             if (widget.value is double || widget.value is int)
               widget.isCurrency
                   ? RupiahText(
                       amount: widget.value.toDouble(),
                       style: TextStyle(
-                        fontSize: 28,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                         color: widget.color,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.4,
                       ),
                     )
                   : Text(
                       widget.value.toString(),
                       style: TextStyle(
-                        fontSize: 28,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                         color: widget.color,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.4,
                       ),
                     )
             else
               Text(
                 widget.value.toString(),
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: widget.color,
-                  letterSpacing: -0.5,
+                  letterSpacing: -0.4,
                 ),
               ),
           ],
@@ -170,26 +179,30 @@ class DashboardStatsRow extends StatelessWidget {
 
     final cards = [
       DashboardStatCard(
-        title: localizations?.inventoryItems ?? 'Inventory Items',
+        key: const Key('dashboard-kpi-inventory'),
+        title: localizations?.inventoryItems ?? 'Item Inventori',
         value: inventoryItems,
         icon: AppIcons.inventory,
         color: Colors.blue,
       ),
       DashboardStatCard(
-        title: localizations?.products ?? 'Products',
+        key: const Key('dashboard-kpi-products'),
+        title: localizations?.products ?? 'Produk',
         value: products,
         icon: AppIcons.product,
         color: Colors.green,
       ),
       DashboardStatCard(
-        title: localizations?.totalValue ?? 'Total Value',
+        key: const Key('dashboard-kpi-total-value'),
+        title: localizations?.totalValue ?? 'Total Nilai',
         value: totalValue,
         icon: AppIcons.money,
         color: Colors.purple,
         isCurrency: true,
       ),
       DashboardStatCard(
-        title: localizations?.lowStock ?? 'Low Stock',
+        key: const Key('dashboard-kpi-low-stock'),
+        title: localizations?.lowStock ?? 'Stok Rendah',
         value: lowStockItems,
         icon: AppIcons.lowStock,
         color: Colors.orange,
@@ -197,8 +210,10 @@ class DashboardStatsRow extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => InventoryScreen(),
-              settings: RouteSettings(arguments: {'showLowStockOnly': true}),
+              builder: (context) => const InventoryScreen(),
+              settings: const RouteSettings(
+                arguments: {'showLowStockOnly': true},
+              ),
             ),
           );
         },
@@ -219,11 +234,11 @@ class DashboardStatsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: cards[0]),
-        SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(child: cards[1]),
-        SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(child: cards[2]),
-        SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(child: cards[3]),
       ],
     );
@@ -234,12 +249,14 @@ class DashboardCard extends StatelessWidget {
   final String title;
   final Widget child;
   final Color? accentColor;
+  final Widget? trailing;
 
   const DashboardCard({
     super.key,
     required this.title,
     required this.child,
     this.accentColor,
+    this.trailing,
   });
 
   @override
@@ -261,13 +278,13 @@ class DashboardCard extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
             blurRadius: 12,
-            offset: Offset(0, 3),
+            offset: const Offset(0, 3),
             spreadRadius: 0,
           ),
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -275,7 +292,7 @@ class DashboardCard extends StatelessWidget {
               children: [
                 Container(
                   width: 4,
-                  height: 24,
+                  height: 22,
                   decoration: BoxDecoration(
                     color: accent,
                     borderRadius: BorderRadius.circular(2),
@@ -286,17 +303,21 @@ class DashboardCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 0.3,
+                      letterSpacing: 0.2,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  trailing!,
+                ],
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             child,
           ],
         ),
@@ -419,6 +440,281 @@ class DashboardFinancialSummaryItem extends StatelessWidget {
   }
 }
 
+/// Consolidated financial overview + period inventory cost breakdown.
+class DashboardFinancialCostSummary extends StatelessWidget {
+  final double totalInventoryCost;
+  final double potentialRevenue;
+  final List<InventoryItem> items;
+
+  const DashboardFinancialCostSummary({
+    super.key,
+    required this.totalInventoryCost,
+    required this.potentialRevenue,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final potentialProfit = potentialRevenue - totalInventoryCost;
+    final marginPercent = totalInventoryCost > 0
+        ? (potentialProfit / totalInventoryCost) * 100
+        : 0.0;
+    final isPositiveMargin = potentialProfit >= 0;
+
+    final todayCost = InventoryCostService.getTodayCost(items);
+    final weekCost = InventoryCostService.getThisWeekCost(items);
+    final monthCost = InventoryCostService.getThisMonthCost(items);
+    final yearCost = InventoryCostService.getThisYearCost(items);
+
+    final marginBg = isPositiveMargin
+        ? (isDark ? const Color(0x2E10B981) : const Color(0xFFD1FAE5))
+        : (isDark ? const Color(0x33EF4444) : const Color(0xFFFEE2E2));
+    final marginFg = isPositiveMargin
+        ? (isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46))
+        : (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B));
+
+    final periodItems = [
+      (
+        label: localizations?.today ?? 'Hari Ini',
+        amount: todayCost,
+        color: Colors.blue,
+      ),
+      (
+        label: localizations?.thisWeek ?? 'Minggu Ini',
+        amount: weekCost,
+        color: Colors.green,
+      ),
+      (
+        label: localizations?.thisMonth ?? 'Bulan Ini',
+        amount: monthCost,
+        color: Colors.orange,
+      ),
+      (
+        label: localizations?.thisYear ?? 'Tahun Ini',
+        amount: yearCost,
+        color: Colors.purple,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DashboardFinancialSummaryItem(
+          title: localizations?.totalInventoryCost ?? 'Total Biaya Inventori',
+          value: totalInventoryCost,
+          color: Colors.blue,
+          tooltip: localizations?.currentInventoryValueTooltip,
+        ),
+        const Divider(height: 14),
+        DashboardFinancialSummaryItem(
+          title: localizations?.potentialRevenue ?? 'Pendapatan Potensial',
+          value: potentialRevenue,
+          color: Colors.green,
+          tooltip: localizations?.potentialRevenueTooltip,
+        ),
+        const Divider(height: 14),
+        Tooltip(
+          message:
+              localizations?.potentialProfitTooltip ??
+              'Keuntungan potensial = Pendapatan Potensial - Total Biaya Inventori',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: const BoxDecoration(
+                    color: Colors.purple,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    localizations?.potentialProfit ?? 'Keuntungan Potensial',
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
+                    ),
+                  ),
+                ),
+                Container(
+                  key: const Key('dashboard-margin-pill'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: marginBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${isPositiveMargin ? '+' : ''}${marginPercent.toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: marginFg,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                RupiahText(
+                  amount: potentialProfit,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 22),
+        Text(
+          'Biaya Pembelian per Periode',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white70 : Colors.grey[700],
+          ),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isFourColumns = constraints.maxWidth >= 440;
+            if (isFourColumns) {
+              return Row(
+                children: [
+                  for (int i = 0; i < periodItems.length; i++) ...[
+                    Expanded(
+                      child: _PeriodCostTile(
+                        label: periodItems[i].label,
+                        amount: periodItems[i].amount,
+                        color: periodItems[i].color,
+                        isDark: isDark,
+                      ),
+                    ),
+                    if (i < periodItems.length - 1) const SizedBox(width: 10),
+                  ],
+                ],
+              );
+            }
+
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PeriodCostTile(
+                        label: periodItems[0].label,
+                        amount: periodItems[0].amount,
+                        color: periodItems[0].color,
+                        isDark: isDark,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _PeriodCostTile(
+                        label: periodItems[1].label,
+                        amount: periodItems[1].amount,
+                        color: periodItems[1].color,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PeriodCostTile(
+                        label: periodItems[2].label,
+                        amount: periodItems[2].amount,
+                        color: periodItems[2].color,
+                        isDark: isDark,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _PeriodCostTile(
+                        label: periodItems[3].label,
+                        amount: periodItems[3].amount,
+                        color: periodItems[3].color,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _PeriodCostTile extends StatelessWidget {
+  final String label;
+  final double amount;
+  final Color color;
+  final bool isDark;
+
+  const _PeriodCostTile({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.05)
+            : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: isDark ? Colors.white60 : Colors.grey[600],
+              fontWeight: FontWeight.w500,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            CurrencyUtils.formatRupiah(amount),
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : color,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class DashboardTopInventoryItems extends StatelessWidget {
   final List<InventoryItem> items;
 
@@ -426,39 +722,130 @@ class DashboardTopInventoryItems extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.grey.shade200;
+    final headerBg = isDark
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.grey.shade50;
+    final headerStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: isDark ? Colors.white70 : Colors.grey[700],
+    );
+
+    if (items.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: Text(
+            'Belum ada item inventori',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white60 : Colors.grey[600],
+            ),
+          ),
+        ),
+      );
+    }
+
     // Sort by quantity in descending order
     final sortedItems = [...items]
       ..sort((a, b) => b.quantity.compareTo(a.quantity));
 
-    return Column(
-      children: sortedItems.take(5).map((item) {
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Text(
-                  item.name,
-                  style: TextStyle(fontWeight: FontWeight.w500),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: headerBg,
+              border: Border(bottom: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              children: [
+                Expanded(flex: 5, child: Text('Nama Bahan', style: headerStyle)),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'Stok',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Text(
-                  '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
-                  textAlign: TextAlign.center,
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'Total Nilai',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Text(
-                  CurrencyUtils.formatRupiahWithDecimals(item.totalCost),
-                  textAlign: TextAlign.right,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        );
-      }).toList(),
+          ...sortedItems.take(5).toList().asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                border: index < 4 && index < sortedItems.length - 1
+                    ? Border(bottom: BorderSide(color: borderColor))
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      item.name,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark ? Colors.white70 : Colors.grey[700],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      CurrencyUtils.formatRupiah(item.totalCost),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }
@@ -531,42 +918,138 @@ class DashboardTopProducts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Just show top 5 products
-    return Column(
-      children: products.take(5).map((product) {
-        final cogs = _calculateProductCogs(product, inventoryItems);
-        final profit = product.sellingPrice - cogs;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.grey.shade200;
+    final headerBg = isDark
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.grey.shade50;
+    final headerStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: isDark ? Colors.white70 : Colors.grey[700],
+    );
 
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Text(
-                  product.name,
-                  style: TextStyle(fontWeight: FontWeight.w500),
+    if (products.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: Text(
+            'Belum ada produk',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white60 : Colors.grey[600],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final topProducts = products.take(5).toList();
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: headerBg,
+              border: Border(bottom: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Text('Nama Produk', style: headerStyle),
                 ),
-              ),
-              Expanded(
-                child: Text(
-                  CurrencyUtils.formatRupiahWithDecimals(product.sellingPrice),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  CurrencyUtils.formatRupiahWithDecimals(profit),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: profit >= 0 ? Colors.green : Colors.red,
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'Harga Jual',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'Estimasi Laba',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-      }).toList(),
+          ...topProducts.asMap().entries.map((entry) {
+            final index = entry.key;
+            final product = entry.value;
+            final cogs = _calculateProductCogs(product, inventoryItems);
+            final profit = product.sellingPrice - cogs;
+            final profitColor = profit >= 0
+                ? (isDark ? const Color(0xFF6EE7B7) : Colors.green[700]!)
+                : (isDark ? const Color(0xFFFCA5A5) : Colors.red[700]!);
+
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                border: index < topProducts.length - 1
+                    ? Border(bottom: BorderSide(color: borderColor))
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      product.name,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      CurrencyUtils.formatRupiah(product.sellingPrice),
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark ? Colors.white70 : Colors.grey[700],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      CurrencyUtils.formatRupiah(profit),
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: profitColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }

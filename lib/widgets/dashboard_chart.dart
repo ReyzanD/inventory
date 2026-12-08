@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
+import 'inventory/inventory_status_badge.dart';
 
 class DashboardCategoryChart extends StatelessWidget {
   final List<InventoryItem> items;
@@ -19,18 +20,18 @@ class DashboardCategoryChart extends StatelessWidget {
           (categoryValues[item.category] ?? 0) + item.totalCost;
     }
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isNarrow = screenWidth < 720;
-
     // If there is no data or the total is zero, show a friendly placeholder
     if (categoryValues.isEmpty ||
         categoryValues.values.fold<double>(0, (a, b) => a + b) <= 0) {
       final localizations = AppLocalizations.of(context);
       return Center(
-        child: Text(
-          localizations?.noDataAvailableForChart ??
-              'No data available for chart',
-          style: TextStyle(fontSize: 14, color: Colors.grey),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Text(
+            localizations?.noDataAvailableForChart ??
+                'Tidak ada data tersedia untuk grafik',
+            style: const TextStyle(fontSize: 14, color: Colors.grey),
+          ),
         ),
       );
     }
@@ -112,7 +113,7 @@ class DashboardCategoryChart extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      data['category'] as String,
+                      inventoryCategoryLabel(data['category'] as String),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -133,55 +134,58 @@ class DashboardCategoryChart extends StatelessWidget {
       }).toList(),
     );
 
-    // Build pie chart widget
-    Widget pieChartWidget = RepaintBoundary(
-      child: ExcludeSemantics(
-        child: PieChart(
-          PieChartData(
-            sections: sections,
-            centerSpaceRadius: isNarrow ? 32 : 40,
-            sectionsSpace: 2,
-            startDegreeOffset: 0,
-            pieTouchData: PieTouchData(
-              enabled:
-                  false, // Disable touch interactions to prevent mouse tracker errors
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 340;
+        final pieChartWidget = RepaintBoundary(
+          child: ExcludeSemantics(
+            child: PieChart(
+              PieChartData(
+                sections: sections,
+                centerSpaceRadius: isNarrow ? 30 : 36,
+                sectionsSpace: 2,
+                startDegreeOffset: 0,
+                pieTouchData: PieTouchData(
+                  enabled:
+                      false, // Disable touch interactions to prevent mouse tracker errors
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
-    // Layout: pie chart and legend side by side for wide screens, stacked for narrow screens
-    if (isNarrow) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: 180, child: pieChartWidget),
-            const SizedBox(height: 16),
-            legendWidget,
-          ],
-        ),
-      );
-    } else {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 1,
-              child: SizedBox(height: 200, child: pieChartWidget),
+        if (isNarrow) {
+          return Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 170, child: pieChartWidget),
+                const SizedBox(height: 14),
+                legendWidget,
+              ],
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              flex: 1,
-              child: SingleChildScrollView(child: legendWidget),
-            ),
-          ],
-        ),
-      );
-    }
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 1,
+                child: SizedBox(height: 190, child: pieChartWidget),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 1,
+                child: legendWidget,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

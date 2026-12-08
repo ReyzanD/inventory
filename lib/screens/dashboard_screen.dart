@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/dashboard_chart.dart';
-import '../widgets/inventory_cost_summary_widget.dart';
 import '../services/analytics_service.dart';
+import 'inventory_cost_tracking_screen.dart';
+import 'inventory_screen.dart';
 import 'pdf_report_generator.dart';
+import 'product_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 import '../utils/currency_utils.dart';
@@ -72,11 +74,11 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
           ),
           body: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Stats Cards
+                  // 1. Top KPI Summary Cards (4-Column Grid)
                   DashboardStatsRow(
                     inventoryItems: analyticsData['totalInventoryItems'],
                     products: analyticsData['totalProducts'],
@@ -84,145 +86,81 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     lowStockItems: analyticsData['lowStockItems'],
                   ),
 
-                  SizedBox(height: 8),
+                  const SizedBox(height: 20),
 
-                  // Inventory Distribution Chart
-                  DashboardCard(
-                    title: localizations.inventoryDistributionByCategory,
-                    accentColor: Colors.blue,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.pie_chart,
-                                size: 16,
-                                color: Colors.blue[700],
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  'Total Inventory Value: ${CurrencyUtils.formatRupiah(analyticsData['totalInventoryValue'])}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        DashboardCategoryChart(items: provider.inventoryItems),
-                      ],
-                    ),
+                  // 2. Mid-Section: 2-Column Bento Layout (Chart 5/12 + Financials 7/12)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 960;
+                      final distributionCard = _buildDistributionCard(
+                        context,
+                        localizations,
+                        analyticsData,
+                        provider,
+                      );
+                      final financialCard = _buildFinancialAndCostCard(
+                        context,
+                        analyticsData,
+                        provider,
+                      );
+
+                      if (isWide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 5, child: distributionCard),
+                            const SizedBox(width: 20),
+                            Expanded(flex: 7, child: financialCard),
+                          ],
+                        );
+                      }
+
+                      return Column(
+                        children: [
+                          distributionCard,
+                          const SizedBox(height: 20),
+                          financialCard,
+                        ],
+                      );
+                    },
                   ),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                  // Inventory Status Card
-                  DashboardCard(
-                    title: localizations.inventoryStatus,
-                    accentColor: Colors.green,
-                    child: Column(
-                      children: [
-                        DashboardInventoryStatusItem(
-                          icon: AppIcons.inventory,
-                          title: localizations.totalItems,
-                          value: analyticsData['totalInventoryItems']
-                              .toString(),
-                          color: Colors.blue,
-                        ),
-                        Divider(),
-                        DashboardInventoryStatusItem(
-                          icon: AppIcons.product,
-                          title: localizations.totalProducts,
-                          value: analyticsData['totalProducts'].toString(),
-                          color: Colors.green,
-                        ),
-                        Divider(),
-                        DashboardInventoryStatusItem(
-                          icon: AppIcons.lowStock,
-                          title: localizations.lowStockItems,
-                          value: analyticsData['lowStockItems'].toString(),
-                          color: Colors.orange,
-                        ),
-                      ],
-                    ),
-                  ),
+                  // 3. Bottom Section: 2-Column Side-by-Side Tables
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 960;
+                      final topInventoryCard = _buildTopInventoryCard(
+                        context,
+                        localizations,
+                        provider,
+                      );
+                      final topProductsCard = _buildTopProductsCard(
+                        context,
+                        localizations,
+                        provider,
+                      );
 
-                  SizedBox(height: 16),
+                      if (isWide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: topInventoryCard),
+                            const SizedBox(width: 20),
+                            Expanded(child: topProductsCard),
+                          ],
+                        );
+                      }
 
-                  // Financial Summary Card
-                  DashboardCard(
-                    title: localizations.financialSummary,
-                    accentColor: Colors.purple,
-                    child: Column(
-                      children: [
-                        DashboardFinancialSummaryItem(
-                          title: localizations.totalInventoryCostAllTime,
-                          value: analyticsData['totalCostAllTime'],
-                          color: Colors.blue[700]!,
-                          tooltip:
-                              localizations.totalInventoryCostAllTimeTooltip,
-                        ),
-                        Divider(),
-                        DashboardFinancialSummaryItem(
-                          title: localizations.totalInventoryCost,
-                          value: analyticsData['totalInventoryValue'],
-                          color: Colors.blue,
-                          tooltip: localizations.currentInventoryValueTooltip,
-                        ),
-                        Divider(),
-                        DashboardFinancialSummaryItem(
-                          title: localizations.potentialRevenue,
-                          value: analyticsData['totalSellingPrice'],
-                          color: Colors.green,
-                          tooltip: localizations.potentialRevenueTooltip,
-                        ),
-                        Divider(),
-                        DashboardFinancialSummaryItem(
-                          title: localizations.potentialProfit,
-                          value:
-                              (analyticsData['totalSellingPrice'] -
-                              analyticsData['totalInventoryValue']),
-                          color: Colors.purple,
-                          tooltip: localizations.potentialProfitTooltip,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: 16),
-
-                  // Inventory Cost Summary Widget
-                  InventoryCostSummaryWidget(items: provider.inventoryItems),
-
-                  SizedBox(height: 16),
-
-                  // Top Inventory Items Card
-                  DashboardCard(
-                    title: localizations.topInventoryItems,
-                    accentColor: Colors.orange,
-                    child: DashboardTopInventoryItems(
-                      items: provider.inventoryItems,
-                    ),
-                  ),
-
-                  SizedBox(height: 20),
-
-                  // Top Products Card
-                  DashboardCard(
-                    title: localizations.topProducts,
-                    accentColor: Colors.teal,
-                    child: DashboardTopProducts(
-                      products: provider.products,
-                      inventoryItems: provider.inventoryItems,
-                    ),
+                      return Column(
+                        children: [
+                          topInventoryCard,
+                          const SizedBox(height: 20),
+                          topProductsCard,
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -230,6 +168,156 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDistributionCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    Map<String, dynamic> analyticsData,
+    InventoryProvider provider,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return DashboardCard(
+      key: const Key('dashboard-distribution-card'),
+      title: localizations.inventoryDistributionByCategory,
+      accentColor: Colors.blue,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.pie_chart,
+                  size: 16,
+                  color: isDark ? Colors.lightBlue[300] : Colors.blue[700],
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Total Nilai Inventori: ${CurrencyUtils.formatRupiah(analyticsData['totalInventoryValue'])}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: isDark ? Colors.white70 : Colors.grey[600],
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          DashboardCategoryChart(items: provider.inventoryItems),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFinancialAndCostCard(
+    BuildContext context,
+    Map<String, dynamic> analyticsData,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-financial-cost-card'),
+      title: 'Ringkasan Keuangan & Biaya',
+      accentColor: Colors.purple,
+      trailing: _HeaderLinkButton(
+        label: 'Detail Biaya →',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => InventoryCostTrackingScreen(),
+            ),
+          );
+        },
+      ),
+      child: DashboardFinancialCostSummary(
+        totalInventoryCost:
+            (analyticsData['totalInventoryValue'] as num).toDouble(),
+        potentialRevenue:
+            (analyticsData['totalSellingPrice'] as num).toDouble(),
+        items: provider.inventoryItems,
+      ),
+    );
+  }
+
+  Widget _buildTopInventoryCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-top-inventory-card'),
+      title: localizations.topInventoryItems,
+      accentColor: Colors.orange,
+      trailing: _HeaderLinkButton(
+        label: 'Lihat Semua →',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const InventoryScreen()),
+          );
+        },
+      ),
+      child: DashboardTopInventoryItems(items: provider.inventoryItems),
+    );
+  }
+
+  Widget _buildTopProductsCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-top-products-card'),
+      title: localizations.topProducts,
+      accentColor: Colors.teal,
+      trailing: _HeaderLinkButton(
+        label: 'Lihat Semua →',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ProductScreen()),
+          );
+        },
+      ),
+      child: DashboardTopProducts(
+        products: provider.products,
+        inventoryItems: provider.inventoryItems,
+      ),
+    );
+  }
+}
+
+class _HeaderLinkButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+
+  const _HeaderLinkButton({
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

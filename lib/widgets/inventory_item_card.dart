@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 import '../utils/app_icons.dart';
+import 'inventory/inventory_status_badge.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -269,30 +270,6 @@ class InventoryItemCard extends StatelessWidget {
   }
 
   // Helper methods for content-efficient sizing
-  /// Status stok singkat dalam bahasa Indonesia.
-  String _stockStatus() {
-    if (quantity <= 0) return 'Habis';
-    if (quantity < lowStockThreshold) return 'Stok Menipis';
-    return 'Aman';
-  }
-
-  /// Label kategori dalam bahasa Indonesia; nilai lain ditampilkan apa adanya.
-  String _categoryLabel(String value) {
-    const labels = {
-      'food': 'Makanan',
-      'beverage': 'Minuman',
-      'beverages': 'Minuman',
-      'drink': 'Minuman',
-      'drinks': 'Minuman',
-      'general': 'Umum',
-      'electronics': 'Elektronik',
-      'clothing': 'Pakaian',
-      'other': 'Lainnya',
-      'raw material': 'Bahan Baku',
-      'bahan baku': 'Bahan Baku',
-    };
-    return labels[value.trim().toLowerCase()] ?? value;
-  }
 
   EdgeInsets _calculateOptimalPadding({
     required bool hasDescription,
@@ -352,125 +329,68 @@ class InventoryItemCard extends StatelessWidget {
     bool isSmallScreen,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Stack(
+    final badge = InventoryStatusBadge(
+      quantity: quantity,
+      unit: unit,
+      lowStockThreshold: lowStockThreshold,
+      fontSize: isWideScreen
+          ? 12
+          : isVerySmallScreen
+          ? 9
+          : 10,
+      statusFontSize: isWideScreen
+          ? 11
+          : isVerySmallScreen
+          ? 8
+          : 9,
+      padding: EdgeInsets.symmetric(
+        horizontal: isWideScreen
+            ? 10
+            : isVerySmallScreen
+            ? 6
+            : 8,
+        vertical: isWideScreen
+            ? 3
+            : isVerySmallScreen
+            ? 1
+            : 2,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    style: TextStyle(
-                      fontSize: isWideScreen
-                          ? 16
-                          : isVerySmallScreen
-                          ? 12
-                          : 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : Colors.grey[850],
-                      letterSpacing: -0.2,
-                      height: isWideScreen ? null : 1.2,
-                    ),
-                    maxLines: isWideScreen
-                        ? 3
-                        : isVerySmallScreen
-                        ? 1
-                        : 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                // Status stok ditampilkan di chip jumlah di bawah nama.
-                if (onLowStockTap != null && quantity < lowStockThreshold)
-                  GestureDetector(
-                    onTap: onLowStockTap,
-                    child: Icon(
-                      Icons.notifications_active_outlined,
-                      size: isWideScreen ? 14 : 12,
-                      color: Colors.orange.shade700,
-                    ),
-                  ),
-              ],
-            ),
-            SizedBox(
-              height: isWideScreen
-                  ? 6
-                  : isVerySmallScreen
-                  ? 2
-                  : 3,
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isWideScreen
-                    ? 10
-                    : isVerySmallScreen
-                    ? 6
-                    : 8,
-                vertical: isWideScreen
-                    ? 3
-                    : isVerySmallScreen
-                    ? 1
-                    : 2,
-              ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).primaryColor,
-                    Theme.of(context).primaryColor.withValues(alpha: 0.8),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.25),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
-                    spreadRadius: 0,
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${CurrencyUtils.formatQuantity(quantity)} $unit',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: isWideScreen
-                          ? 12
-                          : isVerySmallScreen
-                          ? 9
-                          : 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                      height: isWideScreen ? null : 1.1,
-                    ),
-                  ),
-                  SizedBox(width: isWideScreen ? 6 : 4),
-                  Text(
-                    _stockStatus(),
-                    style: TextStyle(
-                      color: _stockStatus() == 'Aman'
-                          ? Colors.white70
-                          : const Color(0xFFFFE08A),
-                      fontSize: isWideScreen
-                          ? 11
-                          : isVerySmallScreen
-                          ? 8
-                          : 9,
-                      fontWeight: FontWeight.w600,
-                      height: isWideScreen ? null : 1.1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        Text(
+          name,
+          style: TextStyle(
+            fontSize: isWideScreen
+                ? 15.5
+                : isVerySmallScreen
+                ? 12
+                : 13,
+            fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white : Colors.grey[850],
+            letterSpacing: -0.2,
+            height: isWideScreen ? 1.2 : 1.15,
+          ),
+          maxLines: isWideScreen
+              ? 2
+              : isVerySmallScreen
+              ? 1
+              : 2,
+          overflow: TextOverflow.ellipsis,
         ),
+        SizedBox(
+          height: isWideScreen
+              ? 5
+              : isVerySmallScreen
+              ? 2
+              : 3,
+        ),
+        if (onLowStockTap != null && quantity < lowStockThreshold)
+          GestureDetector(onTap: onLowStockTap, child: badge)
+        else
+          badge,
       ],
     );
   }
@@ -543,7 +463,7 @@ class InventoryItemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            _categoryLabel(category),
+            inventoryCategoryLabel(category),
             style: TextStyle(
               fontSize: isWideScreen
                   ? 11
@@ -691,7 +611,7 @@ class InventoryItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Ditambahkan: ${dateAdded.day}/${dateAdded.month}/${dateAdded.year}',
+                  'Ditambahkan: ${formatInventoryDate(dateAdded)}',
                   style: TextStyle(
                     fontSize: isWideScreen
                         ? 9
@@ -775,7 +695,7 @@ class InventoryItemCard extends StatelessWidget {
                         Icon(AppIcons.delete, size: 18, color: Colors.red),
                         SizedBox(width: 8),
                         Text(
-                          localizations?.delete ?? 'Delete',
+                          localizations?.delete ?? 'Hapus',
                           style: TextStyle(
                             color: isDark ? Colors.white70 : Colors.black87,
                           ),

@@ -58,14 +58,12 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Add-on'),
-        content: Text(
-          'Are you sure you want to delete "${widget.addOns[index].name}"?',
-        ),
+        title: const Text('Hapus Tambahan'),
+        content: Text('Yakin ingin menghapus "${widget.addOns[index].name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -77,7 +75,7 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
               Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -96,13 +94,13 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Product Add-ons',
+                  'Tambahan (Add-on) Produk',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
                   onPressed: _addAddOn,
-                  tooltip: 'Add Add-on',
+                  tooltip: 'Tambah Tambahan',
                 ),
               ],
             ),
@@ -111,7 +109,7 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'No add-ons added. Click + to add an add-on.',
+                  'Belum ada tambahan. Klik + untuk menambahkan item.',
                   style: TextStyle(
                     color: Colors.grey[600],
                     fontStyle: FontStyle.italic,
@@ -136,12 +134,12 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Price: ${CurrencyUtils.formatRupiah(addOn.price)}',
+                            'Harga: ${CurrencyUtils.formatRupiah(addOn.price)}',
                             style: const TextStyle(color: Colors.green),
                           ),
                           if (addOn.components.isNotEmpty)
                             Text(
-                              '${addOn.components.length} component(s)',
+                              '${addOn.components.length} komponen',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey[600],
@@ -155,12 +153,12 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
                           IconButton(
                             icon: const Icon(Icons.edit, size: 20),
                             onPressed: () => _editAddOn(index),
-                            tooltip: 'Edit Add-on',
+                            tooltip: 'Edit Tambahan',
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete, size: 20),
                             onPressed: () => _deleteAddOn(index),
-                            tooltip: 'Delete Add-on',
+                            tooltip: 'Hapus Tambahan',
                             color: Colors.red,
                           ),
                         ],
@@ -223,7 +221,8 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
   void _saveAddOn() {
     if (_formKey.currentState!.validate()) {
       final addOn = ProductAddOn(
-        id: widget.existingAddOn?.id ??
+        id:
+            widget.existingAddOn?.id ??
             '${widget.productId}_addon_${DateTime.now().millisecondsSinceEpoch}',
         productId: widget.productId,
         name: _nameController.text.trim(),
@@ -247,7 +246,9 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                widget.existingAddOn != null ? 'Edit Add-on' : 'Add Add-on',
+                widget.existingAddOn != null
+                    ? 'Edit Tambahan'
+                    : 'Tambah Tambahan',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -261,13 +262,13 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                       TextFormField(
                         controller: _nameController,
                         decoration: const InputDecoration(
-                          labelText: 'Add-on Name',
+                          labelText: 'Nama Tambahan',
                           border: OutlineInputBorder(),
-                          hintText: 'e.g., Extra Shot, Whipped Cream',
+                          hintText: 'mis. Extra Shot, Whipped Cream',
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter an add-on name';
+                            return 'Nama tambahan wajib diisi';
                           }
                           return null;
                         },
@@ -276,25 +277,27 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                       TextFormField(
                         controller: _priceController,
                         decoration: const InputDecoration(
-                          labelText: 'Add-on Price',
+                          labelText: 'Harga Tambahan',
                           border: OutlineInputBorder(),
                           hintText: '0.0',
                           prefixText: 'Rp ',
                         ),
-                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a price';
+                            return 'Harga wajib diisi';
                           }
                           if (double.tryParse(value) == null) {
-                            return 'Please enter a valid number';
+                            return 'Masukkan angka yang valid';
                           }
                           return null;
                         },
                       ),
                       const SizedBox(height: 24),
                       const Text(
-                        'Add-on Components (Optional)',
+                        'Komponen Tambahan (Opsional)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -312,7 +315,7 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                       if (_components.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         const Text(
-                          'Selected Components',
+                          'Komponen Terpilih',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -343,12 +346,14 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: const Text('Batal'),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: _saveAddOn,
-                    child: Text(widget.existingAddOn != null ? 'Update' : 'Add'),
+                    child: Text(
+                      widget.existingAddOn != null ? 'Perbarui' : 'Tambah',
+                    ),
                   ),
                 ],
               ),
@@ -359,4 +364,3 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
     );
   }
 }
-

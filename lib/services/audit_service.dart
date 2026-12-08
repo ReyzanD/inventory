@@ -72,6 +72,17 @@ class AuditService {
     }
   }
 
+  /// Delete selected audit entries from the database.
+  Future<void> deleteTransactions(Iterable<String> ids) async {
+    final idList = ids.toList(growable: false);
+    if (idList.isEmpty) return;
+
+    await initialize();
+    final service = await _databaseService.transactionService;
+    await service.deleteTransactions(idList);
+    _logger.info('Deleted ${idList.length} audit entries');
+  }
+
   /// Clear all transactions from database
   Future<void> clearAuditTrail() async {
     await initialize();

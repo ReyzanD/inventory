@@ -7,12 +7,15 @@ import '../widgets/product_components_widget.dart';
 import '../widgets/product_variants_widget.dart';
 import '../widgets/product_addons_widget.dart';
 import '../utils/validation_utils.dart';
+import '../utils/form_preview_utils.dart';
+import '../utils/currency_utils.dart';
 import '../models/product_variant.dart';
 import '../models/product_addon.dart';
 import '../utils/error_handler.dart';
 import '../utils/form_save_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
+import '../themes/app_theme.dart';
 import 'package:uuid/uuid.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -20,10 +23,15 @@ class AddProductScreen extends StatefulWidget {
   final String? prefilledBarcode; // Optional barcode to pre-fill
   final bool fromPosApp; // Indicates if called from POS app (Android)
 
-  const AddProductScreen({super.key, 
+  /// Optional category loader, injectable for tests and previews.
+  final Future<List<String>> Function()? loadCategories;
+
+  const AddProductScreen({
+    super.key,
     this.product,
     this.prefilledBarcode,
     this.fromPosApp = false, // Default to false (inventory app)
+    this.loadCategories,
   });
 
   @override
@@ -31,6 +39,8 @@ class AddProductScreen extends StatefulWidget {
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
+  static const double _contentMaxWidth = 820;
+
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
@@ -64,7 +74,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         text: widget.product!.description,
       );
       _sellingPriceController = TextEditingController(
-        text: widget.product!.sellingPrice.toString(),
+        text: editableNumber(widget.product!.sellingPrice),
       );
       _categoryController = TextEditingController(
         text: widget.product!.category,
@@ -87,7 +97,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _barcodeController = TextEditingController(
         text: widget.prefilledBarcode ?? '',
       );
-      _selectedCategory = 'General';
+      _selectedCategory = 'Umum';
       _components = [];
       _variants = [];
       _addOns = [];
@@ -100,56 +110,47 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final name = _nameController.text.trim().toLowerCase();
     if (name.isEmpty) return false;
     return [...provider.products, ...provider.archivedProducts].any(
-      (p) =>
-          p.id != widget.product?.id && p.name.trim().toLowerCase() == name,
+      (p) => p.id != widget.product?.id && p.name.trim().toLowerCase() == name,
     );
   }
 
   Future<void> _loadCategories() async {
+    List<String> categories;
     try {
-      final dbService = LocalDatabaseService();
-      final categoryService = await dbService.categoryService;
-      final categories = await categoryService.getCategories('product');
-
-      // Add default categories if empty
-      if (categories.isEmpty) {
-        _categories = [
-          'General',
-          'Food',
-          'Beverages',
-          'Electronics',
-          'Clothing',
-          'Other',
-        ];
+      if (widget.loadCategories != null) {
+        categories = await widget.loadCategories!();
       } else {
-        _categories = categories;
+        final dbService = LocalDatabaseService();
+        final categoryService = await dbService.categoryService;
+        categories = await categoryService.getCategories('product');
       }
+    } catch (_) {
+      categories = [];
+    }
 
-      // Set default category if not set
+    if (!mounted) return;
+
+    final resolved = categories.isEmpty
+        ? List<String>.of(kDefaultCategoryNames)
+        : List<String>.of(categories);
+
+    // Keep the stored category of an edited product selectable even when it is
+    // not part of the loaded list (for example legacy English names).
+    final existingCategory = widget.product?.category;
+    if (existingCategory != null &&
+        existingCategory.isNotEmpty &&
+        !resolved.contains(existingCategory)) {
+      resolved.insert(0, existingCategory);
+    }
+
+    setState(() {
+      _categories = resolved;
       if (_selectedCategory.isEmpty ||
           !_categories.contains(_selectedCategory)) {
-        _selectedCategory = _categories.isNotEmpty
-            ? _categories.first
-            : 'General';
+        _selectedCategory = _categories.first;
       }
-
-      setState(() {
-        _isLoadingCategories = false;
-      });
-    } catch (e) {
-      // Fallback to default categories
-      _categories = [
-        'General',
-        'Food',
-        'Beverages',
-        'Electronics',
-        'Clothing',
-        'Other',
-      ];
-      setState(() {
-        _isLoadingCategories = false;
-      });
-    }
+      _isLoadingCategories = false;
+    });
   }
 
   Future<void> _addNewCategory(String categoryName) async {
@@ -162,7 +163,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          'Category "$categoryName" added successfully',
+          'Kategori "$categoryName" berhasil ditambahkan',
         );
       }
     } catch (e) {
@@ -170,11 +171,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ErrorHandler.showErrorSnackBar(
           context,
           e,
-          customMessage: 'Failed to add category: ${e.toString()}',
+          customMessage: 'Gagal menambahkan kategori: ${e.toString()}',
         );
       }
     }
   }
+
+  double get _sellingPriceValue =>
+      double.tryParse(_sellingPriceController.text.trim()) ?? 0;
 
   @override
   void dispose() {
@@ -189,246 +193,455 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.product != null
-              ? localizations?.editProduct ?? 'Edit Product'
-              : localizations?.createProduct ?? 'Create Product',
+              ? localizations?.editProduct ?? 'Edit Produk'
+              : localizations?.createProduct ?? 'Buat Produk',
         ),
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: InventoryTheme.primaryGreen,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
-        padding: EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Consumer<InventoryProvider>(
-            builder: (context, provider, child) {
-              return ListView(
-                children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: localizations?.productName ?? 'Product Name',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: ValidationUtils.validateName,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  if (_isDuplicateName(provider))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, left: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 15,
-                            color: Colors.orange.shade800,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Nama ini sudah dipakai produk lain. Produk baru '
-                              'tetap disimpan sebagai entri terpisah.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.orange.shade800,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                  child: SizedBox(
+                    key: const Key('product-form-container'),
+                    width: double.infinity,
+                    child: Form(
+                      key: _formKey,
+                      child: Consumer<InventoryProvider>(
+                        builder: (context, provider, child) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                key: const Key('product-name-field'),
+                                controller: _nameController,
+                                decoration: InputDecoration(
+                                  labelText:
+                                      localizations?.productName ??
+                                      'Nama Produk',
+                                  border: const OutlineInputBorder(),
+                                ),
+                                validator: ValidationUtils.validateName,
+                                onChanged: (_) => setState(() {}),
                               ),
-                            ),
-                          ),
-                        ],
+                              if (_isDuplicateName(provider))
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: 6,
+                                    left: 4,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.info_outline,
+                                        size: 15,
+                                        color: Colors.orange.shade800,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Nama ini sudah dipakai produk lain. '
+                                          'Produk baru tetap disimpan sebagai '
+                                          'entri terpisah.',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.orange.shade800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                key: const Key('product-description-field'),
+                                controller: _descriptionController,
+                                decoration: InputDecoration(
+                                  labelText:
+                                      localizations?.description ?? 'Deskripsi',
+                                  hintText: 'Opsional',
+                                  border: const OutlineInputBorder(),
+                                ),
+                                minLines: 1,
+                                maxLines: 3,
+                                validator: ValidationUtils.validateDescription,
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: CurrencyTextFormField(
+                                      key: const Key(
+                                        'product-selling-price-field',
+                                      ),
+                                      controller: _sellingPriceController,
+                                      label:
+                                          localizations?.sellingPrice ??
+                                          'Harga Jual',
+                                      validator: ValidationUtils.validatePrice,
+                                      onChanged: (_) => setState(() {}),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _isLoadingCategories
+                                        ? const SizedBox(
+                                            height: 56,
+                                            child: Center(
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          )
+                                        : CategoryDropdownFormField(
+                                            key: const Key(
+                                              'product-category-field',
+                                            ),
+                                            value: _selectedCategory,
+                                            categories: _categories,
+                                            type: 'product',
+                                            onAddCategory: _addNewCategory,
+                                            onChanged: (value) {
+                                              if (value == null) return;
+                                              setState(() {
+                                                _selectedCategory = value;
+                                              });
+                                            },
+                                          ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                key: const Key('product-barcode-field'),
+                                controller: _barcodeController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Barcode (Opsional)',
+                                  hintText: 'Masukkan atau pindai barcode',
+                                  border: OutlineInputBorder(),
+                                  prefixIcon: Icon(Icons.qr_code),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              _buildHppCard(provider, isDark),
+                              const SizedBox(height: 20),
+                              Text(
+                                localizations?.productComponents ??
+                                    'Komponen Produk',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              ProductComponentsWidget(
+                                components: _components,
+                                onComponentsChanged: (newComponents) {
+                                  setState(() {
+                                    _components = newComponents;
+                                  });
+                                },
+                              ),
+                              if (_components.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                Text(
+                                  localizations?.selectedComponents ??
+                                      'Komponen Terpilih',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ProductComponentsList(
+                                  components: _components,
+                                  onComponentUpdated:
+                                      (index, updatedComponent) {
+                                        setState(() {
+                                          _components[index] = updatedComponent;
+                                        });
+                                      },
+                                  onComponentRemoved: (index) {
+                                    setState(() {
+                                      _components.removeAt(index);
+                                    });
+                                  },
+                                ),
+                              ],
+                              const SizedBox(height: 20),
+                              ProductVariantsWidget(
+                                variants: _variants,
+                                onVariantsChanged: (newVariants) {
+                                  setState(() {
+                                    _variants = newVariants;
+                                  });
+                                },
+                                productId: _productId,
+                              ),
+                              const SizedBox(height: 16),
+                              ProductAddOnsWidget(
+                                addOns: _addOns,
+                                onAddOnsChanged: (newAddOns) {
+                                  setState(() {
+                                    _addOns = newAddOns;
+                                  });
+                                },
+                                productId: _productId,
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                  SizedBox(height: 16),
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: InputDecoration(
-                      labelText: localizations?.description ?? 'Description',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: ValidationUtils.validateDescription,
                   ),
-                  SizedBox(height: 16),
-                  CurrencyTextFormField(
-                    controller: _sellingPriceController,
-                    label: localizations?.sellingPrice ?? 'Selling Price',
-                    validator: ValidationUtils.validatePrice,
-                  ),
-                  SizedBox(height: 16),
-                  _isLoadingCategories
-                      ? CircularProgressIndicator()
-                      : CategoryDropdownFormField(
-                          value: _selectedCategory,
-                          categories: _categories,
-                          type: 'product',
-                          onAddCategory: _addNewCategory,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedCategory = value!;
-                            });
-                          },
-                        ),
-                  SizedBox(height: 16),
-                  TextFormField(
-                    controller: _barcodeController,
-                    decoration: InputDecoration(
-                      labelText: 'Barcode (Optional)',
-                      hintText: 'Enter or scan barcode',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.qr_code),
-                    ),
-                  ),
-                  SizedBox(height: 24),
-                  Text(
-                    localizations?.productComponents ?? 'Product Components',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 8),
-                  ProductComponentsWidget(
-                    components: _components,
-                    onComponentsChanged: (newComponents) {
-                      setState(() {
-                        _components = newComponents;
-                      });
-                    },
-                  ),
-                  SizedBox(height: 16),
-                  if (_components.isNotEmpty) ...[
-                    Text(
-                      localizations?.selectedComponents ??
-                          'Selected Components',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    ProductComponentsList(
-                      components: _components,
-                      onComponentUpdated: (index, updatedComponent) {
-                        setState(() {
-                          _components[index] = updatedComponent;
-                        });
-                      },
-                      onComponentRemoved: (index) {
-                        setState(() {
-                          _components.removeAt(index);
-                        });
-                      },
-                    ),
-                    SizedBox(height: 16),
-                  ],
-                  SizedBox(height: 24),
-                  ProductVariantsWidget(
-                    variants: _variants,
-                    onVariantsChanged: (newVariants) {
-                      setState(() {
-                        _variants = newVariants;
-                      });
-                    },
-                    productId: _productId,
-                  ),
-                  SizedBox(height: 16),
-                  ProductAddOnsWidget(
-                    addOns: _addOns,
-                    onAddOnsChanged: (newAddOns) {
-                      setState(() {
-                        _addOns = newAddOns;
-                      });
-                    },
-                    productId: _productId,
-                  ),
-                  SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (_components.isEmpty) {
-                        final message =
-                            localizations?.pleaseAddAtLeastOneComponent ??
-                            'Please add at least one component';
-                        ErrorHandler.showErrorSnackBar(
-                          context,
-                          message,
-                          customMessage: message,
-                        );
-                        return;
-                      }
+                ),
+              ),
+            ),
+          ),
+          _buildFooter(localizations, isDark),
+        ],
+      ),
+    );
+  }
 
-                      // Update variant and add-on product IDs to match the product
-                      final updatedVariants = _variants.map((v) => ProductVariant(
-                        id: v.id,
-                        productId: _productId,
-                        name: v.name,
-                        priceModifier: v.priceModifier,
-                        components: v.components,
-                      )).toList();
-                      
-                      final updatedAddOns = _addOns.map((a) => ProductAddOn(
-                        id: a.id,
-                        productId: _productId,
-                        name: a.name,
-                        price: a.price,
-                        components: a.components,
-                      )).toList();
+  Widget _buildHppCard(InventoryProvider provider, bool isDark) {
+    final inventoryById = {
+      for (final item in provider.inventoryItems) item.id: item,
+    };
+    final hpp = calculateRecipeHpp(
+      components: _components,
+      inventoryById: inventoryById,
+    );
+    final sellingPrice = _sellingPriceValue;
+    final profit = sellingPrice - hpp;
+    final marginPercent = calculateProfitMarginPercent(
+      sellingPrice: sellingPrice,
+      cost: hpp,
+    );
+    final isLoss = profit < 0;
+    final profitColor = isLoss
+        ? const Color(0xFFB91C1C)
+        : (isDark ? const Color(0xFFA7F3D0) : InventoryTheme.primaryGreen);
 
-                      final success = await FormSaveHelper.saveProduct(
-                        context: context,
-                        formKey: _formKey,
-                        existingProduct: widget.product,
-                        name: _nameController.text,
-                        description: _descriptionController.text,
-                        sellingPrice: _sellingPriceController.text,
-                        category: _selectedCategory,
-                        components: _components,
-                        barcode: _barcodeController.text.trim().isNotEmpty
-                            ? _barcodeController.text.trim()
-                            : null,
-                        variants: updatedVariants,
-                        addOns: updatedAddOns,
-                        productId: widget.product == null ? _productId : null,
-                        saveFunction: widget.product != null
-                            ? (product) => provider.updateProduct(
-                                product,
-                                alsoUpdatePos: !widget.fromPosApp,
-                              )
-                            : (product) => provider.addProduct(
-                                product,
-                                alsoAddToPos: !widget.fromPosApp,
-                              ),
-                        successMessage: widget.product != null
-                            ? localizations?.productUpdatedSuccessfully ??
-                                  'Product updated successfully'
-                            : localizations?.productCreatedSuccessfully ??
-                                  'Product created successfully',
-                      );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _buildHppMetric(
+                label: 'Total HPP (Modal Resep)',
+                value: CurrencyUtils.formatRupiah(hpp),
+                valueKey: const Key('product-hpp-total'),
+                isDark: isDark,
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 44,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+            ),
+            Expanded(
+              child: _buildHppMetric(
+                label: 'Harga Jual',
+                value: CurrencyUtils.formatRupiah(sellingPrice),
+                valueKey: const Key('product-hpp-selling'),
+                isDark: isDark,
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 44,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+            ),
+            Expanded(
+              child: _buildHppMetric(
+                label: 'Estimasi Keuntungan',
+                value:
+                    '${CurrencyUtils.formatRupiah(profit)} '
+                    '(${marginPercent.toStringAsFixed(1)}%)',
+                valueKey: const Key('product-hpp-profit'),
+                isDark: isDark,
+                valueColor: profitColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-                      if (!context.mounted) return;
-                      if (success) {
-                        Navigator.pop(
-                          context,
-                          true,
-                        ); // Return true to indicate product was created/updated
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      widget.product != null
-                          ? localizations?.updateProduct ?? 'Update Product'
-                          : localizations?.createProductButton ??
-                                'Create Product',
+  Widget _buildHppMetric({
+    required String label,
+    required String value,
+    required Key valueKey,
+    required bool isDark,
+    Color? valueColor,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? Colors.white60 : Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          key: valueKey,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: valueColor ?? (isDark ? Colors.white : Colors.black87),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooter(AppLocalizations? localizations, bool isDark) {
+    final surface = isDark ? const Color(0xFF0D1B1A) : Colors.white;
+    return Container(
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+          child: SizedBox(
+            width: double.infinity,
+            child: Row(
+              key: const Key('product-form-footer'),
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  key: const Key('product-cancel-button'),
+                  onPressed: () => Navigator.maybePop(context),
+                  child: Text(localizations?.cancel ?? 'Batal'),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  key: const Key('product-save-button'),
+                  onPressed: _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: InventoryTheme.primaryGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
                     ),
                   ),
-                ],
-              );
-            },
+                  child: Text(
+                    widget.product != null
+                        ? 'Perbarui Produk'
+                        : 'Simpan Produk',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _save() async {
+    final localizations = AppLocalizations.of(context);
+    final provider = context.read<InventoryProvider>();
+
+    if (_components.isEmpty) {
+      final message =
+          localizations?.pleaseAddAtLeastOneComponent ??
+          'Harap tambahkan setidaknya satu komponen';
+      ErrorHandler.showErrorSnackBar(context, message, customMessage: message);
+      return;
+    }
+
+    // Update variant and add-on product IDs to match the product
+    final updatedVariants = _variants
+        .map(
+          (v) => ProductVariant(
+            id: v.id,
+            productId: _productId,
+            name: v.name,
+            priceModifier: v.priceModifier,
+            components: v.components,
+          ),
+        )
+        .toList();
+
+    final updatedAddOns = _addOns
+        .map(
+          (a) => ProductAddOn(
+            id: a.id,
+            productId: _productId,
+            name: a.name,
+            price: a.price,
+            components: a.components,
+          ),
+        )
+        .toList();
+
+    final success = await FormSaveHelper.saveProduct(
+      context: context,
+      formKey: _formKey,
+      existingProduct: widget.product,
+      name: _nameController.text,
+      description: _descriptionController.text,
+      sellingPrice: _sellingPriceController.text,
+      category: _selectedCategory,
+      components: _components,
+      barcode: _barcodeController.text.trim().isNotEmpty
+          ? _barcodeController.text.trim()
+          : null,
+      variants: updatedVariants,
+      addOns: updatedAddOns,
+      productId: widget.product == null ? _productId : null,
+      saveFunction: widget.product != null
+          ? (product) => provider.updateProduct(
+              product,
+              alsoUpdatePos: !widget.fromPosApp,
+            )
+          : (product) =>
+                provider.addProduct(product, alsoAddToPos: !widget.fromPosApp),
+      successMessage: widget.product != null
+          ? localizations?.productUpdatedSuccessfully ??
+                'Produk berhasil diperbarui'
+          : localizations?.productCreatedSuccessfully ??
+                'Produk berhasil dibuat',
+    );
+
+    if (!mounted) return;
+    if (success) {
+      Navigator.pop(context, true);
+    }
   }
 }

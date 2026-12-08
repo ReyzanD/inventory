@@ -5,23 +5,20 @@ import 'package:inventory/utils/currency_utils.dart';
 void main() {
   group('ValidationUtils.validatePrice', () {
     test('rejects null or empty', () {
-      expect(ValidationUtils.validatePrice(null), 'Price is required');
-      expect(ValidationUtils.validatePrice('   '), 'Price is required');
+      expect(ValidationUtils.validatePrice(null), 'Harga wajib diisi');
+      expect(ValidationUtils.validatePrice('   '), 'Harga wajib diisi');
     });
 
     test('rejects non-numeric input', () {
-      expect(
-        ValidationUtils.validatePrice('abc'),
-        'Please enter a valid number',
-      );
+      expect(ValidationUtils.validatePrice('abc'), 'Masukkan angka yang valid');
     });
 
     test('rejects negative values', () {
-      expect(ValidationUtils.validatePrice('-5'), 'Price cannot be negative');
+      expect(ValidationUtils.validatePrice('-5'), 'Harga tidak boleh negatif');
     });
 
     test('rejects overly large values', () {
-      expect(ValidationUtils.validatePrice('1000000'), 'Price is too large');
+      expect(ValidationUtils.validatePrice('1000000'), 'Harga terlalu besar');
     });
 
     test('accepts valid price', () {
@@ -31,32 +28,32 @@ void main() {
 
   group('ValidationUtils.validateQuantity', () {
     test('rejects null or empty', () {
-      expect(ValidationUtils.validateQuantity(null), 'Quantity is required');
-      expect(ValidationUtils.validateQuantity('   '), 'Quantity is required');
+      expect(ValidationUtils.validateQuantity(null), 'Jumlah wajib diisi');
+      expect(ValidationUtils.validateQuantity('   '), 'Jumlah wajib diisi');
     });
 
     test('rejects non-numeric input', () {
       expect(
         ValidationUtils.validateQuantity('abc'),
-        'Please enter a valid number',
+        'Masukkan angka yang valid',
       );
     });
 
     test('rejects zero or negative', () {
       expect(
         ValidationUtils.validateQuantity('0'),
-        'Quantity must be greater than 0',
+        'Jumlah harus lebih dari 0',
       );
       expect(
         ValidationUtils.validateQuantity('-1'),
-        'Quantity must be greater than 0',
+        'Jumlah harus lebih dari 0',
       );
     });
 
     test('rejects overly large values', () {
       expect(
         ValidationUtils.validateQuantity('1000000'),
-        'Quantity is too large',
+        'Jumlah terlalu besar',
       );
     });
 
@@ -68,16 +65,59 @@ void main() {
   group('ValidationUtils.validatePositiveNumber', () {
     test('rejects invalid input with field name', () {
       expect(
-        ValidationUtils.validatePositiveNumber('abc', 'Low Stock Threshold'),
-        'Please enter a valid number for Low Stock Threshold',
+        ValidationUtils.validatePositiveNumber('abc', 'Batas Stok Rendah'),
+        'Masukkan angka yang valid untuk Batas Stok Rendah',
+      );
+    });
+
+    test('rejects empty and non-positive values', () {
+      expect(
+        ValidationUtils.validatePositiveNumber('', 'Batas Stok Rendah'),
+        'Batas Stok Rendah wajib diisi',
+      );
+      expect(
+        ValidationUtils.validatePositiveNumber('0', 'Batas Stok Rendah'),
+        'Batas Stok Rendah harus lebih dari 0',
       );
     });
 
     test('accepts valid input', () {
       expect(
-        ValidationUtils.validatePositiveNumber('10', 'Low Stock Threshold'),
+        ValidationUtils.validatePositiveNumber('10', 'Batas Stok Rendah'),
         isNull,
       );
+    });
+  });
+
+  group('ValidationUtils name, description, and barcode', () {
+    test('validates names in Bahasa Indonesia', () {
+      expect(ValidationUtils.validateName(null), 'Nama wajib diisi');
+      expect(ValidationUtils.validateName('A'), 'Nama minimal 2 karakter');
+      expect(
+        ValidationUtils.validateName('A' * 101),
+        'Nama maksimal 100 karakter',
+      );
+      expect(ValidationUtils.validateName('Kopi Arabika'), isNull);
+    });
+
+    test('validates descriptions in Bahasa Indonesia', () {
+      expect(
+        ValidationUtils.validateDescription('A' * 501),
+        'Deskripsi maksimal 500 karakter',
+      );
+      expect(ValidationUtils.validateDescription(''), isNull);
+    });
+
+    test('validates barcodes in Bahasa Indonesia', () {
+      expect(
+        ValidationUtils.validateBarcode('ab'),
+        'Barcode minimal 3 karakter',
+      );
+      expect(
+        ValidationUtils.validateBarcode('ABC 123'),
+        'Barcode hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah',
+      );
+      expect(ValidationUtils.validateBarcode('ABC-123_45'), isNull);
     });
   });
 

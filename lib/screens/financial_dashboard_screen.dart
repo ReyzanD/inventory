@@ -1,55 +1,81 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import '../services/local_database_service.dart';
 import '../services/financial_service.dart';
+import '../services/financial_pdf_service.dart';
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
 import '../utils/app_icons.dart';
 import '../utils/error_handler.dart';
-import 'financial_reports_screen.dart';
-import 'package:intl/intl.dart';
+import '../utils/financial_period.dart';
+import 'add_edit_expense_screen.dart';
 import '../widgets/financial/financial_summary_cards.dart';
 import '../widgets/financial/revenue_payment_chart.dart';
 import '../widgets/financial/expenses_category_chart.dart';
 import '../widgets/shell/shell_models.dart';
 
 class FinancialDashboardScreen extends StatefulWidget {
-  const FinancialDashboardScreen({super.key});
+  /// Optional service used by widget tests and previews. Production screens
+  /// leave this null and initialize the service from the local database.
+  final FinancialService? financialService;
+
+  const FinancialDashboardScreen({super.key, this.financialService});
 
   @override
-  State<FinancialDashboardScreen> createState() => _FinancialDashboardScreenState();
+  State<FinancialDashboardScreen> createState() =>
+      _FinancialDashboardScreenState();
 }
 
 class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
   final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final MenuController _periodMenuController = MenuController();
+
   FinancialService? _financialService;
-  
-  bool _isLoading = true;
-  Map<String, dynamic>? _financialSummary;
+  FinancialPeriod _period = FinancialPeriod.thisMonth;
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _isLoading = true;
+  bool _isExporting = false;
+  Map<String, dynamic>? _financialSummary;
 
   @override
   void initState() {
     super.initState();
-    _initializeService();
+    final range = financialPeriodRange(_period);
+    _startDate = range.start;
+    _endDate = range.end;
+
+    if (widget.financialService != null) {
+      _financialService = widget.financialService;
+      _loadFinancialData();
+    } else {
+      _initializeService();
+    }
+  }
+
+  @override
+  void dispose() {
+    _periodMenuController.close();
+    super.dispose();
   }
 
   Future<void> _initializeService() async {
     try {
       final posService = await _databaseService.posTransactionService;
       final expenseService = await _databaseService.expenseService;
-      
+
+      if (!mounted) return;
       setState(() {
         _financialService = FinancialService(
           posTransactionService: posService,
           expenseService: expenseService,
         );
       });
-      
+
       _loadFinancialData();
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
-      ErrorHandler.showErrorSnackBar(context, e);
+      ErrorHandler.showErrorSnackBar(context, error);
       setState(() {
         _isLoading = false;
       });
@@ -68,45 +94,118 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         startDate: _startDate,
         endDate: _endDate,
       );
-
+      if (!mounted) return;
       setState(() {
         _financialSummary = summary;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
-      ErrorHandler.showErrorSnackBar(context, e, customMessage: 'Failed to load financial data');
+      ErrorHandler.showErrorSnackBar(
+        context,
+        error,
+        customMessage: 'Gagal memuat data keuangan',
+      );
       setState(() {
         _isLoading = false;
       });
     }
   }
 
-  Future<void> _selectDateRange() async {
-    final DateTimeRange? picked = await showDateRangePicker(
+  void _applyPeriod(FinancialPeriod period) {
+    if (period == FinancialPeriod.custom) {
+      _pickCustomRange();
+      return;
+    }
+
+    final range = financialPeriodRange(period);
+    setState(() {
+      _period = period;
+      _startDate = range.start;
+      _endDate = range.end;
+    });
+    _loadFinancialData();
+  }
+
+  Future<void> _pickCustomRange() async {
+    final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
       initialDateRange: _startDate != null && _endDate != null
           ? DateTimeRange(start: _startDate!, end: _endDate!)
           : null,
+      helpText: 'Pilih Periode Laporan',
+      cancelText: 'Batal',
+      confirmText: 'Terapkan',
+      saveText: 'Simpan',
+      fieldStartLabelText: 'Tanggal Mulai',
+      fieldEndLabelText: 'Tanggal Akhir',
     );
 
-    if (picked != null) {
-      setState(() {
-        _startDate = picked.start;
-        _endDate = picked.end;
-      });
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _period = FinancialPeriod.custom;
+      _startDate = picked.start;
+      _endDate = picked.end;
+    });
+    _loadFinancialData();
+  }
+
+  Future<void> _openAddExpense() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (context) => const AddEditExpenseScreen()),
+    );
+    if (!mounted) return;
+    if (saved == true) {
       _loadFinancialData();
     }
   }
 
-  void _clearDateFilter() {
+  Future<void> _exportReport() async {
+    final summary = _financialSummary;
+    if (summary == null || _isExporting) return;
+
     setState(() {
-      _startDate = null;
-      _endDate = null;
+      _isExporting = true;
     });
-    _loadFinancialData();
+
+    try {
+      final pdf = await FinancialPdfService.generatePLReport(
+        revenue: summary['revenue'] as double,
+        expenses: summary['expenses'] as double,
+        profit: summary['profit'] as double,
+        profitMargin: summary['profitMargin'] as double,
+        revenueByMethod:
+            summary['revenueByPaymentMethod'] as Map<PaymentMethod, double>,
+        expensesByCategory:
+            summary['expensesByCategory'] as Map<ExpenseCategory, double>,
+        startDate: _startDate,
+        endDate: _endDate,
+      );
+      await Printing.layoutPdf(onLayout: (format) async => pdf.save());
+    } catch (error) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        error,
+        customMessage: 'Gagal mengekspor laporan',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isExporting = false;
+        });
+      }
+    }
+  }
+
+  String get _periodLabel {
+    if (_period == FinancialPeriod.custom) {
+      return 'Rentang Tanggal';
+    }
+    return financialPeriodLabel(_period);
   }
 
   @override
@@ -116,138 +215,230 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         title: 'Dashboard Keuangan',
         subtitle: 'Pendapatan, pengeluaran, dan profit pada periode ini.',
         actions: [
-          IconButton(
-            icon: Icon(AppIcons.filter),
-            onPressed: _selectDateRange,
-            tooltip: 'Filter Tanggal',
-          ),
-          if (_startDate != null || _endDate != null)
-            IconButton(
-              icon: Icon(AppIcons.cancel),
-              onPressed: _clearDateFilter,
-              tooltip: 'Hapus Filter',
-            ),
-          IconButton(
-            icon: Icon(AppIcons.report),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => FinancialReportsScreen(),
+          MenuAnchor(
+            controller: _periodMenuController,
+            menuChildren: [
+              for (final period in const [
+                FinancialPeriod.thisMonth,
+                FinancialPeriod.lastMonth,
+                FinancialPeriod.thisYear,
+                FinancialPeriod.allTime,
+              ])
+                MenuItemButton(
+                  key: Key('financial-period-${period.name}'),
+                  onPressed: () => _applyPeriod(period),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 22,
+                        child: _period == period
+                            ? const Icon(Icons.check, size: 16)
+                            : null,
+                      ),
+                      Text(financialPeriodLabel(period)),
+                    ],
+                  ),
+                ),
+              const Divider(height: 1),
+              MenuItemButton(
+                key: const Key('financial-period-custom'),
+                onPressed: _pickCustomRange,
+                child: const Row(
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      child: Icon(Icons.date_range, size: 16),
+                    ),
+                    Text('Pilih Rentang Tanggal...'),
+                  ],
+                ),
+              ),
+            ],
+            builder: (context, controller, _) {
+              return OutlinedButton.icon(
+                key: const Key('financial-period-selector'),
+                onPressed: () =>
+                    controller.isOpen ? controller.close() : controller.open(),
+                icon: Icon(AppIcons.expiryDate, size: 18),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Periode: $_periodLabel'),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_drop_down, size: 18),
+                  ],
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               );
             },
-            tooltip: 'Laporan Keuangan',
+          ),
+          OutlinedButton.icon(
+            key: const Key('financial-export-button'),
+            onPressed: _isExporting || _financialSummary == null
+                ? null
+                : _exportReport,
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(AppIcons.download, size: 18),
+            label: const Text('Ekspor Laporan'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _financialSummary == null
-              ? const Center(child: Text('No financial data available'))
-              : RefreshIndicator(
-                  onRefresh: _loadFinancialData,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Date range indicator
-                        if (_startDate != null || _endDate != null)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(AppIcons.expiryDate, size: 16),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Periode: ${_startDate != null ? DateFormat('dd/MM/yyyy').format(_startDate!) : 'Awal'} - ${_endDate != null ? DateFormat('dd/MM/yyyy').format(_endDate!) : 'Akhir'}',
-                                  style: const TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        // Financial Summary Cards
-                        FinancialSummaryCards(
-                          revenue: _financialSummary!['revenue'] as double,
-                          expenses: _financialSummary!['expenses'] as double,
-                          profit: _financialSummary!['profit'] as double,
-                          profitMargin: _financialSummary!['profitMargin'] as double,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Revenue by Payment Method
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(AppIcons.payment, color: Colors.purple),
-                                    const SizedBox(width: 8),
-                                    const Text(
-                                      'Pendapatan per Metode Pembayaran',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                RevenuePaymentChart(
-                                  revenueByMethod: _financialSummary!['revenueByPaymentMethod'] as Map<PaymentMethod, double>,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Expenses by Category
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(AppIcons.money, color: Colors.orange),
-                                    const SizedBox(width: 8),
-                                    const Text(
-                                      'Pengeluaran per Kategori',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                ExpensesCategoryChart(
-                                  expensesByCategory: _financialSummary!['expensesByCategory'] as Map<ExpenseCategory, double>,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+      body: _buildBody(),
     );
   }
 
-}
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
+    final summary = _financialSummary;
+    if (summary == null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.donut_large_outlined,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Tidak ada data keuangan pada periode ini',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadFinancialData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1440),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FinancialSummaryCards(
+                  revenue: summary['revenue'] as double,
+                  expenses: summary['expenses'] as double,
+                  profit: summary['profit'] as double,
+                  profitMargin: summary['profitMargin'] as double,
+                ),
+                const SizedBox(height: 20),
+                _buildCharts(summary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCharts(Map<String, dynamic> summary) {
+    final revenueCard = _buildChartCard(
+      key: const Key('financial-revenue-chart-card'),
+      icon: AppIcons.payment,
+      iconColor: const Color(0xFF8B5CF6),
+      title: 'Pendapatan per Metode Pembayaran',
+      child: RevenuePaymentChart(
+        revenueByMethod:
+            summary['revenueByPaymentMethod'] as Map<PaymentMethod, double>,
+      ),
+    );
+
+    final expensesCard = _buildChartCard(
+      key: const Key('financial-expenses-chart-card'),
+      icon: AppIcons.money,
+      iconColor: const Color(0xFFF59E0B),
+      title: 'Pengeluaran per Kategori',
+      child: ExpensesCategoryChart(
+        expensesByCategory:
+            summary['expensesByCategory'] as Map<ExpenseCategory, double>,
+        onAddExpense: _openAddExpense,
+      ),
+    );
+
+    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
+    if (!isDesktop) {
+      return Column(
+        children: [revenueCard, const SizedBox(height: 20), expensesCard],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: revenueCard),
+        const SizedBox(width: 20),
+        Expanded(child: expensesCard),
+      ],
+    );
+  }
+
+  Widget _buildChartCard({
+    required Key key,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required Widget child,
+  }) {
+    final theme = Theme.of(context);
+
+    return Card(
+      key: key,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: iconColor, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(height: 250, child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}

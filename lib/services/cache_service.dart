@@ -121,6 +121,8 @@ class CacheService {
     _inventoryCache.clear();
     _inventoryListCache = null;
     _inventoryCacheTimestamp = null;
+    _computedCache.clear();
+    _computedCacheTimestamp.clear();
     LoggingService.info('Inventory cache invalidated');
   }
 
@@ -129,18 +131,30 @@ class CacheService {
     _productCache.clear();
     _productListCache = null;
     _productCacheTimestamp = null;
+    _computedCache.clear();
+    _computedCacheTimestamp.clear();
     LoggingService.info('Product cache invalidated');
   }
 
   /// Invalidate specific inventory item from cache
   void invalidateInventoryItem(String id) {
     _inventoryCache.remove(id);
+    _inventoryListCache = _inventoryListCache
+        ?.where((item) => item.id != id)
+        .toList();
+    _computedCache.clear();
+    _computedCacheTimestamp.clear();
     LoggingService.info('Inventory item $id removed from cache');
   }
 
   /// Invalidate specific product from cache
   void invalidateProduct(String id) {
     _productCache.remove(id);
+    _productListCache = _productListCache
+        ?.where((product) => product.id != id)
+        .toList();
+    _computedCache.clear();
+    _computedCacheTimestamp.clear();
     LoggingService.info('Product $id removed from cache');
   }
 

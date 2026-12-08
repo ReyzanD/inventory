@@ -9,6 +9,7 @@ import '../utils/currency_utils.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../providers/inventory_provider.dart';
+import '../widgets/shell/shell_models.dart';
 
 // Helper class for grouped transactions
 class _ProductTransactionGroup {
@@ -80,10 +81,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations!.transactionHistory),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations!.transactionHistory,
+        subtitle: 'Semua perubahan stok: penambahan, pengurangan, dan transfer.',
       ),
       body: FutureBuilder<List<InventoryTransaction>>(
         future: _auditService.auditTrail,

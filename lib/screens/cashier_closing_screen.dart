@@ -8,6 +8,7 @@ import '../services/pos_export_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../widgets/shell/shell_models.dart';
 
 /// Layar kasir untuk melihat ringkasan shift dan membagikan transaksinya ke
 /// pemilik sebelum menutup shift.
@@ -235,10 +236,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     final store = settings.storeName.isEmpty ? 'Toko' : settings.storeName;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tutup Kasir'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: 'Tutup Kasir',
+        subtitle: 'Ringkasan shift hari ini dan laporan untuk pemilik.',
         actions: [
           IconButton(
             tooltip: 'Muat ulang',

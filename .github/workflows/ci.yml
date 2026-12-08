@@ -5,6 +5,8 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  # Supaya setup exe Windows bisa dibuat dari tab Actions tanpa mesin Windows.
+  workflow_dispatch:
 
 jobs:
   test:
@@ -83,6 +85,26 @@ jobs:
           if (-not $iscc) { throw "ISCC.exe (Inno Setup 6) tidak ditemukan" }
           "ISCC=$iscc" >> $env:GITHUB_ENV
           Write-Host "Memakai ISCC: $iscc"
+
+      # vc_redist.x64.exe ikut dibungkus ke setup; wizard memasangnya secara
+      # senyap bila runtime VC++ 2015-2022 belum ada di komputer tujuan.
+      - name: Download VC++ redistributable
+        shell: pwsh
+        run: |
+          $url = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
+          $dest = 'installer\windows\vc_redist.x64.exe'
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            try {
+              Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing -ErrorAction Stop
+              break
+            } catch {
+              if ($attempt -eq 3) { throw }
+              Write-Host "Percobaan $attempt gagal: $($_.Exception.Message). Mengulang..."
+              Start-Sleep -Seconds 5
+            }
+          }
+          if (-not (Test-Path $dest)) { throw 'vc_redist.x64.exe tidak terunduh' }
+          Get-Item $dest | Format-List Name, Length
 
       - name: Compile installer wizard
         shell: pwsh

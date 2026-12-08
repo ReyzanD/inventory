@@ -1,6 +1,6 @@
 # Cara Install BonInv di Komputer (Windows)
 
-BonInv untuk Windows dipasang lewat **wizard installer** (`BonInv-1.0.0-windows-setup.exe`).
+BonInv untuk Windows dipasang lewat **wizard installer** (`BonInv-1.1.0-windows-setup.exe`).
 Fungsinya sama dengan versi Android: pemilik mengatur stok dan produk, kasir
 menjual. Data disimpan di komputer, tanpa internet dan tanpa akun.
 
@@ -9,9 +9,27 @@ menjual. Data disimpan di komputer, tanpa internet dan tanpa akun.
 - Windows 10 atau Windows 11, 64-bit
 - Tidak perlu internet, tidak perlu akun
 
+## Kalau muncul "VCRUNTIME140_1.dll was not found"
+
+Pesan ini berarti komputer belum punya **Microsoft Visual C++ 2015-2022
+Redistributable (x64)** yang dipakai BonInv; Windows tidak menyertakannya.
+Muncul paling sering tepat setelah wizard selesai, saat BonInv pertama kali
+dicoba dibuka.
+
+- **Installer terbaru sudah membawa `vc_redist.x64.exe` dan memasangnya sendiri**
+  saat instalasi. Windows akan meminta izin administrator (UAC) untuk langkah
+  ini - tekan **Yes**.
+- Kalau izin itu ditolak, wizard akan menampilkan pesan berisi nama dan versi
+  komponen yang harus dipasang. Pasang **Microsoft Visual C++ 2015-2022
+  Redistributable (x64)** (<https://aka.ms/vs/17/release/vc_redist.x64.exe>),
+  lalu jalankan installer BonInv lagi.
+- Sudah dipasang tetapi BonInv tetap gagal? Restart komputer (pemasangan
+  runtime kadang meminta restart), lalu buka BonInv dari ikon Start Menu - tidak
+  perlu memasang ulang aplikasinya.
+
 ## Langkah instalasi
 
-1. Klik dua kali `BonInv-1.0.0-windows-setup.exe`.
+1. Klik dua kali `BonInv-1.1.0-windows-setup.exe`.
 2. Kalau muncul **Windows protected your PC**, tekan **More info** lalu
    **Run anyway** (installer tidak ditandatangani sertifikat komersial).
 3. Ikuti wizard:
@@ -64,6 +82,20 @@ toko tetap. Tutup aplikasi sebelum memasang versi baru.
 
 ## Catatan untuk membangun installer
 
+- **Runtime VC++ diperiksa dan dipasang oleh wizard, bukan disalin ke folder
+  aplikasi.** Bagian `[Code]` di `BonInv.iss` mengecek registry
+  `HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64` (harus versi
+  **14.20+**, karena `vcruntime140_1.dll` baru ada sejak versi itu) atau
+  keberadaan `vcruntime140_1.dll` di System32. Bila belum ada, wizard
+  mengekstrak `vc_redist.x64.exe` yang dibungkus ke setup (`Flags: dontcopy`)
+  dan menjalankannya senyap (`/install /quiet /norestart`, dengan UAC bila
+  setup tidak berjalan sebagai admin). Bila itu tetap gagal, muncul pesan yang
+  menyebutkan versi yang dibutuhkan beserta tautan unduhannya.
+- **`installer/windows/vc_redist.x64.exe` tidak disimpan di repo.** CI
+  mengunduhnya dari <https://aka.ms/vs/17/release/vc_redist.x64.exe> sebelum
+  `iscc`. Untuk build lokal, unduh berkas itu ke `installer\windows\` lebih
+  dulu; tanpa berkas tersebut setup tetap bisa dibuat (`skipifsourcedoesntexist`),
+  tetapi wizard hanya bisa menampilkan pesan tanpa bisa memasangnya otomatis.
 - Pakai **Flutter 3.44.9** untuk `flutter build windows --release`. Versi ini yang
 dipakai membuat rilis dan dikunci di `.github/workflows/ci.yml`; Flutter 3.50
 ke atas mendeprekasi `package:flutter/material.dart` sehingga `flutter analyze`
@@ -76,7 +108,7 @@ Indonesian.isl*.
 
 ## Versi
 
-- Aplikasi: **BonInv 1.0.0**
+- Aplikasi: **BonInv 1.1.0**
 - Platform: Windows x64
 - Application ID: `com.bonanno.boninv`
 - Dibuat: Desember 2026

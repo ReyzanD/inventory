@@ -28,6 +28,14 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
         final availableItems = provider.inventoryItems;
+        // DropdownButtonFormField hanya memakai `initialValue` untuk tampilan.
+        // Tanpa nilai efektif ini, tombol "Tambah Komponen" menolak dengan
+        // "Silakan pilih item inventori" walaupun dropdown terlihat terisi.
+        final selectedItemId =
+            _selectedInventoryItem.isNotEmpty &&
+                availableItems.any((i) => i.id == _selectedInventoryItem)
+            ? _selectedInventoryItem
+            : (availableItems.isNotEmpty ? availableItems.first.id : '');
 
         return Card(
           child: Padding(
@@ -36,11 +44,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
               children: [
                 if (availableItems.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
-                    initialValue:
-                        _selectedInventoryItem.isEmpty &&
-                            availableItems.isNotEmpty
-                        ? availableItems.first.id
-                        : _selectedInventoryItem,
+                    initialValue: selectedItemId,
                     decoration: InputDecoration(
                       labelText: 'Select Inventory Item',
                       border: OutlineInputBorder(),
@@ -111,7 +115,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                   ),
                   SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => _addComponent(provider),
+                    onPressed: () => _addComponent(provider, selectedItemId),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Theme.of(context).primaryColor,
                       foregroundColor: Colors.white,
@@ -139,13 +143,11 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     );
   }
 
-  void _addComponent(InventoryProvider provider) {
-    if (_selectedInventoryItem.isNotEmpty) {
-      provider.getInventoryItemById(_selectedInventoryItem);
-
+  void _addComponent(InventoryProvider provider, String selectedItemId) {
+    if (selectedItemId.isNotEmpty) {
       // Check if the inventory item is already added to components
       bool alreadyAdded = widget.components.any(
-        (comp) => comp.inventoryItemId == _selectedInventoryItem,
+        (comp) => comp.inventoryItemId == selectedItemId,
       );
 
       if (alreadyAdded) {
@@ -164,7 +166,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
         final newComponents = List<ProductComponent>.from(widget.components);
         newComponents.add(
           ProductComponent(
-            inventoryItemId: _selectedInventoryItem,
+            inventoryItemId: selectedItemId,
             quantityNeeded: _quantityNeeded,
             unit: _unit,
           ),
@@ -205,49 +207,52 @@ class ProductComponentsList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
-        return SizedBox(
-          height: 200,
-          child: ListView.builder(
-            itemCount: components.length,
-            itemBuilder: (context, index) {
-              final component = components[index];
-              final item = provider.getInventoryItemById(
-                component.inventoryItemId,
-              );
-
-              return Card(
-                child: ListTile(
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  title: Text(
-                    item?.name ?? 'Unknown Item',
-                    style: TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  subtitle: Text(
-                    '${CurrencyUtils.formatQuantity(component.quantityNeeded)} ${component.unit} required',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.edit, color: Colors.blue),
-                        onPressed: () =>
-                            _showEditDialog(context, index, component),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.remove, color: Colors.red),
-                        onPressed: () => onComponentRemoved(index),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+        // Semua komponen ditampilkan penuh. Sebelumnya daftar dikunci pada
+        // kotak 200px sehingga hanya ~2 baris terlihat dan sisanya tersembunyi
+        // di dalam scroll kecil yang tidak kelihatan.
+        return Column(
+          children: [
+            for (var index = 0; index < components.length; index++)
+              _buildComponentTile(context, provider, index),
+          ],
         );
       },
+    );
+  }
+
+  Widget _buildComponentTile(
+    BuildContext context,
+    InventoryProvider provider,
+    int index,
+  ) {
+    final component = components[index];
+    final item = provider.getInventoryItemById(component.inventoryItemId);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        title: Text(
+          item?.name ?? 'Unknown Item',
+          style: TextStyle(fontWeight: FontWeight.w500),
+        ),
+        subtitle: Text(
+          '${CurrencyUtils.formatQuantity(component.quantityNeeded)} ${component.unit} required',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(Icons.edit, color: Colors.blue),
+              onPressed: () => _showEditDialog(context, index, component),
+            ),
+            IconButton(
+              icon: Icon(Icons.remove, color: Colors.red),
+              onPressed: () => onComponentRemoved(index),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

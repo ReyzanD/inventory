@@ -751,7 +751,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get potentialRevenueTooltip =>
-      'Pendapatan potensial jika semua produk yang dapat dibuat dari inventori saat ini dijual';
+      'Nilai jual stok saat ini: jumlah tersisa x harga jual per satuan. Tidak terpengaruh menghapus produk.';
 
   @override
   String get potentialProfitTooltip =>

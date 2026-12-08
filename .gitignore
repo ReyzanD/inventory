@@ -37,6 +37,9 @@ migrate_working_dir/
 /handoff/
 *.zip
 
+# VC++ redistributable diunduh saat build installer Windows (lihat ci.yml)
+/installer/windows/vc_redist.x64.exe
+
 # Symbolication related
 app.*.symbols
 

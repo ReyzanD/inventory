@@ -18,6 +18,8 @@ class PosProductDatabaseService {
       productMap.remove('components');
       productMap.remove('variants');
       productMap.remove('addOns');
+      // pos_products tidak punya kolom arsip; produk terarsip tidak masuk POS.
+      productMap.remove('archivedAt');
       // Add importedAt timestamp
       productMap['importedAt'] = importedAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -53,6 +55,7 @@ class PosProductDatabaseService {
       productMap.remove('components');
       productMap.remove('variants');
       productMap.remove('addOns');
+      productMap.remove('archivedAt');
       // Preserve importedAt timestamp
       productMap.remove('importedAt'); // Don't update importedAt
 

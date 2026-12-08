@@ -12,7 +12,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 11;
+  static const _databaseVersion = 12;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -121,7 +121,8 @@ class LocalDatabaseService {
         sellingPrice REAL NOT NULL,
         dateCreated INTEGER NOT NULL,
         category TEXT,
-        barcode TEXT
+        barcode TEXT,
+        archivedAt INTEGER
       )
     ''');
 
@@ -681,6 +682,12 @@ class LocalDatabaseService {
         ALTER TABLE $tablePosTransactionItems ADD COLUMN addonNames TEXT
       ''');
     }
+    if (oldVersion < 12) {
+      // Soft delete produk: NULL = aktif, terisi = diarsipkan.
+      await db.execute(
+        'ALTER TABLE $tableProducts ADD COLUMN archivedAt INTEGER',
+      );
+    }
   }
 
   // Inventory Item methods
@@ -723,6 +730,11 @@ class LocalDatabaseService {
   Future<void> deleteProduct(String id) async {
     await database; // Ensure database and services are initialized
     await _productService.deleteProduct(id);
+  }
+
+  Future<void> setProductArchived(String id, DateTime? archivedAt) async {
+    await database; // Ensure database and services are initialized
+    await _productService.setProductArchived(id, archivedAt);
   }
 
   Future<List<Product>> getAllProducts() async {

@@ -20,47 +20,15 @@ class AnalyticsService {
       (sum, item) => sum + item.totalCost,
     );
 
-    // Calculate potential revenue from products that can be made from inventory
+    // Nilai jual stok yang ada sekarang. Dihitung dari stok (bukan dari daftar
+    // produk) supaya menghapus atau mengarsipkan produk tidak mengubah angka
+    // ini; yang mengubahnya hanya perubahan jumlah/harga stok.
     double totalSellingPrice = 0.0;
-    final inventoryMap = inventoryItems.toMapById();
-
-    for (final product in products) {
-      // Calculate how many units of this product can be made from available inventory
-      double maxUnitsCanMake = double.infinity;
-      bool canMakeProduct = true;
-
-      for (final component in product.components) {
-        final inventoryItem = inventoryMap[component.inventoryItemId];
-        if (inventoryItem == null) {
-          // Missing component, can't make this product
-          canMakeProduct = false;
-          break;
-        }
-
-        // Calculate how much inventory is needed per unit of product
-        final conversionFactor = UnitConverter.getConversionFactor(
-          inventoryItem.unit,
-          component.unit,
-        );
-        final inventoryNeededPerUnit =
-            component.quantityNeeded / conversionFactor;
-
-        // Calculate how many units can be made from available inventory
-        final unitsFromThisComponent =
-            inventoryItem.quantity / inventoryNeededPerUnit;
-
-        // Take the minimum (bottleneck component)
-        if (unitsFromThisComponent < maxUnitsCanMake) {
-          maxUnitsCanMake = unitsFromThisComponent;
-        }
-      }
-
-      // Add potential revenue: max units × selling price
-      if (canMakeProduct &&
-          maxUnitsCanMake > 0 &&
-          maxUnitsCanMake != double.infinity) {
-        totalSellingPrice += maxUnitsCanMake * product.sellingPrice;
-      }
+    for (final item in inventoryItems) {
+      final sellingPrice = (item.sellingPricePerUnit ?? 0) > 0
+          ? item.sellingPricePerUnit!
+          : item.costPerUnit;
+      totalSellingPrice += item.quantity * sellingPrice;
     }
     final totalProducts = products.length;
     final totalInventoryItems = inventoryItems.length;

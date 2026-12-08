@@ -34,9 +34,14 @@ class InventoryProvider extends ChangeNotifier {
       _cacheService = CacheService();
   List<InventoryItem> _inventoryItems = [];
   List<Product> _products = [];
+  List<Product> _archivedProducts = [];
 
   List<InventoryItem> get inventoryItems => _inventoryItems;
   List<Product> get products => _products;
+
+  /// Produk yang diarsipkan (soft delete). Resep dan riwayat penjualannya
+  /// masih tersimpan dan bisa dipulihkan.
+  List<Product> get archivedProducts => _archivedProducts;
   List<InventoryNotification> _notifications = [];
   List<InventoryNotification> get notifications => _notifications;
 
@@ -64,6 +69,12 @@ class InventoryProvider extends ChangeNotifier {
   // Track operations that are in progress to avoid conflicts with mouse tracker
   bool _isLoadingInventoryOperation = false;
   bool _isLoadingProductsOperation = false;
+
+  // Muatan yang datang saat muatan lain sedang berjalan tidak boleh dibuang:
+  // dulu permintaan refresh tepat setelah menyimpan produk baru bisa hilang,
+  // sehingga produk baru tidak muncul sampai aplikasi dibuka ulang.
+  bool _pendingInventoryRefresh = false;
+  bool _pendingProductsRefresh = false;
   bool _isLoadingNotificationsOperation = false;
 
   // Debouncing variables to prevent multiple rapid notifications
@@ -275,7 +286,10 @@ class InventoryProvider extends ChangeNotifier {
 
   // Inventory Items
   Future<void> loadInventoryItems({bool forceRefresh = false}) async {
-    if (_isLoadingInventoryOperation) return; // Prevent concurrent operations
+    if (_isLoadingInventoryOperation) {
+      if (forceRefresh) _pendingInventoryRefresh = true;
+      return;
+    }
     _isLoadingInventoryOperation = true;
 
     // Check cache first if not forcing refresh
@@ -286,7 +300,7 @@ class InventoryProvider extends ChangeNotifier {
         _isLoadingInventory = false;
         _inventoryError = null;
         _safeNotifyListeners('inventory');
-        _isLoadingInventoryOperation = false;
+        _finishInventoryLoad();
         LoggingService.info(
           'Loaded ${_inventoryItems.length} inventory items from cache',
         );
@@ -318,7 +332,15 @@ class InventoryProvider extends ChangeNotifier {
     } finally {
       _isLoadingInventory = false;
       _safeNotifyListeners('inventory');
-      _isLoadingInventoryOperation = false;
+      _finishInventoryLoad();
+    }
+  }
+
+  void _finishInventoryLoad() {
+    _isLoadingInventoryOperation = false;
+    if (_pendingInventoryRefresh) {
+      _pendingInventoryRefresh = false;
+      unawaited(loadInventoryItems(forceRefresh: true));
     }
   }
 
@@ -490,7 +512,10 @@ class InventoryProvider extends ChangeNotifier {
 
   // Products
   Future<void> loadProducts({bool forceRefresh = false}) async {
-    if (_isLoadingProductsOperation) return; // Prevent concurrent operations
+    if (_isLoadingProductsOperation) {
+      if (forceRefresh) _pendingProductsRefresh = true;
+      return;
+    }
     _isLoadingProductsOperation = true;
 
     // Check cache first if not forcing refresh
@@ -501,7 +526,7 @@ class InventoryProvider extends ChangeNotifier {
         _isLoadingProducts = false;
         _productsError = null;
         _safeNotifyListeners('products');
-        _isLoadingProductsOperation = false;
+        _finishProductsLoad();
         LoggingService.info('Loaded ${_products.length} products from cache');
         return;
       }
@@ -511,10 +536,15 @@ class InventoryProvider extends ChangeNotifier {
     _productsError = null;
     _safeNotifyListeners('products');
     try {
-      _products = await _inventoryService.getAllProducts();
+      final allProducts = await _inventoryService.getAllProducts();
+      _products = allProducts.where((p) => !p.isArchived).toList();
+      _archivedProducts = allProducts.where((p) => p.isArchived).toList();
       // Cache the results
       _cacheService.cacheProductList(_products);
-      LoggingService.info('Loaded ${_products.length} products from database');
+      LoggingService.info(
+        'Loaded ${_products.length} products '
+        '(+${_archivedProducts.length} archived) from database',
+      );
     } catch (e) {
       _productsError = e.toString();
       LoggingService.severe('Error loading products: $e');
@@ -522,7 +552,15 @@ class InventoryProvider extends ChangeNotifier {
     } finally {
       _isLoadingProducts = false;
       _safeNotifyListeners('products');
-      _isLoadingProductsOperation = false;
+      _finishProductsLoad();
+    }
+  }
+
+  void _finishProductsLoad() {
+    _isLoadingProductsOperation = false;
+    if (_pendingProductsRefresh) {
+      _pendingProductsRefresh = false;
+      unawaited(loadProducts(forceRefresh: true));
     }
   }
 
@@ -562,6 +600,61 @@ class InventoryProvider extends ChangeNotifier {
       await loadProducts(forceRefresh: true); // Refresh the list
     } catch (e) {
       LoggingService.severe('Error adding product: $e');
+      rethrow;
+    }
+  }
+
+  /// Soft delete: produk disembunyikan dari daftar produk dan POS, tetapi
+  /// resep serta riwayat penjualannya tetap tersimpan.
+  Future<void> archiveProduct(String id) async {
+    try {
+      await _inventoryService.setProductArchived(id, DateTime.now());
+
+      // Produk terarsip tidak boleh bisa dijual lagi.
+      try {
+        final posProductService = await _localService.posProductService;
+        final existing = await posProductService.getPosProductById(id);
+        if (existing != null) {
+          await posProductService.deletePosProduct(id);
+        }
+      } catch (e) {
+        LoggingService.warning(
+          'Failed to remove archived product from POS: $e',
+        );
+      }
+
+      _cacheService.invalidateProduct(id);
+      await loadProducts(forceRefresh: true);
+    } catch (e) {
+      LoggingService.severe('Error archiving product: $e');
+      rethrow;
+    }
+  }
+
+  /// Memulihkan produk terarsip dan mengembalikannya ke POS.
+  Future<void> restoreProduct(String id) async {
+    try {
+      final product = [..._archivedProducts, ..._products].firstWhere(
+        (p) => p.id == id,
+      );
+      await _inventoryService.setProductArchived(id, null);
+
+      try {
+        final posProductService = await _localService.posProductService;
+        final existing = await posProductService.getPosProductById(id);
+        if (existing == null) {
+          await posProductService.insertPosProduct(
+            product.withArchivedAt(null),
+          );
+        }
+      } catch (e) {
+        LoggingService.warning('Failed to restore product to POS: $e');
+      }
+
+      _cacheService.invalidateProduct(id);
+      await loadProducts(forceRefresh: true);
+    } catch (e) {
+      LoggingService.severe('Error restoring product: $e');
       rethrow;
     }
   }
@@ -932,7 +1025,8 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   List<Product> getExportableProducts() {
-    return List.from(_products);
+    // Arsip ikut diekspor supaya backup tetap lengkap.
+    return [..._products, ..._archivedProducts];
   }
 
   Future<void> importInventoryItems(List<InventoryItem> items) async {

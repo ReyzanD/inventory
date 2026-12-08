@@ -11,6 +11,7 @@ import '../providers/settings_provider.dart';
 import '../services/pos_export_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/error_handler.dart';
+import '../widgets/shell/shell_models.dart';
 
 /// Pemilik: bagikan katalog produk + stok ke perangkat kasir.
 /// Kasir: terima dan simpan katalog tersebut di perangkatnya.
@@ -131,10 +132,11 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
         : settings.storeName;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(settings.isCashier ? 'Data Toko' : 'Data untuk Kasir'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: settings.isCashier ? 'Data Toko' : 'Data untuk Kasir',
+        subtitle: settings.isCashier
+            ? 'Impor file data_toko dari pemilik agar produk muncul di POS.'
+            : 'Bagikan produk dan stok ke perangkat kasir lewat file JSON.',
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

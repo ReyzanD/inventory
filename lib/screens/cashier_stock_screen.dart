@@ -5,6 +5,7 @@ import '../models/inventory_item.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../widgets/shell/shell_models.dart';
 
 /// Tampilan stok untuk kasir: hanya membaca jumlah bahan yang tersisa.
 /// Tidak ada tambah, ubah, atau hapus, dan harga modal tidak ditampilkan.
@@ -65,10 +66,9 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
             .length;
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Stok Tersisa'),
-            backgroundColor: Theme.of(context).primaryColor,
-            foregroundColor: Colors.white,
+          appBar: PageHeader(
+            title: 'Stok Tersisa',
+            subtitle: 'Jumlah bahan yang masih bisa dijual (hanya lihat).',
             actions: [
               IconButton(
                 tooltip: 'Muat ulang',

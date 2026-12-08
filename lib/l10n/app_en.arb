@@ -264,7 +264,7 @@
   "totalInventoryCostAllTime": "Total Inventory Cost (All Time)",
   "totalInventoryCostAllTimeTooltip": "Total cost of all inventory items ever added to the system (based on current quantity × cost per unit)",
   "currentInventoryValueTooltip": "Current inventory value (what is currently in stock)",
-  "potentialRevenueTooltip": "Potential revenue if all products that can be made from current inventory are sold",
+  "potentialRevenueTooltip": "Value of current stock at selling price: remaining quantity x selling price per unit. Unaffected by deleting products.",
   "potentialProfitTooltip": "Potential profit = Potential Revenue - Total Inventory Cost",
   "searchHint": "Search...",
   "noItemsMatchSearch": "No items match your search",

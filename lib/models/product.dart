@@ -47,6 +47,13 @@ class Product {
   final List<ProductVariant> variants; // Product variants (e.g., Hot, Iced, Cold)
   final List<ProductAddOn> addOns; // Product-specific add-ons (e.g., Extra Shot)
 
+  /// Waktu produk diarsipkan (soft delete). Produk yang diarsipkan tidak
+  /// tampil di daftar produk maupun POS, tetapi resep dan riwayat penjualannya
+  /// tetap tersimpan sehingga bisa dipulihkan.
+  final DateTime? archivedAt;
+
+  bool get isArchived => archivedAt != null;
+
   Product({
     required this.id,
     required this.name,
@@ -58,7 +65,24 @@ class Product {
     this.barcode,
     this.variants = const [],
     this.addOns = const [],
+    this.archivedAt,
   });
+
+  Product withArchivedAt(DateTime? value) {
+    return Product(
+      id: id,
+      name: name,
+      description: description,
+      sellingPrice: sellingPrice,
+      components: components,
+      dateCreated: dateCreated,
+      category: category,
+      barcode: barcode,
+      variants: variants,
+      addOns: addOns,
+      archivedAt: value,
+    );
+  }
 
   // Calculates the Cost of Goods Sold (COGS) for this product
   double calculateCogs(Map<String, InventoryItem> inventory) {
@@ -216,6 +240,7 @@ class Product {
       'dateCreated': dateCreated.millisecondsSinceEpoch,
       'category': category,
       'barcode': barcode,
+      'archivedAt': archivedAt?.millisecondsSinceEpoch,
       'components': components.map((comp) => comp.toMap()).toList(),
       'variants': variants.map((v) => v.toMap()).toList(),
       'addOns': addOns.map((a) => a.toMap()).toList(),
@@ -247,6 +272,9 @@ class Product {
               ?.map((a) => ProductAddOn.fromMap(a))
               .toList() ??
           [],
+      archivedAt: map['archivedAt'] != null
+          ? TypeConverter.toDateTime(map['archivedAt'])
+          : null,
     );
   }
 }

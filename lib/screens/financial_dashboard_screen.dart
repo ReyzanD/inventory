@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../widgets/financial/financial_summary_cards.dart';
 import '../widgets/financial/revenue_payment_chart.dart';
 import '../widgets/financial/expenses_category_chart.dart';
+import '../widgets/shell/shell_models.dart';
 
 class FinancialDashboardScreen extends StatefulWidget {
   const FinancialDashboardScreen({super.key});
@@ -111,8 +112,9 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard Keuangan'),
+      appBar: PageHeader(
+        title: 'Dashboard Keuangan',
+        subtitle: 'Pendapatan, pengeluaran, dan profit pada periode ini.',
         actions: [
           IconButton(
             icon: Icon(AppIcons.filter),

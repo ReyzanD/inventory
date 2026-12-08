@@ -9,6 +9,7 @@ import 'pdf_report_generator.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 import '../utils/currency_utils.dart';
+import '../widgets/shell/shell_models.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
   const AnalyticsDashboard({super.key});
@@ -51,54 +52,23 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
           products: provider.products,
         );
         final localizations = AppLocalizations.of(context);
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
-          appBar: PreferredSize(
-            preferredSize: Size.fromHeight(kToolbarHeight),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          Theme.of(context).primaryColor,
-                          Theme.of(context).primaryColor.withValues(alpha: 0.8),
-                        ]
-                      : [
-                          Theme.of(context).primaryColor,
-                          Theme.of(context).primaryColor.withValues(alpha: 0.9),
-                        ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+          appBar: PageHeader(
+            title: localizations!.dashboard,
+            subtitle: 'Ringkasan stok, produk, dan nilai toko hari ini.',
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  // Generate and download PDF report
+                  generatePdfReport(
+                    inventoryItems: provider.inventoryItems,
+                    products: provider.products,
+                  );
+                },
+                icon: Icon(AppIcons.pdf, size: 18),
+                label: const Text('Ekspor PDF'),
               ),
-              child: AppBar(
-                title: Text(localizations!.dashboard),
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                foregroundColor: Colors.white,
-                actions: [
-                  IconButton(
-                    icon: Icon(AppIcons.pdf),
-                    onPressed: () {
-                      // Generate and download PDF report
-                      generatePdfReport(
-                        inventoryItems: provider.inventoryItems,
-                        products: provider.products,
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            ],
           ),
           body: SingleChildScrollView(
             child: Padding(

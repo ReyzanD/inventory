@@ -4,6 +4,7 @@ import '../widgets/notification_item.dart';
 import '../providers/riverpod_inventory_provider.dart';
 import '../services/logging_service.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../widgets/shell/shell_models.dart';
 
 class NotificationScreen extends ConsumerWidget {
   const NotificationScreen({super.key});
@@ -15,10 +16,9 @@ class NotificationScreen extends ConsumerWidget {
     final notifications = inventoryState.notifications;
     
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations!.notifications),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations!.notifications,
+        subtitle: 'Peringatan stok menipis dan bahan yang mendekati kedaluwarsa.',
       ),
       body: notifications.isEmpty
               ? Center(

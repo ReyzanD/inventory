@@ -11,6 +11,7 @@ import '../widgets/settings/notification_settings_section.dart';
 import '../widgets/settings/inventory_settings_section.dart';
 import '../widgets/settings/other_settings_section.dart';
 import '../utils/error_handler.dart';
+import '../widgets/shell/shell_models.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -129,16 +130,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations!.settings),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations!.settings,
+        subtitle: 'Toko, peran perangkat, tampilan, dan cadangan data.',
         actions: [
           if (_hasChanges)
-            IconButton(
-              icon: Icon(AppIcons.save),
+            FilledButton.icon(
               onPressed: _saveSettings,
-              tooltip: localizations.save,
+              icon: Icon(AppIcons.save, size: 18),
+              label: Text(localizations.save),
             ),
         ],
       ),

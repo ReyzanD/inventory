@@ -47,6 +47,14 @@ class _FakeInventoryService implements IInventoryService {
   Future<void> deleteInventoryItem(String id) async {}
 
   @override
+  Future<void> setProductArchived(String id, DateTime? archivedAt) async {
+    final index = products.indexWhere((p) => p.id == id);
+    if (index >= 0) {
+      products[index] = products[index].withArchivedAt(archivedAt);
+    }
+  }
+
+  @override
   Future<void> deleteProduct(String id) async {}
 
   @override

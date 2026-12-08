@@ -5,6 +5,7 @@ import '../utils/currency_utils.dart';
 import '../utils/app_icons.dart';
 import '../utils/error_handler.dart';
 import 'add_edit_expense_screen.dart';
+import '../widgets/shell/shell_models.dart';
 import 'package:intl/intl.dart';
 
 class ExpenseManagementScreen extends StatefulWidget {
@@ -206,8 +207,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manajemen Pengeluaran'),
+      appBar: PageHeader(
+        title: 'Pengeluaran',
+        subtitle: 'Biaya operasional toko per kategori dan periode.',
         actions: [
           IconButton(
             icon: Icon(AppIcons.filter),

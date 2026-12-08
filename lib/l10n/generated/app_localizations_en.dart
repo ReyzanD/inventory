@@ -745,7 +745,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get potentialRevenueTooltip =>
-      'Potential revenue if all products that can be made from current inventory are sold';
+      'Value of current stock at selling price: remaining quantity x selling price per unit. Unaffected by deleting products.';
 
   @override
   String get potentialProfitTooltip =>

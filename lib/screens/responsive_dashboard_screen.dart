@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart' as provider;
+
 import 'inventory_screen.dart';
 import 'product_screen.dart';
 import 'pos_screen.dart';
@@ -15,25 +18,18 @@ import 'store_data_screen.dart';
 import 'cashier_stock_screen.dart';
 import 'cashier_closing_screen.dart';
 import 'cashier_transactions_import_screen.dart';
+import '../models/app_settings.dart';
+import '../models/extensions/inventory_item_extensions.dart';
+import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/responsive_layout.dart';
-import '../widgets/side_menu_bar.dart';
-import '../widgets/breadcrumb.dart';
+import '../widgets/shell/app_sidebar.dart';
+import '../widgets/shell/app_top_bar.dart';
+import '../widgets/shell/global_search_dialog.dart';
+import '../widgets/shell/shell_models.dart';
 import '../widgets/audit_failure_banner.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
-
-class _NavEntry {
-  final IconData icon;
-  final String title;
-  final Widget screen;
-
-  const _NavEntry({
-    required this.icon,
-    required this.title,
-    required this.screen,
-  });
-}
 
 class ResponsiveDashboardScreen extends ConsumerStatefulWidget {
   const ResponsiveDashboardScreen({super.key});
@@ -46,126 +42,245 @@ class ResponsiveDashboardScreen extends ConsumerStatefulWidget {
 class _ResponsiveDashboardScreenState
     extends ConsumerState<ResponsiveDashboardScreen> {
   int _selectedIndex = 0;
-  final bool _isSidebarCollapsed = false;
+  bool _sidebarCollapsed = false;
+  final FocusNode _shellFocus = FocusNode(debugLabel: 'shell');
 
-  /// Menu pemilik: seluruh fitur pengelolaan toko.
-  List<_NavEntry> _ownerEntries(AppLocalizations localizations) {
+  @override
+  void dispose() {
+    _shellFocus.dispose();
+    super.dispose();
+  }
+
+  /// Pemilik: fitur pengelolaan toko, dikelompokkan per pekerjaan.
+  List<ShellNavGroup> _ownerGroups(AppLocalizations l10n) {
     return [
-      _NavEntry(
-        icon: Icons.dashboard,
-        title: localizations.dashboard,
-        screen: const AnalyticsDashboard(),
+      ShellNavGroup(
+        label: 'Operasional',
+        items: [
+          ShellDestination(
+            icon: Icons.dashboard_outlined,
+            label: l10n.dashboard,
+            description: 'Ringkasan stok, produk, dan nilai toko',
+            screen: const AnalyticsDashboard(),
+          ),
+          ShellDestination(
+            icon: Icons.inventory_2_outlined,
+            label: l10n.inventory,
+            description: 'Bahan baku, harga beli, dan tanggal kedaluwarsa',
+            screen: const InventoryScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.production_quantity_limits,
+            label: l10n.products,
+            description: 'Menu jual, komponen resep, varian, dan tambahan',
+            screen: const ProductScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.point_of_sale_outlined,
+            label: l10n.pos,
+            description: 'Layani penjualan dan cetak struk',
+            screen: const POSScreen(),
+          ),
+          if (AppFlavorConfig.hasBarcodeScanner)
+            ShellDestination(
+              icon: Icons.qr_code_scanner,
+              label: l10n.scanItem,
+              description: 'Cari produk lewat barcode',
+              screen: const BarcodeScannerScreen(),
+            ),
+        ],
       ),
-      _NavEntry(
-        icon: Icons.inventory,
-        title: localizations.inventory,
-        screen: const InventoryScreen(),
+      ShellNavGroup(
+        label: 'Keuangan',
+        items: [
+          ShellDestination(
+            icon: Icons.account_balance_wallet_outlined,
+            label: 'Dashboard Keuangan',
+            description: 'Pendapatan, pengeluaran, dan margin',
+            screen: const FinancialDashboardScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.receipt_outlined,
+            label: 'Pengeluaran',
+            description: 'Catat biaya operasional toko',
+            screen: const ExpenseManagementScreen(),
+          ),
+        ],
       ),
-      _NavEntry(
-        icon: Icons.production_quantity_limits,
-        title: localizations.products,
-        screen: const ProductScreen(),
+      ShellNavGroup(
+        label: 'Riwayat & Data',
+        items: [
+          ShellDestination(
+            icon: Icons.history,
+            label: l10n.transactionHistory,
+            description: 'Riwayat perubahan stok',
+            screen: const TransactionHistoryScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.storefront_outlined,
+            label: 'Data untuk Kasir',
+            description: 'Kirim produk & stok ke perangkat kasir',
+            screen: const StoreDataScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.file_download_outlined,
+            label: 'Impor Transaksi Kasir',
+            description: 'Terima laporan shift dari kasir',
+            screen: const CashierTransactionsImportScreen(),
+          ),
+        ],
       ),
-      _NavEntry(
-        icon: Icons.point_of_sale,
-        title: localizations.pos,
-        screen: const POSScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.account_balance_wallet_outlined,
-        title: 'Dashboard Keuangan',
-        screen: const FinancialDashboardScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.receipt_outlined,
-        title: 'Pengeluaran',
-        screen: const ExpenseManagementScreen(),
-      ),
-      if (AppFlavorConfig.hasBarcodeScanner)
-        _NavEntry(
-          icon: Icons.qr_code_scanner,
-          title: localizations.scanItem,
-          screen: const BarcodeScannerScreen(),
-        ),
-      _NavEntry(
-        icon: Icons.history,
-        title: localizations.transactionHistory,
-        screen: const TransactionHistoryScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.storefront_outlined,
-        title: 'Data untuk Kasir',
-        screen: const StoreDataScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.file_download_outlined,
-        title: 'Impor Transaksi Kasir',
-        screen: const CashierTransactionsImportScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.notifications,
-        title: localizations.notifications,
-        screen: const NotificationScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.settings,
-        title: localizations.settings,
-        screen: const SettingsScreen(),
+      ShellNavGroup(
+        label: 'Sistem',
+        items: [
+          ShellDestination(
+            icon: Icons.notifications_none,
+            label: l10n.notifications,
+            description: 'Peringatan stok menipis dan kedaluwarsa',
+            screen: const NotificationScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.settings_outlined,
+            label: l10n.settings,
+            description: 'Toko, peran, tampilan, dan cadangan data',
+            screen: const SettingsScreen(),
+          ),
+        ],
       ),
     ];
   }
 
-  /// Menu kasir: jual, terima data toko, lihat transaksi, dan tutup shift.
-  /// Tidak ada akses ke stok, produk, keuangan, atau pengaturan pemilik.
-  List<_NavEntry> _cashierEntries() {
+  /// Kasir: menjual, melihat stok, menerima data, dan menutup shift.
+  List<ShellNavGroup> _cashierGroups() {
     return const [
-      _NavEntry(icon: Icons.point_of_sale, title: 'POS', screen: POSScreen()),
-      _NavEntry(
-        icon: Icons.inventory_2_outlined,
-        title: 'Stok',
-        screen: CashierStockScreen(),
+      ShellNavGroup(
+        label: 'Kasir',
+        items: [
+          ShellDestination(
+            icon: Icons.point_of_sale_outlined,
+            label: 'POS',
+            description: 'Layani penjualan',
+            screen: POSScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.inventory_2_outlined,
+            label: 'Stok',
+            description: 'Sisa bahan (hanya lihat)',
+            screen: CashierStockScreen(),
+          ),
+        ],
       ),
-      _NavEntry(
-        icon: Icons.storefront_outlined,
-        title: 'Data Toko',
-        screen: StoreDataScreen(),
+      ShellNavGroup(
+        label: 'Toko',
+        items: [
+          ShellDestination(
+            icon: Icons.storefront_outlined,
+            label: 'Data Toko',
+            description: 'Impor produk & stok dari pemilik',
+            screen: StoreDataScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.receipt_long_outlined,
+            label: 'Riwayat Transaksi',
+            description: 'Daftar transaksi POS di perangkat ini',
+            screen: PosTransactionListScreen(),
+          ),
+        ],
       ),
-      _NavEntry(
-        icon: Icons.receipt_long_outlined,
-        title: 'Riwayat Transaksi',
-        screen: PosTransactionListScreen(),
-      ),
-      _NavEntry(
-        icon: Icons.lock_clock_outlined,
-        title: 'Tutup Kasir',
-        screen: CashierClosingScreen(),
+      ShellNavGroup(
+        label: 'Shift',
+        items: [
+          ShellDestination(
+            icon: Icons.lock_clock_outlined,
+            label: 'Tutup Kasir',
+            description: 'Ringkasan shift dan kirim laporan',
+            screen: CashierClosingScreen(),
+          ),
+        ],
       ),
     ];
   }
 
-  List<_NavEntry> _entries(AppLocalizations localizations, bool isCashier) {
-    return isCashier ? _cashierEntries() : _ownerEntries(localizations);
-  }
-
-  List<SideMenuItem> _menuItems(List<_NavEntry> entries) {
-    return [
-      for (var i = 0; i < entries.length; i++)
-        SideMenuItem(icon: entries[i].icon, title: entries[i].title, index: i),
-    ];
-  }
+  List<ShellDestination> _flatten(List<ShellNavGroup> groups) => [
+    for (final group in groups) ...group.items,
+  ];
 
   void _select(int index, {bool closeDrawer = false}) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    setState(() => _selectedIndex = index);
+    _shellFocus.requestFocus();
     if (closeDrawer) Navigator.pop(context);
+  }
+
+  void _toggleSidebar() =>
+      setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+
+  Future<void> _openGlobalSearch(List<ShellNavGroup> groups) async {
+    final flat = _flatten(groups);
+    final inventoryIndex = flat.indexWhere(
+      (d) => d.screen is InventoryScreen || d.screen is CashierStockScreen,
+    );
+    final productsIndex = flat.indexWhere((d) => d.screen is ProductScreen);
+
+    final entries = <GlobalSearchEntry>[
+      for (var i = 0; i < flat.length; i++)
+        GlobalSearchEntry(
+          category: 'Menu',
+          title: flat[i].label,
+          subtitle: flat[i].description,
+          icon: flat[i].icon,
+          destinationIndex: i,
+        ),
+    ];
+
+    if (inventoryIndex >= 0) {
+      try {
+        final inventory = provider.Provider.of<InventoryProvider>(
+          context,
+          listen: false,
+        );
+        for (final item in inventory.inventoryItems) {
+          entries.add(
+            GlobalSearchEntry(
+              category: 'Bahan / Stok',
+              title: item.name,
+              subtitle:
+                  '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} ${item.unit} · ${item.category.isEmpty ? 'Tanpa kategori' : item.category}',
+              icon: Icons.inventory_2_outlined,
+              destinationIndex: inventoryIndex,
+            ),
+          );
+        }
+        if (productsIndex >= 0) {
+          for (final product in inventory.products) {
+            entries.add(
+              GlobalSearchEntry(
+                category: 'Produk',
+                title: product.name,
+                subtitle: product.category.isEmpty ? null : product.category,
+                icon: Icons.production_quantity_limits,
+                destinationIndex: productsIndex,
+              ),
+            );
+          }
+        }
+      } catch (_) {
+        // Provider belum siap: hasil pencarian berisi menu saja.
+      }
+    }
+
+    await showGlobalSearch(
+      context,
+      entries: entries,
+      onSelected: (entry) => _select(entry.destinationIndex),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context)!;
     final isCashier = ref.watch(settingsProvider.select((s) => s.isCashier));
-    // Saat peran berganti, kembali ke halaman pertama pada menu baru.
+    final settings = ref.watch(settingsProvider);
+
     ref.listen<bool>(settingsProvider.select((s) => s.isCashier), (
       previous,
       next,
@@ -174,108 +289,172 @@ class _ResponsiveDashboardScreenState
         setState(() => _selectedIndex = 0);
       }
     });
-    final entries = _entries(localizations, isCashier);
 
-    // A role switch can shrink the menu below the current index.
-    if (_selectedIndex >= entries.length) {
-      _selectedIndex = 0;
-    }
+    final groups = isCashier ? _cashierGroups() : _ownerGroups(l10n);
+    final flat = _flatten(groups);
+    if (_selectedIndex >= flat.length) _selectedIndex = 0;
+    final current = flat[_selectedIndex];
 
-    final current = entries[_selectedIndex];
-    final menuItems = _menuItems(entries);
+    final lowStockCount = _lowStockCount();
+    final roleLabel = isCashier ? 'Kasir' : 'Pemilik';
+    final settingsIndex = flat.indexWhere((d) => d.screen is SettingsScreen);
 
-    return Scaffold(
-      body: ResponsiveLayout(
-        mobile: _buildMobileLayout(current, menuItems),
-        tablet: _buildTabletLayout(current, menuItems),
-        desktop: _buildDesktopLayout(current, menuItems),
+    final content = Column(
+      children: [
+        const AuditFailureBanner(),
+        Expanded(child: current.screen),
+      ],
+    );
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            _openGlobalSearch(groups),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            _openGlobalSearch(groups),
+        const SingleActivator(LogicalKeyboardKey.keyB, control: true):
+            _toggleSidebar,
+      },
+      child: Focus(
+        focusNode: _shellFocus,
+        autofocus: true,
+        child: Scaffold(
+          body: ResponsiveLayout(
+            mobile: _buildMobileLayout(current, groups, roleLabel),
+                          tablet: _buildSideLayout(
+                content: content,
+                groups: groups,
+                settings: settings,
+                lowStockCount: lowStockCount,
+                roleLabel: roleLabel,
+                isCashier: isCashier,
+                settingsIndex: settingsIndex,
+                collapsed: _sidebarCollapsed,
+              ),
+            desktop: _buildSideLayout(
+              content: content,
+              groups: groups,
+              settings: settings,
+              lowStockCount: lowStockCount,
+              roleLabel: roleLabel,
+              isCashier: isCashier,
+              settingsIndex: settingsIndex,
+              collapsed: _sidebarCollapsed,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildMobileLayout(_NavEntry current, List<SideMenuItem> menuItems) {
+  int _lowStockCount() {
+    try {
+      final inventory = provider.Provider.of<InventoryProvider>(
+        context,
+        listen: false,
+      );
+      return inventory.inventoryItems.where((item) => item.isLowStock).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Widget _buildSideLayout({
+    required Widget content,
+    required List<ShellNavGroup> groups,
+    required AppSettings settings,
+    required int lowStockCount,
+    required String roleLabel,
+    required bool isCashier,
+    required int settingsIndex,
+    required bool collapsed,
+  }) {
+    return Row(
+      children: [
+        AppSidebar(
+          groups: groups,
+          selectedIndex: _selectedIndex,
+          onSelect: _select,
+          collapsed: collapsed,
+          onToggleCollapsed: _toggleSidebar,
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              AppTopBar(
+                onSearch: () => _openGlobalSearch(groups),
+                onNotifications: () {
+                  final index = _flatten(
+                    groups,
+                  ).indexWhere((d) => d.screen is NotificationScreen);
+                  if (index >= 0) _select(index);
+                },
+                storeName: settings.storeName,
+                roleLabel: roleLabel,
+                isCashier: isCashier,
+                notificationCount: lowStockCount,
+                onRoleTap: settingsIndex >= 0
+                    ? () => _select(settingsIndex)
+                    : null,
+              ),
+              Expanded(child: content),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileLayout(
+    ShellDestination current,
+    List<ShellNavGroup> groups,
+    String roleLabel,
+  ) {
     return Scaffold(
-      // Each screen already has its own app bar; this compact bar only hosts
-      // the drawer button, so the title is not duplicated on phones.
       appBar: AppBar(
-        toolbarHeight: 48,
+        toolbarHeight: 52,
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
+        title: const Text(
+          'BonInv',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: Text(
+                roleLabel,
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+            ),
+          ),
+        ],
       ),
       drawer: Drawer(
-        width: 240,
+        width: 248,
         child: SafeArea(
           bottom: false,
-          child: SideMenuBar(
-            currentIndex: _selectedIndex,
-            items: menuItems,
-            onTap: (index) => _select(index, closeDrawer: true),
-            forceExpanded: true,
+          child: Builder(
+            builder: (drawerContext) => AppSidebar(
+              groups: groups,
+              selectedIndex: _selectedIndex,
+              onSelect: (index) {
+                Navigator.pop(drawerContext);
+                _select(index);
+              },
+              collapsed: false,
+              onToggleCollapsed: () => Navigator.pop(drawerContext),
+            ),
           ),
         ),
       ),
-      // Banner diletakkan di bawah AppBar agar tidak menutupi status bar.
       body: Column(
         children: [
           const AuditFailureBanner(),
           Expanded(child: current.screen),
         ],
       ),
-    );
-  }
-
-  Widget _buildTabletLayout(_NavEntry current, List<SideMenuItem> menuItems) {
-    final localizations = AppLocalizations.of(context)!;
-    return Row(
-      children: [
-        SideMenuBar(
-          currentIndex: _selectedIndex,
-          items: menuItems,
-          onTap: _select,
-        ),
-        Expanded(
-          child: Column(
-            children: [
-              Breadcrumb(
-                items: [
-                  BreadcrumbItem(title: localizations.home),
-                  BreadcrumbItem(title: current.title),
-                ],
-              ),
-              const AuditFailureBanner(),
-              Expanded(child: current.screen),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDesktopLayout(_NavEntry current, List<SideMenuItem> menuItems) {
-    final localizations = AppLocalizations.of(context)!;
-    return Row(
-      children: [
-        SideMenuBar(
-          currentIndex: _selectedIndex,
-          items: menuItems,
-          onTap: _select,
-          isCollapsed: _isSidebarCollapsed,
-        ),
-        Expanded(
-          child: Column(
-            children: [
-              Breadcrumb(
-                items: [
-                  BreadcrumbItem(title: localizations.home),
-                  BreadcrumbItem(title: current.title),
-                ],
-              ),
-              const AuditFailureBanner(),
-              Expanded(child: current.screen),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

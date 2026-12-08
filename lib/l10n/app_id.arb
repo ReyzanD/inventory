@@ -264,7 +264,7 @@
   "totalInventoryCostAllTime": "Total Biaya Inventori (Semua Waktu)",
   "totalInventoryCostAllTimeTooltip": "Total biaya semua item inventori yang pernah ditambahkan ke sistem (berdasarkan jumlah saat ini × biaya per satuan)",
   "currentInventoryValueTooltip": "Nilai inventori saat ini (apa yang saat ini ada di stok)",
-  "potentialRevenueTooltip": "Pendapatan potensial jika semua produk yang dapat dibuat dari inventori saat ini dijual",
+  "potentialRevenueTooltip": "Nilai jual stok saat ini: jumlah tersisa x harga jual per satuan. Tidak terpengaruh menghapus produk.",
   "potentialProfitTooltip": "Keuntungan potensial = Pendapatan Potensial - Total Biaya Inventori",
   "searchHint": "Cari...",
   "noItemsMatchSearch": "Tidak ada item yang cocok dengan pencarian Anda",

@@ -29,6 +29,8 @@ import '../models/barcode_action.dart';
 import 'add_product_screen.dart';
 import '../widgets/pos/product_variant_dialog.dart';
 import '../widgets/pos/product_addon_dialog.dart';
+import '../widgets/shell/shell_models.dart';
+import '../widgets/security/owner_pin_dialog.dart';
 
 class POSScreen extends StatefulWidget {
   const POSScreen({super.key});
@@ -342,34 +344,17 @@ class _POSScreenState extends State<POSScreen> {
   }
 
   Future<void> _undoTransaction(PosTransaction transaction) async {
-    final localizations = AppLocalizations.of(context);
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations?.cancelTransaction ?? 'Cancel Transaction?'),
-        content: Text(
-          '${localizations?.cancelTransactionConfirmation ?? 'Are you sure you want to cancel this transaction?'}\n\n'
-          '${localizations?.cancelTransactionDescription ?? 'The transaction will be deleted and inventory will be restored.'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(localizations?.cancel ?? 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(localizations?.yesCancel ?? 'Yes, Cancel'),
-          ),
-        ],
-      ),
+    // Stok dikembalikan saat transaksi dihapus, jadi hanya pemilik yang boleh.
+    final summary = transaction.items.isEmpty
+        ? 'ini'
+        : '(${transaction.items.first.productName}'
+              '${transaction.items.length > 1 ? ' +${transaction.items.length - 1} lainnya' : ''})';
+    final confirmed = await confirmTransactionDeletion(
+      context,
+      transactionLabel: summary,
+      totalLabel: CurrencyUtils.formatRupiah(transaction.total),
     );
-
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     try {
       final posService = await _databaseService.posTransactionService;
@@ -1088,10 +1073,9 @@ class _POSScreenState extends State<POSScreen> {
     debugPrint('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations.posSystem),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations.posSystem,
+        subtitle: 'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.',
         actions: [
           // Only show scanner button in PRO flavor
           if (hasScanner) ...[
@@ -1120,7 +1104,6 @@ class _POSScreenState extends State<POSScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                 : Icon(Icons.download),
@@ -1134,7 +1117,6 @@ class _POSScreenState extends State<POSScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                 : Icon(AppIcons.export),
@@ -1271,8 +1253,9 @@ class _POSScreenState extends State<POSScreen> {
                         child: POSProductGrid(onProductTap: _addToCart),
                       ),
                     ),
-                    // Cart section (right side)
-                    _buildCartPanel(),
+                    // Cart section (right side) — fixed width so totals and
+                    // the pay button stay put on wide desktop windows.
+                    _buildCartPanel(width: 384),
                   ],
                 );
               }

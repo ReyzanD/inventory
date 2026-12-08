@@ -13,4 +13,7 @@ abstract class IInventoryService {
   Future<void> addProduct(Product product);
   Future<void> updateProduct(Product product);
   Future<void> deleteProduct(String id);
+
+  /// Soft delete: `null` memulihkan produk, tanggal menandainya diarsipkan.
+  Future<void> setProductArchived(String id, DateTime? archivedAt);
 }

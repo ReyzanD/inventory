@@ -48,7 +48,10 @@ class InventoryItemCard extends StatelessWidget {
         final isSmallScreen = constraints.maxWidth < 320;
         final isWideScreen = constraints.maxWidth > 320;
         final canShowDescription = constraints.maxHeight > 200;
-        final canShowSellingPrice = constraints.maxWidth > 380;
+        final canShowSellingPrice = constraints.maxWidth > 320;
+        // Kartu pendek hanya memberi ruang satu baris deskripsi; tanpa ini
+        // harga jual yang kini ikut tampil membuat kolom meluap.
+        final descriptionMaxLines = constraints.maxHeight < 240 ? 1 : 3;
 
         // Determine if we're in a very wide screen (tablet/desktop)
         final isVeryWideScreen = constraints.maxWidth > 600;
@@ -127,6 +130,7 @@ class InventoryItemCard extends StatelessWidget {
                                     isWideScreen,
                                     isVerySmallScreen,
                                     isSmallScreen,
+                                    descriptionMaxLines,
                                   ),
 
                                 // Category
@@ -220,6 +224,7 @@ class InventoryItemCard extends StatelessWidget {
                               isWideScreen,
                               isVerySmallScreen,
                               isSmallScreen,
+                              descriptionMaxLines,
                             ),
 
                           // Category
@@ -264,6 +269,31 @@ class InventoryItemCard extends StatelessWidget {
   }
 
   // Helper methods for content-efficient sizing
+  /// Status stok singkat dalam bahasa Indonesia.
+  String _stockStatus() {
+    if (quantity <= 0) return 'Habis';
+    if (quantity < lowStockThreshold) return 'Stok Menipis';
+    return 'Aman';
+  }
+
+  /// Label kategori dalam bahasa Indonesia; nilai lain ditampilkan apa adanya.
+  String _categoryLabel(String value) {
+    const labels = {
+      'food': 'Makanan',
+      'beverage': 'Minuman',
+      'beverages': 'Minuman',
+      'drink': 'Minuman',
+      'drinks': 'Minuman',
+      'general': 'Umum',
+      'electronics': 'Elektronik',
+      'clothing': 'Pakaian',
+      'other': 'Lainnya',
+      'raw material': 'Bahan Baku',
+      'bahan baku': 'Bahan Baku',
+    };
+    return labels[value.trim().toLowerCase()] ?? value;
+  }
+
   EdgeInsets _calculateOptimalPadding({
     required bool hasDescription,
     required bool hasSellingPrice,
@@ -352,30 +382,14 @@ class InventoryItemCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                // Indikator stok menipis, sejajar dengan nama supaya tidak
-                // terpotong sudut kartu seperti badge melayang sebelumnya.
-                if (quantity < lowStockThreshold)
+                // Status stok ditampilkan di chip jumlah di bawah nama.
+                if (onLowStockTap != null && quantity < lowStockThreshold)
                   GestureDetector(
                     onTap: onLowStockTap,
-                    child: Container(
-                      margin: const EdgeInsets.only(left: 6, top: 1),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'Low',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1,
-                        ),
-                      ),
+                    child: Icon(
+                      Icons.notifications_active_outlined,
+                      size: isWideScreen ? 14 : 12,
+                      color: Colors.orange.shade700,
                     ),
                   ),
               ],
@@ -419,19 +433,40 @@ class InventoryItemCard extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                '${CurrencyUtils.formatQuantity(quantity)} $unit',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: isWideScreen
-                      ? 12
-                      : isVerySmallScreen
-                      ? 9
-                      : 10,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  height: isWideScreen ? null : 1.1,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${CurrencyUtils.formatQuantity(quantity)} $unit',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isWideScreen
+                          ? 12
+                          : isVerySmallScreen
+                          ? 9
+                          : 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                      height: isWideScreen ? null : 1.1,
+                    ),
+                  ),
+                  SizedBox(width: isWideScreen ? 6 : 4),
+                  Text(
+                    _stockStatus(),
+                    style: TextStyle(
+                      color: _stockStatus() == 'Aman'
+                          ? Colors.white70
+                          : const Color(0xFFFFE08A),
+                      fontSize: isWideScreen
+                          ? 11
+                          : isVerySmallScreen
+                          ? 8
+                          : 9,
+                      fontWeight: FontWeight.w600,
+                      height: isWideScreen ? null : 1.1,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -444,6 +479,7 @@ class InventoryItemCard extends StatelessWidget {
     bool isWideScreen,
     bool isVerySmallScreen,
     bool isSmallScreen,
+    int maxLines,
   ) {
     return Builder(
       builder: (context) {
@@ -468,11 +504,7 @@ class InventoryItemCard extends StatelessWidget {
               color: isDark ? Colors.white70 : Colors.grey[600],
               height: isWideScreen ? 1.2 : 1.1,
             ),
-            maxLines: isWideScreen
-                ? 3
-                : isVerySmallScreen
-                ? 1
-                : 2,
+            maxLines: isVerySmallScreen ? 1 : maxLines,
             overflow: TextOverflow.ellipsis,
           ),
         );
@@ -511,7 +543,7 @@ class InventoryItemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            category,
+            _categoryLabel(category),
             style: TextStyle(
               fontSize: isWideScreen
                   ? 11
@@ -590,23 +622,26 @@ class InventoryItemCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'Sell: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/$unit',
+                      'Jual: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/$unit',
                       style: TextStyle(
                         fontSize: isWideScreen ? 10 : 9,
-                        color: Colors.green[600],
+                        color: isDark
+                            ? const Color(0xFF6EE7B7)
+                            : Colors.green[600],
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (isWideScreen) ...[
                       SizedBox(width: 8),
                       Container(
+                        key: const Key('inventory-margin-badge'),
                         padding: EdgeInsets.symmetric(
                           horizontal: 4,
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? Colors.green.withValues(alpha: 0.2)
+                              ? const Color(0x2E10B981)
                               : Colors.green[50],
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -614,7 +649,9 @@ class InventoryItemCard extends StatelessWidget {
                           '+${CurrencyUtils.formatRupiah(sellingPricePerUnit! - costPerUnit)}/$unit',
                           style: TextStyle(
                             fontSize: 9,
-                            color: Colors.green[700],
+                            color: isDark
+                                ? const Color(0xFFA7F3D0)
+                                : Colors.green[700],
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -654,7 +691,7 @@ class InventoryItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Added: ${dateAdded.day}/${dateAdded.month}/${dateAdded.year}',
+                  'Ditambahkan: ${dateAdded.day}/${dateAdded.month}/${dateAdded.year}',
                   style: TextStyle(
                     fontSize: isWideScreen
                         ? 9
@@ -669,17 +706,23 @@ class InventoryItemCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton(
-                iconSize: isWideScreen
-                    ? 20
-                    : isVerySmallScreen
-                    ? 16
-                    : 18,
-                icon: Icon(
-                  Icons.more_vert,
-                  color: isDark ? Colors.white70 : Colors.grey[600],
-                ),
                 color: isDark ? Color(0xFF1A2E2B) : null,
                 padding: EdgeInsets.zero,
+                // `child` dipakai (bukan `icon`) supaya tombol tidak mewarisi
+                // ukuran minimum 48px IconButton yang membuat kartu meluap.
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: Icon(
+                    Icons.more_vert,
+                    size: isWideScreen
+                        ? 18
+                        : isVerySmallScreen
+                        ? 14
+                        : 16,
+                    color: isDark ? Colors.white70 : Colors.grey[600],
+                  ),
+                ),
                 onSelected: (value) {
                   if (value == 'add_stock' && onAddStock != null) {
                     onAddStock!();

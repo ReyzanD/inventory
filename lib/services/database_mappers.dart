@@ -119,6 +119,9 @@ class DatabaseMappers {
           : null,
       variants: variants,
       addOns: addOns,
+      archivedAt: map['archivedAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['archivedAt'] as int)
+          : null,
     );
   }
 

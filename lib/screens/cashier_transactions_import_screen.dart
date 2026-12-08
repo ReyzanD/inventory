@@ -12,6 +12,7 @@ import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import 'pos_transaction_import_preview_screen.dart';
+import '../widgets/shell/shell_models.dart';
 
 /// Pemilik: impor file shift yang dikirim kasir saat tutup toko.
 class CashierTransactionsImportScreen extends StatefulWidget {
@@ -172,10 +173,9 @@ class _CashierTransactionsImportScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Impor Transaksi Kasir'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: const PageHeader(
+        title: 'Impor Transaksi Kasir',
+        subtitle: 'Terima file shift dari kasir agar penjualan masuk ke laporan.',
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

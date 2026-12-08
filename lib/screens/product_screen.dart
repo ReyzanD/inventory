@@ -15,6 +15,7 @@ import '../utils/sort_helper.dart';
 import '../utils/list_extensions.dart';
 import '../utils/debouncer.dart';
 import '../utils/safe_state_helper.dart';
+import '../utils/currency_utils.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/backup_restore_service.dart';
@@ -23,7 +24,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
-import '../services/logging_service.dart';
+import '../widgets/shell/shell_models.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({super.key});
@@ -37,6 +38,7 @@ class _ProductScreenState extends State<ProductScreen> {
   String _selectedCategory = '';
   String _selectedSort = 'Name A-Z';
   bool _isExporting = false;
+  bool _showArchived = false;
 
   final Debouncer _debouncer = Debouncer();
   final BackupRestoreService _backupService = BackupRestoreService();
@@ -51,24 +53,37 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations!.products),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations!.products,
+        subtitle: 'Menu jual, komponen resep, dan margin keuntungan.',
         actions: [
-          IconButton(
-            icon: _isExporting
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  )
-                : Icon(Icons.upload_file),
+          TextButton.icon(
+            onPressed: () => SafeStateHelper.safeSetState(this, () {
+              _showArchived = !_showArchived;
+            }),
+            icon: Icon(
+              _showArchived
+                  ? Icons.storefront_outlined
+                  : Icons.archive_outlined,
+              size: 18,
+            ),
+            label: Text(
+              _showArchived
+                  ? 'Kembali ke produk'
+                  : 'Arsip (${context.watch<InventoryProvider>().archivedProducts.length})',
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
             onPressed: _isExporting ? null : _exportProducts,
-            tooltip: 'Export Products for POS',
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.upload_file, size: 18),
+            label: const Text('Ekspor ke POS'),
           ),
         ],
       ),
@@ -142,6 +157,10 @@ class _ProductScreenState extends State<ProductScreen> {
                 ),
               ],
             );
+          }
+
+          if (_showArchived) {
+            return _buildArchivedList(context, provider, localizations);
           }
 
           // Get unique categories for the filter dropdown
@@ -293,124 +312,11 @@ class _ProductScreenState extends State<ProductScreen> {
                               });
                             },
                             onDelete: () {
-                              showDialog(
-                                context: context,
-                                builder: (BuildContext context) {
-                                  return AlertDialog(
-                                    title: Text(localizations.deleteProduct),
-                                    content: Text(
-                                      '${localizations.areYouSure} ${localizations.thisActionCannotBeUndone}\n\n${product.name}?',
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(),
-                                        child: Text(localizations.cancel),
-                                      ),
-                                      TextButton(
-                                        onPressed: () async {
-                                          try {
-                                            // Delete product first
-                                            await provider.deleteProduct(
-                                              product.id,
-                                            );
-                                            if (!context.mounted) return;
-                                            Navigator.of(context).pop();
-
-                                            // Wait a bit to ensure database transaction completes
-                                            await Future.delayed(
-                                              Duration(milliseconds: 100),
-                                            );
-                                            if (!context.mounted) return;
-
-                                            // Refresh POS products if available
-                                            try {
-                                              final posProvider =
-                                                  Provider.of<
-                                                    PosProductProvider
-                                                  >(context, listen: false);
-                                              await posProvider
-                                                  .loadImportedProducts(
-                                                    forceRefresh: true,
-                                                  );
-                                              LoggingService.info(
-                                                'POS Product Provider refreshed after deletion of ${product.name}',
-                                              );
-                                            } catch (e) {
-                                              // PosProductProvider might not be available, ignore
-                                              LoggingService.warning(
-                                                'Failed to refresh POS provider: $e',
-                                              );
-                                            }
-                                            if (!context.mounted) return;
-                                            // Show delete message (toastification doesn't support undo actions)
-                                            ErrorHandler.showInfoToast(
-                                              context,
-                                              '${localizations.products} ${localizations.delete.toLowerCase()}',
-                                              title: 'Deleted',
-                                            );
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            Navigator.of(context).pop();
-                                            // Show user-friendly error message
-                                            ErrorHandler.showErrorSnackBar(
-                                              context,
-                                              e,
-                                              customMessage:
-                                                  'Failed to delete product',
-                                              onRetry: () async {
-                                                try {
-                                                  await provider.deleteProduct(
-                                                    product.id,
-                                                  );
-                                                  if (!context.mounted) return;
-                                                  Navigator.of(context).pop();
-                                                  // Refresh POS products if available
-                                                  try {
-                                                    final posProvider =
-                                                        Provider.of<
-                                                          PosProductProvider
-                                                        >(
-                                                          context,
-                                                          listen: false,
-                                                        );
-                                                    await posProvider
-                                                        .loadImportedProducts(
-                                                          forceRefresh: true,
-                                                        );
-                                                    debugPrint(
-                                                      'POS Product Provider refreshed after deletion (retry)',
-                                                    );
-                                                  } catch (e) {
-                                                    // PosProductProvider might not be available, ignore
-                                                    debugPrint(
-                                                      'Failed to refresh POS provider (retry): $e',
-                                                    );
-                                                  }
-                                                  if (!context.mounted) return;
-                                                  ErrorHandler.showSuccessSnackBar(
-                                                    context,
-                                                    'Product deleted successfully',
-                                                  );
-                                                } catch (retryError) {
-                                                  if (!context.mounted) return;
-                                                  ErrorHandler.showErrorSnackBar(
-                                                    context,
-                                                    retryError,
-                                                  );
-                                                }
-                                              },
-                                            );
-                                          }
-                                        },
-                                        child: Text(
-                                          localizations.delete,
-                                          style: TextStyle(color: Colors.red),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
+                              _confirmArchiveProduct(
+                                context,
+                                provider,
+                                product,
+                                localizations,
                               );
                             },
                             onExpansionChanged: () {
@@ -424,6 +330,227 @@ class _ProductScreenState extends State<ProductScreen> {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _confirmArchiveProduct(
+    BuildContext context,
+    InventoryProvider provider,
+    Product product,
+    AppLocalizations localizations,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Arsipkan ${product.name}?'),
+        content: const Text(
+          'Produk ini akan disembunyikan dari daftar produk dan POS, tetapi '
+          'resep dan riwayat penjualannya tetap tersimpan.\n\n'
+          'Anda bisa memulihkannya kapan saja dari daftar Arsip.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Arsipkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await provider.archiveProduct(product.id);
+      if (!context.mounted) return;
+      await _refreshPosProducts(context);
+      if (!context.mounted) return;
+      ErrorHandler.showInfoToast(
+        context,
+        '${product.name} dipindahkan ke Arsip',
+        title: 'Produk diarsipkan',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal mengarsipkan produk',
+      );
+    }
+  }
+
+  Future<void> _restoreProduct(
+    BuildContext context,
+    InventoryProvider provider,
+    Product product,
+  ) async {
+    try {
+      await provider.restoreProduct(product.id);
+      if (!context.mounted) return;
+      await _refreshPosProducts(context);
+      if (!context.mounted) return;
+      ErrorHandler.showInfoToast(
+        context,
+        '${product.name} kembali ke daftar produk dan POS',
+        title: 'Produk dipulihkan',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal memulihkan produk',
+      );
+    }
+  }
+
+  Future<void> _confirmPermanentDelete(
+    BuildContext context,
+    InventoryProvider provider,
+    Product product,
+    AppLocalizations localizations,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Hapus permanen?'),
+        content: Text(
+          'Resep ${product.name} akan dihapus dan tidak bisa dipulihkan. '
+          'Riwayat penjualan yang sudah tercatat tetap tersimpan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await provider.deleteProduct(product.id);
+      if (!context.mounted) return;
+      await _refreshPosProducts(context);
+      if (!context.mounted) return;
+      ErrorHandler.showInfoToast(
+        context,
+        '${product.name} dihapus permanen',
+        title: 'Dihapus',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal menghapus produk',
+      );
+    }
+  }
+
+  Future<void> _refreshPosProducts(BuildContext context) async {
+    try {
+      final posProvider = Provider.of<PosProductProvider>(
+        context,
+        listen: false,
+      );
+      await posProvider.loadImportedProducts(forceRefresh: true);
+    } catch (_) {
+      // PosProductProvider might not be available, ignore.
+    }
+  }
+
+  Widget _buildArchivedList(
+    BuildContext context,
+    InventoryProvider provider,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    final archived = [...provider.archivedProducts]
+      ..sort((a, b) => a.name.compareTo(b.name));
+
+    if (archived.isEmpty) {
+      return const EmptyStateWidget(
+        icon: Icons.archive_outlined,
+        title: 'Belum ada produk diarsipkan',
+        subtitle:
+            'Produk yang diarsipkan menyimpan resep dan riwayat penjualannya.',
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      itemCount: archived.length + 1,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              '${archived.length} produk diarsipkan. Resep dan riwayat '
+              'penjualannya tetap tersimpan.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          );
+        }
+
+        final product = archived[index - 1];
+        final archivedDate = product.archivedAt;
+
+        return Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          child: ListTile(
+            title: Text(
+              product.name,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              '${product.category} · '
+              '${CurrencyUtils.formatRupiah(product.sellingPrice)}'
+              '${archivedDate != null ? ' · diarsipkan ${archivedDate.day}/${archivedDate.month}/${archivedDate.year}' : ''}',
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => _restoreProduct(context, provider, product),
+                  child: const Text('Pulihkan'),
+                ),
+                IconButton(
+                  tooltip: 'Hapus permanen',
+                  onPressed: () => _confirmPermanentDelete(
+                    context,
+                    provider,
+                    product,
+                    localizations,
+                  ),
+                  icon: const Icon(Icons.delete_forever_outlined, size: 20),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

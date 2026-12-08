@@ -94,6 +94,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
+  /// Produk boleh memakai nama yang sama; beri tahu pengguna supaya tidak
+  /// mengira entri keduanya tidak tersimpan.
+  bool _isDuplicateName(InventoryProvider provider) {
+    final name = _nameController.text.trim().toLowerCase();
+    if (name.isEmpty) return false;
+    return [...provider.products, ...provider.archivedProducts].any(
+      (p) =>
+          p.id != widget.product?.id && p.name.trim().toLowerCase() == name,
+    );
+  }
+
   Future<void> _loadCategories() async {
     try {
       final dbService = LocalDatabaseService();
@@ -203,7 +214,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       border: OutlineInputBorder(),
                     ),
                     validator: ValidationUtils.validateName,
+                    onChanged: (_) => setState(() {}),
                   ),
+                  if (_isDuplicateName(provider))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 15,
+                            color: Colors.orange.shade800,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Nama ini sudah dipakai produk lain. Produk baru '
+                              'tetap disimpan sebagai entri terpisah.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.orange.shade800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   SizedBox(height: 16),
                   TextFormField(
                     controller: _descriptionController,

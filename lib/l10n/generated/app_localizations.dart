@@ -1523,7 +1523,7 @@ abstract class AppLocalizations {
   /// No description provided for @potentialRevenueTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Potential revenue if all products that can be made from current inventory are sold'**
+  /// **'Value of current stock at selling price: remaining quantity x selling price per unit. Unaffected by deleting products.'**
   String get potentialRevenueTooltip;
 
   /// No description provided for @potentialProfitTooltip.

@@ -56,6 +56,11 @@ class InventoryService implements IInventoryService {
   }
 
   @override
+  Future<void> setProductArchived(String id, DateTime? archivedAt) async {
+    await _localService.setProductArchived(id, archivedAt);
+  }
+
+  @override
   Future<List<Product>> getAllProducts() async {
     return await _localService.getAllProducts();
   }

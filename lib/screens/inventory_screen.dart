@@ -25,6 +25,7 @@ import '../utils/app_icons.dart';
 import '../widgets/inventory_item_detail_sheet.dart';
 import '../models/expense.dart';
 import '../services/local_database_service.dart';
+import '../widgets/shell/shell_models.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -199,24 +200,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations!.inventory),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: localizations!.inventory,
+        subtitle: 'Bahan baku, harga modal, dan stok tersisa.',
         actions: [
-          IconButton(
+          OutlinedButton.icon(
+            onPressed: _isImporting ? null : _importInventoryItems,
             icon: _isImporting
                 ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Icon(AppIcons.import),
-            onPressed: _isImporting ? null : _importInventoryItems,
-            tooltip: 'Import Inventory Items',
+                : Icon(AppIcons.import, size: 18),
+            label: const Text('Impor'),
           ),
         ],
       ),

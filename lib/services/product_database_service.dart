@@ -610,6 +610,17 @@ class ProductDatabaseService {
   }
 
   /// Update product barcode
+  /// Soft delete. Baris produk (dan resepnya) tetap ada supaya riwayat
+  /// penjualan tetap bisa dibaca; hanya `archivedAt` yang diisi.
+  Future<void> setProductArchived(String id, DateTime? archivedAt) async {
+    await db.update(
+      tableProducts,
+      {'archivedAt': archivedAt?.millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> updateProductBarcode(String productId, String barcode) async {
     await db.update(
       tableProducts,

@@ -162,6 +162,22 @@ class TransactionDatabaseService {
     );
   }
 
+  /// Delete several audit entries in one batch.
+  Future<void> deleteTransactions(Iterable<String> ids) async {
+    final idList = ids.toList(growable: false);
+    if (idList.isEmpty) return;
+
+    final batch = _database.batch();
+    for (final id in idList) {
+      batch.delete(
+        LocalDatabaseService.tableTransactions,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   /// Clear all transactions
   Future<void> clearAllTransactions() async {
     await _database.delete(LocalDatabaseService.tableTransactions);

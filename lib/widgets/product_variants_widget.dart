@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../utils/currency_utils.dart';
-import '../l10n/generated/app_localizations.dart';
 import 'product_components_widget.dart';
 
 class ProductVariantsWidget extends StatefulWidget {
@@ -59,14 +58,14 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Variant'),
+        title: const Text('Hapus Varian'),
         content: Text(
-          'Are you sure you want to delete "${widget.variants[index].name}"?',
+          'Yakin ingin menghapus "${widget.variants[index].name}"?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             onPressed: () {
@@ -78,7 +77,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
               Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -96,18 +95,14 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  AppLocalizations.of(context)?.productVariants ??
-                      'Varian Produk',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                const Text(
+                  'Varian Produk',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
                   onPressed: _addVariant,
-                  tooltip: 'Add Variant',
+                  tooltip: 'Tambah Varian',
                 ),
               ],
             ),
@@ -116,7 +111,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'No variants added. Click + to add a variant.',
+                  'Belum ada varian. Klik + untuk menambahkan varian.',
                   style: TextStyle(
                     color: Colors.grey[600],
                     fontStyle: FontStyle.italic,
@@ -130,6 +125,9 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                 itemCount: widget.variants.length,
                 itemBuilder: (context, index) {
                   final variant = widget.variants[index];
+                  final modifierLabel = variant.priceModifier >= 0
+                      ? '+${CurrencyUtils.formatRupiah(variant.priceModifier)}'
+                      : CurrencyUtils.formatRupiah(variant.priceModifier);
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
@@ -141,7 +139,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Price Modifier: ${variant.priceModifier >= 0 ? '+' : ''}${CurrencyUtils.formatRupiah(variant.priceModifier)}',
+                            'Selisih Harga: $modifierLabel',
                             style: TextStyle(
                               color: variant.priceModifier >= 0
                                   ? Colors.green
@@ -150,7 +148,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                           ),
                           if (variant.components.isNotEmpty)
                             Text(
-                              '${variant.components.length} component(s)',
+                              '${variant.components.length} komponen',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey[600],
@@ -164,12 +162,12 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                           IconButton(
                             icon: const Icon(Icons.edit, size: 20),
                             onPressed: () => _editVariant(index),
-                            tooltip: 'Edit Variant',
+                            tooltip: 'Edit Varian',
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete, size: 20),
                             onPressed: () => _deleteVariant(index),
-                            tooltip: 'Delete Variant',
+                            tooltip: 'Hapus Varian',
                             color: Colors.red,
                           ),
                         ],
@@ -259,7 +257,9 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                widget.existingVariant != null ? 'Edit Variant' : 'Add Variant',
+                widget.existingVariant != null
+                    ? 'Edit Varian'
+                    : 'Tambah Varian',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -273,13 +273,13 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                       TextFormField(
                         controller: _nameController,
                         decoration: const InputDecoration(
-                          labelText: 'Variant Name',
+                          labelText: 'Nama Varian',
                           border: OutlineInputBorder(),
-                          hintText: 'e.g., Hot, Iced, Cold',
+                          hintText: 'mis. Panas, Dingin, Es',
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a variant name';
+                            return 'Nama varian wajib diisi';
                           }
                           return null;
                         },
@@ -288,27 +288,27 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                       TextFormField(
                         controller: _priceModifierController,
                         decoration: const InputDecoration(
-                          labelText: 'Price Modifier',
+                          labelText: 'Selisih Harga',
                           border: OutlineInputBorder(),
-                          hintText: '0.0 (can be negative)',
+                          hintText: '0.0 (boleh negatif)',
                           prefixText: 'Rp ',
                         ),
-                        keyboardType: TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a price modifier';
+                            return 'Selisih harga wajib diisi';
                           }
                           if (double.tryParse(value) == null) {
-                            return 'Please enter a valid number';
+                            return 'Masukkan angka yang valid';
                           }
                           return null;
                         },
                       ),
                       const SizedBox(height: 24),
                       const Text(
-                        'Variant Components (Optional)',
+                        'Komponen Varian (Opsional)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -326,7 +326,7 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                       if (_components.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         const Text(
-                          'Selected Components',
+                          'Komponen Terpilih',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -357,13 +357,13 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: const Text('Batal'),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: _saveVariant,
                     child: Text(
-                      widget.existingVariant != null ? 'Update' : 'Add',
+                      widget.existingVariant != null ? 'Perbarui' : 'Tambah',
                     ),
                   ),
                 ],

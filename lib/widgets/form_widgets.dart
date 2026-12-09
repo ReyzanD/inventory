@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../utils/form_preview_utils.dart';
 
 class CurrencyTextFormField extends StatelessWidget {
   final TextEditingController? controller;
@@ -37,12 +38,14 @@ class UnitDropdownFormField extends StatelessWidget {
   final String? value;
   final ValueChanged<String?>? onChanged;
   final List<String> units;
+  final String label;
 
   const UnitDropdownFormField({
     super.key,
     this.value,
     this.onChanged,
     this.units = const ['kg', 'g', 'mg', 'L', 'ml', 'pieces'],
+    this.label = 'Satuan',
   });
 
   @override
@@ -50,17 +53,23 @@ class UnitDropdownFormField extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return DropdownButtonFormField<String>(
       initialValue: value,
+      isExpanded: true,
       decoration: InputDecoration(
-        labelText: 'Unit',
-        border: OutlineInputBorder(),
+        labelText: label,
+        border: const OutlineInputBorder(),
         labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
       ),
       dropdownColor: isDark
-          ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
+          ? const Color(0xFF1A2E2B) // Dark green-tinted dropdown background
           : null,
       style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
       items: units
-          .map((unit) => DropdownMenuItem(value: unit, child: Text(unit)))
+          .map(
+            (unit) => DropdownMenuItem(
+              value: unit,
+              child: Text(localizedUnitName(unit)),
+            ),
+          )
           .toList(),
       onChanged: onChanged,
       icon: Icon(
@@ -93,8 +102,9 @@ class CategoryDropdownFormField extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
       initialValue: value,
+      isExpanded: true,
       decoration: InputDecoration(
-        labelText: localizations?.category ?? 'Category',
+        labelText: localizations?.category ?? 'Kategori',
         border: OutlineInputBorder(),
         labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
       ),
@@ -104,8 +114,10 @@ class CategoryDropdownFormField extends StatelessWidget {
       style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
       items: [
         ...categories.map(
-          (category) =>
-              DropdownMenuItem(value: category, child: Text(category)),
+          (category) => DropdownMenuItem(
+            value: category,
+            child: Text(localizedCategoryName(category)),
+          ),
         ),
         DropdownMenuItem(
           value: '__ADD_NEW__',
@@ -156,32 +168,33 @@ class CategoryDropdownFormField extends StatelessWidget {
             controller: controller,
             decoration: InputDecoration(
               labelText: localizations?.categoryName ?? 'Category Name',
-              hintText: localizations?.enterCategoryName ?? 'Enter category name',
-            border: OutlineInputBorder(),
-          ),
-          autofocus: true,
-          onSubmitted: (value) {
-            if (value.trim().isNotEmpty) {
-              Navigator.pop(context, value.trim());
-            }
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(localizations?.cancel ?? 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final name = controller.text.trim();
-              if (name.isNotEmpty) {
-                Navigator.pop(context, name);
+              hintText:
+                  localizations?.enterCategoryName ?? 'Enter category name',
+              border: OutlineInputBorder(),
+            ),
+            autofocus: true,
+            onSubmitted: (value) {
+              if (value.trim().isNotEmpty) {
+                Navigator.pop(context, value.trim());
               }
             },
-            child: Text(localizations?.add ?? 'Add'),
           ),
-        ],
-      );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(localizations?.cancel ?? 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) {
+                  Navigator.pop(context, name);
+                }
+              },
+              child: Text(localizations?.add ?? 'Add'),
+            ),
+          ],
+        );
       },
     );
   }

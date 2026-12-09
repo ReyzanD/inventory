@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../utils/form_preview_utils.dart';
 
 class CategoryService {
   final Database db;
@@ -62,12 +63,8 @@ class CategoryService {
     final existing = await getAllCategories();
     if (existing.isEmpty) {
       final defaults = [
-        {'name': 'General', 'type': 'both'},
-        {'name': 'Food', 'type': 'both'},
-        {'name': 'Beverages', 'type': 'both'},
-        {'name': 'Electronics', 'type': 'both'},
-        {'name': 'Clothing', 'type': 'both'},
-        {'name': 'Other', 'type': 'both'},
+        for (final name in kDefaultCategoryNames)
+          {'name': name, 'type': 'both'},
       ];
 
       for (final cat in defaults) {

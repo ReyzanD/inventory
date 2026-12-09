@@ -3,23 +3,34 @@ import '../models/inventory_item.dart';
 import '../widgets/form_widgets.dart';
 import '../utils/validation_utils.dart';
 import '../utils/form_save_helper.dart';
+import '../utils/form_preview_utils.dart';
+import '../utils/currency_utils.dart';
 import '../utils/provider_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../models/expense.dart';
 import '../utils/error_handler.dart';
-import '../widgets/shell/shell_models.dart';
+import '../themes/app_theme.dart';
 
 class AddInventoryItemScreen extends StatefulWidget {
   final InventoryItem? inventoryItem; // Make this optional for editing
 
-  const AddInventoryItemScreen({super.key, this.inventoryItem});
+  /// Optional category loader, injectable for tests and previews.
+  final Future<List<String>> Function()? loadCategories;
+
+  const AddInventoryItemScreen({
+    super.key,
+    this.inventoryItem,
+    this.loadCategories,
+  });
 
   @override
   State<AddInventoryItemScreen> createState() => _AddInventoryItemScreenState();
 }
 
 class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
+  static const double _contentMaxWidth = 820;
+
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
@@ -37,8 +48,8 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   bool _recordAsExpense = false;
 
   /// Expense entry yang dibuat saat item ini pertama kali disimpan.
-  /// Dipakai agar checkbox "Record as Expense" tetap tercentang saat edit dan
-  /// bisa dibatalkan dengan menghapus expense tersebut.
+  /// Dipakai agar checkbox "Catat sebagai Pengeluaran" tetap tercentang saat
+  /// edit dan bisa dibatalkan dengan menghapus expense tersebut.
   Expense? _linkedExpense;
 
   final List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
@@ -58,17 +69,19 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         text: widget.inventoryItem!.description,
       );
       _quantityController = TextEditingController(
-        text: widget.inventoryItem!.quantity.toString(),
+        text: editableNumber(widget.inventoryItem!.quantity),
       );
       _costPerUnitController = TextEditingController(
-        text: widget.inventoryItem!.costPerUnit.toString(),
+        text: editableNumber(widget.inventoryItem!.costPerUnit),
       );
       _sellingPriceController = TextEditingController(
-        text: widget.inventoryItem!.sellingPricePerUnit?.toString() ?? '',
+        text: widget.inventoryItem!.sellingPricePerUnit != null
+            ? editableNumber(widget.inventoryItem!.sellingPricePerUnit!)
+            : '',
       );
       _sellAsProduct = widget.inventoryItem!.sellingPricePerUnit != null;
       _lowStockThresholdController = TextEditingController(
-        text: widget.inventoryItem!.lowStockThreshold.toString(),
+        text: editableNumber(widget.inventoryItem!.lowStockThreshold),
       );
       _categoryController = TextEditingController(
         text: widget.inventoryItem!.category,
@@ -86,7 +99,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _lowStockThresholdController = TextEditingController(text: '5');
       _categoryController = TextEditingController();
       _selectedUnit = 'kg';
-      _selectedCategory = 'General';
+      _selectedCategory = 'Umum';
       _expiryDate = null;
     }
 
@@ -96,15 +109,6 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
     if (widget.inventoryItem != null) {
       _loadLinkedExpense();
-    }
-  }
-
-  void _selectQuantityTextOnFocus() {
-    if (_quantityFocusNode.hasFocus && _quantityController.text.isNotEmpty) {
-      _quantityController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _quantityController.text.length,
-      );
     }
   }
 
@@ -127,7 +131,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         _recordAsExpense = matches.isNotEmpty;
       });
     } catch (e) {
-      debugPrint('Failed to load linked expense: $e');
+      debugPrint('Gagal memuat pengeluaran terkait: $e');
     }
   }
 
@@ -135,8 +139,12 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     if (expense.category != ExpenseCategory.supplies) return false;
     final notes = expense.notes ?? '';
     if (notes.contains('inventoryItemId: ${item.id}')) return true;
-    return expense.description == 'Inventory Purchase: ${item.name}' &&
-        notes.startsWith('Initial purchase:');
+    final isInitialPurchaseNotes =
+        notes.startsWith('Initial purchase:') ||
+        notes.startsWith('Pembelian awal:');
+    return isInitialPurchaseNotes &&
+        (expense.description == 'Inventory Purchase: ${item.name}' ||
+            expense.description == 'Pembelian Inventori: ${item.name}');
   }
 
   /// Sinkronkan expense dengan pilihan checkbox saat menyimpan.
@@ -167,10 +175,10 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         final linkedNotes = notes.contains('inventoryItemId:')
             ? notes
             : '$notes${notes.isEmpty ? '' : ' | '}inventoryItemId: ${item!.id}';
-        if (linked.description != 'Inventory Purchase: $name' ||
+        if (linked.description != 'Pembelian Inventori: $name' ||
             linkedNotes != notes) {
           final updated = linked.copyWith(
-            description: 'Inventory Purchase: $name',
+            description: 'Pembelian Inventori: $name',
             notes: linkedNotes,
           );
           await expenseService.updateExpense(updated);
@@ -183,12 +191,12 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       final costPerUnit = double.tryParse(_costPerUnitController.text) ?? 0;
       final expense = Expense(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        description: 'Inventory Purchase: $name',
+        description: 'Pembelian Inventori: $name',
         amount: quantity * costPerUnit,
         category: ExpenseCategory.supplies,
         expenseDate: DateTime.now(),
         notes:
-            'Initial purchase: $quantity $_selectedUnit'
+            'Pembelian awal: $quantity $_selectedUnit'
             '${item != null ? ' | inventoryItemId: ${item.id}' : ''}',
         dateCreated: DateTime.now(),
       );
@@ -196,57 +204,56 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _linkedExpense = expense;
     } catch (e) {
       // Jangan gagalkan penyimpanan item hanya karena sinkronisasi expense.
-      debugPrint('Failed to sync expense: $e');
+      debugPrint('Gagal menyinkronkan pengeluaran: $e');
+    }
+  }
+
+  void _selectQuantityTextOnFocus() {
+    if (_quantityFocusNode.hasFocus && _quantityController.text.isNotEmpty) {
+      _quantityController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _quantityController.text.length,
+      );
     }
   }
 
   Future<void> _loadCategories() async {
+    List<String> categories;
     try {
-      final dbService = LocalDatabaseService();
-      final categoryService = await dbService.categoryService;
-      final categories = await categoryService.getCategories('inventory');
-
-      // Add default categories if empty
-      if (categories.isEmpty) {
-        _categories = [
-          'General',
-          'Food',
-          'Beverages',
-          'Electronics',
-          'Clothing',
-          'Other',
-        ];
+      if (widget.loadCategories != null) {
+        categories = await widget.loadCategories!();
       } else {
-        _categories = categories;
+        final dbService = LocalDatabaseService();
+        final categoryService = await dbService.categoryService;
+        categories = await categoryService.getCategories('inventory');
       }
+    } catch (_) {
+      categories = [];
+    }
 
-      // Set default category if not set
+    if (!mounted) return;
+
+    final resolved = categories.isEmpty
+        ? List<String>.of(kDefaultCategoryNames)
+        : List<String>.of(categories);
+
+    // Keep the stored category of an edited item selectable even when it is
+    // not part of the loaded list (for example legacy English names).
+    final existingCategory = widget.inventoryItem?.category;
+    if (existingCategory != null &&
+        existingCategory.isNotEmpty &&
+        !resolved.contains(existingCategory)) {
+      resolved.insert(0, existingCategory);
+    }
+
+    setState(() {
+      _categories = resolved;
       if (_selectedCategory.isEmpty ||
           !_categories.contains(_selectedCategory)) {
-        _selectedCategory = _categories.isNotEmpty
-            ? _categories.first
-            : 'General';
+        _selectedCategory = _categories.first;
       }
-
-      if (!mounted) return;
-      setState(() {
-        _isLoadingCategories = false;
-      });
-    } catch (e) {
-      // Fallback to default categories
-      _categories = [
-        'General',
-        'Food',
-        'Beverages',
-        'Electronics',
-        'Clothing',
-        'Other',
-      ];
-      if (!mounted) return;
-      setState(() {
-        _isLoadingCategories = false;
-      });
-    }
+      _isLoadingCategories = false;
+    });
   }
 
   Future<void> _addNewCategory(String categoryName) async {
@@ -259,7 +266,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          'Category "$categoryName" added successfully',
+          'Kategori "$categoryName" berhasil ditambahkan',
         );
       }
     } catch (e) {
@@ -267,7 +274,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         ErrorHandler.showErrorSnackBar(
           context,
           e,
-          customMessage: 'Failed to add category: ${e.toString()}',
+          customMessage: 'Gagal menambahkan kategori: ${e.toString()}',
         );
       }
     }
@@ -286,10 +293,369 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     super.dispose();
   }
 
-  Future<void> _saveItem(
-    BuildContext context,
-    AppLocalizations? localizations,
-  ) async {
+  double get _quantityValue =>
+      double.tryParse(_quantityController.text.trim()) ?? 0;
+
+  double get _costPerUnitValue =>
+      double.tryParse(_costPerUnitController.text.trim()) ?? 0;
+
+  double get _sellingPriceValue =>
+      double.tryParse(_sellingPriceController.text.trim()) ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.inventoryItem != null
+              ? localizations?.editInventoryItem ?? 'Edit Item Inventori'
+              : localizations?.addInventoryItem ?? 'Tambah Item Inventori',
+        ),
+        backgroundColor: InventoryTheme.primaryGreen,
+        foregroundColor: Colors.white,
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                  child: SizedBox(
+                    key: const Key('inventory-form-container'),
+                    width: double.infinity,
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            key: const Key('inventory-name-field'),
+                            controller: _nameController,
+                            decoration: InputDecoration(
+                              labelText: localizations?.itemName ?? 'Nama Item',
+                              border: const OutlineInputBorder(),
+                            ),
+                            validator: ValidationUtils.validateName,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            key: const Key('inventory-description-field'),
+                            controller: _descriptionController,
+                            decoration: InputDecoration(
+                              labelText:
+                                  localizations?.description ?? 'Deskripsi',
+                              hintText: 'Opsional',
+                              border: const OutlineInputBorder(),
+                            ),
+                            minLines: 1,
+                            maxLines: 3,
+                            validator: ValidationUtils.validateDescription,
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _isLoadingCategories
+                                    ? const _FieldPlaceholder()
+                                    : CategoryDropdownFormField(
+                                        key: const Key(
+                                          'inventory-category-field',
+                                        ),
+                                        value: _selectedCategory,
+                                        categories: _categories,
+                                        type: 'inventory',
+                                        onAddCategory: _addNewCategory,
+                                        onChanged: (value) {
+                                          if (value == null) return;
+                                          setState(() {
+                                            _selectedCategory = value;
+                                          });
+                                        },
+                                      ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: TextFormField(
+                                  key: const Key('inventory-low-stock-field'),
+                                  controller: _lowStockThresholdController,
+                                  decoration: InputDecoration(
+                                    labelText:
+                                        localizations?.lowStockThresholdLabel ??
+                                        'Batas Stok Rendah',
+                                    border: const OutlineInputBorder(),
+                                    hintText:
+                                        localizations?.lowStockThresholdHint ??
+                                        'Batas minimum sebelum peringatan',
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  validator: (value) =>
+                                      ValidationUtils.validatePositiveNumber(
+                                        value,
+                                        localizations?.lowStockThresholdLabel ??
+                                            'Batas Stok Rendah',
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: TextFormField(
+                                  key: const Key('inventory-quantity-field'),
+                                  controller: _quantityController,
+                                  focusNode: _quantityFocusNode,
+                                  decoration: InputDecoration(
+                                    labelText:
+                                        localizations?.quantity ?? 'Jumlah',
+                                    border: const OutlineInputBorder(),
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  validator: ValidationUtils.validateQuantity,
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 2,
+                                child: UnitDropdownFormField(
+                                  key: const Key('inventory-unit-field'),
+                                  value: _selectedUnit,
+                                  units: _units,
+                                  onChanged: (value) {
+                                    if (value == null) return;
+                                    setState(() {
+                                      _selectedUnit = value;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 3,
+                                child: CurrencyTextFormField(
+                                  key: const Key('inventory-cost-field'),
+                                  controller: _costPerUnitController,
+                                  label:
+                                      localizations?.costPerUnit ??
+                                      'Biaya per Satuan',
+                                  validator: ValidationUtils.validatePrice,
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Total Nilai Stok: '
+                              '${CurrencyUtils.formatRupiah(calculateStockValue(_quantityValue, _costPerUnitValue))}',
+                              key: const Key('inventory-total-stock-value'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? const Color(0xFFA7F3D0)
+                                    : InventoryTheme.primaryGreen,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          CheckboxListTile(
+                            key: const Key('inventory-sell-as-product'),
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Jual sebagai Produk'),
+                            subtitle: const Text(
+                              'Centang jika item ini dapat dijual langsung sebagai produk',
+                            ),
+                            value: _sellAsProduct,
+                            onChanged: (value) {
+                              setState(() {
+                                _sellAsProduct = value ?? false;
+                                if (!_sellAsProduct) {
+                                  _sellingPriceController.clear();
+                                }
+                              });
+                            },
+                            controlAffinity: ListTileControlAffinity.leading,
+                          ),
+                          if (_sellAsProduct) ...[
+                            const SizedBox(height: 8),
+                            _buildSellingPriceRow(isDark),
+                          ],
+                          const SizedBox(height: 8),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              localizations?.expiryDate ??
+                                  'Tanggal Kedaluwarsa',
+                            ),
+                            subtitle: Text(
+                              _expiryDate != null
+                                  ? localizations?.expiresOn(
+                                          _expiryDate!.day,
+                                          _expiryDate!.month,
+                                          _expiryDate!.year,
+                                        ) ??
+                                        'Kedaluwarsa: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
+                                  : localizations?.noExpiryDateSet ??
+                                        'Tidak ada tanggal kedaluwarsa',
+                            ),
+                            trailing: const Icon(Icons.calendar_today),
+                            onTap: () async {
+                              final DateTime? picked = await showDatePicker(
+                                context: context,
+                                initialDate: _expiryDate ?? DateTime.now(),
+                                firstDate: DateTime.now(),
+                                lastDate: DateTime(2100),
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  _expiryDate = picked;
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          CheckboxListTile(
+                            key: const Key('inventory-record-as-expense'),
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Catat sebagai Pengeluaran'),
+                            subtitle: const Text(
+                              'Ototomatis buat catatan pengeluaran untuk pembelian stok ini',
+                            ),
+                            value: _recordAsExpense,
+                            onChanged: (value) {
+                              setState(() {
+                                _recordAsExpense = value ?? false;
+                              });
+                            },
+                            controlAffinity: ListTileControlAffinity.leading,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _buildFooter(localizations, isDark),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSellingPriceRow(bool isDark) {
+    final cost = _costPerUnitValue;
+    final sellingPrice = _sellingPriceValue;
+    final margin = calculateProfitMarginPercent(
+      sellingPrice: sellingPrice,
+      cost: cost,
+    );
+    final isLoss = sellingPrice < cost;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CurrencyTextFormField(
+          key: const Key('inventory-selling-price-field'),
+          controller: _sellingPriceController,
+          label:
+              AppLocalizations.of(context)?.sellingPricePerUnit ??
+              'Harga Jual per Satuan',
+          validator: ValidationUtils.validatePrice,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Margin keuntungan: ${margin.toStringAsFixed(2)}%',
+          key: const Key('inventory-margin-preview'),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: isLoss
+                ? const Color(0xFFB91C1C)
+                : (isDark
+                      ? const Color(0xFFA7F3D0)
+                      : InventoryTheme.primaryGreen),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooter(AppLocalizations? localizations, bool isDark) {
+    final surface = isDark ? const Color(0xFF0D1B1A) : Colors.white;
+    return Container(
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+          child: SizedBox(
+            width: double.infinity,
+            child: Row(
+              key: const Key('inventory-form-footer'),
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  key: const Key('inventory-cancel-button'),
+                  onPressed: () => Navigator.maybePop(context),
+                  child: Text(localizations?.cancel ?? 'Batal'),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  key: const Key('inventory-save-button'),
+                  onPressed: _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: InventoryTheme.primaryGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                  ),
+                  child: Text(
+                    widget.inventoryItem != null
+                        ? 'Perbarui Item'
+                        : 'Simpan Item',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save() async {
+    final localizations = AppLocalizations.of(context);
     final success = await FormSaveHelper.saveInventoryItem(
       context: context,
       formKey: _formKey,
@@ -308,403 +674,30 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
           : (item) => context.inventoryProvider.addInventoryItem(item),
       successMessage: widget.inventoryItem != null
           ? localizations?.inventoryItemUpdatedSuccessfully ??
-                'Inventory item updated successfully'
+                'Item inventori berhasil diperbarui'
           : localizations?.inventoryItemAddedSuccessfully ??
-                'Inventory item added successfully',
+                'Item inventori berhasil ditambahkan',
     );
 
     if (success) {
       await _syncExpense();
     }
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (success) {
       Navigator.pop(context);
     }
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: PageHeader(
-        title: widget.inventoryItem != null
-            ? localizations?.editInventoryItem ?? 'Edit Bahan Inventori'
-            : localizations?.addInventoryItem ?? 'Tambah Bahan Inventori',
-        subtitle: 'Lengkapi informasi bahan dan pengaturan stok.',
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
-          child: Form(
-            key: _formKey,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 880;
-                final general = _buildGeneralSection(localizations);
-                final stock = _buildStockSection(localizations);
-                final classification = _buildClassificationSection(
-                  localizations,
-                );
-                final options = _buildOptionsSection();
-
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-                  children: [
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              children: [
-                                general,
-                                const SizedBox(height: 24),
-                                classification,
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 24),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                stock,
-                                const SizedBox(height: 24),
-                                options,
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...[
-                      general,
-                      const SizedBox(height: 24),
-                      stock,
-                      const SizedBox(height: 24),
-                      classification,
-                      const SizedBox(height: 24),
-                      options,
-                    ],
-                    const SizedBox(height: 28),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(localizations?.cancel ?? 'Batal'),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: () => _saveItem(context, localizations),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).primaryColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 22,
-                              vertical: 16,
-                            ),
-                          ),
-                          child: Text(
-                            widget.inventoryItem != null
-                                ? 'Simpan Perubahan'
-                                : 'Simpan Bahan',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGeneralSection(AppLocalizations? localizations) {
-    return _FormSection(
-      title: 'Informasi Bahan',
-      subtitle: 'Nama dan deskripsi yang tampil di daftar inventori.',
-      icon: Icons.inventory_2_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextFormField(
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: localizations?.itemName ?? 'Nama Bahan',
-              border: const OutlineInputBorder(),
-            ),
-            validator: ValidationUtils.validateName,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _descriptionController,
-            decoration: InputDecoration(
-              labelText: localizations?.description ?? 'Deskripsi',
-              border: const OutlineInputBorder(),
-            ),
-            minLines: 2,
-            maxLines: 4,
-            validator: ValidationUtils.validateDescription,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStockSection(AppLocalizations? localizations) {
-    return _FormSection(
-      title: 'Stok & Harga',
-      subtitle: 'Jumlah stok saat ini dan harga modal per satuan.',
-      icon: Icons.payments_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  controller: _quantityController,
-                  focusNode: _quantityFocusNode,
-                  decoration: InputDecoration(
-                    labelText: localizations?.quantity ?? 'Jumlah',
-                    border: const OutlineInputBorder(),
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: ValidationUtils.validateQuantity,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 1,
-                child: DropdownButtonFormField<String>(
-                  initialValue: _selectedUnit,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: localizations?.unit ?? 'Satuan',
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: _units
-                      .map(
-                        (unit) =>
-                            DropdownMenuItem(value: unit, child: Text(unit)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _selectedUnit = value;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          CurrencyTextFormField(
-            controller: _costPerUnitController,
-            label: localizations?.costPerUnit ?? 'Harga Modal per Satuan',
-            validator: ValidationUtils.validatePrice,
-          ),
-          const SizedBox(height: 8),
-          CheckboxListTile(
-            title: const Text('Jual sebagai Produk'),
-            subtitle: const Text(
-              'Centang jika item ini dapat dijual langsung sebagai produk',
-            ),
-            value: _sellAsProduct,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            onChanged: (value) {
-              setState(() {
-                _sellAsProduct = value ?? false;
-                if (!_sellAsProduct) {
-                  _sellingPriceController.clear();
-                }
-              });
-            },
-          ),
-          if (_sellAsProduct)
-            CurrencyTextFormField(
-              controller: _sellingPriceController,
-              label:
-                  localizations?.sellingPricePerUnit ?? 'Harga Jual per Satuan',
-              validator: _sellAsProduct ? ValidationUtils.validatePrice : null,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildClassificationSection(AppLocalizations? localizations) {
-    return _FormSection(
-      title: 'Klasifikasi & Peringatan',
-      subtitle: 'Kategori, batas stok minimum, dan masa kedaluwarsa.',
-      icon: Icons.category_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_isLoadingCategories)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            CategoryDropdownFormField(
-              value: _selectedCategory,
-              categories: _categories,
-              type: 'inventory',
-              onAddCategory: _addNewCategory,
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() {
-                  _selectedCategory = value;
-                });
-              },
-            ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _lowStockThresholdController,
-            decoration: InputDecoration(
-              labelText:
-                  localizations?.lowStockThresholdLabel ?? 'Batas Stok Minimum',
-              border: const OutlineInputBorder(),
-              hintText:
-                  localizations?.lowStockThresholdHint ??
-                  'Batas peringatan stok menipis',
-            ),
-            keyboardType: TextInputType.number,
-            validator: (value) => ValidationUtils.validatePositiveNumber(
-              value,
-              localizations?.lowStockThresholdLabel ?? 'Batas Stok Minimum',
-            ),
-          ),
-          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(localizations?.expiryDate ?? 'Tanggal Kedaluwarsa'),
-            subtitle: Text(
-              _expiryDate != null
-                  ? localizations?.expiresOn(
-                          _expiryDate!.day,
-                          _expiryDate!.month,
-                          _expiryDate!.year,
-                        ) ??
-                        'Kedaluwarsa: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
-                  : localizations?.noExpiryDateSet ??
-                        'Belum ada tanggal kedaluwarsa',
-            ),
-            trailing: const Icon(Icons.calendar_today),
-            onTap: () async {
-              final DateTime? picked = await showDatePicker(
-                context: context,
-                initialDate: _expiryDate ?? DateTime.now(),
-                firstDate: DateTime.now(),
-                lastDate: DateTime(2100),
-              );
-              if (picked != null) {
-                setState(() {
-                  _expiryDate = picked;
-                });
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOptionsSection() {
-    return _FormSection(
-      title: 'Pencatatan',
-      subtitle: 'Opsi pencatatan tambahan untuk bahan ini.',
-      icon: Icons.receipt_long_outlined,
-      child: CheckboxListTile(
-        title: const Text('Record as Expense'),
-        subtitle: const Text(
-          'Automatically create expense entry for this purchase',
-        ),
-        value: _recordAsExpense,
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        onChanged: (value) {
-          setState(() {
-            _recordAsExpense = value ?? false;
-          });
-        },
-      ),
-    );
-  }
 }
 
-/// Bagian formulir dengan judul, deskripsi, dan kartu isi.
-class _FormSection extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Widget child;
-
-  const _FormSection({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.child,
-  });
+class _FieldPlaceholder extends StatelessWidget {
+  const _FieldPlaceholder();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 18, color: theme.colorScheme.primary),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(padding: const EdgeInsets.all(20), child: child),
-        ),
-      ],
+    return const SizedBox(
+      height: 56,
+      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
     );
   }
 }

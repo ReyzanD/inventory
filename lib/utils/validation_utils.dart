@@ -3,13 +3,13 @@ class ValidationUtils {
   /// Validate item name
   static String? validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Name is required';
+      return 'Nama wajib diisi';
     }
     if (value.trim().length < 2) {
-      return 'Name must be at least 2 characters';
+      return 'Nama minimal 2 karakter';
     }
     if (value.trim().length > 100) {
-      return 'Name must be less than 100 characters';
+      return 'Nama maksimal 100 karakter';
     }
     return null;
   }
@@ -17,7 +17,7 @@ class ValidationUtils {
   /// Validate description
   static String? validateDescription(String? value) {
     if (value != null && value.trim().length > 500) {
-      return 'Description must be less than 500 characters';
+      return 'Deskripsi maksimal 500 karakter';
     }
     return null;
   }
@@ -25,62 +25,64 @@ class ValidationUtils {
   /// Validate quantity (positive numbers only)
   static String? validateQuantity(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Quantity is required';
+      return 'Jumlah wajib diisi';
     }
-    
+
     final numValue = double.tryParse(value);
     if (numValue == null) {
-      return 'Please enter a valid number';
+      return 'Masukkan angka yang valid';
     }
-    
+
     if (numValue <= 0) {
-      return 'Quantity must be greater than 0';
+      return 'Jumlah harus lebih dari 0';
     }
-    
-    if (numValue > 999999) { // Reasonable upper limit
-      return 'Quantity is too large';
+
+    if (numValue > 999999) {
+      // Reasonable upper limit
+      return 'Jumlah terlalu besar';
     }
-    
+
     return null;
   }
 
   /// Validate price (positive numbers only)
   static String? validatePrice(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Price is required';
+      return 'Harga wajib diisi';
     }
-    
+
     final numValue = double.tryParse(value);
     if (numValue == null) {
-      return 'Please enter a valid number';
+      return 'Masukkan angka yang valid';
     }
-    
+
     if (numValue < 0) {
-      return 'Price cannot be negative';
+      return 'Harga tidak boleh negatif';
     }
-    
-    if (numValue > 999999) { // Reasonable upper limit
-      return 'Price is too large';
+
+    if (numValue > 999999) {
+      // Reasonable upper limit
+      return 'Harga terlalu besar';
     }
-    
+
     return null;
   }
 
   /// Validate positive number
   static String? validatePositiveNumber(String? value, String fieldName) {
     if (value == null || value.trim().isEmpty) {
-      return '$fieldName is required';
+      return '$fieldName wajib diisi';
     }
-    
+
     final numValue = double.tryParse(value);
     if (numValue == null) {
-      return 'Please enter a valid number for $fieldName';
+      return 'Masukkan angka yang valid untuk $fieldName';
     }
-    
+
     if (numValue <= 0) {
-      return '$fieldName must be greater than 0';
+      return '$fieldName harus lebih dari 0';
     }
-    
+
     return null;
   }
 
@@ -94,17 +96,17 @@ class ValidationUtils {
 
     // Check length (typical barcodes are 8-13 digits, but allow longer for custom codes)
     if (barcode.length < 3) {
-      return 'Barcode must be at least 3 characters';
+      return 'Barcode minimal 3 karakter';
     }
 
     if (barcode.length > 50) {
-      return 'Barcode must be less than 50 characters';
+      return 'Barcode maksimal 50 karakter';
     }
 
     // Allow alphanumeric and common barcode characters
     final validPattern = RegExp(r'^[A-Za-z0-9\-_]+$');
     if (!validPattern.hasMatch(barcode)) {
-      return 'Barcode can only contain letters, numbers, hyphens, and underscores';
+      return 'Barcode hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah';
     }
 
     return null;

@@ -50,5 +50,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Laporan Gradle yang dihasilkan ulang tiap build (mis. problems-report.html)
+/android/build/
 
 nul

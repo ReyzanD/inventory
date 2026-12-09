@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../utils/currency_utils.dart';
 import '../utils/type_converter.dart';
 
 enum NotificationType {
   lowStock,
   expiry,
-  general
+  general,
+  // Ditambahkan di akhir agar `type.index` notifikasi lama tidak bergeser.
+  margin,
 }
 
 class InventoryNotification {
@@ -39,6 +42,29 @@ class InventoryNotification {
       title: 'Low Stock Alert',
       message: '$itemName has low stock: $currentQuantity $unit remaining (threshold: $threshold $unit)',
       type: NotificationType.lowStock,
+      timestamp: DateTime.now(),
+    );
+  }
+
+  /// Produk yang harga jualnya tidak menutup HPP: setiap unit terjual tidak
+  /// menambah laba, sehingga target keuntungan tak bisa ditutup olehnya.
+  static InventoryNotification lowMargin({
+    required String id,
+    required String productName,
+    required double sellingPrice,
+    required double cogs,
+  }) {
+    final difference = sellingPrice - cogs;
+    final differenceText = difference == 0
+        ? 'tidak ada laba per unit'
+        : 'rugi ${CurrencyUtils.formatRupiah(difference.abs())} per unit';
+    return InventoryNotification(
+      id: id,
+      title: 'Margin Produk Tidak Sehat',
+      message:
+          '$productName dijual ${CurrencyUtils.formatRupiah(sellingPrice)} '
+          'sementara HPP ${CurrencyUtils.formatRupiah(cogs)}: $differenceText.',
+      type: NotificationType.margin,
       timestamp: DateTime.now(),
     );
   }
@@ -91,6 +117,8 @@ class InventoryNotification {
         return Icons.inventory_2;
       case NotificationType.expiry:
         return Icons.calendar_today;
+      case NotificationType.margin:
+        return Icons.trending_down;
       default:
         return Icons.notifications;
     }
@@ -103,6 +131,8 @@ class InventoryNotification {
         return Colors.red;
       case NotificationType.expiry:
         return Colors.orange;
+      case NotificationType.margin:
+        return const Color(0xFFB45309);
       default:
         return Theme.of(context).primaryColor;
     }

@@ -48,6 +48,29 @@ class FinancialService {
     }
   }
 
+  /// Jumlah unit terjual pada periode, dipakai untuk menaksir berapa unit lagi
+  /// yang perlu dijual agar target keuntungan tercapai.
+  Future<int> getSoldUnitCount({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final List<PosTransaction> transactions =
+        startDate != null && endDate != null
+        ? await _posTransactionService.getPosTransactionsByDateRange(
+            startDate,
+            endDate,
+          )
+        : await _posTransactionService.getAllPosTransactions();
+
+    var units = 0;
+    for (final transaction in transactions) {
+      for (final item in transaction.items) {
+        units += item.quantity;
+      }
+    }
+    return units;
+  }
+
   /// Calculate profit (Revenue - Expenses)
   Future<double> getProfit({
     DateTime? startDate,

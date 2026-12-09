@@ -18,7 +18,9 @@ class NotificationScreen extends ConsumerWidget {
     return Scaffold(
       appBar: PageHeader(
         title: localizations!.notifications,
-        subtitle: 'Peringatan stok menipis dan bahan yang mendekati kedaluwarsa.',
+        subtitle:
+            'Peringatan stok menipis, margin produk tidak sehat, dan bahan '
+            'yang mendekati kedaluwarsa.',
       ),
       body: notifications.isEmpty
               ? Center(

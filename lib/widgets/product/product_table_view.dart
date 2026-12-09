@@ -16,7 +16,16 @@ class ProductTableView extends StatefulWidget {
   final ValueChanged<Product> onEdit;
   final ValueChanged<Product> onArchive;
 
-  static const double _minTableWidth = 920.0;
+  /// Sisa laba yang masih perlu dicapai bulan ini. Dipakai kolom "Unit ke
+  /// Target": perkiraan unit produk ini yang harus terjual untuk menutupnya.
+  /// 0 berarti target tidak diatur/tercapai dan kolom berisi "-".
+  final double targetRemaining;
+
+  /// Apakah target keuntungan sedang diatur. Dipakai menandai produk yang
+  /// marginnya tidak akan pernah bisa menutup target (harga jual ≤ HPP).
+  final bool hasProfitTarget;
+
+  static const double _minTableWidth = 1020.0;
 
   const ProductTableView({
     super.key,
@@ -25,6 +34,8 @@ class ProductTableView extends StatefulWidget {
     required this.calculateCogs,
     required this.onEdit,
     required this.onArchive,
+    this.targetRemaining = 0,
+    this.hasProfitTarget = false,
   });
 
   @override
@@ -138,6 +149,10 @@ class _ProductTableViewState extends State<ProductTableView> {
           Expanded(
             flex: 18,
             child: Text('Margin Keuntungan', style: headerStyle),
+          ),
+          Expanded(
+            flex: 12,
+            child: Text('Unit ke Target', style: headerStyle),
           ),
           Expanded(flex: 13, child: Text('Komponen', style: headerStyle)),
           SizedBox(
@@ -300,6 +315,21 @@ class _ProductTableViewState extends State<ProductTableView> {
                     ),
                   ),
                 ),
+                // Unit ke Target
+                Expanded(
+                  flex: 12,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildTargetUnitsCell(
+                      hasRecipe: hasRecipe,
+                      cogs: cogs,
+                      sellingPrice: product.sellingPrice,
+                      isDark: isDark,
+                      secondaryText: secondaryText,
+                      primaryText: primaryText,
+                    ),
+                  ),
+                ),
                 // Komponen
                 Expanded(
                   flex: 13,
@@ -388,6 +418,50 @@ class _ProductTableViewState extends State<ProductTableView> {
             borderColor: borderColor,
           ),
       ],
+    );
+  }
+
+  /// Perkiraan unit produk ini untuk menutup sisa target keuntungan bulan ini.
+  Widget _buildTargetUnitsCell({
+    required bool hasRecipe,
+    required double cogs,
+    required double sellingPrice,
+    required bool isDark,
+    required Color secondaryText,
+    required Color primaryText,
+  }) {
+    final unitProfit = sellingPrice - cogs;
+    final remaining = widget.targetRemaining;
+
+    // Harga jual ≤ HPP: berapa pun unit terjual, produk ini tidak menambah laba
+    // sehingga target tidak akan pernah tertutup olehnya.
+    if (widget.hasProfitTarget && hasRecipe && cogs > 0 && unitProfit <= 0) {
+      return _TargetWarningBadge(isDark: isDark);
+    }
+
+    final units = hasRecipe && cogs > 0 && unitProfit > 0 && remaining > 0
+        ? (remaining / unitProfit).ceil()
+        : null;
+
+    if (units == null) {
+      return Text('-', style: TextStyle(fontSize: 13, color: secondaryText));
+    }
+
+    return Tooltip(
+      message:
+          'Perkiraan unit untuk menutup sisa target keuntungan bulan ini '
+          '(laba ${CurrencyUtils.formatRupiah(unitProfit)}/unit)',
+      child: Text(
+        '≈ $units unit',
+        key: const Key('product-target-units'),
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: primaryText,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 
@@ -488,6 +562,13 @@ class _ProductTableViewState extends State<ProductTableView> {
         ? Colors.white.withValues(alpha: 0.03)
         : const Color(0xFFF8FAFC);
     final secondaryText = isDark ? Colors.white70 : Colors.grey[600]!;
+    final unitProfit = product.sellingPrice - cogs;
+    final hasMargin = cogs > 0;
+    final marginPercent = hasMargin ? (unitProfit / cogs) * 100 : 0.0;
+    final unitsForTarget =
+        hasMargin && unitProfit > 0 && widget.targetRemaining > 0
+        ? (widget.targetRemaining / unitProfit).ceil()
+        : null;
 
     return Container(
       key: Key('product-expanded-${product.id}'),
@@ -541,6 +622,41 @@ class _ProductTableViewState extends State<ProductTableView> {
                         color: isDark ? Colors.white70 : Colors.grey[700],
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                // Ringkasan kontribusi produk ini terhadap keuntungan.
+                Wrap(
+                  key: const Key('product-contribution-summary'),
+                  spacing: 16,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      'Laba/unit: ${unitProfit >= 0 ? '+' : ''}'
+                      '${CurrencyUtils.formatRupiah(unitProfit)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: unitProfit >= 0
+                            ? (isDark
+                                  ? const Color(0xFF6EE7B7)
+                                  : Colors.green[700]!)
+                            : (isDark
+                                  ? const Color(0xFFFCA5A5)
+                                  : Colors.red[700]!),
+                      ),
+                    ),
+                    if (hasMargin)
+                      Text(
+                        'Margin: ${marginPercent >= 0 ? '+' : ''}'
+                        '${marginPercent.toStringAsFixed(1)}%',
+                        style: TextStyle(fontSize: 12, color: secondaryText),
+                      ),
+                    if (unitsForTarget != null)
+                      Text(
+                        '≈ $unitsForTarget unit untuk target',
+                        style: TextStyle(fontSize: 12, color: secondaryText),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -607,6 +723,52 @@ class _ProductTableViewState extends State<ProductTableView> {
                 }),
               ],
             ),
+    );
+  }
+}
+
+/// Penanda produk yang marginnya tidak bisa menyumbang ke target keuntungan.
+class _TargetWarningBadge extends StatelessWidget {
+  final bool isDark;
+
+  const _TargetWarningBadge({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isDark ? const Color(0x33F59E0B) : const Color(0xFFFEF3C7);
+    final fg = isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+
+    return Tooltip(
+      message:
+          'Harga jual sama atau lebih rendah dari HPP, jadi produk ini tidak '
+          'menambah laba untuk target keuntungan.',
+      child: Container(
+        key: const Key('product-target-warning'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.warning_amber_rounded, size: 12, color: fg),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                'Tak capai target',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

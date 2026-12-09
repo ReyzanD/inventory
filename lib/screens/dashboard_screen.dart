@@ -4,6 +4,9 @@ import '../providers/inventory_provider.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/dashboard_chart.dart';
 import '../services/analytics_service.dart';
+import '../services/profit_target_service.dart';
+import '../utils/profit_target.dart';
+import '../widgets/financial/profit_target_card.dart';
 import 'inventory_cost_tracking_screen.dart';
 import 'inventory_screen.dart';
 import 'pdf_report_generator.dart';
@@ -21,9 +24,13 @@ class AnalyticsDashboard extends StatefulWidget {
 }
 
 class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
+  /// Progres target keuntungan periode berjalan; null selama belum terbaca.
+  ProfitTargetProgress? _targetProgress;
+
   @override
   void initState() {
     super.initState();
+    _loadTargetProgress();
     // Provider utama sudah memuat data, tetapi pada cold start dashboard bisa
     // tampil lebih dulu dengan daftar kosong. Pastikan datanya dimuat sekali
     // lagi; pemanggilan kedua diabaikan bila pemuatan masih berjalan.
@@ -38,6 +45,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         await provider.loadProducts();
       }
     });
+  }
+
+  /// Target dimuat terpisah dari data inventori supaya kegagalan penyimpanan
+  /// preferensi tidak berpengaruh ke KPI lain.
+  Future<void> _loadTargetProgress() async {
+    final progress = await ProfitTargetService().load();
+    if (!mounted || progress == null) return;
+    setState(() => _targetProgress = progress);
   }
 
   @override
@@ -85,6 +100,18 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     totalValue: analyticsData['totalInventoryValue'],
                     lowStockItems: analyticsData['lowStockItems'],
                   ),
+
+                  if (_targetProgress != null) ...[
+                    const SizedBox(height: 20),
+                    ProfitTargetCard(
+                      target: _targetProgress!.target,
+                      achieved: _targetProgress!.profit,
+                      soldUnits: _targetProgress!.soldUnits,
+                      periodLabel: profitTargetRangeLabel(
+                        _targetProgress!.period,
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 20),
 

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../services/profit_target_service.dart';
+import '../../utils/currency_utils.dart';
+import '../../utils/profit_target.dart';
 import '../notification_badge.dart';
 
 /// Persistent top bar of the desktop shell: global search, notifications and
@@ -13,6 +16,13 @@ class AppTopBar extends StatelessWidget {
   final bool isCashier;
   final int notificationCount;
 
+  /// Progres target keuntungan periode berjalan; null = belum terbaca/tidak
+  /// ada target, sehingga chip disembunyikan.
+  final ProfitTargetProgress? targetProgress;
+
+  /// Membuka dashboard keuangan saat chip target ditekan.
+  final VoidCallback? onTargetTap;
+
   const AppTopBar({
     super.key,
     required this.onSearch,
@@ -22,6 +32,8 @@ class AppTopBar extends StatelessWidget {
     required this.isCashier,
     this.onRoleTap,
     this.notificationCount = 0,
+    this.targetProgress,
+    this.onTargetTap,
   });
 
   @override
@@ -44,8 +56,14 @@ class AppTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildSearch(context),
+          // Flexible: kotak cari menyusut lebih dulu saat top bar sempit,
+          // supaya chip target dan notifikasi tidak meluber.
+          Flexible(child: _buildSearch(context)),
           const Spacer(),
+          if (targetProgress != null && targetProgress!.hasTarget) ...[
+            _buildTargetChip(context),
+            const SizedBox(width: 8),
+          ],
           Tooltip(
             message: 'Notifikasi',
             child: IconButton(
@@ -70,13 +88,85 @@ class AppTopBar extends StatelessWidget {
     );
   }
 
+  /// Ringkasan progres target keuntungan agar terlihat dari layar mana pun.
+  Widget _buildTargetChip(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final progress = targetProgress!;
+    final ratio = (progress.profit / progress.target).clamp(0.0, 1.0);
+    final reached = progress.profit >= progress.target;
+    final accent = isDark
+        ? const Color(0xFF6EE7B7)
+        : theme.colorScheme.primary;
+
+    final details =
+        'Target keuntungan ${profitTargetRangeLabel(progress.period)}: '
+        '${CurrencyUtils.formatRupiah(progress.profit)} dari '
+        '${CurrencyUtils.formatRupiah(progress.target)}';
+
+    return Tooltip(
+      message: onTargetTap == null ? details : '$details\nKlik untuk rincian',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTargetTap,
+          mouseCursor: onTargetTap == null
+              ? MouseCursor.defer
+              : SystemMouseCursors.click,
+          borderRadius: BorderRadius.circular(999),
+          child: Ink(
+            key: const Key('top-bar-target-chip'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.14 : 0.10),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  reached ? Icons.emoji_events : Icons.flag_outlined,
+                  size: 14,
+                  color: accent,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '${(ratio * 100).toStringAsFixed(0)}%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 44,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 4,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSearch(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final fill = isDark ? const Color(0xFF1C2A27) : const Color(0xFFF3F6F5);
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420, minWidth: 220),
+      constraints: const BoxConstraints(maxWidth: 420),
       child: Material(
         color: fill,
         borderRadius: BorderRadius.circular(10),

@@ -23,6 +23,8 @@ const List<ProductSortOption> kProductSortOptions = [
   ProductSortOption('Price High-Low', 'Harga Tertinggi'),
   ProductSortOption('Price Low-High', 'Harga Terendah'),
   ProductSortOption('Margin High-Low', 'Margin Tertinggi'),
+  ProductSortOption('Target Units Low-High', 'Unit Target Terendah'),
+  ProductSortOption('Target Units High-Low', 'Unit Target Tertinggi'),
   ProductSortOption('Date Added (Newest)', 'Terbaru Ditambahkan'),
 ];
 

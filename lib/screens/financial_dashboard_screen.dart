@@ -3,15 +3,18 @@ import 'package:printing/printing.dart';
 import '../services/local_database_service.dart';
 import '../services/financial_service.dart';
 import '../services/financial_pdf_service.dart';
+import '../services/profit_target_service.dart';
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
 import '../utils/app_icons.dart';
 import '../utils/error_handler.dart';
 import '../utils/financial_period.dart';
+import '../utils/profit_target.dart';
 import 'add_edit_expense_screen.dart';
 import '../widgets/financial/financial_summary_cards.dart';
 import '../widgets/financial/revenue_payment_chart.dart';
 import '../widgets/financial/expenses_category_chart.dart';
+import '../widgets/financial/profit_target_card.dart';
 import '../widgets/shell/shell_models.dart';
 
 class FinancialDashboardScreen extends StatefulWidget {
@@ -19,7 +22,17 @@ class FinancialDashboardScreen extends StatefulWidget {
   /// leave this null and initialize the service from the local database.
   final FinancialService? financialService;
 
-  const FinancialDashboardScreen({super.key, this.financialService});
+  /// Rentang awal, dipakai saat layar dibuka dari chip target di top bar agar
+  /// filter periode langsung cocok dengan periode target.
+  final DateTime? initialStart;
+  final DateTime? initialEnd;
+
+  const FinancialDashboardScreen({
+    super.key,
+    this.financialService,
+    this.initialStart,
+    this.initialEnd,
+  });
 
   @override
   State<FinancialDashboardScreen> createState() =>
@@ -38,12 +51,16 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
   bool _isExporting = false;
   Map<String, dynamic>? _financialSummary;
 
+  /// Target dan laba periode berjalan untuk kartu progres target keuntungan.
+  double _profitTarget = 0;
+  ProfitTargetPeriod _profitTargetPeriod = ProfitTargetPeriod.monthly;
+  double _targetPeriodProfit = 0;
+  int _targetPeriodSoldUnits = 0;
+
   @override
   void initState() {
     super.initState();
-    final range = financialPeriodRange(_period);
-    _startDate = range.start;
-    _endDate = range.end;
+    _applyInitialRange();
 
     if (widget.financialService != null) {
       _financialService = widget.financialService;
@@ -51,6 +68,36 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
     } else {
       _initializeService();
     }
+  }
+
+  void _applyInitialRange() {
+    final start = widget.initialStart;
+    final end = widget.initialEnd;
+    if (start == null || end == null) {
+      final range = financialPeriodRange(_period);
+      _startDate = range.start;
+      _endDate = range.end;
+      return;
+    }
+
+    // Periode target harian/mingguan tidak punya preset, jadi pakai rentang
+    // kustom agar angkanya persis sama dengan target.
+    _period = FinancialPeriod.custom;
+    _startDate = start;
+    _endDate = end;
+  }
+
+  @override
+  void didUpdateWidget(covariant FinancialDashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final start = widget.initialStart;
+    final end = widget.initialEnd;
+    if (start == null || end == null) return;
+    if (start == oldWidget.initialStart && end == oldWidget.initialEnd) return;
+
+    _applyInitialRange();
+    setState(() {});
+    _loadFinancialData();
   }
 
   @override
@@ -94,11 +141,17 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         startDate: _startDate,
         endDate: _endDate,
       );
+
       if (!mounted) return;
       setState(() {
         _financialSummary = summary;
+        _targetPeriodProfit = (summary['profit'] as num).toDouble();
         _isLoading = false;
       });
+
+      // Target dimuat setelah data utama tampil: penyimpanan preferensi yang
+      // lambat/tidak tersedia tidak boleh menahan dashboard di status loading.
+      await _loadProfitTarget();
     } catch (error) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
@@ -110,6 +163,22 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  /// Baca target keuntungan periode berjalan untuk kartu progres, memakai
+  /// loader yang sama dengan dashboard utama.
+  Future<void> _loadProfitTarget() async {
+    final progress = await ProfitTargetService(
+      financialService: () async => _financialService!,
+    ).load();
+    if (!mounted || progress == null) return;
+
+    setState(() {
+      _profitTarget = progress.target;
+      _profitTargetPeriod = progress.period;
+      _targetPeriodProfit = progress.profit;
+      _targetPeriodSoldUnits = progress.soldUnits;
+    });
   }
 
   void _applyPeriod(FinancialPeriod period) {
@@ -348,6 +417,13 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
                   expenses: summary['expenses'] as double,
                   profit: summary['profit'] as double,
                   profitMargin: summary['profitMargin'] as double,
+                ),
+                const SizedBox(height: 20),
+                ProfitTargetCard(
+                  target: _profitTarget,
+                  achieved: _targetPeriodProfit,
+                  soldUnits: _targetPeriodSoldUnits,
+                  periodLabel: profitTargetRangeLabel(_profitTargetPeriod),
                 ),
                 const SizedBox(height: 20),
                 _buildCharts(summary),

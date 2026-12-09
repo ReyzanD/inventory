@@ -104,6 +104,9 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
     try {
       final products = await _inventoryService.getAllProducts();
       state = state.copyWith(products: products, isLoadingProducts: false);
+      // Margin produk berubah setiap kali produk dimuat, jadi peringatannya
+      // ikut disegarkan (stok dan kedaluwarsa juga ikut dihitung ulang).
+      await checkNotifications();
     } catch (e) {
       LoggingService.severe('Error loading products: $e');
       state = state.copyWith(
@@ -253,8 +256,14 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       final lowStockNotifications = _checkLowStockItems();
       // Check for expiry items
       final expiryNotifications = _checkExpiryItems();
+      // Produk dengan margin nol/negatif: uang yang bocor tiap penjualan.
+      final marginNotifications = _checkProductMargins();
       // Combine all notifications
-      final allNotifications = [...lowStockNotifications, ...expiryNotifications];
+      final allNotifications = [
+        ...marginNotifications,
+        ...lowStockNotifications,
+        ...expiryNotifications,
+      ];
       state = state.copyWith(
         notifications: allNotifications,
         isLoadingNotifications: false,
@@ -283,6 +292,31 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
         );
         notifications.add(notification);
       }
+    }
+
+    return notifications;
+  }
+
+  /// Produk beresep yang harga jualnya sama atau di bawah HPP, jadi tidak
+  /// pernah menyumbang laba (dan tak bisa menutup target keuntungan).
+  List<InventoryNotification> _checkProductMargins() {
+    final notifications = <InventoryNotification>[];
+
+    for (final product in state.products) {
+      if (product.components.isEmpty) continue;
+
+      final cogs = calculateProductCogs(product.id);
+      if (cogs <= 0) continue;
+      if (product.sellingPrice - cogs > 0) continue;
+
+      notifications.add(
+        InventoryNotification.lowMargin(
+          id: 'margin_${product.id}',
+          productName: product.name,
+          sellingPrice: product.sellingPrice,
+          cogs: cogs,
+        ),
+      );
     }
 
     return notifications;

@@ -193,8 +193,15 @@ class InventoryProvider extends ChangeNotifier {
       // Check for expiry items
       final expiryNotifications = _checkExpiryItems();
 
+      // Produk dengan margin nol/negatif: uang yang bocor tiap penjualan.
+      final marginNotifications = _checkProductMargins();
+
       // Combine all notifications
-      _notifications = [...lowStockNotifications, ...expiryNotifications];
+      _notifications = [
+        ...marginNotifications,
+        ...lowStockNotifications,
+        ...expiryNotifications,
+      ];
     } catch (e) {
       LoggingService.severe('Error checking notifications: $e');
     } finally {
@@ -203,6 +210,31 @@ class InventoryProvider extends ChangeNotifier {
       _safeNotifyListeners('notifications');
       _isLoadingNotificationsOperation = false;
     }
+  }
+
+  /// Produk beresep yang harga jualnya sama atau di bawah HPP, jadi tidak
+  /// pernah menyumbang laba (dan tak bisa menutup target keuntungan).
+  List<InventoryNotification> _checkProductMargins() {
+    final notifications = <InventoryNotification>[];
+
+    for (final product in _products) {
+      if (product.components.isEmpty) continue;
+
+      final cogs = calculateProductCogs(product.id);
+      if (cogs <= 0) continue;
+      if (product.sellingPrice - cogs > 0) continue;
+
+      notifications.add(
+        InventoryNotification.lowMargin(
+          id: 'margin_${product.id}',
+          productName: product.name,
+          sellingPrice: product.sellingPrice,
+          cogs: cogs,
+        ),
+      );
+    }
+
+    return notifications;
   }
 
   // Check for expiry items

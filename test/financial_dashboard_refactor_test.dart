@@ -19,6 +19,7 @@ class _FakeFinancialService implements FinancialService {
   DateTime? lastStart;
   DateTime? lastEnd;
   int calls = 0;
+  int soldUnits = 0;
 
   _FakeFinancialService(this.summary);
 
@@ -31,6 +32,14 @@ class _FakeFinancialService implements FinancialService {
     lastStart = startDate;
     lastEnd = endDate;
     return summary;
+  }
+
+  @override
+  Future<int> getSoldUnitCount({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return soldUnits;
   }
 
   @override
@@ -373,6 +382,32 @@ void main() {
       expect(fake.lastEnd, DateTime(now.year, now.month, 0, 23, 59, 59, 999));
     },
   );
+
+  testWidgets('opening from the target chip applies the target period range', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final fake = _FakeFinancialService(_summary());
+    final start = DateTime(2026, 12, 7);
+    final end = DateTime(2026, 12, 13, 23, 59, 59, 999);
+
+    await tester.pumpWidget(
+      _wrapApp(
+        FinancialDashboardScreen(
+          financialService: fake,
+          initialStart: start,
+          initialEnd: end,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(fake.lastStart, start);
+    expect(fake.lastEnd, end);
+    expect(find.text('Periode: Rentang Tanggal'), findsOneWidget);
+  });
 
   testWidgets('dashboard routes the empty-state action to add expense', (
     tester,

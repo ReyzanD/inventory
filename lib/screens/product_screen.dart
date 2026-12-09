@@ -19,6 +19,7 @@ import '../utils/currency_utils.dart';
 import '../widgets/empty_state_widget.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/backup_restore_service.dart';
+import '../services/profit_target_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
@@ -43,6 +44,14 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _isExporting = false;
   bool _showArchived = false;
 
+  /// Sisa target keuntungan periode berjalan (target − laba periode ini).
+  /// 0 berarti target belum diatur atau sudah tercapai.
+  double _targetRemaining = 0;
+
+  /// True bila target keuntungan sedang diatur, dipakai menandai produk yang
+  /// marginnya tak akan pernah bisa menutup target.
+  bool _hasProfitTarget = false;
+
   final Debouncer _debouncer = Debouncer();
   final BackupRestoreService _backupService = BackupRestoreService();
 
@@ -65,6 +74,27 @@ class _ProductScreenState extends State<ProductScreen> {
       } catch (e) {
         // PosProductProvider might not be available, ignore
       }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTargetRemaining();
+  }
+
+  /// Hitung sisa target keuntungan periode berjalan untuk kolom "Unit ke
+  /// Target".
+  ///
+  /// Hanya dijalankan bila target diatur, dan kegagalannya tidak boleh
+  /// mengganggu daftar produk (kolom cukup menampilkan "-").
+  Future<void> _loadTargetRemaining() async {
+    final progress = await ProfitTargetService().load();
+    if (!mounted || progress == null) return;
+
+    SafeStateHelper.safeSetState(this, () {
+      _hasProfitTarget = progress.hasTarget;
+      _targetRemaining = progress.hasTarget ? progress.remaining : 0;
     });
   }
 
@@ -247,6 +277,35 @@ class _ProductScreenState extends State<ProductScreen> {
                     b.sellingPrice - provider.calculateProductCogs(b.id);
                 return bProfit.compareTo(aProfit);
               });
+          } else if (_selectedSort == 'Target Units Low-High' ||
+              _selectedSort == 'Target Units High-Low') {
+            // Urutkan berdasarkan perkiraan unit untuk menutup sisa target.
+            // Produk tanpa resep/margin positif tidak punya angka dan ditaruh
+            // paling bawah.
+            int? unitsFor(Product product) {
+              if (_targetRemaining <= 0 || product.components.isEmpty) {
+                return null;
+              }
+              final cogs = provider.calculateProductCogs(product.id);
+              final unitProfit = product.sellingPrice - cogs;
+              if (cogs <= 0 || unitProfit <= 0) return null;
+              return (_targetRemaining / unitProfit).ceil();
+            }
+
+            final ascending = _selectedSort == 'Target Units Low-High';
+            filteredProducts = List<Product>.from(filteredProducts)
+              ..sort((a, b) {
+                final aUnits = unitsFor(a);
+                final bUnits = unitsFor(b);
+                if (aUnits == null && bUnits == null) {
+                  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+                }
+                if (aUnits == null) return 1;
+                if (bUnits == null) return -1;
+                return ascending
+                    ? aUnits.compareTo(bUnits)
+                    : bUnits.compareTo(aUnits);
+              });
           } else {
             filteredProducts = SortHelper.sortProducts(
               filteredProducts,
@@ -305,6 +364,8 @@ class _ProductScreenState extends State<ProductScreen> {
                     : ProductTableView(
                         products: filteredProducts,
                         inventoryById: inventoryById,
+                        targetRemaining: _targetRemaining,
+                        hasProfitTarget: _hasProfitTarget,
                         calculateCogs: (product) =>
                             provider.calculateProductCogs(product.id),
                         onEdit: (product) => _openAddOrEditProduct(product),

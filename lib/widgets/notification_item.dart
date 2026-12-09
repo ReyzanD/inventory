@@ -15,6 +15,11 @@ class NotificationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final titleColor = notification.isRead
+        ? colorScheme.onSurfaceVariant
+        : colorScheme.onSurface;
+
     return Card(
       margin: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       elevation: 2,
@@ -43,8 +48,10 @@ class NotificationItem extends StatelessWidget {
           title: Text(
             notification.title,
             style: TextStyle(
-              fontWeight: notification.isRead ? FontWeight.normal : FontWeight.bold,
-              color: notification.isRead ? Colors.grey[700] : Colors.black87,
+              fontWeight: notification.isRead
+                  ? FontWeight.normal
+                  : FontWeight.bold,
+              color: titleColor,
             ),
           ),
           subtitle: Padding(
@@ -54,16 +61,14 @@ class NotificationItem extends StatelessWidget {
               children: [
                 Text(
                   notification.message,
-                  style: TextStyle(
-                    color: notification.isRead ? Colors.grey[600] : Colors.grey[700],
-                  ),
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
                 SizedBox(height: 4),
                 Text(
                   _formatDateTime(notification.timestamp),
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[500],
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -76,7 +81,7 @@ class NotificationItem extends StatelessWidget {
                 icon: Icon(
                   Icons.close,
                   size: 18,
-                  color: Colors.grey[500],
+                  color: colorScheme.onSurfaceVariant,
                 ),
                 onPressed: onDismiss,
               ),

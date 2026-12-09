@@ -208,4 +208,89 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     },
   );
+
+  testWidgets('table shows units needed to close the monthly profit target', (
+    tester,
+  ) async {
+    Product priced(String id, {bool withRecipe = true}) => Product(
+      id: id,
+      name: id,
+      description: '',
+      sellingPrice: 50000,
+      components: withRecipe
+          ? [
+              ProductComponent(
+                inventoryItemId: 'i1',
+                quantityNeeded: 0.1,
+                unit: 'kg',
+              ),
+            ]
+          : const [],
+      category: 'Beverage',
+      dateCreated: DateTime(2026, 1, 1),
+    );
+    final products = [
+      priced('Americano'),
+      priced('Latte'),
+      priced('Roti Bakar', withRecipe: false),
+      // Harga jual 15.000 < HPP 20.000: tidak akan pernah menutup target.
+      Product(
+        id: 'Rugi',
+        name: 'Rugi',
+        description: '',
+        sellingPrice: 15000,
+        components: [
+          ProductComponent(
+            inventoryItemId: 'i1',
+            quantityNeeded: 0.1,
+            unit: 'kg',
+          ),
+        ],
+        category: 'Beverage',
+        dateCreated: DateTime(2026, 1, 1),
+      ),
+    ];
+    final inventory = {
+      for (final item in _sampleInventory()) item.id: item,
+    };
+
+    await tester.binding.setSurfaceSize(const Size(1400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: InventoryTheme.theme,
+        home: Scaffold(
+          body: ProductTableView(
+            products: products,
+            inventoryById: inventory,
+            // Laba per unit = 30.000 (harga jual 50.000 - HPP 20.000).
+            calculateCogs: (_) => 20000,
+            targetRemaining: 300000,
+            hasProfitTarget: true,
+            onEdit: (_) {},
+            onArchive: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unit ke Target'), findsOneWidget);
+    // 300.000 / 30.000 = 10 unit per produk yang punya resep.
+    expect(find.text('≈ 10 unit'), findsNWidgets(2));
+    // Produk tanpa resep tidak punya angka unit.
+    expect(find.byKey(const Key('product-target-units')), findsNWidgets(2));
+    // Produk dengan margin negatif ditandai, bukan diberi angka unit.
+    expect(find.byKey(const Key('product-target-warning')), findsOneWidget);
+    expect(find.text('Tak capai target'), findsOneWidget);
+
+    // Ringkasan kontribusi muncul saat baris dibuka.
+    await tester.tap(find.byKey(const Key('product-expand-Americano')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('product-contribution-summary')), findsOneWidget);
+    expect(find.textContaining('Laba/unit: +'), findsOneWidget);
+    expect(find.textContaining('≈ 10 unit untuk target'), findsOneWidget);
+  });
 }

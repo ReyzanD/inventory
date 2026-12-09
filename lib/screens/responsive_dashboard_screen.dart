@@ -23,6 +23,7 @@ import '../models/extensions/inventory_item_extensions.dart';
 import '../providers/app_info_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/profit_target_service.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/shell/app_sidebar.dart';
 import '../widgets/shell/app_top_bar.dart';
@@ -31,6 +32,7 @@ import '../widgets/shell/shell_models.dart';
 import '../widgets/audit_failure_banner.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
+import '../utils/profit_target.dart';
 
 class ResponsiveDashboardScreen extends ConsumerStatefulWidget {
   const ResponsiveDashboardScreen({super.key});
@@ -45,6 +47,26 @@ class _ResponsiveDashboardScreenState
   int _selectedIndex = 0;
   bool _sidebarCollapsed = false;
   final FocusNode _shellFocus = FocusNode(debugLabel: 'shell');
+
+  /// Progres target keuntungan untuk chip di top bar.
+  ProfitTargetProgress? _targetProgress;
+
+  /// Rentang periode target yang dipakai saat dashboard keuangan dibuka dari
+  /// chip target, supaya filter periodenya langsung cocok.
+  DateTime? _financialInitialStart;
+  DateTime? _financialInitialEnd;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTargetProgress();
+  }
+
+  Future<void> _loadTargetProgress() async {
+    final progress = await ProfitTargetService().load();
+    if (!mounted || progress == null) return;
+    setState(() => _targetProgress = progress);
+  }
 
   @override
   void dispose() {
@@ -98,7 +120,10 @@ class _ResponsiveDashboardScreenState
             icon: Icons.account_balance_wallet_outlined,
             label: 'Dashboard Keuangan',
             description: 'Pendapatan, pengeluaran, dan margin',
-            screen: const FinancialDashboardScreen(),
+            screen: FinancialDashboardScreen(
+              initialStart: _financialInitialStart,
+              initialEnd: _financialInitialEnd,
+            ),
           ),
           ShellDestination(
             icon: Icons.receipt_outlined,
@@ -206,8 +231,20 @@ class _ResponsiveDashboardScreenState
     for (final group in groups) ...group.items,
   ];
 
-  void _select(int index, {bool closeDrawer = false}) {
-    setState(() => _selectedIndex = index);
+  void _select(
+    int index, {
+    bool closeDrawer = false,
+    ProfitTargetProgress? targetProgress,
+  }) {
+    final range = targetProgress == null
+        ? null
+        : profitTargetRange(targetProgress.period);
+
+    setState(() {
+      _selectedIndex = index;
+      _financialInitialStart = range?.start;
+      _financialInitialEnd = range?.end;
+    });
     _shellFocus.requestFocus();
     if (closeDrawer) Navigator.pop(context);
   }
@@ -291,6 +328,17 @@ class _ResponsiveDashboardScreenState
       }
     });
 
+    // Target yang diubah di Pengaturan harus memperbarui chip di top bar tanpa
+    // perlu membuka ulang aplikasi.
+    ref.listen<String>(
+      settingsProvider.select(
+        (s) => '${s.profitTarget}|${s.profitTargetPeriod}',
+      ),
+      (previous, next) {
+        if (previous != next) _loadTargetProgress();
+      },
+    );
+
     final groups = isCashier ? _cashierGroups() : _ownerGroups(l10n);
     final flat = _flatten(groups);
     if (_selectedIndex >= flat.length) _selectedIndex = 0;
@@ -299,6 +347,9 @@ class _ResponsiveDashboardScreenState
     final lowStockCount = _lowStockCount();
     final roleLabel = isCashier ? 'Kasir' : 'Pemilik';
     final settingsIndex = flat.indexWhere((d) => d.screen is SettingsScreen);
+    final financialIndex = flat.indexWhere(
+      (d) => d.screen is FinancialDashboardScreen,
+    );
 
     final content = Column(
       children: [
@@ -330,6 +381,7 @@ class _ResponsiveDashboardScreenState
                 roleLabel: roleLabel,
                 isCashier: isCashier,
                 settingsIndex: settingsIndex,
+                financialIndex: financialIndex,
                 collapsed: _sidebarCollapsed,
               ),
             desktop: _buildSideLayout(
@@ -340,6 +392,7 @@ class _ResponsiveDashboardScreenState
               roleLabel: roleLabel,
               isCashier: isCashier,
               settingsIndex: settingsIndex,
+              financialIndex: financialIndex,
               collapsed: _sidebarCollapsed,
             ),
           ),
@@ -368,6 +421,7 @@ class _ResponsiveDashboardScreenState
     required String roleLabel,
     required bool isCashier,
     required int settingsIndex,
+    required int financialIndex,
     required bool collapsed,
   }) {
     return Row(
@@ -395,6 +449,13 @@ class _ResponsiveDashboardScreenState
                 roleLabel: roleLabel,
                 isCashier: isCashier,
                 notificationCount: lowStockCount,
+                targetProgress: _targetProgress,
+                onTargetTap: financialIndex >= 0
+                    ? () => _select(
+                        financialIndex,
+                        targetProgress: _targetProgress,
+                      )
+                    : null,
                 onRoleTap: settingsIndex >= 0
                     ? () => _select(settingsIndex)
                     : null,

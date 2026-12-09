@@ -6,6 +6,7 @@ import '../models/app_settings.dart';
 import '../utils/app_icons.dart';
 import '../widgets/settings/general_settings_section.dart';
 import '../widgets/settings/role_settings_section.dart';
+import '../widgets/settings/target_settings_section.dart';
 import '../widgets/settings/appearance_settings_section.dart';
 import '../widgets/settings/notification_settings_section.dart';
 import '../widgets/settings/inventory_settings_section.dart';
@@ -148,6 +149,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Store role Section
           _buildSectionHeader('Toko & Peran'),
           RoleSettingsSection(
+            settings: _tempSettings,
+            onSettingsChanged: _updateTempSettings,
+          ),
+
+          SizedBox(height: 16),
+
+          // Profit target Section
+          _buildSectionHeader('Target Keuntungan'),
+          TargetSettingsSection(
             settings: _tempSettings,
             onSettingsChanged: _updateTempSettings,
           ),

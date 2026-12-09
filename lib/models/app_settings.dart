@@ -40,6 +40,13 @@ class AppSettings {
   /// Awal shift kasir saat ini (epoch millis). 0 berarti mulai hari ini.
   final int shiftStartedAtMillis;
 
+  /// Target keuntungan (laba) dalam rupiah untuk periode yang dipilih di
+  /// [profitTargetPeriod]. 0 berarti belum diatur.
+  final double profitTarget;
+
+  /// 'daily', 'weekly', atau 'monthly' — periode target keuntungan.
+  final String profitTargetPeriod;
+
   AppSettings({
     this.languageCode = 'id',
     this.countryCode = 'ID',
@@ -62,6 +69,8 @@ class AppSettings {
     this.cashierName = '',
     this.ownerPin = '',
     this.shiftStartedAtMillis = 0,
+    this.profitTarget = 0,
+    this.profitTargetPeriod = 'monthly',
   });
 
   bool get isCashier => storeRole == 'cashier';
@@ -89,6 +98,8 @@ class AppSettings {
     String? cashierName,
     String? ownerPin,
     int? shiftStartedAtMillis,
+    double? profitTarget,
+    String? profitTargetPeriod,
   }) {
     return AppSettings(
       languageCode: languageCode ?? this.languageCode,
@@ -118,6 +129,8 @@ class AppSettings {
       cashierName: cashierName ?? this.cashierName,
       ownerPin: ownerPin ?? this.ownerPin,
       shiftStartedAtMillis: shiftStartedAtMillis ?? this.shiftStartedAtMillis,
+      profitTarget: profitTarget ?? this.profitTarget,
+      profitTargetPeriod: profitTargetPeriod ?? this.profitTargetPeriod,
     );
   }
 
@@ -145,6 +158,8 @@ class AppSettings {
       'cashierName': cashierName,
       'ownerPin': ownerPin,
       'shiftStartedAtMillis': shiftStartedAtMillis,
+      'profitTarget': profitTarget,
+      'profitTargetPeriod': profitTargetPeriod,
     };
   }
 
@@ -174,6 +189,8 @@ class AppSettings {
       cashierName: map['cashierName'] ?? '',
       ownerPin: map['ownerPin'] ?? '',
       shiftStartedAtMillis: map['shiftStartedAtMillis'] ?? 0,
+      profitTarget: (map['profitTarget'] ?? 0).toDouble(),
+      profitTargetPeriod: map['profitTargetPeriod'] ?? 'monthly',
     );
   }
 

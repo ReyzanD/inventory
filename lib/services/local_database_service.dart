@@ -12,7 +12,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 12;
+  static const _databaseVersion = 13;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -298,7 +298,8 @@ class LocalDatabaseService {
         category INTEGER NOT NULL,
         expenseDate INTEGER NOT NULL,
         notes TEXT,
-        dateCreated INTEGER NOT NULL
+        dateCreated INTEGER NOT NULL,
+        inventoryItemId TEXT
       )
     ''');
 
@@ -686,6 +687,14 @@ class LocalDatabaseService {
       // Soft delete produk: NULL = aktif, terisi = diarsipkan.
       await db.execute(
         'ALTER TABLE $tableProducts ADD COLUMN archivedAt INTEGER',
+      );
+    }
+    if (oldVersion < 13) {
+      // Kaitkan pengeluaran ke item inventori secara eksplisit, bukan lewat
+      // teks deskripsi. Baris lama tetap NULL dan dikenali lewat pencocokan
+      // teks saat dibuka, lalu ditulis ulang dengan ID-nya.
+      await db.execute(
+        'ALTER TABLE $tableExpenses ADD COLUMN inventoryItemId TEXT',
       );
     }
   }

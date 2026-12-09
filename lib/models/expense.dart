@@ -20,6 +20,12 @@ class Expense {
   final String? notes;
   final DateTime dateCreated;
 
+  /// ID item inventori yang memicu pengeluaran ini (mis. pembelian stok awal).
+  ///
+  /// Sebelumnya kaitan ini hanya ditebak dari teks deskripsi/catatan, sehingga
+  /// pembelian dari build lama tidak lagi dikenali setelah format teks berubah.
+  final String? inventoryItemId;
+
   Expense({
     required this.id,
     required this.description,
@@ -28,6 +34,7 @@ class Expense {
     required this.expenseDate,
     this.notes,
     required this.dateCreated,
+    this.inventoryItemId,
   });
 
   String get categoryName {
@@ -63,6 +70,7 @@ class Expense {
       'expenseDate': expenseDate.millisecondsSinceEpoch,
       'notes': notes,
       'dateCreated': dateCreated.millisecondsSinceEpoch,
+      'inventoryItemId': inventoryItemId,
     };
   }
 
@@ -75,6 +83,7 @@ class Expense {
       expenseDate: DateTime.fromMillisecondsSinceEpoch(map['expenseDate'] as int),
       notes: map['notes'] as String?,
       dateCreated: DateTime.fromMillisecondsSinceEpoch(map['dateCreated'] as int),
+      inventoryItemId: map['inventoryItemId'] as String?,
     );
   }
 
@@ -86,6 +95,7 @@ class Expense {
     DateTime? expenseDate,
     String? notes,
     DateTime? dateCreated,
+    String? inventoryItemId,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -95,6 +105,7 @@ class Expense {
       expenseDate: expenseDate ?? this.expenseDate,
       notes: notes ?? this.notes,
       dateCreated: dateCreated ?? this.dateCreated,
+      inventoryItemId: inventoryItemId ?? this.inventoryItemId,
     );
   }
 }

@@ -124,7 +124,20 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       final databaseService = LocalDatabaseService();
       final expenseService = await databaseService.expenseService;
       final expenses = await expenseService.getAllExpenses();
-      final matches = expenses.where((e) => _isLinkedExpense(e, item)).toList();
+      var matches = expenses.where((e) => _isLinkedExpense(e, item)).toList();
+
+      // Expense dari build lama hanya punya teks pembelian, belum ID item.
+      // Simpan kaitannya sekarang supaya tidak perlu ditebak lagi.
+      if (matches.isNotEmpty && matches.first.inventoryItemId != item.id) {
+        final linked = matches.first.copyWith(inventoryItemId: item.id);
+        try {
+          await expenseService.updateExpense(linked);
+          matches = [linked, ...matches.skip(1)];
+        } catch (e) {
+          debugPrint('Gagal menautkan pengeluaran lama: $e');
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _linkedExpense = matches.isEmpty ? null : matches.first;
@@ -136,15 +149,34 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   }
 
   bool _isLinkedExpense(Expense expense, InventoryItem item) {
+    // Kaitan eksplisit dari kolom inventoryItemId selalu menang.
+    if (expense.inventoryItemId == item.id) return true;
     if (expense.category != ExpenseCategory.supplies) return false;
-    final notes = expense.notes ?? '';
-    if (notes.contains('inventoryItemId: ${item.id}')) return true;
-    final isInitialPurchaseNotes =
-        notes.startsWith('Initial purchase:') ||
-        notes.startsWith('Pembelian awal:');
-    return isInitialPurchaseNotes &&
-        (expense.description == 'Inventory Purchase: ${item.name}' ||
-            expense.description == 'Pembelian Inventori: ${item.name}');
+
+    final notes = (expense.notes ?? '').toLowerCase();
+    final description = expense.description.toLowerCase();
+    final itemName = item.name.trim().toLowerCase();
+
+    // Expense baru menyimpan ID item di catatan, jadi kaitannya pasti.
+    if (notes.contains('inventoryitemid: ${item.id}'.toLowerCase())) {
+      return true;
+    }
+
+    if (itemName.isEmpty) return false;
+
+    // Build lama menulis template tetap ("Inventory Purchase: <nama>" /
+    // "Pembelian Inventori: <nama>") dengan catatan "Initial purchase:" /
+    // "Pembelian awal:". Cocokkan penanda catatan + nama item, bukan string
+    // persis, supaya pembelian yang dibuat sebelum pembaruan tetap terbaca
+    // dan centangnya bisa dibatalkan (yang menghapus expense-nya).
+    final hasInitialPurchaseNote =
+        notes.contains('initial purchase:') || notes.contains('pembelian awal:');
+    final looksLikePurchase =
+        description.contains('inventory purchase') ||
+        description.contains('pembelian inventori');
+
+    return description.contains(itemName) &&
+        (hasInitialPurchaseNote || looksLikePurchase);
   }
 
   /// Sinkronkan expense dengan pilihan checkbox saat menyimpan.
@@ -187,6 +219,18 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         return;
       }
 
+      // Jangan buat entri ganda: kalau expense pembelian item ini ternyata
+      // sudah ada tetapi tidak terdeteksi saat layar dibuka, adopsi yang ada.
+      if (item != null) {
+        final existing = (await expenseService.getAllExpenses())
+            .where((e) => _isLinkedExpense(e, item))
+            .toList();
+        if (existing.isNotEmpty) {
+          _linkedExpense = existing.first;
+          return;
+        }
+      }
+
       final quantity = double.tryParse(_quantityController.text) ?? 0;
       final costPerUnit = double.tryParse(_costPerUnitController.text) ?? 0;
       final expense = Expense(
@@ -199,6 +243,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
             'Pembelian awal: $quantity $_selectedUnit'
             '${item != null ? ' | inventoryItemId: ${item.id}' : ''}',
         dateCreated: DateTime.now(),
+        inventoryItemId: item?.id,
       );
       await expenseService.insertExpense(expense);
       _linkedExpense = expense;

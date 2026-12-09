@@ -89,6 +89,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
         expenseDate: _selectedDate,
         notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
         dateCreated: widget.expense?.dateCreated ?? DateTime.now(),
+        // Jangan lepas kaitan ke item inventori saat pengeluaran diedit.
+        inventoryItemId: widget.expense?.inventoryItemId,
       );
 
       if (widget.expense != null) {

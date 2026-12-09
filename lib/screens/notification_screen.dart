@@ -28,17 +28,23 @@ class NotificationScreen extends ConsumerWidget {
                       Icon(
                         Icons.notifications_active_outlined,
                         size: 60,
-                        color: Colors.grey[400],
+                        // Warna skema ikut tema; abu-abu tetap hilang di tema malam.
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       SizedBox(height: 16),
                       Text(
                         'No notifications',
-                        style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       SizedBox(height: 8),
                       Text(
                         'You\'re all caught up!',
-                        style: TextStyle(color: Colors.grey[500]),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

@@ -215,8 +215,14 @@ class InventoryTheme {
           borderRadius: BorderRadius.all(Radius.circular(14)),
           borderSide: BorderSide(color: primaryGreenDarkMode, width: 2),
         ),
-        labelStyle: TextStyle(color: Colors.white70),
+        // Label dan teks bantuan harus terbaca di atas isian gelap; jangan
+        // turunkan opasitasnya sampai menyatu dengan latar kartu.
+        labelStyle: TextStyle(color: Colors.white),
+        floatingLabelStyle: TextStyle(color: Colors.white),
         hintStyle: TextStyle(color: Colors.white54),
+        helperStyle: TextStyle(color: Colors.white60),
+        helperMaxLines: 3,
+        counterStyle: TextStyle(color: Colors.white60),
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       listTileTheme: ListTileThemeData(

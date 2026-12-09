@@ -29,8 +29,9 @@ class InventorySettingsSection extends StatelessWidget {
             SizedBox(height: 8),
             Text(
               localizations.thresholdDescription,
+              // Warna skema mengikuti tema, jadi tetap terbaca di tema malam.
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
             SizedBox(height: 16),

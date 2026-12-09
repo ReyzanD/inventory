@@ -58,13 +58,17 @@ class _AddStockDialogState extends State<AddStockDialog> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey[700],
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               SizedBox(height: 8),
               Text(
                 'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                // Warna skema, bukan abu-abu tetap: tetap terbaca di tema malam.
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               SizedBox(height: 24),
               TextFormField(

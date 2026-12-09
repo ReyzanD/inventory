@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/app_settings.dart';
 import '../services/settings_service.dart';
@@ -29,6 +31,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   bool _isInitialized = false;
   DateTime? _lastUpdateTime;
 
+  /// Pembaruan state yang masih tertunda. Disimpan supaya bisa dibatalkan:
+  /// tanpa ini, snapshot lama bisa menimpa perubahan yang lebih baru (misal
+  /// peran Pemilik→Kasir kembali menjadi Pemilik di UI).
+  Timer? _pendingStateUpdate;
+
   SettingsNotifier(this._settingsService) : super(AppSettings()) {
     // Load settings asynchronously after initialization to avoid blocking
     _loadSettings();
@@ -37,6 +44,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   /// Helper untuk debounce state updates
   void _updateStateWithDebounce(AppSettings newSettings) {
     final now = DateTime.now();
+    _pendingStateUpdate?.cancel();
+    _pendingStateUpdate = null;
     // For language changes, update immediately to ensure MaterialApp rebuilds
     final isLanguageChange =
         newSettings.languageCode != state.languageCode ||
@@ -49,9 +58,10 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     } else if (_lastUpdateTime != null &&
         now.difference(_lastUpdateTime!).inMilliseconds < 100) {
       // Debounce: wait a bit before updating for other changes
-      Future.delayed(Duration(milliseconds: 150), () {
+      _pendingStateUpdate = Timer(const Duration(milliseconds: 150), () {
         state = newSettings;
         _lastUpdateTime = DateTime.now();
+        _pendingStateUpdate = null;
       });
     } else {
       state = newSettings;
@@ -205,24 +215,26 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     return success;
   }
 
-  /// Menyimpan semua settings sekaligus
+  /// Menyimpan semua settings sekaligus.
+  ///
+  /// State selalu diperbarui seketika (tanpa debounce): menekan Simpan adalah
+  /// aksi eksplisit, jadi perubahan seperti peran Pemilik→Kasir harus langsung
+  /// terlihat oleh shell, bukan menunggu timer.
   Future<bool> saveAllSettings(AppSettings settings) async {
     final success = await _settingsService.saveSettings(settings);
     if (success) {
-      // Check if language changed - if so, update immediately without debounce
-      final isLanguageChange =
-          settings.languageCode != state.languageCode ||
-          settings.countryCode != state.countryCode;
-
-      if (isLanguageChange) {
-        // Language changes need immediate update to trigger MaterialApp rebuild
-        state = settings;
-      } else {
-        // Other changes can use debounce
-        _updateStateWithDebounce(settings);
-      }
+      _pendingStateUpdate?.cancel();
+      _pendingStateUpdate = null;
+      state = settings;
+      _lastUpdateTime = DateTime.now();
     }
     return success;
+  }
+
+  @override
+  void dispose() {
+    _pendingStateUpdate?.cancel();
+    super.dispose();
   }
 
   /// Reset settings ke default

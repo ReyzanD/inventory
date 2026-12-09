@@ -19,6 +19,10 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   final LocalDatabaseService _databaseService = LocalDatabaseService();
   List<Expense> _expenses = [];
   List<Expense> _filteredExpenses = [];
+
+  /// Nama item inventori per ID, supaya pengeluaran hasil pembelian stok bisa
+  /// ditelusuri ke bahannya (bukan cuma teks deskripsi).
+  Map<String, String> _inventoryNames = const {};
   bool _isLoading = true;
   ExpenseCategory? _selectedCategory;
   DateTime? _startDate;
@@ -39,8 +43,18 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
       final expenseService = await _databaseService.expenseService;
       final expenses = await expenseService.getAllExpenses();
 
+      Map<String, String> names = const {};
+      try {
+        final items = await _databaseService.getAllInventoryItems();
+        names = {for (final item in items) item.id: item.name};
+      } catch (_) {
+        // Tanpa daftar item, pengeluaran tetap ditampilkan tanpa label bahan.
+      }
+
+      if (!mounted) return;
       setState(() {
         _expenses = expenses;
+        _inventoryNames = names;
         _applyFilters();
         _isLoading = false;
       });
@@ -206,6 +220,12 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    // Teks sekunder harus memakai warna skema, bukan abu-abu tetap: abu-abu
+    // gelap menghilang di atas kartu gelap tema malam.
+    final secondaryText = theme.colorScheme.onSurfaceVariant;
+
     return Scaffold(
       appBar: PageHeader(
         title: 'Pengeluaran',
@@ -234,7 +254,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                     margin: const EdgeInsets.all(16),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      color: isDark
+                          ? const Color(0xFF1D3330)
+                          : theme.primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -244,7 +266,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           'Total Pengeluaran',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.grey[600],
+                            color: secondaryText,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -255,7 +277,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: Theme.of(context).primaryColor,
+                            // Hijau tua menghilang di tema malam; pakai nada
+                            // terang yang sama dengan tabel produk.
+                            color: isDark
+                                ? const Color(0xFF6EE7B7)
+                                : theme.primaryColor,
                           ),
                         ),
                         if (_startDate != null ||
@@ -313,14 +339,14 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                               Icon(
                                 AppIcons.empty,
                                 size: 64,
-                                color: Colors.grey[400],
+                                color: secondaryText,
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 'Tidak ada pengeluaran',
                                 style: TextStyle(
                                   fontSize: 18,
-                                  color: Colors.grey[600],
+                                  color: secondaryText,
                                 ),
                               ),
                             ],
@@ -331,6 +357,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           itemCount: _filteredExpenses.length,
                           itemBuilder: (context, index) {
                             final expense = _filteredExpenses[index];
+                            final linkedName = expense.inventoryItemId == null
+                                ? null
+                                : _inventoryNames[expense.inventoryItemId!];
                             return Card(
                               margin: const EdgeInsets.only(bottom: 12),
                               child: ListTile(
@@ -368,12 +397,47 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
-                                      expense.formattedDate,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey[600],
-                                      ),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          expense.formattedDate,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: secondaryText,
+                                          ),
+                                        ),
+                                        if (expense.inventoryItemId != null) ...[
+                                          Text(
+                                            ' · ',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: secondaryText,
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.inventory_2_outlined,
+                                            size: 12,
+                                            color: secondaryText,
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Flexible(
+                                            child: Tooltip(
+                                              message: linkedName != null
+                                                  ? 'Pengeluaran untuk pembelian stok "$linkedName"'
+                                                  : 'Item inventori terkait sudah dihapus',
+                                              child: Text(
+                                                linkedName ?? 'bahan dihapus',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: secondaryText,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     if (expense.notes != null &&
                                         expense.notes!.isNotEmpty)
@@ -383,7 +447,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                           expense.notes!,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[600],
+                                            color: secondaryText,
                                           ),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -403,10 +467,12 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                           CurrencyUtils.formatRupiah(
                                             expense.amount,
                                           ),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.bold,
-                                            color: Colors.red,
+                                            color: isDark
+                                                ? const Color(0xFFFCA5A5)
+                                                : Colors.red,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -430,7 +496,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                             icon: Icon(
                                               AppIcons.delete,
                                               size: 16,
-                                              color: Colors.red,
+                                              color: isDark
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : Colors.red,
                                             ),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(

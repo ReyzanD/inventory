@@ -153,11 +153,18 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.receipt_long, size: 64, color: Colors.grey[400]),
+                  Icon(
+                    Icons.receipt_long,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'Belum ada transaksi',
-                    style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -494,7 +501,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                             '${item.quantity}x @ ${CurrencyUtils.formatRupiah(item.unitPrice)}',
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: Colors.grey[600],
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ],
@@ -587,7 +596,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                               'Digunakan dari inventory',
                                               style: TextStyle(
                                                 fontSize: 11,
-                                                color: Colors.grey[600],
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
                                                 fontStyle: FontStyle.italic,
                                               ),
                                             ),

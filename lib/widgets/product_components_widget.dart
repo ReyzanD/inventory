@@ -9,129 +9,205 @@ class ProductComponentsWidget extends StatefulWidget {
   final List<ProductComponent> components;
   final Function(List<ProductComponent>) onComponentsChanged;
 
-  const ProductComponentsWidget({super.key, 
+  const ProductComponentsWidget({
+    super.key,
     required this.components,
     required this.onComponentsChanged,
   });
 
   @override
-  State<ProductComponentsWidget> createState() => _ProductComponentsWidgetState();
+  State<ProductComponentsWidget> createState() =>
+      _ProductComponentsWidgetState();
 }
 
 class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   String _selectedInventoryItem = '';
   double _quantityNeeded = 1.0;
   String _unit = 'g';
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
         final availableItems = provider.inventoryItems;
+        final query = _searchQuery.trim().toLowerCase();
+        final filteredItems = query.isEmpty
+            ? availableItems
+            : availableItems
+                  .where(
+                    (item) =>
+                        item.name.toLowerCase().contains(query) ||
+                        item.unit.toLowerCase().contains(query),
+                  )
+                  .toList();
+
         // DropdownButtonFormField hanya memakai `initialValue` untuk tampilan.
         // Tanpa nilai efektif ini, tombol "Tambah Komponen" menolak dengan
         // "Silakan pilih item inventori" walaupun dropdown terlihat terisi.
         final selectedItemId =
             _selectedInventoryItem.isNotEmpty &&
-                availableItems.any((i) => i.id == _selectedInventoryItem)
+                filteredItems.any((i) => i.id == _selectedInventoryItem)
             ? _selectedInventoryItem
-            : (availableItems.isNotEmpty ? availableItems.first.id : '');
+            : (filteredItems.isNotEmpty ? filteredItems.first.id : '');
 
         return Card(
           child: Padding(
-            padding: EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 if (availableItems.isNotEmpty) ...[
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedItemId,
+                  TextField(
+                    controller: _searchController,
                     decoration: InputDecoration(
-                      labelText: 'Select Inventory Item',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: availableItems
-                        .map(
-                          (item) => DropdownMenuItem(
-                            value: item.id,
-                            child: Text(
-                              '${item.name} (${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit})',
+                      labelText:
+                          localizations?.searchInventoryItem ??
+                          'Cari Bahan Inventori',
+                      hintText:
+                          localizations?.searchInventoryItemHint ??
+                          'Ketik nama bahan...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear),
+                              tooltip: 'Hapus pencarian',
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
                             ),
-                          ),
-                        )
-                        .toList(),
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
                     onChanged: (value) {
                       setState(() {
-                        _selectedInventoryItem = value!;
+                        _searchQuery = value;
                       });
                     },
                   ),
-                  SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextFormField(
-                          decoration: InputDecoration(
-                            labelText: 'Quantity Needed',
-                            border: OutlineInputBorder(),
-                          ),
-                          keyboardType: TextInputType.number,
-                          initialValue: _quantityNeeded.toString(),
-                          onChanged: (value) {
-                            final parsed = double.tryParse(value);
-                            if (parsed != null) {
-                              setState(() {
-                                _quantityNeeded = parsed;
-                              });
-                            }
-                          },
-                        ),
+                  const SizedBox(height: 12),
+                  if (filteredItems.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Tidak ada bahan yang cocok dengan pencarian.',
+                        style: TextStyle(color: Colors.grey[600]),
                       ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        flex: 1,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _unit,
-                          decoration: InputDecoration(
-                            labelText: 'Unit',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
-                              .map(
-                                (unit) => DropdownMenuItem(
-                                  value: unit,
-                                  child: Text(unit),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _unit = value!;
-                            });
-                          },
-                        ),
+                    )
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedItemId,
+                      isExpanded: true,
+                      menuMaxHeight: 280,
+                      borderRadius: BorderRadius.circular(12),
+                      decoration: InputDecoration(
+                        labelText:
+                            localizations?.selectInventoryItem ??
+                            'Pilih Bahan Inventori',
+                        border: const OutlineInputBorder(),
                       ),
-                    ],
-                  ),
-                  SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => _addComponent(provider, selectedItemId),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: Builder(
-                      builder: (context) {
-                        final localizations = AppLocalizations.of(context);
-                        return Text(
-                          localizations?.addComponent ?? 'Add Component',
-                        );
+                      items: filteredItems
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item.id,
+                              child: Text(
+                                '${item.name} (${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selectedInventoryItem = value;
+                        });
                       },
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextFormField(
+                            decoration: InputDecoration(
+                              labelText:
+                                  localizations?.quantityNeeded ??
+                                  'Jumlah Dibutuhkan',
+                              border: const OutlineInputBorder(),
+                            ),
+                            keyboardType: TextInputType.number,
+                            initialValue: _quantityNeeded.toString(),
+                            onChanged: (value) {
+                              final parsed = double.tryParse(value);
+                              if (parsed != null) {
+                                setState(() {
+                                  _quantityNeeded = parsed;
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 1,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _unit,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: localizations?.unit ?? 'Satuan',
+                              border: const OutlineInputBorder(),
+                            ),
+                            items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
+                                .map(
+                                  (unit) => DropdownMenuItem(
+                                    value: unit,
+                                    child: Text(unit),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() {
+                                _unit = value;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () =>
+                            _addComponent(provider, selectedItemId),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).primaryColor,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: Text(
+                          localizations?.addComponent ?? 'Tambah Komponen',
+                        ),
+                      ),
+                    ),
+                  ],
                 ] else ...[
                   Text(
-                    'No inventory items available. Please add inventory items first.',
+                    localizations?.noInventoryItemsAvailable ??
+                        'Tidak ada bahan inventori. Tambahkan bahan terlebih dahulu.',
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 ],
@@ -146,15 +222,17 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   void _addComponent(InventoryProvider provider, String selectedItemId) {
     if (selectedItemId.isNotEmpty) {
       // Check if the inventory item is already added to components
-      bool alreadyAdded = widget.components.any(
+      final alreadyAdded = widget.components.any(
         (comp) => comp.inventoryItemId == selectedItemId,
       );
 
       if (alreadyAdded) {
+        final localizations = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'This inventory item is already added as a component',
+              localizations?.componentAlreadyAdded ??
+                  'Bahan inventori ini sudah ditambahkan sebagai komponen',
             ),
             backgroundColor: Colors.orange,
           ),
@@ -183,7 +261,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
         SnackBar(
           content: Text(
             localizations?.pleaseSelectInventoryItem ??
-                'Please select an inventory item',
+                'Silakan pilih item inventori',
           ),
           backgroundColor: Colors.red,
         ),
@@ -197,7 +275,8 @@ class ProductComponentsList extends StatelessWidget {
   final Function(int, ProductComponent) onComponentUpdated;
   final Function(int) onComponentRemoved;
 
-  const ProductComponentsList({super.key, 
+  const ProductComponentsList({
+    super.key,
     required this.components,
     required this.onComponentUpdated,
     required this.onComponentRemoved,
@@ -274,7 +353,9 @@ class ProductComponentsList extends StatelessWidget {
             children: [
               TextFormField(
                 initialValue: newQuantity.toString(),
-                decoration: InputDecoration(labelText: 'Quantity'),
+                decoration: InputDecoration(
+                  labelText: localizations?.quantity ?? 'Jumlah',
+                ),
                 keyboardType: TextInputType.number,
                 onChanged: (value) {
                   final parsed = double.tryParse(value);
@@ -286,7 +367,9 @@ class ProductComponentsList extends StatelessWidget {
               SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: newUnit,
-                decoration: InputDecoration(labelText: 'Unit'),
+                decoration: InputDecoration(
+                  labelText: localizations?.unit ?? 'Satuan',
+                ),
                 items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
                     .map(
                       (unit) =>

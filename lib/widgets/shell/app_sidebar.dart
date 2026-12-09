@@ -56,26 +56,20 @@ class AppSidebar extends StatelessWidget {
         children: [
           _buildBrand(context),
           Expanded(
-            child: Scrollbar(
-              thumbVisibility: true,
-              thickness: 6,
-              radius: const Radius.circular(8),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-                children: [
-                  for (final group in groups) ...[
-                    _buildGroupLabel(context, group.label),
-                    for (final destination in group.items)
-                      _buildItem(
-                        context: context,
-                        destination: destination,
-                        index: index++,
-                        selected: index - 1 == selectedIndex,
-                      ),
-                    const SizedBox(height: 6),
-                  ],
+            child: _SidebarScrollView(
+              children: [
+                for (final group in groups) ...[
+                  _buildGroupLabel(context, group.label),
+                  for (final destination in group.items)
+                    _buildItem(
+                      context: context,
+                      destination: destination,
+                      index: index++,
+                      selected: index - 1 == selectedIndex,
+                    ),
+                  const SizedBox(height: 6),
                 ],
-              ),
+              ],
             ),
           ),
           _buildFooter(context),
@@ -87,7 +81,12 @@ class AppSidebar extends StatelessWidget {
   Widget _buildBrand(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(collapsed ? 16 : 20, 14, collapsed ? 16 : 12, 8),
+      padding: EdgeInsets.fromLTRB(
+        collapsed ? 16 : 20,
+        14,
+        collapsed ? 16 : 12,
+        8,
+      ),
       child: Row(
         mainAxisAlignment: collapsed
             ? MainAxisAlignment.center
@@ -202,8 +201,9 @@ class AppSidebar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: 13.5,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                         color: labelColor,
                       ),
                     ),
@@ -227,7 +227,12 @@ class AppSidebar extends StatelessWidget {
   Widget _buildFooter(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(collapsed ? 8 : 12, 8, collapsed ? 8 : 12, 10),
+      padding: EdgeInsets.fromLTRB(
+        collapsed ? 8 : 12,
+        8,
+        collapsed ? 8 : 12,
+        10,
+      ),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
@@ -256,7 +261,9 @@ class AppSidebar extends StatelessWidget {
             child: IconButton(
               onPressed: onToggleCollapsed,
               icon: Icon(
-                collapsed ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
+                collapsed
+                    ? Icons.keyboard_double_arrow_right
+                    : Icons.keyboard_double_arrow_left,
                 size: 18,
               ),
               color: theme.colorScheme.onSurfaceVariant,
@@ -265,6 +272,42 @@ class AppSidebar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Scrollbar dan ListView berbagi satu [ScrollController] agar Scrollbar tidak
+/// jatuh ke PrimaryScrollController yang tidak terpasang pada daftar ini.
+class _SidebarScrollView extends StatefulWidget {
+  final List<Widget> children;
+
+  const _SidebarScrollView({required this.children});
+
+  @override
+  State<_SidebarScrollView> createState() => _SidebarScrollViewState();
+}
+
+class _SidebarScrollViewState extends State<_SidebarScrollView> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      thickness: 6,
+      radius: const Radius.circular(8),
+      child: ListView(
+        controller: _controller,
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+        children: widget.children,
       ),
     );
   }

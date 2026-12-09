@@ -261,8 +261,6 @@
   "thisWeek": "Minggu Ini",
   "thisMonth": "Bulan Ini",
   "thisYear": "Tahun Ini",
-  "totalInventoryCostAllTime": "Total Biaya Inventori (Semua Waktu)",
-  "totalInventoryCostAllTimeTooltip": "Total biaya semua item inventori yang pernah ditambahkan ke sistem (berdasarkan jumlah saat ini × biaya per satuan)",
   "currentInventoryValueTooltip": "Nilai inventori saat ini (apa yang saat ini ada di stok)",
   "potentialRevenueTooltip": "Nilai jual stok saat ini: jumlah tersisa x harga jual per satuan. Tidak terpengaruh menghapus produk.",
   "potentialProfitTooltip": "Keuntungan potensial = Pendapatan Potensial - Total Biaya Inventori",
@@ -293,6 +291,18 @@
   "productsData": "Data Produk:",
   "close": "Tutup",
   "stock": "Stok",
-  "failedToExportData": "Gagal mengekspor data"
+  "failedToExportData": "Gagal mengekspor data",
+  "selectInventoryItem": "Pilih Bahan Inventori",
+  "searchInventoryItem": "Cari Bahan Inventori",
+  "searchInventoryItemHint": "Ketik nama bahan...",
+  "quantityNeeded": "Jumlah Dibutuhkan",
+  "noInventoryItemsAvailable": "Tidak ada bahan inventori. Tambahkan bahan terlebih dahulu.",
+  "componentAlreadyAdded": "Bahan inventori ini sudah ditambahkan sebagai komponen",
+  "barcodeOptional": "Barcode (Opsional)",
+  "productVariants": "Varian Produk",
+  "productAddOns": "Tambahan Produk",
+  "saveProduct": "Simpan Produk",
+  "hppLabel": "HPP",
+  "profitMarginLabel": "Margin Keuntungan"
 }
 

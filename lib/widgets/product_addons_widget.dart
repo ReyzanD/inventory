@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_addon.dart';
 import '../utils/currency_utils.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'product_components_widget.dart';
 
 class ProductAddOnsWidget extends StatefulWidget {
@@ -95,9 +96,13 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Product Add-ons',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Text(
+                  AppLocalizations.of(context)?.productAddOns ??
+                      'Tambahan Produk',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
@@ -223,7 +228,8 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
   void _saveAddOn() {
     if (_formKey.currentState!.validate()) {
       final addOn = ProductAddOn(
-        id: widget.existingAddOn?.id ??
+        id:
+            widget.existingAddOn?.id ??
             '${widget.productId}_addon_${DateTime.now().millisecondsSinceEpoch}',
         productId: widget.productId,
         name: _nameController.text.trim(),
@@ -281,7 +287,9 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                           hintText: '0.0',
                           prefixText: 'Rp ',
                         ),
-                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter a price';
@@ -348,7 +356,9 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: _saveAddOn,
-                    child: Text(widget.existingAddOn != null ? 'Update' : 'Add'),
+                    child: Text(
+                      widget.existingAddOn != null ? 'Update' : 'Add',
+                    ),
                   ),
                 ],
               ),
@@ -359,4 +369,3 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
     );
   }
 }
-

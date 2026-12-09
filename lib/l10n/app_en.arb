@@ -261,8 +261,6 @@
   "thisWeek": "This Week",
   "thisMonth": "This Month",
   "thisYear": "This Year",
-  "totalInventoryCostAllTime": "Total Inventory Cost (All Time)",
-  "totalInventoryCostAllTimeTooltip": "Total cost of all inventory items ever added to the system (based on current quantity × cost per unit)",
   "currentInventoryValueTooltip": "Current inventory value (what is currently in stock)",
   "potentialRevenueTooltip": "Value of current stock at selling price: remaining quantity x selling price per unit. Unaffected by deleting products.",
   "potentialProfitTooltip": "Potential profit = Potential Revenue - Total Inventory Cost",
@@ -293,6 +291,18 @@
   "productsData": "Products Data:",
   "close": "Close",
   "stock": "Stock",
-  "failedToExportData": "Failed to export data"
+  "failedToExportData": "Failed to export data",
+  "selectInventoryItem": "Select Inventory Item",
+  "searchInventoryItem": "Search Inventory Item",
+  "searchInventoryItemHint": "Type an item name...",
+  "quantityNeeded": "Quantity Needed",
+  "noInventoryItemsAvailable": "No inventory items available. Please add inventory items first.",
+  "componentAlreadyAdded": "This inventory item is already added as a component",
+  "barcodeOptional": "Barcode (Optional)",
+  "productVariants": "Product Variants",
+  "productAddOns": "Product Add-ons",
+  "saveProduct": "Save Product",
+  "hppLabel": "COGS",
+  "profitMarginLabel": "Profit Margin"
 }
 

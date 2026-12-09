@@ -739,13 +739,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get thisYear => 'Tahun Ini';
 
   @override
-  String get totalInventoryCostAllTime => 'Total Biaya Inventori (Semua Waktu)';
-
-  @override
-  String get totalInventoryCostAllTimeTooltip =>
-      'Total biaya semua item inventori yang pernah ditambahkan ke sistem (berdasarkan jumlah saat ini × biaya per satuan)';
-
-  @override
   String get currentInventoryValueTooltip =>
       'Nilai inventori saat ini (apa yang saat ini ada di stok)';
 
@@ -845,4 +838,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get failedToExportData => 'Gagal mengekspor data';
+
+  @override
+  String get selectInventoryItem => 'Pilih Bahan Inventori';
+
+  @override
+  String get searchInventoryItem => 'Cari Bahan Inventori';
+
+  @override
+  String get searchInventoryItemHint => 'Ketik nama bahan...';
+
+  @override
+  String get quantityNeeded => 'Jumlah Dibutuhkan';
+
+  @override
+  String get noInventoryItemsAvailable =>
+      'Tidak ada bahan inventori. Tambahkan bahan terlebih dahulu.';
+
+  @override
+  String get componentAlreadyAdded =>
+      'Bahan inventori ini sudah ditambahkan sebagai komponen';
+
+  @override
+  String get barcodeOptional => 'Barcode (Opsional)';
+
+  @override
+  String get productVariants => 'Varian Produk';
+
+  @override
+  String get productAddOns => 'Tambahan Produk';
+
+  @override
+  String get saveProduct => 'Simpan Produk';
+
+  @override
+  String get hppLabel => 'HPP';
+
+  @override
+  String get profitMarginLabel => 'Margin Keuntungan';
 }

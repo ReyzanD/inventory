@@ -1502,18 +1502,6 @@ abstract class AppLocalizations {
   /// **'This Year'**
   String get thisYear;
 
-  /// No description provided for @totalInventoryCostAllTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Total Inventory Cost (All Time)'**
-  String get totalInventoryCostAllTime;
-
-  /// No description provided for @totalInventoryCostAllTimeTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Total cost of all inventory items ever added to the system (based on current quantity × cost per unit)'**
-  String get totalInventoryCostAllTimeTooltip;
-
   /// No description provided for @currentInventoryValueTooltip.
   ///
   /// In en, this message translates to:
@@ -1699,6 +1687,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to export data'**
   String get failedToExportData;
+
+  /// No description provided for @selectInventoryItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Inventory Item'**
+  String get selectInventoryItem;
+
+  /// No description provided for @searchInventoryItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Inventory Item'**
+  String get searchInventoryItem;
+
+  /// No description provided for @searchInventoryItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type an item name...'**
+  String get searchInventoryItemHint;
+
+  /// No description provided for @quantityNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity Needed'**
+  String get quantityNeeded;
+
+  /// No description provided for @noInventoryItemsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No inventory items available. Please add inventory items first.'**
+  String get noInventoryItemsAvailable;
+
+  /// No description provided for @componentAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'This inventory item is already added as a component'**
+  String get componentAlreadyAdded;
+
+  /// No description provided for @barcodeOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode (Optional)'**
+  String get barcodeOptional;
+
+  /// No description provided for @productVariants.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Variants'**
+  String get productVariants;
+
+  /// No description provided for @productAddOns.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Add-ons'**
+  String get productAddOns;
+
+  /// No description provided for @saveProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Product'**
+  String get saveProduct;
+
+  /// No description provided for @hppLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS'**
+  String get hppLabel;
+
+  /// No description provided for @profitMarginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit Margin'**
+  String get profitMarginLabel;
 }
 
 class _AppLocalizationsDelegate

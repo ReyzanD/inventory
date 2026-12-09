@@ -398,7 +398,7 @@ class InventoryProvider extends ChangeNotifier {
           type: transactionType,
           quantity: quantityDifference.abs(),
           unit: item.unit,
-          reason: 'Item updated',
+          reason: 'Stok diperbarui',
           userId: AppConstants
               .defaultUserId, // In a real app, this would be the actual user ID
         );

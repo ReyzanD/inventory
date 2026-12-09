@@ -206,11 +206,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   void _openItemDetail(InventoryItem item) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => InventoryItemDetailSheet(item: item),
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
+          child: InventoryItemDetailSheet(item: item),
+        ),
+      ),
     );
   }
 
@@ -570,8 +579,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           'Hanya menampilkan bahan dengan stok menipis',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Theme.of(context).brightness ==
-                                    Brightness.dark
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFFDE68A)
                                 : Colors.amber[900],
                             fontWeight: FontWeight.w500,
@@ -582,8 +591,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         icon: Icon(
                           Icons.close,
                           size: 18,
-                          color: Theme.of(context).brightness ==
-                                  Brightness.dark
+                          color: Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFFDE68A)
                               : Colors.amber[800],
                         ),

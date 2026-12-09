@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../utils/currency_utils.dart';
+import '../l10n/generated/app_localizations.dart';
 import 'product_components_widget.dart';
 
 class ProductVariantsWidget extends StatefulWidget {
@@ -95,9 +96,13 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Product Variants',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Text(
+                  AppLocalizations.of(context)?.productVariants ??
+                      'Varian Produk',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
@@ -205,7 +210,9 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
   void initState() {
     super.initState();
     if (widget.existingVariant != null) {
-      _nameController = TextEditingController(text: widget.existingVariant!.name);
+      _nameController = TextEditingController(
+        text: widget.existingVariant!.name,
+      );
       _priceModifierController = TextEditingController(
         text: widget.existingVariant!.priceModifier.toString(),
       );
@@ -227,7 +234,8 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
   void _saveVariant() {
     if (_formKey.currentState!.validate()) {
       final variant = ProductVariant(
-        id: widget.existingVariant?.id ??
+        id:
+            widget.existingVariant?.id ??
             '${widget.productId}_variant_${DateTime.now().millisecondsSinceEpoch}',
         productId: widget.productId,
         name: _nameController.text.trim(),
@@ -285,7 +293,9 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                           hintText: '0.0 (can be negative)',
                           prefixText: 'Rp ',
                         ),
-                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter a price modifier';
@@ -352,7 +362,9 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: _saveVariant,
-                    child: Text(widget.existingVariant != null ? 'Update' : 'Add'),
+                    child: Text(
+                      widget.existingVariant != null ? 'Update' : 'Add',
+                    ),
                   ),
                 ],
               ),
@@ -363,4 +375,3 @@ class _AddVariantDialogState extends State<_AddVariantDialog> {
     );
   }
 }
-

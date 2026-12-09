@@ -7,12 +7,14 @@ import '../widgets/product_components_widget.dart';
 import '../widgets/product_variants_widget.dart';
 import '../widgets/product_addons_widget.dart';
 import '../utils/validation_utils.dart';
+import '../utils/currency_utils.dart';
 import '../models/product_variant.dart';
 import '../models/product_addon.dart';
 import '../utils/error_handler.dart';
 import '../utils/form_save_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
+import '../widgets/shell/shell_models.dart';
 import 'package:uuid/uuid.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -20,7 +22,8 @@ class AddProductScreen extends StatefulWidget {
   final String? prefilledBarcode; // Optional barcode to pre-fill
   final bool fromPosApp; // Indicates if called from POS app (Android)
 
-  const AddProductScreen({super.key, 
+  const AddProductScreen({
+    super.key,
     this.product,
     this.prefilledBarcode,
     this.fromPosApp = false, // Default to false (inventory app)
@@ -100,8 +103,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final name = _nameController.text.trim().toLowerCase();
     if (name.isEmpty) return false;
     return [...provider.products, ...provider.archivedProducts].any(
-      (p) =>
-          p.id != widget.product?.id && p.name.trim().toLowerCase() == name,
+      (p) => p.id != widget.product?.id && p.name.trim().toLowerCase() == name,
     );
   }
 
@@ -133,6 +135,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             : 'General';
       }
 
+      if (!mounted) return;
       setState(() {
         _isLoadingCategories = false;
       });
@@ -146,6 +149,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         'Clothing',
         'Other',
       ];
+      if (!mounted) return;
       setState(() {
         _isLoadingCategories = false;
       });
@@ -176,6 +180,27 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
+  double _calculateHpp(InventoryProvider provider) {
+    final inventory = {
+      for (final item in provider.inventoryItems) item.id: item,
+    };
+    return Product(
+      id: _productId,
+      name: '',
+      description: '',
+      sellingPrice: 0,
+      components: _components,
+      dateCreated: DateTime.now(),
+      category: '',
+    ).calculateCogs(inventory);
+  }
+
+  double _calculateMargin(double hpp) {
+    final sellingPrice = double.tryParse(_sellingPriceController.text) ?? 0;
+    if (sellingPrice <= 0) return 0;
+    return ((sellingPrice - hpp) / sellingPrice) * 100;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -186,249 +211,491 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.dispose();
   }
 
+  Future<void> _saveProduct(
+    BuildContext context,
+    InventoryProvider provider,
+    AppLocalizations? localizations,
+  ) async {
+    if (_components.isEmpty) {
+      final message =
+          localizations?.pleaseAddAtLeastOneComponent ??
+          'Please add at least one component';
+      ErrorHandler.showErrorSnackBar(context, message, customMessage: message);
+      return;
+    }
+
+    // Update variant and add-on product IDs to match the product
+    final updatedVariants = _variants
+        .map(
+          (v) => ProductVariant(
+            id: v.id,
+            productId: _productId,
+            name: v.name,
+            priceModifier: v.priceModifier,
+            components: v.components,
+          ),
+        )
+        .toList();
+
+    final updatedAddOns = _addOns
+        .map(
+          (a) => ProductAddOn(
+            id: a.id,
+            productId: _productId,
+            name: a.name,
+            price: a.price,
+            components: a.components,
+          ),
+        )
+        .toList();
+
+    final success = await FormSaveHelper.saveProduct(
+      context: context,
+      formKey: _formKey,
+      existingProduct: widget.product,
+      name: _nameController.text,
+      description: _descriptionController.text,
+      sellingPrice: _sellingPriceController.text,
+      category: _selectedCategory,
+      components: _components,
+      barcode: _barcodeController.text.trim().isNotEmpty
+          ? _barcodeController.text.trim()
+          : null,
+      variants: updatedVariants,
+      addOns: updatedAddOns,
+      productId: widget.product == null ? _productId : null,
+      saveFunction: widget.product != null
+          ? (product) => provider.updateProduct(
+              product,
+              alsoUpdatePos: !widget.fromPosApp,
+            )
+          : (product) =>
+                provider.addProduct(product, alsoAddToPos: !widget.fromPosApp),
+      successMessage: widget.product != null
+          ? localizations?.productUpdatedSuccessfully ??
+                'Product updated successfully'
+          : localizations?.productCreatedSuccessfully ??
+                'Product created successfully',
+    );
+
+    if (!context.mounted) return;
+    if (success) {
+      Navigator.pop(
+        context,
+        true,
+      ); // Return true to indicate product was created/updated
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.product != null
-              ? localizations?.editProduct ?? 'Edit Product'
-              : localizations?.createProduct ?? 'Create Product',
-        ),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
+      appBar: PageHeader(
+        title: widget.product != null
+            ? localizations?.editProduct ?? 'Edit Produk'
+            : localizations?.createProduct ?? 'Buat Produk',
+        subtitle: 'Atur informasi produk, komponen, varian, dan tambahan.',
       ),
-      body: Padding(
-        padding: EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Consumer<InventoryProvider>(
-            builder: (context, provider, child) {
-              return ListView(
-                children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      labelText: localizations?.productName ?? 'Product Name',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: ValidationUtils.validateName,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  if (_isDuplicateName(provider))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, left: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 15,
-                            color: Colors.orange.shade800,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Nama ini sudah dipakai produk lain. Produk baru '
-                              'tetap disimpan sebagai entri terpisah.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.orange.shade800,
-                              ),
-                            ),
-                          ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Form(
+            key: _formKey,
+            child: Consumer<InventoryProvider>(
+              builder: (context, provider, child) {
+                final hpp = _calculateHpp(provider);
+                final margin = _calculateMargin(hpp);
+                final info = _buildInfoSection(localizations, provider);
+                final components = _buildComponentsSection(
+                  localizations,
+                  hpp,
+                  margin,
+                );
+
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 880;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                      children: [
+                        if (isWide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 24),
+                              Expanded(child: components),
+                            ],
+                          )
+                        else ...[
+                          info,
+                          const SizedBox(height: 24),
+                          components,
                         ],
-                      ),
-                    ),
-                  SizedBox(height: 16),
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: InputDecoration(
-                      labelText: localizations?.description ?? 'Description',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: ValidationUtils.validateDescription,
-                  ),
-                  SizedBox(height: 16),
-                  CurrencyTextFormField(
-                    controller: _sellingPriceController,
-                    label: localizations?.sellingPrice ?? 'Selling Price',
-                    validator: ValidationUtils.validatePrice,
-                  ),
-                  SizedBox(height: 16),
-                  _isLoadingCategories
-                      ? CircularProgressIndicator()
-                      : CategoryDropdownFormField(
-                          value: _selectedCategory,
-                          categories: _categories,
-                          type: 'product',
-                          onAddCategory: _addNewCategory,
-                          onChanged: (value) {
+                        const SizedBox(height: 24),
+                        ProductVariantsWidget(
+                          variants: _variants,
+                          onVariantsChanged: (newVariants) {
                             setState(() {
-                              _selectedCategory = value!;
+                              _variants = newVariants;
                             });
                           },
+                          productId: _productId,
                         ),
-                  SizedBox(height: 16),
-                  TextFormField(
-                    controller: _barcodeController,
-                    decoration: InputDecoration(
-                      labelText: 'Barcode (Optional)',
-                      hintText: 'Enter or scan barcode',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.qr_code),
-                    ),
-                  ),
-                  SizedBox(height: 24),
-                  Text(
-                    localizations?.productComponents ?? 'Product Components',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 8),
-                  ProductComponentsWidget(
-                    components: _components,
-                    onComponentsChanged: (newComponents) {
-                      setState(() {
-                        _components = newComponents;
-                      });
-                    },
-                  ),
-                  SizedBox(height: 16),
-                  if (_components.isNotEmpty) ...[
-                    Text(
-                      localizations?.selectedComponents ??
-                          'Selected Components',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    ProductComponentsList(
-                      components: _components,
-                      onComponentUpdated: (index, updatedComponent) {
-                        setState(() {
-                          _components[index] = updatedComponent;
-                        });
-                      },
-                      onComponentRemoved: (index) {
-                        setState(() {
-                          _components.removeAt(index);
-                        });
-                      },
-                    ),
-                    SizedBox(height: 16),
-                  ],
-                  SizedBox(height: 24),
-                  ProductVariantsWidget(
-                    variants: _variants,
-                    onVariantsChanged: (newVariants) {
-                      setState(() {
-                        _variants = newVariants;
-                      });
-                    },
-                    productId: _productId,
-                  ),
-                  SizedBox(height: 16),
-                  ProductAddOnsWidget(
-                    addOns: _addOns,
-                    onAddOnsChanged: (newAddOns) {
-                      setState(() {
-                        _addOns = newAddOns;
-                      });
-                    },
-                    productId: _productId,
-                  ),
-                  SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (_components.isEmpty) {
-                        final message =
-                            localizations?.pleaseAddAtLeastOneComponent ??
-                            'Please add at least one component';
-                        ErrorHandler.showErrorSnackBar(
-                          context,
-                          message,
-                          customMessage: message,
-                        );
-                        return;
-                      }
-
-                      // Update variant and add-on product IDs to match the product
-                      final updatedVariants = _variants.map((v) => ProductVariant(
-                        id: v.id,
-                        productId: _productId,
-                        name: v.name,
-                        priceModifier: v.priceModifier,
-                        components: v.components,
-                      )).toList();
-                      
-                      final updatedAddOns = _addOns.map((a) => ProductAddOn(
-                        id: a.id,
-                        productId: _productId,
-                        name: a.name,
-                        price: a.price,
-                        components: a.components,
-                      )).toList();
-
-                      final success = await FormSaveHelper.saveProduct(
-                        context: context,
-                        formKey: _formKey,
-                        existingProduct: widget.product,
-                        name: _nameController.text,
-                        description: _descriptionController.text,
-                        sellingPrice: _sellingPriceController.text,
-                        category: _selectedCategory,
-                        components: _components,
-                        barcode: _barcodeController.text.trim().isNotEmpty
-                            ? _barcodeController.text.trim()
-                            : null,
-                        variants: updatedVariants,
-                        addOns: updatedAddOns,
-                        productId: widget.product == null ? _productId : null,
-                        saveFunction: widget.product != null
-                            ? (product) => provider.updateProduct(
-                                product,
-                                alsoUpdatePos: !widget.fromPosApp,
-                              )
-                            : (product) => provider.addProduct(
-                                product,
-                                alsoAddToPos: !widget.fromPosApp,
+                        const SizedBox(height: 16),
+                        ProductAddOnsWidget(
+                          addOns: _addOns,
+                          onAddOnsChanged: (newAddOns) {
+                            setState(() {
+                              _addOns = newAddOns;
+                            });
+                          },
+                          productId: _productId,
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(localizations?.cancel ?? 'Batal'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: () => _saveProduct(
+                                context,
+                                provider,
+                                localizations,
                               ),
-                        successMessage: widget.product != null
-                            ? localizations?.productUpdatedSuccessfully ??
-                                  'Product updated successfully'
-                            : localizations?.productCreatedSuccessfully ??
-                                  'Product created successfully',
-                      );
-
-                      if (!context.mounted) return;
-                      if (success) {
-                        Navigator.pop(
-                          context,
-                          true,
-                        ); // Return true to indicate product was created/updated
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: Text(
-                      widget.product != null
-                          ? localizations?.updateProduct ?? 'Update Product'
-                          : localizations?.createProductButton ??
-                                'Create Product',
-                    ),
-                  ),
-                ],
-              );
-            },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(context).primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 16,
+                                ),
+                              ),
+                              child: Text(
+                                localizations?.saveProduct ?? 'Simpan Produk',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildInfoSection(
+    AppLocalizations? localizations,
+    InventoryProvider provider,
+  ) {
+    return _FormSection(
+      title: 'Informasi Produk',
+      subtitle: 'Detail dasar yang tampil di daftar produk dan POS.',
+      icon: Icons.sell_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _nameController,
+            decoration: InputDecoration(
+              labelText: localizations?.productName ?? 'Nama Produk',
+              border: const OutlineInputBorder(),
+            ),
+            validator: ValidationUtils.validateName,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_isDuplicateName(provider))
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 15,
+                    color: Colors.orange.shade800,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Nama ini sudah dipakai produk lain. Produk baru '
+                      'tetap disimpan sebagai entri terpisah.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.orange.shade800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _descriptionController,
+            decoration: InputDecoration(
+              labelText: localizations?.description ?? 'Deskripsi',
+              border: const OutlineInputBorder(),
+            ),
+            minLines: 2,
+            maxLines: 4,
+            validator: ValidationUtils.validateDescription,
+          ),
+          const SizedBox(height: 16),
+          CurrencyTextFormField(
+            controller: _sellingPriceController,
+            label: localizations?.sellingPrice ?? 'Harga Jual',
+            validator: ValidationUtils.validatePrice,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          _isLoadingCategories
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : CategoryDropdownFormField(
+                  value: _selectedCategory,
+                  categories: _categories,
+                  type: 'product',
+                  onAddCategory: _addNewCategory,
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _selectedCategory = value;
+                    });
+                  },
+                ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _barcodeController,
+            decoration: InputDecoration(
+              labelText: localizations?.barcodeOptional ?? 'Barcode (Opsional)',
+              hintText: 'Masukkan atau pindai barcode',
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.qr_code),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComponentsSection(
+    AppLocalizations? localizations,
+    double hpp,
+    double margin,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(
+          title: localizations?.productComponents ?? 'Komponen Produk',
+          subtitle: 'Bahan inventori yang dipakai untuk membuat produk ini.',
+          icon: Icons.blender_outlined,
+        ),
+        const SizedBox(height: 12),
+        ProductComponentsWidget(
+          components: _components,
+          onComponentsChanged: (newComponents) {
+            setState(() {
+              _components = newComponents;
+            });
+          },
+        ),
+        if (_components.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            localizations?.selectedComponents ?? 'Komponen yang Dipilih',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          ProductComponentsList(
+            components: _components,
+            onComponentUpdated: (index, updatedComponent) {
+              setState(() {
+                _components[index] = updatedComponent;
+              });
+            },
+            onComponentRemoved: (index) {
+              setState(() {
+                _components.removeAt(index);
+              });
+            },
+          ),
+        ],
+        const SizedBox(height: 16),
+        _HppPreview(hpp: hpp, margin: margin),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const _SectionTitle({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FormSection extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Widget child;
+
+  const _FormSection({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(title: title, subtitle: subtitle, icon: icon),
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(padding: const EdgeInsets.all(20), child: child),
+        ),
+      ],
+    );
+  }
+}
+
+class _HppPreview extends StatelessWidget {
+  final double hpp;
+  final double margin;
+
+  const _HppPreview({required this.hpp, required this.margin});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+    final marginColor = margin >= 0 ? Colors.green : Colors.red;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _PreviewValue(
+              label: localizations?.hppLabel ?? 'HPP',
+              value: CurrencyUtils.formatRupiah(hpp),
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          Container(
+            width: 1,
+            height: 32,
+            color: Colors.grey.withValues(alpha: 0.3),
+          ),
+          Expanded(
+            child: _PreviewValue(
+              label: localizations?.profitMarginLabel ?? 'Margin Keuntungan',
+              value: '${margin.toStringAsFixed(1)}%',
+              color: marginColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewValue extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _PreviewValue({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

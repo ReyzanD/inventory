@@ -158,7 +158,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
           type: transactionType,
           quantity: quantityDifference.abs(),
           unit: item.unit,
-          reason: 'Item updated',
+          reason: 'Stok diperbarui',
           userId: AppConstants.defaultUserId,
         );
       }

@@ -733,13 +733,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thisYear => 'This Year';
 
   @override
-  String get totalInventoryCostAllTime => 'Total Inventory Cost (All Time)';
-
-  @override
-  String get totalInventoryCostAllTimeTooltip =>
-      'Total cost of all inventory items ever added to the system (based on current quantity × cost per unit)';
-
-  @override
   String get currentInventoryValueTooltip =>
       'Current inventory value (what is currently in stock)';
 
@@ -838,4 +831,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failedToExportData => 'Failed to export data';
+
+  @override
+  String get selectInventoryItem => 'Select Inventory Item';
+
+  @override
+  String get searchInventoryItem => 'Search Inventory Item';
+
+  @override
+  String get searchInventoryItemHint => 'Type an item name...';
+
+  @override
+  String get quantityNeeded => 'Quantity Needed';
+
+  @override
+  String get noInventoryItemsAvailable =>
+      'No inventory items available. Please add inventory items first.';
+
+  @override
+  String get componentAlreadyAdded =>
+      'This inventory item is already added as a component';
+
+  @override
+  String get barcodeOptional => 'Barcode (Optional)';
+
+  @override
+  String get productVariants => 'Product Variants';
+
+  @override
+  String get productAddOns => 'Product Add-ons';
+
+  @override
+  String get saveProduct => 'Save Product';
+
+  @override
+  String get hppLabel => 'COGS';
+
+  @override
+  String get profitMarginLabel => 'Profit Margin';
 }

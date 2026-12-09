@@ -16,6 +16,8 @@ class AppSidebar extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final bool collapsed;
   final VoidCallback onToggleCollapsed;
+
+  /// Build version shown in the footer (e.g. `1.2.0`), empty while unknown.
   final String appVersion;
 
   static const double expandedWidth = 248;
@@ -28,7 +30,7 @@ class AppSidebar extends StatelessWidget {
     required this.onSelect,
     required this.collapsed,
     required this.onToggleCollapsed,
-    this.appVersion = '1.0.0',
+    this.appVersion = '',
   });
 
   @override
@@ -245,7 +247,10 @@ class AppSidebar extends StatelessWidget {
             ? MainAxisAlignment.center
             : MainAxisAlignment.spaceBetween,
         children: [
-          if (!collapsed)
+          // Keep the collapse toggle pinned to the right when there is no
+          // version to show yet.
+          if (!collapsed && appVersion.isEmpty) const Spacer(),
+          if (!collapsed && appVersion.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 6),
               child: Text(

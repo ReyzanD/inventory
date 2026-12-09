@@ -1,6 +1,6 @@
 # Cara Install BonInv di Komputer (Windows)
 
-BonInv untuk Windows dipasang lewat **wizard installer** (`BonInv-1.1.0-windows-setup.exe`).
+BonInv untuk Windows dipasang lewat **wizard installer** (`BonInv-1.2.0-windows-setup.exe`).
 Fungsinya sama dengan versi Android: pemilik mengatur stok dan produk, kasir
 menjual. Data disimpan di komputer, tanpa internet dan tanpa akun.
 
@@ -29,7 +29,7 @@ dicoba dibuka.
 
 ## Langkah instalasi
 
-1. Klik dua kali `BonInv-1.1.0-windows-setup.exe`.
+1. Klik dua kali `BonInv-1.2.0-windows-setup.exe`.
 2. Kalau muncul **Windows protected your PC**, tekan **More info** lalu
    **Run anyway** (installer tidak ditandatangani sertifikat komersial).
 3. Ikuti wizard:
@@ -108,7 +108,7 @@ Indonesian.isl*.
 
 ## Versi
 
-- Aplikasi: **BonInv 1.1.0**
+- Aplikasi: **BonInv 1.2.0**
 - Platform: Windows x64
 - Application ID: `com.bonanno.boninv`
 - Dibuat: Desember 2026

@@ -20,6 +20,7 @@ import 'cashier_closing_screen.dart';
 import 'cashier_transactions_import_screen.dart';
 import '../models/app_settings.dart';
 import '../models/extensions/inventory_item_extensions.dart';
+import '../providers/app_info_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/responsive_layout.dart';
@@ -377,6 +378,7 @@ class _ResponsiveDashboardScreenState
           onSelect: _select,
           collapsed: collapsed,
           onToggleCollapsed: _toggleSidebar,
+          appVersion: ref.watch(appVersionProvider),
         ),
         Expanded(
           child: Column(
@@ -445,6 +447,7 @@ class _ResponsiveDashboardScreenState
               },
               collapsed: false,
               onToggleCollapsed: () => Navigator.pop(drawerContext),
+              appVersion: ref.watch(appVersionProvider),
             ),
           ),
         ),

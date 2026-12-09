@@ -8,9 +8,11 @@ import 'providers/inventory_provider.dart';
 import 'providers/riverpod_inventory_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/pos_product_provider.dart';
+import 'providers/app_info_provider.dart';
 import 'providers/riverpod_pos_product_provider.dart';
 import 'models/app_settings.dart';
 import 'screens/splash_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'themes/app_theme.dart';
 import 'services/logging_service.dart';
@@ -61,7 +63,21 @@ void main() async {
     LoggingService.warning('Settings pre-load failed: $e');
   }
 
-  runApp(ProviderScope(child: MyApp()));
+  // Read the build version once so the UI (sidebar footer) shows the real
+  // version instead of a hardcoded string.
+  String appVersion = '';
+  try {
+    appVersion = (await PackageInfo.fromPlatform()).version;
+  } catch (e) {
+    LoggingService.warning('Failed to read app version: $e');
+  }
+
+  runApp(
+    ProviderScope(
+      overrides: [appVersionProvider.overrideWithValue(appVersion)],
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends ConsumerStatefulWidget {

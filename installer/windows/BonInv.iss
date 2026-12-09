@@ -4,8 +4,8 @@
 ;   1. flutter build windows --release
 ;   2. installer\windows\vc_redist.x64.exe  (opsional, lihat catatan build)
 ;   3. Install Inno Setup 6 (https://jrsoftware.org/isdl.php)
-;   4. iscc /DAppVersion=1.1.0 installer\windows\BonInv.iss
-;   -> handoff\BonInv-1.1.0-windows-setup.exe
+;   4. iscc /DAppVersion=1.2.0 installer\windows\BonInv.iss
+;   -> handoff\BonInv-1.2.0-windows-setup.exe
 ;
 ; Runtime VC++: boninv.exe dan flutter_windows.dll butuh Microsoft Visual C++
 ; 2015-2022 (x64). Windows tidak menyertakannya, jadi tanpa runtime itu aplikasi
@@ -23,7 +23,7 @@
 ; there; keep it updated if the compiler reports missing messages.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 
 #define AppName "BonInv"

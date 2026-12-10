@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
 import '../models/open_bill.dart';
+import '../models/expense.dart';
 import '../models/product.dart';
 import '../widgets/pos_widgets.dart';
 import '../utils/currency_utils.dart';
@@ -17,7 +18,7 @@ import '../services/backup_restore_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
-import '../widgets/pos/manual_item_dialog.dart';
+import '../widgets/pos/manual_expense_dialog.dart';
 import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
@@ -409,33 +410,43 @@ class _POSScreenState extends State<POSScreen> {
     }
   }
 
-  /// Tambah baris keranjang yang diketik manual (tanpa produk terdaftar).
-  Future<void> _addManualItem() async {
-    final item = await ManualItemDialog.show(context);
-    if (item == null || !mounted) return;
+  /// Catat uang kas yang keluar untuk pembelian mendadak saat melayani POS.
+  ///
+  /// Berbeda dari restock di menu Supplier, ini tidak menyentuh stok: hanya
+  /// mencatat pengeluaran supaya uang keluar tidak tampak sebagai selisih kas.
+  Future<void> _addManualExpense() async {
+    final input = await ManualExpenseDialog.show(context);
+    if (input == null || !mounted) return;
 
-    setState(() {
-      // Keterangan yang sama digabung supaya keranjang tidak penuh baris
-      // duplikat, sama seperti menekan produk dua kali.
-      final existingIndex = _cart.indexWhere(
-        (cartItem) =>
-            cartItem.isManual && cartItem.productName == item.productName,
+    try {
+      final expense = Expense(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        description: input.description,
+        amount: input.amount,
+        category: input.category,
+        expenseDate: DateTime.now(),
+        notes: 'Dicatat dari POS',
+        dateCreated: DateTime.now(),
+        // Uangnya keluar dari kasir, jadi rekap shift menguranginya.
+        paidFromDrawer: true,
       );
+      final database = LocalDatabaseService();
+      final expenseService = await database.expenseService;
+      await expenseService.insertExpense(expense);
 
-      if (existingIndex != -1) {
-        final existing = _cart[existingIndex];
-        final quantity = existing.quantity + item.quantity;
-        _cart[existingIndex] = PosTransactionItem(
-          productId: existing.productId,
-          productName: existing.productName,
-          quantity: quantity,
-          unitPrice: existing.unitPrice,
-          totalItemPrice: existing.unitPrice * quantity,
-        );
-      } else {
-        _cart.add(item);
-      }
-    });
+      if (!mounted) return;
+      ErrorHandler.showSuccessSnackBar(
+        context,
+        'Pengeluaran ${CurrencyUtils.formatRupiah(expense.amount)} dicatat.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal mencatat pengeluaran',
+      );
+    }
   }
 
   Future<void> _processTransaction() async {
@@ -470,9 +481,6 @@ class _POSScreenState extends State<POSScreen> {
           listen: false,
         );
         for (final cartItem in _cart) {
-          // Item manual tidak punya resep maupun stok, jadi tidak ada yang
-          // perlu dipotong.
-          if (cartItem.isManual) continue;
           try {
             // Get product to access variants and add-ons
             final dbService = LocalDatabaseService();
@@ -622,7 +630,6 @@ class _POSScreenState extends State<POSScreen> {
           listen: false,
         );
         for (final item in transaction.items) {
-          if (item.isManual) continue;
           try {
             // Restore inventory for each item
             await inventoryProvider.restoreInventoryForCancelledTransaction(
@@ -1343,10 +1350,10 @@ class _POSScreenState extends State<POSScreen> {
             ),
           ],
           IconButton(
-            key: const Key('pos-manual-item-button'),
-            icon: const Icon(Icons.edit_note),
-            onPressed: _addManualItem,
-            tooltip: 'Jual item manual',
+            key: const Key('pos-manual-expense-button'),
+            icon: const Icon(Icons.price_change_outlined),
+            onPressed: _addManualExpense,
+            tooltip: 'Pengeluaran manual',
           ),
           IconButton(
             icon: Icon(Icons.receipt_long),

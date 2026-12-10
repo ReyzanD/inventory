@@ -59,15 +59,16 @@ apa adanya.
   dengan uang fisik sebelum shift ditutup.
 - Shift yang belum dimulai tidak lagi menghitung transaksi sejak tengah malam.
 
-### Jual item manual di POS
+### Pengeluaran manual di POS
 
-- Tombol **Jual item manual** di POS menerima **keterangan, jumlah, dan harga**
-  tanpa memilih produk — untuk barang yang belum terdaftar atau stoknya kosong
-  dan dibeli pakai uang kas.
-- Baris manual ikut ditagih, tercetak di struk, dan tersimpan di riwayat, tetapi
-  **tidak memotong stok** karena tidak punya resep. Keranjang menandainya
-  *"Item manual · stok tidak dipotong"*.
-- Keterangan yang sama otomatis digabung jadi satu baris.
+- Tombol **Pengeluaran manual** di POS menerima **keterangan, nominal, dan
+  kategori** untuk uang kas yang dipakai membeli sesuatu di luar alur restock
+  (mis. beli es batu atau gas mendadak).
+- Pengeluaran langsung masuk ke menu **Pengeluaran** dan laporan keuangan,
+  ditandai *"Dicatat dari POS"*.
+- Karena uangnya keluar dari kasir, pengeluaran ini **mengurangi "uang kas
+  seharusnya"** di rekap shift, jadi kas tidak terlihat kurang saat tutup shift.
+  Baris **Pengeluaran dari kas** muncul di rekap hanya bila ada nominalnya.
 
 ### Supplier dan restock — skema 15 & 16
 
@@ -91,17 +92,19 @@ apa adanya.
 
 ## Catatan teknis
 
-- Skema database: **13 → 16**.
+- Skema database: **13 → 17**.
   - 14: tabel `pos_open_bills`.
   - 15: tabel `suppliers` + kolom `inventory.supplierId`.
   - 16: kolom `expenses.supplierId`.
+  - 17: kolom `expenses.paidFromDrawer` (pengeluaran tunai dari kasir yang
+    mengurangi uang kas di rekap shift).
 - Migrasi memeriksa keberadaan tabel sebelum `ALTER TABLE`, sehingga file
   database yang tidak lengkap tidak menggagalkan pembukaan aplikasi.
 - ID notifikasi berubah menjadi stabil (`low_stock_<id>`, `expiry_<id>`,
   `expired_<id>`, `margin_<productId>`).
 - Nama dan konstanta database dibuka (`databaseName`, `databaseVersion`) agar
   layanan backup bisa memakai file yang sama.
-- `flutter analyze` bersih dan `flutter test` lulus (272 test).
+- `flutter analyze` bersih dan `flutter test` lulus (275 test).
 - Versi: `1.4.0+6` (`pubspec.yaml`). `versionCode` naik dari 5 ke 6.
 
 ## Pemasangan
@@ -113,8 +116,8 @@ apa adanya.
 
 ## Yang belum termasuk
 
-- Item manual POS tidak masuk stok dan tidak punya kategori; ia hanya jalur
-  penjualan cepat.
+- Pengeluaran manual POS tidak menambah stok dan tidak terhubung ke supplier;
+  untuk pembelian yang menambah stok, pakai **Supplier → Tambah Stok**.
 - Supplier belum ikut file handoff pemilik → kasir, dan belum ada purchase order,
   termin, atau utang supplier.
 - Belum ada laporan performa supplier (harga naik/turun, ketepatan kirim) di

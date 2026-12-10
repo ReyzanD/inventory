@@ -32,6 +32,11 @@ class Expense {
   /// supplier bisa dihitung tanpa menebak dari teks deskripsi.
   final String? supplierId;
 
+  /// True bila pengeluaran dibayar dari uang tunai di kasir (mis. dicatat
+  /// kasir dari POS), sehingga harus mengurangi uang kas yang seharusnya ada
+  /// saat tutup shift.
+  final bool paidFromDrawer;
+
   Expense({
     required this.id,
     required this.description,
@@ -42,6 +47,7 @@ class Expense {
     required this.dateCreated,
     this.inventoryItemId,
     this.supplierId,
+    this.paidFromDrawer = false,
   });
 
   String get categoryName {
@@ -79,6 +85,7 @@ class Expense {
       'dateCreated': dateCreated.millisecondsSinceEpoch,
       'inventoryItemId': inventoryItemId,
       'supplierId': supplierId,
+      'paidFromDrawer': paidFromDrawer ? 1 : 0,
     };
   }
 
@@ -93,6 +100,7 @@ class Expense {
       dateCreated: DateTime.fromMillisecondsSinceEpoch(map['dateCreated'] as int),
       inventoryItemId: map['inventoryItemId'] as String?,
       supplierId: map['supplierId'] as String?,
+      paidFromDrawer: map['paidFromDrawer'] == 1 || map['paidFromDrawer'] == true,
     );
   }
 
@@ -106,6 +114,7 @@ class Expense {
     DateTime? dateCreated,
     String? inventoryItemId,
     String? supplierId,
+    bool? paidFromDrawer,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -117,6 +126,7 @@ class Expense {
       dateCreated: dateCreated ?? this.dateCreated,
       inventoryItemId: inventoryItemId ?? this.inventoryItemId,
       supplierId: supplierId ?? this.supplierId,
+      paidFromDrawer: paidFromDrawer ?? this.paidFromDrawer,
     );
   }
 }

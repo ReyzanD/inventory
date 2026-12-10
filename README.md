@@ -133,8 +133,10 @@ docs/               user guide and historical fix notes
 - Local-only: no sync, no multi-device realtime. The JSON handoff is the sync.
 - Settings require pressing the **save** icon (top-right or bottom of the page).
   Leaving with unsaved edits now asks whether to cancel, discard or save.
-- Manual POS lines are billed but do not touch stock, and suppliers are not part
-  of the owner → cashier handoff file; only the database backup carries them.
+- A manual POS expense records money leaving the drawer (it lowers expected cash
+  in the shift recap) but does not add stock; use Supplier → Tambah Stok for that.
+  Suppliers are not part of the owner → cashier handoff file; only the database
+  backup carries them.
 - Auth screens (`login_screen.dart`, `signup_screen.dart`) exist from the original
   template but are not part of the startup flow; there are no user accounts.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).

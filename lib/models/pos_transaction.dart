@@ -1,5 +1,4 @@
 import 'package:intl/intl.dart';
-import 'package:uuid/uuid.dart';
 
 enum PaymentMethod {
   cash, // Tunai
@@ -10,10 +9,6 @@ enum PaymentMethod {
 }
 
 class PosTransactionItem {
-  /// Awalan ID untuk item yang diketik manual oleh kasir (bukan produk yang
-  /// terdaftar). Item seperti ini tidak punya resep, jadi tidak memotong stok.
-  static const String manualItemIdPrefix = 'manual:';
-
   final String productId;
   final String productName;
   final int quantity;
@@ -35,26 +30,6 @@ class PosTransactionItem {
     this.addOnIds = const [],
     this.addOnNames = const [],
   });
-
-  /// True bila baris ini diketik manual di POS (mis. jual air mineral yang
-  /// stoknya belum tercatat) sehingga tidak ada stok yang perlu dipotong.
-  bool get isManual => productId.startsWith(manualItemIdPrefix);
-
-  /// Baris keranjang tanpa produk terdaftar: kasir hanya mengetik keterangan
-  /// dan harga, mis. barang yang dibeli dengan uang kas saat stok kosong.
-  factory PosTransactionItem.manual({
-    required String description,
-    required int quantity,
-    required double unitPrice,
-  }) {
-    return PosTransactionItem(
-      productId: '$manualItemIdPrefix${const Uuid().v4()}',
-      productName: description,
-      quantity: quantity,
-      unitPrice: unitPrice,
-      totalItemPrice: unitPrice * quantity,
-    );
-  }
 
   // Helper method to check if two items are the same (same product + variant + add-ons)
   bool isSameItem(PosTransactionItem other) {

@@ -161,19 +161,20 @@ Menu **POS**.
 
 Riwayat penjualan shift bisa dilihat kapan saja di menu **Riwayat Transaksi**.
 
-### Menjual barang yang belum terdaftar (item manual)
+### Mencatat pengeluaran mendadak dari kasir
 
-Kalau stok kosong dan barang tetap dijual (misalnya beli air mineral pakai uang
-kas), tidak perlu membuat produk baru:
+Kalau uang kas dipakai membeli sesuatu di luar alur restock (misalnya beli es
+batu, gas, atau plastik), catat supaya uangnya tidak terlihat hilang:
 
-1. Di menu **POS**, tekan ikon **Jual item manual** (ikon catatan di kanan atas).
-2. Isi **keterangan** (contoh `Air mineral botol`), **jumlah**, dan **harga**.
-3. Tekan **Tambahkan**. Baris masuk keranjang dan ditagih seperti biasa.
+1. Di menu **POS**, tekan ikon **Pengeluaran manual** (ikon uang di kanan atas).
+2. Isi **keterangan** (contoh `Beli es batu`), **nominal**, dan **kategori**
+   (bawaannya *Bahan baku*).
+3. Tekan **Simpan Pengeluaran**.
 
-Item manual **tidak memotong stok** karena tidak punya resep — keranjang
-menandainya *"Item manual · stok tidak dipotong"*. Kalau barang itu kemudian
-didaftarkan sebagai produk, penjualan berikutnya sebaiknya lewat produk supaya
-stok ikut terpantau.
+Pengeluaran langsung masuk ke menu **Pengeluaran** dan laporan keuangan, serta
+**mengurangi uang kas seharusnya** di rekap shift — jadi saat tutup shift uang
+fisik tetap cocok. Pengeluaran ini **tidak menambah stok**; kalau barangnya
+memang menambah stok, gunakan **Supplier → Tambah Stok** (pemilik).
 
 ---
 
@@ -198,7 +199,8 @@ ikut dihitung.
 2. Tekan **Bagikan Laporan Shift**, lalu kirim file `shift_....json` ke pemilik
    (WhatsApp / email / Drive).
 3. Tekan **Akhiri Shift & Lihat Rekap**. Muncul rekap: modal awal, pendapatan
-   shift, HPP, laba kotor, penjualan tunai, dan **uang kas seharusnya**.
+   shift, HPP, laba kotor, penjualan tunai, pengeluaran dari kas (bila ada), dan
+   **uang kas seharusnya**.
 4. Cocokkan *uang kas seharusnya* dengan uang fisik di kasir, lalu tekan
    **Tutup Shift**. Transaksi berikutnya dihitung sebagai shift baru.
 
@@ -297,15 +299,14 @@ Kasir belum mengimpor data toko, atau file yang dipilih bukan `data_toko`. Minta
 pemilik membagikan ulang dari menu **Data untuk Kasir**.
 
 **Stok kasir tidak berkurang setelah penjualan**
-Kalau barangnya dijual lewat **Jual item manual**, stok memang tidak berkurang —
-item manual dipakai untuk barang yang belum terdaftar. Kalau barangnya produk
-biasa, produk tersebut belum punya komponen bahan: perbaiki di menu **Produk**
-(tambah komponen dan jumlah pemakaian), lalu bagikan ulang data toko.
+Produk tersebut belum punya komponen bahan. Perbaiki di menu **Produk** (tambah
+komponen dan jumlah pemakaian), lalu bagikan ulang data toko.
 
 **Uang kas tidak cocok saat tutup shift**
-Bandingkan **uang kas seharusnya** (modal awal + penjualan tunai) dengan uang
-fisik. Selisih biasanya berasal dari penjualan tunai yang belum dimasukkan,
-pengambilan uang tanpa catatan, atau shift yang dimulai tanpa mengisi modal awal.
+Bandingkan **uang kas seharusnya** (modal awal + penjualan tunai − pengeluaran
+dari kas) dengan uang fisik. Selisih biasanya berasal dari uang yang diambil tanpa
+mencatat **Pengeluaran manual** di POS, penjualan tunai yang belum dimasukkan,
+atau shift yang dimulai tanpa mengisi modal awal.
 
 **Stok pemilik tidak berkurang setelah impor shift**
 File shift sudah pernah diimpor (transaksi dilewati), atau file yang dipilih

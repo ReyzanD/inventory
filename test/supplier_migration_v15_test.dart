@@ -98,7 +98,7 @@ void main() {
     await (await service.database).close();
   });
 
-  test('database v15 mendapat kolom supplierId pada expenses', () async {
+  test('database v15 mendapat kolom supplierId dan paidFromDrawer', () async {
     final dir = await Directory.systemTemp.createTemp('boninv_migration_v16');
     addTearDown(() async {
       if (dir.existsSync()) await dir.delete(recursive: true);
@@ -152,6 +152,15 @@ void main() {
 
     expect(reread.single.supplierId, 'supplier-3');
     expect(reread.single.amount, 70000.0);
+    // Baris lama dianggap bukan pengeluaran tunai dari kasir.
+    expect(reread.single.paidFromDrawer, isFalse);
+
+    await expenseService.updateExpense(
+      reread.single.copyWith(paidFromDrawer: true),
+    );
+    final drawer = await expenseService.getAllExpenses();
+
+    expect(drawer.single.paidFromDrawer, isTrue);
 
     await (await service.database).close();
   });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/app_settings.dart';
+import '../models/expense.dart';
 import '../models/inventory_item.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
@@ -32,6 +33,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   bool _isLoading = true;
   bool _isSharing = false;
   List<PosTransaction> _transactions = const [];
+
+  /// Pengeluaran tunai dari kasir selama shift (mis. beli es mendadak).
+  List<Expense> _drawerExpenses = const [];
   Map<String, Product> _productsById = const {};
   Map<String, InventoryItem> _inventoryById = const {};
 
@@ -64,6 +68,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       final all = await service.getAllPosTransactions();
       final products = await db.getAllProducts();
       final inventory = await db.getAllInventoryItems();
+      final expenseService = await db.expenseService;
+      final expenses = await expenseService.getAllExpenses();
 
       final active = ref.read(settingsProvider).shiftStartedAtMillis > 0;
       final start = _shiftStart();
@@ -71,10 +77,20 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
           ? (all.where((t) => !t.transactionDate.isBefore(start)).toList()
               ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate)))
           : <PosTransaction>[];
+      final drawerExpenses = active
+          ? expenses
+                .where(
+                  (expense) =>
+                      expense.paidFromDrawer &&
+                      !expense.expenseDate.isBefore(start),
+                )
+                .toList()
+          : <Expense>[];
 
       if (!mounted) return;
       setState(() {
         _transactions = current;
+        _drawerExpenses = drawerExpenses;
         _productsById = {for (final product in products) product.id: product};
         _inventoryById = inventory.toMapById();
         _isLoading = false;
@@ -103,6 +119,17 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   double get _cashSales => _transactions
       .where((t) => t.paymentMethod == PaymentMethod.cash)
       .fold(0.0, (sum, t) => sum + t.total);
+
+  /// Uang tunai yang keluar dari kasir untuk pengeluaran selama shift.
+  double get _drawerExpenseTotal =>
+      _drawerExpenses.fold(0.0, (sum, expense) => sum + expense.amount);
+
+  /// Uang kas yang seharusnya masih ada: modal + penjualan tunai − pengeluaran
+  /// tunai dari kasir.
+  double get _expectedCash =>
+      ref.read(settingsProvider).shiftOpeningCash +
+      _cashSales -
+      _drawerExpenseTotal;
 
   /// HPP barang yang terjual pada shift ini, dihitung dari resep produk.
   double get _cogs {
@@ -160,7 +187,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
 
   Future<void> _endShift() async {
     final settings = ref.read(settingsProvider);
-    final expectedCash = settings.shiftOpeningCash + _cashSales;
+    final expectedCash = _expectedCash;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -176,6 +203,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
               _recapRow('Laba kotor', _grossProfit, bold: true),
               const Divider(height: 20),
               _recapRow('Penjualan tunai', _cashSales),
+              if (_drawerExpenseTotal > 0)
+                _recapRow('Pengeluaran dari kas', -_drawerExpenseTotal),
               _recapRow('Uang kas seharusnya', expectedCash, bold: true),
               const SizedBox(height: 12),
               Text(
@@ -566,10 +595,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                 _recapRow('Modal awal', settings.shiftOpeningCash),
                 _recapRow('HPP barang terjual', _cogs),
                 _recapRow('Laba kotor', _grossProfit, bold: true),
-                _recapRow(
-                  'Uang kas seharusnya',
-                  settings.shiftOpeningCash + _cashSales,
-                ),
+                if (_drawerExpenseTotal > 0)
+                  _recapRow('Pengeluaran dari kas', -_drawerExpenseTotal),
+                _recapRow('Uang kas seharusnya', _expectedCash),
               ],
             ],
           ),

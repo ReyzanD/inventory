@@ -14,63 +14,77 @@ class NotificationScreen extends ConsumerWidget {
     final localizations = AppLocalizations.of(context);
     final inventoryState = ref.watch(inventoryProvider);
     final notifications = inventoryState.notifications;
-    
+    final unreadCount = notifications.where((n) => !n.isRead).length;
+
     return Scaffold(
       appBar: PageHeader(
         title: localizations!.notifications,
         subtitle:
             'Peringatan stok menipis, margin produk tidak sehat, dan bahan '
             'yang mendekati kedaluwarsa.',
+        actions: [
+          if (unreadCount > 0)
+            IconButton(
+              tooltip: 'Tandai semua dibaca ($unreadCount)',
+              onPressed: () => ref
+                  .read(inventoryProvider.notifier)
+                  .markAllNotificationsRead(),
+              icon: const Icon(Icons.done_all),
+            ),
+        ],
       ),
       body: notifications.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.notifications_active_outlined,
-                        size: 60,
-                        // Warna skema ikut tema; abu-abu tetap hilang di tema malam.
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'No notifications',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'You\'re all caught up!',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    size: 60,
+                    // Warna skema ikut tema; abu-abu tetap hilang di tema malam.
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                )
-              : ListView.builder(
-                  itemCount: notifications.length,
-                  itemBuilder: (context, index) {
-                    final notification = notifications[index];
-                    return NotificationItem(
-                      notification: notification,
-                      onTap: () {
-                        // Mark as read and navigate to relevant screen
-                        LoggingService.info(
-                          'Notification tapped: ${notification.title}',
-                        );
-                        // Could navigate to the inventory item screen here
-                      },
-                      onDismiss: () {
-                        // For now, just remove from the list
-                        // In a real implementation, this would mark as read in the database
-                      },
+                  SizedBox(height: 16),
+                  Text(
+                    'Tidak ada notifikasi',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Semua beres! Stok dan masa simpan bahan masih aman.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : ListView.builder(
+              itemCount: notifications.length,
+              itemBuilder: (context, index) {
+                final notification = notifications[index];
+                return NotificationItem(
+                  notification: notification,
+                  onTap: () {
+                    LoggingService.info(
+                      'Notification tapped: ${notification.title}',
                     );
+                    ref
+                        .read(inventoryProvider.notifier)
+                        .markNotificationRead(notification.id);
                   },
-                )
+                  onDismiss: () {
+                    ref
+                        .read(inventoryProvider.notifier)
+                        .dismissNotification(notification.id);
+                  },
+                );
+              },
+            ),
     );
   }
 }

@@ -29,6 +29,18 @@ class InventoryNotification {
     this.inventoryItemId,
   });
 
+  InventoryNotification copyWith({bool? isRead}) {
+    return InventoryNotification(
+      id: id,
+      title: title,
+      message: message,
+      type: type,
+      timestamp: timestamp,
+      isRead: isRead ?? this.isRead,
+      inventoryItemId: inventoryItemId,
+    );
+  }
+
   // Create a low stock notification
   static InventoryNotification lowStock({
     required String id,
@@ -40,7 +52,8 @@ class InventoryNotification {
     return InventoryNotification(
       id: id,
       title: 'Low Stock Alert',
-      message: '$itemName has low stock: $currentQuantity $unit remaining (threshold: $threshold $unit)',
+      message:
+          '$itemName has low stock: $currentQuantity $unit remaining (threshold: $threshold $unit)',
       type: NotificationType.lowStock,
       timestamp: DateTime.now(),
     );
@@ -78,7 +91,8 @@ class InventoryNotification {
     return InventoryNotification(
       id: id,
       title: 'Expiry Alert',
-      message: '$itemName expires on ${expiryDate.day}/${expiryDate.month}/${expiryDate.year}',
+      message:
+          '$itemName expires on ${expiryDate.day}/${expiryDate.month}/${expiryDate.year}',
       type: NotificationType.expiry,
       timestamp: DateTime.now(),
     );

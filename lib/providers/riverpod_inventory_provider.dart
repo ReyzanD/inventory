@@ -3,6 +3,7 @@ import '../services/inventory_service_interface.dart';
 import '../services/inventory_service.dart';
 import '../services/audit_service.dart';
 import '../services/logging_service.dart';
+import '../services/notification_preference_service.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../models/inventory_notification.dart';
@@ -75,9 +76,18 @@ class InventoryState {
 class InventoryNotifier extends StateNotifier<InventoryState> {
   final IInventoryService _inventoryService;
   final AuditService _auditService;
+  final NotificationPreferenceService _notificationPreferences;
 
-  InventoryNotifier(this._inventoryService, this._auditService)
-    : super(InventoryState());
+  Set<String> _readNotificationIds = <String>{};
+  Set<String> _dismissedNotificationIds = <String>{};
+
+  InventoryNotifier(
+    this._inventoryService,
+    this._auditService, {
+    NotificationPreferenceService? notificationPreferences,
+  }) : _notificationPreferences =
+           notificationPreferences ?? NotificationPreferenceService(),
+       super(InventoryState());
 
   Future<void> init() async {
     await loadInventoryItems();
@@ -259,13 +269,34 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       // Produk dengan margin nol/negatif: uang yang bocor tiap penjualan.
       final marginNotifications = _checkProductMargins();
       // Combine all notifications
-      final allNotifications = [
+      final generated = [
         ...marginNotifications,
         ...lowStockNotifications,
         ...expiryNotifications,
       ];
+
+      // Status baca/dismiss hanya berlaku selama peringatan masih muncul.
+      // Setelah item diisi ulang, ID-nya dibuang supaya peringatan berikutnya
+      // kembali tampil sebagai belum dibaca.
+      final generatedIds = generated.map((n) => n.id).toSet();
+      _readNotificationIds = (await _notificationPreferences.loadReadIds())
+          .intersection(generatedIds);
+      _dismissedNotificationIds =
+          (await _notificationPreferences.loadDismissedIds()).intersection(
+            generatedIds,
+          );
+      await _notificationPreferences.saveReadIds(_readNotificationIds);
+      await _notificationPreferences.saveDismissedIds(
+        _dismissedNotificationIds,
+      );
+
+      final visible = generated
+          .where((n) => !_dismissedNotificationIds.contains(n.id))
+          .map((n) => n.copyWith(isRead: _readNotificationIds.contains(n.id)))
+          .toList();
+
       state = state.copyWith(
-        notifications: allNotifications,
+        notifications: visible,
         isLoadingNotifications: false,
       );
     } catch (e) {
@@ -277,6 +308,39 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
     }
   }
 
+  /// Tandai satu notifikasi sudah dibaca dan simpan statusnya.
+  Future<void> markNotificationRead(String id) async {
+    _readNotificationIds.add(id);
+    state = state.copyWith(
+      notifications: state.notifications
+          .map((n) => n.id == id ? n.copyWith(isRead: true) : n)
+          .toList(),
+    );
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
+  }
+
+  /// Sembunyikan satu notifikasi dan simpan statusnya.
+  Future<void> dismissNotification(String id) async {
+    _dismissedNotificationIds.add(id);
+    _readNotificationIds.remove(id);
+    state = state.copyWith(
+      notifications: state.notifications.where((n) => n.id != id).toList(),
+    );
+    await _notificationPreferences.saveDismissedIds(_dismissedNotificationIds);
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
+  }
+
+  /// Tandai semua notifikasi yang tampil sebagai sudah dibaca.
+  Future<void> markAllNotificationsRead() async {
+    _readNotificationIds.addAll(state.notifications.map((n) => n.id));
+    state = state.copyWith(
+      notifications: state.notifications
+          .map((n) => n.copyWith(isRead: true))
+          .toList(),
+    );
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
+  }
+
   List<InventoryNotification> _checkLowStockItems() {
     List<InventoryNotification> notifications = [];
 
@@ -284,7 +348,8 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
       // Use item-specific low stock threshold
       if (item.quantity <= item.lowStockThreshold) {
         final notification = InventoryNotification.lowStock(
-          id: 'low_stock_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+          // ID stabil agar status baca/dismiss bertahan antar pengecekan.
+          id: 'low_stock_${item.id}',
           itemName: item.name,
           currentQuantity: item.quantity,
           unit: item.unit,
@@ -333,7 +398,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
         if (daysUntilExpiry <= warningDays && daysUntilExpiry > 0) {
           // Alert if item will expire soon
           final notification = InventoryNotification.expiry(
-            id: 'expiry_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            id: 'expiry_${item.id}',
             itemName: item.name,
             expiryDate: item.expiryDate!,
           );
@@ -341,7 +406,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
         } else if (item.expiryDate!.isBefore(now)) {
           // Alert if item is already expired
           final notification = InventoryNotification.expiry(
-            id: 'expired_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            id: 'expired_${item.id}',
             itemName: item.name,
             expiryDate: item.expiryDate!,
           );

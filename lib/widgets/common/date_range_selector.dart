@@ -38,7 +38,7 @@ class DateRangeSelector extends StatelessWidget {
             child: Text(
               startDate != null && endDate != null
                   ? '${DateFormat('dd/MM/yyyy').format(startDate!)} - ${DateFormat('dd/MM/yyyy').format(endDate!)}'
-                  : label ?? 'Select Date Range',
+                  : label ?? 'Pilih tanggal',
               style: const TextStyle(fontSize: 12),
               overflow: TextOverflow.ellipsis,
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
@@ -114,6 +115,17 @@ void main() {
 
     expect(find.text('Laporan Keuangan'), findsOneWidget);
     expect(find.text('Laba Rugi'), findsOneWidget);
+
+    // Tombol tanggal dan PDF duduk di AppBar hijau tua; teksnya dulu memakai
+    // warna primary sehingga tidak terbaca.
+    final dateLabel = tester.renderObject<RenderParagraph>(
+      find.text('Pilih tanggal'),
+    );
+    expect(dateLabel.text.style?.color, Colors.white);
+    final pdfLabel = tester.renderObject<RenderParagraph>(
+      find.text('Export PDF'),
+    );
+    expect(pdfLabel.text.style?.color, Colors.white);
 
     semantics.dispose();
   });

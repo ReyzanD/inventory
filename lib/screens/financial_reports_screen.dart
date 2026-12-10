@@ -189,21 +189,63 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Laporan Keuangan'),
+        // Tombol di AppBar duduk di atas hijau tua, sedangkan gaya bawaan
+        // OutlinedButton/ElevatedButton memakai warna primary dan outline abu
+        // dari color scheme terang — teksnya jadi hijau di atas hijau. Di sini
+        // keduanya dipaksa putih agar terbaca.
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: DateRangeSelector(
-              startDate: _startDate,
-              endDate: _endDate,
-              onDateRangeSelected: _onDateRangeSelected,
-              onClear: _clearDateFilter,
+          Theme(
+            data: Theme.of(context).copyWith(
+              outlinedButtonTheme: OutlinedButtonThemeData(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    width: 1.2,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+              ),
+              elevatedButtonTheme: ElevatedButtonThemeData(
+                style: ElevatedButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  foregroundColor: Colors.white,
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    width: 1.2,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                ),
+              ),
+              iconTheme: const IconThemeData(color: Colors.white),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: PdfExportButton(
-              onExport: _generatePdfReport,
-              isLoading: _isGeneratingPdf || _isLoading,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: DateRangeSelector(
+                    startDate: _startDate,
+                    endDate: _endDate,
+                    onDateRangeSelected: _onDateRangeSelected,
+                    onClear: _clearDateFilter,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: PdfExportButton(
+                    onExport: _generatePdfReport,
+                    isLoading: _isGeneratingPdf || _isLoading,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

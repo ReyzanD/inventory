@@ -120,6 +120,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  /// Konfirmasi saat pengguna meninggalkan halaman dengan perubahan yang
+  /// belum disimpan, supaya toggle tidak hilang tanpa sengaja.
+  Future<bool> _confirmLeaveWithUnsavedChanges() async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Perubahan belum disimpan'),
+        content: const Text(
+          'Simpan perubahan pengaturan sebelum meninggalkan halaman ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'cancel'),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: const Text('Buang'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (action == 'save') {
+      await _saveSettings();
+      return !_hasChanges;
+    }
+    return action == 'discard';
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
@@ -130,9 +164,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _tempSettings = settings;
     }
 
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final canLeave = await _confirmLeaveWithUnsavedChanges();
+        if (!mounted || !canLeave) return;
+        Navigator.of(this.context).pop();
+      },
+      child: _buildScaffold(context, localizations!),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, AppLocalizations localizations) {
     return Scaffold(
       appBar: PageHeader(
-        title: localizations!.settings,
+        title: localizations.settings,
         subtitle: 'Toko, peran perangkat, tampilan, dan cadangan data.',
         actions: [
           if (_hasChanges)

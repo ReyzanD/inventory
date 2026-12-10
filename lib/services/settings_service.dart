@@ -29,6 +29,7 @@ class SettingsService {
   static const String _keyCashierName = 'cashierName';
   static const String _keyOwnerPin = 'ownerPin';
   static const String _keyShiftStartedAt = 'shiftStartedAtMillis';
+  static const String _keyShiftOpeningCash = 'shiftOpeningCash';
   static const String _keyProfitTarget = 'profitTarget';
   static const String _keyProfitTargetPeriod = 'profitTargetPeriod';
 
@@ -63,8 +64,10 @@ class SettingsService {
         cashierName: prefs.getString(_keyCashierName) ?? '',
         ownerPin: prefs.getString(_keyOwnerPin) ?? '',
         shiftStartedAtMillis: prefs.getInt(_keyShiftStartedAt) ?? 0,
+        shiftOpeningCash: prefs.getDouble(_keyShiftOpeningCash) ?? 0,
         profitTarget: prefs.getDouble(_keyProfitTarget) ?? 0,
-        profitTargetPeriod: prefs.getString(_keyProfitTargetPeriod) ?? 'monthly',
+        profitTargetPeriod:
+            prefs.getString(_keyProfitTargetPeriod) ?? 'monthly',
       );
 
       LoggingService.info('Settings loaded successfully');
@@ -141,6 +144,10 @@ class SettingsService {
       await prefs.setInt(
         _keyShiftStartedAt,
         map['shiftStartedAtMillis'] as int,
+      );
+      await prefs.setDouble(
+        _keyShiftOpeningCash,
+        (map['shiftOpeningCash'] as num).toDouble(),
       );
       await prefs.setDouble(
         _keyProfitTarget,

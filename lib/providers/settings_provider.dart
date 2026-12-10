@@ -215,6 +215,32 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     return success;
   }
 
+  /// Memulai shift kasir baru dengan modal awal tunai di kasir.
+  Future<bool> startShift({required double openingCash}) async {
+    final newSettings = state.copyWith(
+      shiftStartedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      shiftOpeningCash: openingCash,
+    );
+    final success = await _settingsService.saveSettings(newSettings);
+    if (success) {
+      state = newSettings;
+    }
+    return success;
+  }
+
+  /// Mengakhiri shift aktif, sehingga perangkat siap memulai shift baru.
+  Future<bool> endShift() async {
+    final newSettings = state.copyWith(
+      shiftStartedAtMillis: 0,
+      shiftOpeningCash: 0,
+    );
+    final success = await _settingsService.saveSettings(newSettings);
+    if (success) {
+      state = newSettings;
+    }
+    return success;
+  }
+
   /// Menyimpan semua settings sekaligus.
   ///
   /// State selalu diperbarui seketika (tanpa debounce): menekan Simpan adalah

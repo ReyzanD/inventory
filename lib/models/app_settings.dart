@@ -37,8 +37,12 @@ class AppSettings {
   /// PIN opsional yang diminta saat kembali dari mode kasir ke mode pemilik.
   final String ownerPin;
 
-  /// Awal shift kasir saat ini (epoch millis). 0 berarti mulai hari ini.
+  /// Awal shift kasir saat ini (epoch millis). 0 berarti belum ada shift
+  /// aktif; transaksi baru dihitung setelah shift dimulai.
   final int shiftStartedAtMillis;
+
+  /// Uang tunai di kasir saat shift dimulai (modal awal).
+  final double shiftOpeningCash;
 
   /// Target keuntungan (laba) dalam rupiah untuk periode yang dipilih di
   /// [profitTargetPeriod]. 0 berarti belum diatur.
@@ -69,6 +73,7 @@ class AppSettings {
     this.cashierName = '',
     this.ownerPin = '',
     this.shiftStartedAtMillis = 0,
+    this.shiftOpeningCash = 0,
     this.profitTarget = 0,
     this.profitTargetPeriod = 'monthly',
   });
@@ -98,6 +103,7 @@ class AppSettings {
     String? cashierName,
     String? ownerPin,
     int? shiftStartedAtMillis,
+    double? shiftOpeningCash,
     double? profitTarget,
     String? profitTargetPeriod,
   }) {
@@ -129,6 +135,7 @@ class AppSettings {
       cashierName: cashierName ?? this.cashierName,
       ownerPin: ownerPin ?? this.ownerPin,
       shiftStartedAtMillis: shiftStartedAtMillis ?? this.shiftStartedAtMillis,
+      shiftOpeningCash: shiftOpeningCash ?? this.shiftOpeningCash,
       profitTarget: profitTarget ?? this.profitTarget,
       profitTargetPeriod: profitTargetPeriod ?? this.profitTargetPeriod,
     );
@@ -158,6 +165,7 @@ class AppSettings {
       'cashierName': cashierName,
       'ownerPin': ownerPin,
       'shiftStartedAtMillis': shiftStartedAtMillis,
+      'shiftOpeningCash': shiftOpeningCash,
       'profitTarget': profitTarget,
       'profitTargetPeriod': profitTargetPeriod,
     };
@@ -189,6 +197,7 @@ class AppSettings {
       cashierName: map['cashierName'] ?? '',
       ownerPin: map['ownerPin'] ?? '',
       shiftStartedAtMillis: map['shiftStartedAtMillis'] ?? 0,
+      shiftOpeningCash: (map['shiftOpeningCash'] ?? 0).toDouble(),
       profitTarget: (map['profitTarget'] ?? 0).toDouble(),
       profitTargetPeriod: map['profitTargetPeriod'] ?? 'monthly',
     );

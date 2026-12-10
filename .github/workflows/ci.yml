@@ -37,6 +37,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Image windows-latest terbaru tidak lagi menyertakan unzip, padahal
+      # flutter-action mengekstrak arsip SDK dengan perintah itu (gagal 127).
+      - name: Ensure unzip is available
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) {
+            Write-Host 'unzip sudah tersedia'
+          } else {
+            choco install unzip --no-progress -y
+          }
+
       # Versi dikunci ke versi yang dipakai membangun rilis: stable terbaru
       # (3.50) mendeprekasi package:flutter/material.dart di semua berkas.
       - name: Set up Flutter

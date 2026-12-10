@@ -15,7 +15,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 15;
+  static const int databaseVersion = 16;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -353,7 +353,8 @@ class LocalDatabaseService {
         expenseDate INTEGER NOT NULL,
         notes TEXT,
         dateCreated INTEGER NOT NULL,
-        inventoryItemId TEXT
+        inventoryItemId TEXT,
+        supplierId TEXT
       )
     ''');
 
@@ -796,6 +797,19 @@ class LocalDatabaseService {
       if (inventoryTables.isNotEmpty) {
         await db.execute(
           'ALTER TABLE $tableInventory ADD COLUMN supplierId TEXT',
+        );
+      }
+    }
+    if (oldVersion < 16) {
+      // Kaitkan pengeluaran ke supplier, supaya total belanja per supplier
+      // dihitung dari data, bukan dari teks deskripsi.
+      final expenseTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableExpenses],
+      );
+      if (expenseTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableExpenses ADD COLUMN supplierId TEXT',
         );
       }
     }

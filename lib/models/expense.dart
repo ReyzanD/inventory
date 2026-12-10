@@ -26,6 +26,12 @@ class Expense {
   /// pembelian dari build lama tidak lagi dikenali setelah format teks berubah.
   final String? inventoryItemId;
 
+  /// ID supplier yang barangnya dibeli untuk pengeluaran ini.
+  ///
+  /// Diisi oleh alur restock dari halaman supplier, sehingga total belanja per
+  /// supplier bisa dihitung tanpa menebak dari teks deskripsi.
+  final String? supplierId;
+
   Expense({
     required this.id,
     required this.description,
@@ -35,6 +41,7 @@ class Expense {
     this.notes,
     required this.dateCreated,
     this.inventoryItemId,
+    this.supplierId,
   });
 
   String get categoryName {
@@ -71,6 +78,7 @@ class Expense {
       'notes': notes,
       'dateCreated': dateCreated.millisecondsSinceEpoch,
       'inventoryItemId': inventoryItemId,
+      'supplierId': supplierId,
     };
   }
 
@@ -84,6 +92,7 @@ class Expense {
       notes: map['notes'] as String?,
       dateCreated: DateTime.fromMillisecondsSinceEpoch(map['dateCreated'] as int),
       inventoryItemId: map['inventoryItemId'] as String?,
+      supplierId: map['supplierId'] as String?,
     );
   }
 
@@ -96,6 +105,7 @@ class Expense {
     String? notes,
     DateTime? dateCreated,
     String? inventoryItemId,
+    String? supplierId,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -106,6 +116,7 @@ class Expense {
       notes: notes ?? this.notes,
       dateCreated: dateCreated ?? this.dateCreated,
       inventoryItemId: inventoryItemId ?? this.inventoryItemId,
+      supplierId: supplierId ?? this.supplierId,
     );
   }
 }

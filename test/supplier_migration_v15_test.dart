@@ -97,4 +97,62 @@ void main() {
 
     await (await service.database).close();
   });
+
+  test('database v15 mendapat kolom supplierId pada expenses', () async {
+    final dir = await Directory.systemTemp.createTemp('boninv_migration_v16');
+    addTearDown(() async {
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    });
+    await databaseFactory.setDatabasesPath(dir.path);
+
+    final path = p.join(dir.path, 'InventoryManagement.db');
+    final legacy = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 15,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE expenses (
+              id TEXT PRIMARY KEY,
+              description TEXT NOT NULL,
+              amount REAL NOT NULL,
+              category INTEGER NOT NULL,
+              expenseDate INTEGER NOT NULL,
+              notes TEXT,
+              dateCreated INTEGER NOT NULL,
+              inventoryItemId TEXT
+            )
+          ''');
+        },
+      ),
+    );
+    await legacy.insert('expenses', {
+      'id': 'e1',
+      'description': 'Pembelian Gula',
+      'amount': 70000.0,
+      'category': 3,
+      'expenseDate': DateTime(2026, 2, 1).millisecondsSinceEpoch,
+      'dateCreated': DateTime(2026, 2, 1, 9).millisecondsSinceEpoch,
+      'inventoryItemId': 'item-1',
+    });
+    await legacy.close();
+
+    final service = LocalDatabaseService();
+    final expenseService = await service.expenseService;
+    final expenses = await expenseService.getAllExpenses();
+
+    expect(expenses, hasLength(1));
+    // Baris lama tetap ada dan belum punya supplier.
+    expect(expenses.single.supplierId, isNull);
+
+    await expenseService.updateExpense(
+      expenses.single.copyWith(supplierId: 'supplier-3'),
+    );
+    final reread = await expenseService.getAllExpenses();
+
+    expect(reread.single.supplierId, 'supplier-3');
+    expect(reread.single.amount, 70000.0);
+
+    await (await service.database).close();
+  });
 }

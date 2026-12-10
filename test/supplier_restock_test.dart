@@ -103,6 +103,7 @@ void main() {
     expect(expenses, hasLength(1));
     expect(expenses.single.amount, 150000);
     expect(expenses.single.inventoryItemId, 'item-gula');
+    expect(expenses.single.supplierId, supplier.id);
     expect(expenses.single.description, contains('Gula Pasir'));
     expect(expenses.single.description, contains('CV Sumber Gula'));
     expect(result.expense?.id, expenses.single.id);
@@ -114,6 +115,52 @@ void main() {
     expect(transactions, hasLength(1));
     expect(transactions.single.quantity, 10);
     expect(transactions.single.reason, contains('Restock dari'));
+  });
+
+  test('total belanja hanya menghitung pembelian supplier terkait', () async {
+    final first = _supplier();
+    final second = _supplier(name: 'Toko Sumber Makmur');
+    await database.insertSupplier(first);
+    await database.insertSupplier(second);
+    await database.insertInventoryItem(_item());
+    await database.insertInventoryItem(
+      InventoryItem(
+        id: 'item-susu',
+        name: 'Susu UHT',
+        description: '',
+        quantity: 4,
+        unit: 'L',
+        costPerUnit: 18000,
+        dateAdded: DateTime(2026, 1, 1),
+        category: 'Bahan Baku',
+      ),
+    );
+
+    final service = SupplierRestockService(database: database);
+    await service.restock(
+      item: _item(),
+      supplier: first,
+      quantity: 2,
+      unitCost: 15000,
+    );
+    await service.restock(
+      item: await database.getInventoryItemById('item-susu') ?? _item(),
+      supplier: second,
+      quantity: 1,
+      unitCost: 18000,
+    );
+
+    final expenseService = await database.expenseService;
+    final expenses = await expenseService.getAllExpenses();
+    final firstTotal = expenses
+        .where((expense) => expense.supplierId == first.id)
+        .fold(0.0, (sum, expense) => sum + expense.amount);
+    final secondTotal = expenses
+        .where((expense) => expense.supplierId == second.id)
+        .fold(0.0, (sum, expense) => sum + expense.amount);
+
+    expect(firstTotal, 30000);
+    expect(secondTotal, 18000);
   });
 
   test('restock tanpa centang pengeluaran tidak membuat baris expense',

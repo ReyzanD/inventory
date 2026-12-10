@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../models/expense.dart';
 import '../models/inventory_item.dart';
 import '../models/supplier.dart';
 import '../services/local_database_service.dart';
@@ -287,6 +289,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   late Supplier _supplier;
   List<InventoryItem> _items = [];
   List<InventoryItem> _allItems = [];
+
+  /// Pembelian yang tercatat dari supplier ini (dari alur restock).
+  List<Expense> _purchases = [];
+  double _totalSpend = 0;
   bool _isLoading = true;
 
   @override
@@ -299,12 +305,19 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   Future<void> _load() async {
     setState(() => _isLoading = true);
     final allItems = await _database.getAllInventoryItems();
+    final expenseService = await _database.expenseService;
+    final expenses = await expenseService.getAllExpenses();
+    final purchases = expenses
+        .where((expense) => expense.supplierId == _supplier.id)
+        .toList();
     if (!mounted) return;
     setState(() {
       _allItems = allItems;
       _items = allItems
           .where((item) => item.supplierId == _supplier.id)
           .toList();
+      _purchases = purchases;
+      _totalSpend = purchases.fold(0.0, (sum, expense) => sum + expense.amount);
       _isLoading = false;
     });
   }
@@ -423,6 +436,84 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                             [_supplier.address, _supplier.city]
                                 .where((part) => part.isNotEmpty)
                                 .join(', ')),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Pembelian dari supplier ini',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const Spacer(),
+                            Text(
+                              '${_purchases.length} transaksi',
+                              style: TextStyle(color: muted, fontSize: 12.5),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          CurrencyUtils.formatRupiah(_totalSpend),
+                          key: const Key('supplier-total-spend'),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        Text(
+                          'Total belanja tercatat',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        if (_purchases.isEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Belum ada pembelian yang dicatat dengan centang '
+                            '"Catat sebagai pengeluaran".',
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 12),
+                          ..._purchases.take(5).map(
+                            (purchase) => Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 78,
+                                    child: Text(
+                                      DateFormat(
+                                        'dd/MM/yy',
+                                      ).format(purchase.expenseDate),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      purchase.description,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    CurrencyUtils.formatRupiah(purchase.amount),
+                                    style: const TextStyle(fontSize: 12.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

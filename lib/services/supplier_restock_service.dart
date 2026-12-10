@@ -83,6 +83,7 @@ class SupplierRestockService {
                   ' × ${updatedItem.costPerUnit.toStringAsFixed(0)}',
           dateCreated: DateTime.now(),
           inventoryItemId: item.id,
+          supplierId: supplier.id,
         );
         final expenseService = await _database.expenseService;
         await expenseService.insertExpense(expense);

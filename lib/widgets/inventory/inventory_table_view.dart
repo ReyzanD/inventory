@@ -7,6 +7,9 @@ import 'inventory_status_badge.dart';
 /// Desktop-optimized virtualized table view for inventory items.
 class InventoryTableView extends StatelessWidget {
   final List<InventoryItem> items;
+
+  /// Nama supplier per ID, untuk ditampilkan di bawah nama bahan.
+  final Map<String, String> supplierNames;
   final ValueChanged<InventoryItem> onRowTap;
   final ValueChanged<InventoryItem> onAddStock;
   final ValueChanged<InventoryItem> onEdit;
@@ -17,6 +20,7 @@ class InventoryTableView extends StatelessWidget {
   const InventoryTableView({
     super.key,
     required this.items,
+    this.supplierNames = const {},
     required this.onRowTap,
     required this.onAddStock,
     required this.onEdit,
@@ -170,6 +174,20 @@ class InventoryTableView extends StatelessWidget {
                       Text(
                         item.description,
                         style: TextStyle(fontSize: 11.5, color: secondaryText),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    if (item.supplierId != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Supplier: ${supplierNames[item.supplierId] ?? 'tidak dikenal'}',
+                        key: Key('inventory-supplier-${item.id}'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontStyle: FontStyle.italic,
+                          color: secondaryText,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -219,6 +219,45 @@ void main() {
     },
   );
 
+  testWidgets('InventoryTableView shows the supplier under the item name', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final items = _sampleItems();
+    final withSupplier = InventoryItem(
+      id: items.first.id,
+      name: items.first.name,
+      description: items.first.description,
+      quantity: items.first.quantity,
+      unit: items.first.unit,
+      costPerUnit: items.first.costPerUnit,
+      sellingPricePerUnit: items.first.sellingPricePerUnit,
+      dateAdded: items.first.dateAdded,
+      category: items.first.category,
+      lowStockThreshold: items.first.lowStockThreshold,
+      supplierId: 'supplier-1',
+    );
+
+    await tester.pumpWidget(
+      _wrapApp(
+        Scaffold(
+          body: InventoryTableView(
+            items: [withSupplier],
+            supplierNames: const {'supplier-1': 'CV Sumber Gula'},
+            onRowTap: (_) {},
+            onAddStock: (_) {},
+            onEdit: (_) {},
+            onDelete: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Supplier: CV Sumber Gula'), findsOneWidget);
+  });
+
   testWidgets(
     'InventoryFilterToolbar opens stock popover with synchronized Min/Max inputs',
     (tester) async {

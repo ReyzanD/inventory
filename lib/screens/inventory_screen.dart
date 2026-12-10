@@ -53,6 +53,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
   final Debouncer _debouncer = Debouncer();
   final BackupRestoreService _backupService = BackupRestoreService();
 
+  /// Nama supplier per ID, dimuat sekali dan diperbarui setelah item diedit
+  /// supaya tabel tidak perlu query untuk setiap baris.
+  Map<String, String> _supplierNames = const {};
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +67,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         Future.delayed(Duration(milliseconds: 100), () {
           if (mounted) {
             context.inventoryProvider.loadInventoryItems();
+            _loadSupplierNames();
           }
         });
       }
@@ -202,6 +207,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
     ).then((_) {
       if (!mounted) return;
       context.inventoryProvider.loadInventoryItems();
+      // Supplier bisa berubah dari form, jadi nama yang ditampilkan di tabel
+      // dan detail harus dimuat ulang.
+      _loadSupplierNames();
     });
   }
 
@@ -217,10 +225,31 @@ class _InventoryScreenState extends State<InventoryScreen> {
             maxWidth: 560,
             maxHeight: MediaQuery.of(context).size.height * 0.85,
           ),
-          child: InventoryItemDetailSheet(item: item),
+          child: InventoryItemDetailSheet(
+            item: item,
+            supplierName: item.supplierId == null
+                ? null
+                : _supplierNames[item.supplierId],
+          ),
         ),
       ),
     );
+  }
+
+  /// Muat peta ID supplier → nama. Kegagalan hanya membuat nama supplier
+  /// tidak tampil, bukan menggagalkan layar inventori.
+  Future<void> _loadSupplierNames() async {
+    try {
+      final suppliers = await LocalDatabaseService().getAllSuppliers();
+      if (!mounted) return;
+      setState(() {
+        _supplierNames = {
+          for (final supplier in suppliers) supplier.id: supplier.name,
+        };
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat nama supplier: $e');
+    }
   }
 
   Future<void> _handleAddStock(InventoryItem item) async {
@@ -613,6 +642,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     : showTableView
                     ? InventoryTableView(
                         items: filteredItems,
+                        supplierNames: _supplierNames,
                         onRowTap: _openItemDetail,
                         onAddStock: _handleAddStock,
                         onEdit: _openAddOrEditItem,

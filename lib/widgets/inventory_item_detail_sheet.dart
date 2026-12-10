@@ -8,7 +8,14 @@ import 'package:intl/intl.dart';
 class InventoryItemDetailSheet extends StatefulWidget {
   final InventoryItem item;
 
-  const InventoryItemDetailSheet({super.key, required this.item});
+  /// Nama supplier item ini, bila sudah dikaitkan ke salah satu supplier.
+  final String? supplierName;
+
+  const InventoryItemDetailSheet({
+    super.key,
+    required this.item,
+    this.supplierName,
+  });
 
   @override
   State<InventoryItemDetailSheet> createState() =>
@@ -268,6 +275,14 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                         '${CurrencyUtils.formatQuantity(widget.item.quantity)} ${widget.item.unit}',
                         style: TextStyle(fontSize: 15, color: subtitleColor),
                       ),
+                      if (widget.supplierName != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'Supplier: ${widget.supplierName}',
+                          key: const Key('detail-supplier-name'),
+                          style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                        ),
+                      ],
                     ],
                   ),
                 ),

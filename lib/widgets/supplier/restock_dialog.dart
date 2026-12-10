@@ -66,9 +66,16 @@ class _RestockDialogState extends State<RestockDialog> {
   @override
   void initState() {
     super.initState();
-    _selectedItem = widget.initialItem ??
+    // DropdownButton mencocokkan nilai berdasarkan identitas objek, jadi item
+    // awal harus diambil dari daftar yang sama; kalau pemanggil mengirim
+    // salinan lain, dialog akan gagal membangun dropdown.
+    final desired = widget.initialItem ??
         (widget.items.length == 1 ? widget.items.first : null);
-    if (_selectedItem != null) {
+    if (desired != null) {
+      _selectedItem = widget.items.firstWhere(
+        (item) => item.id == desired.id,
+        orElse: () => desired,
+      );
       _unitCostController.text = _selectedItem!.costPerUnit.toStringAsFixed(0);
     }
   }
@@ -85,8 +92,10 @@ class _RestockDialogState extends State<RestockDialog> {
   double get _unitCost => double.tryParse(_unitCostController.text.trim()) ?? 0;
 
   void _submit() {
-    if (_selectedItem == null) return;
+    // Validasi selalu dijalankan supaya kasir melihat alasan simpan ditolak
+    // (mis. belum memilih item), bukan tombol yang seolah tidak bereaksi.
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedItem == null) return;
 
     Navigator.of(context).pop(
       RestockInput(

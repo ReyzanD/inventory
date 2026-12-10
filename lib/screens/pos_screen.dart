@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
+import '../models/open_bill.dart';
 import '../models/product.dart';
 import '../widgets/pos_widgets.dart';
 import '../utils/currency_utils.dart';
@@ -48,6 +49,9 @@ class _POSScreenState extends State<POSScreen> {
   bool _isExporting = false;
   bool _isImporting = false;
 
+  /// Bill yang ditahan dan belum dibayar.
+  List<OpenBill> _openBills = [];
+
   final LocalDatabaseService _databaseService = LocalDatabaseService();
   final PosExportService _exportService = PosExportService();
   final BackupRestoreService _backupService = BackupRestoreService();
@@ -60,8 +64,225 @@ class _POSScreenState extends State<POSScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _refreshProducts();
+        _refreshOpenBills();
       }
     });
+  }
+
+  Future<void> _refreshOpenBills() async {
+    try {
+      final service = await _databaseService.openBillService;
+      final bills = await service.getOpenBills();
+      if (!mounted) return;
+      setState(() {
+        _openBills = bills;
+      });
+    } catch (e) {
+      // Daftar bill bersifat tambahan; kegagalan membaca tidak boleh
+      // menghentikan kasir memproses transaksi biasa.
+      debugPrint('POS: gagal memuat open bill: $e');
+    }
+  }
+
+  Future<String?> _askBillLabel(int nextNumber) async {
+    final controller = TextEditingController(text: 'Bill #$nextNumber');
+    final label = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tahan Bill'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nama bill',
+            hintText: 'Mis. Meja 3',
+          ),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('pos-hold-bill-confirm'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (label == null || label.isEmpty) return null;
+    return label;
+  }
+
+  /// Simpan keranjang saat ini sebagai open bill lalu kosongkan keranjang.
+  Future<void> _holdCurrentBill() async {
+    if (_cart.isEmpty) return;
+
+    final label = await _askBillLabel(_openBills.length + 1);
+    if (label == null || !mounted) return;
+
+    final now = DateTime.now();
+    final bill = OpenBill(
+      id: now.microsecondsSinceEpoch.toString(),
+      label: label,
+      items: List<PosTransactionItem>.from(_cart),
+      taxRate: _taxRate,
+      discount: _discount,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    try {
+      final service = await _databaseService.openBillService;
+      await service.saveOpenBill(bill);
+      if (!mounted) return;
+
+      setState(() {
+        _cart = [];
+        _taxRate = 0.0;
+        _discount = 0.0;
+      });
+      await _refreshOpenBills();
+      if (!mounted) return;
+      ErrorHandler.showSuccessSnackBar(
+        context,
+        'Bill "$label" ditahan. Buka lagi dari tombol Bill Terbuka.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal menyimpan bill',
+      );
+    }
+  }
+
+  Future<void> _resumeOpenBill(OpenBill bill) async {
+    if (_cart.isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Ganti keranjang?'),
+          content: Text(
+            'Keranjang saat ini berisi ${_cart.length} item. '
+            'Membuka "${bill.label}" akan menggantinya.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Ganti'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+
+    try {
+      final service = await _databaseService.openBillService;
+      await service.deleteOpenBill(bill.id);
+      if (!mounted) return;
+
+      setState(() {
+        _cart = List<PosTransactionItem>.from(bill.items);
+        _taxRate = bill.taxRate;
+        _discount = bill.discount;
+      });
+      await _refreshOpenBills();
+      if (!mounted) return;
+      ErrorHandler.showInfoToast(context, 'Bill "${bill.label}" dibuka');
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: 'Gagal membuka bill',
+      );
+    }
+  }
+
+  Future<void> _showOpenBills() async {
+    await _refreshOpenBills();
+    if (!mounted) return;
+
+    final selected = await showDialog<OpenBill>(
+      context: context,
+      builder: (dialogContext) {
+        final bills = List<OpenBill>.from(_openBills);
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text('Bill Terbuka (${bills.length})'),
+              content: SizedBox(
+                width: 420,
+                child: bills.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'Belum ada bill yang ditahan. Keranjang yang ditahan '
+                          'akan muncul di sini.',
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: bills.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final bill = bills[index];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              bill.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${bill.unitCount} item • '
+                              '${CurrencyUtils.formatRupiah(bill.total)}',
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Hapus bill',
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              onPressed: () async {
+                                final service =
+                                    await _databaseService.openBillService;
+                                await service.deleteOpenBill(bill.id);
+                                if (!mounted) return;
+                                setDialogState(() => bills.removeAt(index));
+                                await _refreshOpenBills();
+                              },
+                            ),
+                            onTap: () => Navigator.of(dialogContext).pop(bill),
+                          );
+                        },
+                      ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Tutup'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (selected != null) {
+      await _resumeOpenBill(selected);
+    }
   }
 
   void _refreshProducts() {
@@ -1075,7 +1296,8 @@ class _POSScreenState extends State<POSScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: localizations.posSystem,
-        subtitle: 'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.',
+        subtitle:
+            'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.',
         actions: [
           // Only show scanner button in PRO flavor
           if (hasScanner) ...[
@@ -1102,9 +1324,7 @@ class _POSScreenState extends State<POSScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(Icons.download),
             onPressed: _isImporting ? null : _importProducts,
@@ -1115,9 +1335,7 @@ class _POSScreenState extends State<POSScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(AppIcons.export),
             onPressed: _isExporting ? null : _exportTransactions,
@@ -1309,6 +1527,15 @@ class _POSScreenState extends State<POSScreen> {
         refreshSheet();
       },
       onProcessTransaction: onCheckout ?? _processTransaction,
+      onHoldBill: () async {
+        await _holdCurrentBill();
+        refreshSheet();
+      },
+      onOpenBills: () async {
+        await _showOpenBills();
+        refreshSheet();
+      },
+      openBillCount: _openBills.length,
     );
   }
 
@@ -1356,6 +1583,19 @@ class _POSScreenState extends State<POSScreen> {
                 ],
               ),
             ),
+            IconButton(
+              key: const Key('pos-mobile-open-bills'),
+              tooltip: _openBills.isEmpty
+                  ? 'Bill Terbuka'
+                  : '${_openBills.length} bill terbuka',
+              onPressed: _showOpenBills,
+              icon: Badge(
+                isLabelVisible: _openBills.isNotEmpty,
+                label: Text('${_openBills.length}'),
+                child: const Icon(Icons.receipt_long),
+              ),
+            ),
+            const SizedBox(width: 6),
             FilledButton.icon(
               onPressed: _showCartSheet,
               icon: Icon(AppIcons.cart),

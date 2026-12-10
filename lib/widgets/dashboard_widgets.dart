@@ -311,10 +311,7 @@ class DashboardCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 8),
-                  trailing!,
-                ],
+                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
               ],
             ),
             const SizedBox(height: 16),
@@ -446,11 +443,19 @@ class DashboardFinancialCostSummary extends StatelessWidget {
   final double potentialRevenue;
   final List<InventoryItem> items;
 
+  /// HPP penjualan periode berjalan; null menyembunyikan baris HPP.
+  final double? cogs;
+
+  /// Laba kotor (pendapatan penjualan - HPP); null menyembunyikan barisnya.
+  final double? grossProfit;
+
   const DashboardFinancialCostSummary({
     super.key,
     required this.totalInventoryCost,
     required this.potentialRevenue,
     required this.items,
+    this.cogs,
+    this.grossProfit,
   });
 
   @override
@@ -571,6 +576,27 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             ),
           ),
         ),
+        if (cogs != null) ...[
+          const Divider(height: 14),
+          DashboardFinancialSummaryItem(
+            title: 'HPP Penjualan',
+            value: cogs!,
+            color: Colors.red,
+            tooltip:
+                'Harga pokok penjualan dari resep produk yang sudah terjual.',
+          ),
+        ],
+        if (grossProfit != null) ...[
+          const Divider(height: 14),
+          DashboardFinancialSummaryItem(
+            title: 'Laba Kotor',
+            value: grossProfit!,
+            color: grossProfit! >= 0 ? Colors.green : Colors.red,
+            tooltip:
+                'Laba kotor = pendapatan penjualan - HPP, sebelum biaya '
+                'operasional.',
+          ),
+        ],
         const Divider(height: 22),
         Text(
           'Biaya Pembelian per Periode',
@@ -770,7 +796,10 @@ class DashboardTopInventoryItems extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(flex: 5, child: Text('Nama Bahan', style: headerStyle)),
+                Expanded(
+                  flex: 5,
+                  child: Text('Nama Bahan', style: headerStyle),
+                ),
                 Expanded(
                   flex: 3,
                   child: Text(

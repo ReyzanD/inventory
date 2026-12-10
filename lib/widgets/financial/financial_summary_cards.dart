@@ -2,13 +2,21 @@ import 'package:flutter/material.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 
-/// Four KPI tiles in one responsive grid: revenue, expenses, profit, margin.
+/// Five KPI tiles in one responsive grid: revenue, expenses, gross profit,
+/// net profit, and margin.
 ///
-/// Desktop (`>= 1024 px`) shows four columns, medium windows two, and small
-/// windows one. The profit margin lives here instead of a full-width banner.
+/// Wide desktop windows show all five columns, medium windows three, and small
+/// windows one. Laba kotor (setelah HPP) dibedakan dari laba bersih (setelah
+/// HPP dan pengeluaran).
 class FinancialSummaryCards extends StatelessWidget {
   final double revenue;
   final double expenses;
+
+  /// Laba kotor: pendapatan dikurangi HPP. Bila null, dianggap sama dengan
+  /// [profit] agar pemanggil lama tetap kompatibel.
+  final double? grossProfit;
+
+  /// Laba bersih: laba kotor dikurangi pengeluaran.
   final double profit;
   final double profitMargin;
 
@@ -16,6 +24,7 @@ class FinancialSummaryCards extends StatelessWidget {
     super.key,
     required this.revenue,
     required this.expenses,
+    this.grossProfit,
     required this.profit,
     required this.profitMargin,
   });
@@ -26,10 +35,11 @@ class FinancialSummaryCards extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final columns = viewportWidth >= 1024
-        ? 4
+        ? 5
         : viewportWidth >= 600
-        ? 2
+        ? 3
         : 1;
+    final gross = grossProfit ?? profit;
 
     final cards = [
       _KpiCard(
@@ -47,15 +57,22 @@ class FinancialSummaryCards extends StatelessWidget {
         color: _negative(isDark),
       ),
       _KpiCard(
+        key: const Key('financial-kpi-gross-profit'),
+        title: 'Laba Kotor',
+        value: CurrencyUtils.formatRupiah(gross),
+        icon: AppIcons.profit,
+        color: gross >= 0 ? _positive(isDark) : _negative(isDark),
+      ),
+      _KpiCard(
         key: const Key('financial-kpi-profit'),
-        title: 'Profit',
+        title: 'Laba Bersih',
         value: CurrencyUtils.formatRupiah(profit),
         icon: AppIcons.profit,
         color: profit >= 0 ? _positive(isDark) : _negative(isDark),
       ),
       _KpiCard(
         key: const Key('financial-kpi-margin'),
-        title: 'Profit Margin',
+        title: 'Margin Laba',
         value: '${profitMargin.toStringAsFixed(2)}%',
         icon: AppIcons.chart,
         color: profitMargin >= 0 ? _positive(isDark) : _negative(isDark),

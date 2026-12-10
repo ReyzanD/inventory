@@ -1,5 +1,7 @@
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
+import '../models/inventory_item.dart';
+import '../models/product.dart';
 import 'pos_transaction_database_service.dart';
 import 'expense_database_service.dart';
 
@@ -7,27 +9,41 @@ class FinancialService {
   final PosTransactionDatabaseService _posTransactionService;
   final ExpenseDatabaseService _expenseService;
 
+  /// Sumber data untuk menghitung HPP (harga pokok penjualan). Bila salah satu
+  /// null — mis. pada fake/test — HPP dianggap 0 sehingga laba kotor sama
+  /// dengan pendapatan.
+  final Future<List<Product>> Function()? _productLoader;
+  final Future<List<InventoryItem>> Function()? _inventoryLoader;
+
   FinancialService({
     required PosTransactionDatabaseService posTransactionService,
     required ExpenseDatabaseService expenseService,
-  })  : _posTransactionService = posTransactionService,
-        _expenseService = expenseService;
+    Future<List<Product>> Function()? productLoader,
+    Future<List<InventoryItem>> Function()? inventoryLoader,
+  }) : _posTransactionService = posTransactionService,
+       _expenseService = expenseService,
+       _productLoader = productLoader,
+       _inventoryLoader = inventoryLoader;
+
+  Future<List<PosTransaction>> _loadTransactions(
+    DateTime? startDate,
+    DateTime? endDate,
+  ) async {
+    if (startDate != null && endDate != null) {
+      return await _posTransactionService.getPosTransactionsByDateRange(
+        startDate,
+        endDate,
+      );
+    }
+    return await _posTransactionService.getAllPosTransactions();
+  }
 
   /// Calculate total revenue from POS transactions
   Future<double> getTotalRevenue({
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    List<PosTransaction> transactions;
-    
-    if (startDate != null && endDate != null) {
-      transactions = await _posTransactionService.getPosTransactionsByDateRange(
-        startDate,
-        endDate,
-      );
-    } else {
-      transactions = await _posTransactionService.getAllPosTransactions();
-    }
+    final transactions = await _loadTransactions(startDate, endDate);
 
     double total = 0.0;
     for (final transaction in transactions) {
@@ -42,7 +58,10 @@ class FinancialService {
     DateTime? endDate,
   }) async {
     if (startDate != null && endDate != null) {
-      return await _expenseService.getTotalExpensesByDateRange(startDate, endDate);
+      return await _expenseService.getTotalExpensesByDateRange(
+        startDate,
+        endDate,
+      );
     } else {
       return await _expenseService.getTotalExpenses();
     }
@@ -50,17 +69,8 @@ class FinancialService {
 
   /// Jumlah unit terjual pada periode, dipakai untuk menaksir berapa unit lagi
   /// yang perlu dijual agar target keuntungan tercapai.
-  Future<int> getSoldUnitCount({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    final List<PosTransaction> transactions =
-        startDate != null && endDate != null
-        ? await _posTransactionService.getPosTransactionsByDateRange(
-            startDate,
-            endDate,
-          )
-        : await _posTransactionService.getAllPosTransactions();
+  Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async {
+    final transactions = await _loadTransactions(startDate, endDate);
 
     var units = 0;
     for (final transaction in transactions) {
@@ -71,14 +81,81 @@ class FinancialService {
     return units;
   }
 
-  /// Calculate profit (Revenue - Expenses)
-  Future<double> getProfit({
+  /// Calculate cost of goods sold (HPP) for the sold items in the period.
+  ///
+  /// HPP dihitung dari resep produk (termasuk komponen varian dan add-on) dan
+  /// harga pokok inventori saat ini. Produk tanpa resep menghasilkan HPP 0.
+  Future<double> getCostOfGoodsSold({
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final revenue = await getTotalRevenue(startDate: startDate, endDate: endDate);
-    final expenses = await getTotalExpenses(startDate: startDate, endDate: endDate);
-    return revenue - expenses;
+    final productLoader = _productLoader;
+    final inventoryLoader = _inventoryLoader;
+    if (productLoader == null || inventoryLoader == null) return 0.0;
+
+    final transactions = await _loadTransactions(startDate, endDate);
+    if (transactions.isEmpty) return 0.0;
+
+    final products = await productLoader();
+    final inventoryItems = await inventoryLoader();
+    if (products.isEmpty || inventoryItems.isEmpty) return 0.0;
+
+    final productsById = <String, Product>{
+      for (final product in products) product.id: product,
+    };
+    final inventoryById = <String, InventoryItem>{
+      for (final item in inventoryItems) item.id: item,
+    };
+
+    var cogs = 0.0;
+    for (final transaction in transactions) {
+      for (final item in transaction.items) {
+        final product = productsById[item.productId];
+        if (product == null) continue;
+
+        final unitCogs = product.calculateCogsWithOptions(
+          inventory: inventoryById,
+          variantId: item.variantId,
+          addOnIds: item.addOnIds,
+        );
+        cogs += unitCogs * item.quantity;
+      }
+    }
+    return cogs;
+  }
+
+  /// Gross profit (revenue - HPP), yaitu laba sebelum biaya operasional.
+  Future<double> getGrossProfit({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final revenue = await getTotalRevenue(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final cogs = await getCostOfGoodsSold(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    return revenue - cogs;
+  }
+
+  /// Net profit (revenue - HPP - expenses), yaitu laba bersih setelah semua
+  /// biaya. Inilah angka "profit" yang ditampilkan sebagai laba bersih.
+  Future<double> getProfit({DateTime? startDate, DateTime? endDate}) async {
+    final revenue = await getTotalRevenue(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final cogs = await getCostOfGoodsSold(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final expenses = await getTotalExpenses(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    return revenue - cogs - expenses;
   }
 
   /// Calculate profit margin percentage
@@ -86,9 +163,12 @@ class FinancialService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final revenue = await getTotalRevenue(startDate: startDate, endDate: endDate);
+    final revenue = await getTotalRevenue(
+      startDate: startDate,
+      endDate: endDate,
+    );
     if (revenue == 0) return 0.0;
-    
+
     final profit = await getProfit(startDate: startDate, endDate: endDate);
     return (profit / revenue) * 100;
   }
@@ -98,22 +178,14 @@ class FinancialService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    List<PosTransaction> transactions;
-    
-    if (startDate != null && endDate != null) {
-      transactions = await _posTransactionService.getPosTransactionsByDateRange(
-        startDate,
-        endDate,
-      );
-    } else {
-      transactions = await _posTransactionService.getAllPosTransactions();
-    }
+    final transactions = await _loadTransactions(startDate, endDate);
 
     final Map<PaymentMethod, double> revenueByMethod = {};
-    
+
     for (final transaction in transactions) {
-      revenueByMethod[transaction.paymentMethod] = 
-          (revenueByMethod[transaction.paymentMethod] ?? 0.0) + transaction.total;
+      revenueByMethod[transaction.paymentMethod] =
+          (revenueByMethod[transaction.paymentMethod] ?? 0.0) +
+          transaction.total;
     }
 
     return revenueByMethod;
@@ -125,17 +197,20 @@ class FinancialService {
     DateTime? endDate,
   }) async {
     List<Expense> expenses;
-    
+
     if (startDate != null && endDate != null) {
-      expenses = await _expenseService.getExpensesByDateRange(startDate, endDate);
+      expenses = await _expenseService.getExpensesByDateRange(
+        startDate,
+        endDate,
+      );
     } else {
       expenses = await _expenseService.getAllExpenses();
     }
 
     final Map<ExpenseCategory, double> expensesByCategory = {};
-    
+
     for (final expense in expenses) {
-      expensesByCategory[expense.category] = 
+      expensesByCategory[expense.category] =
           (expensesByCategory[expense.category] ?? 0.0) + expense.amount;
     }
 
@@ -143,13 +218,27 @@ class FinancialService {
   }
 
   /// Get financial summary
+  ///
+  /// `grossProfit` = pendapatan - HPP, `profit`/`netProfit` = laba kotor -
+  /// pengeluaran. `profitMargin` dihitung dari laba bersih.
   Future<Map<String, dynamic>> getFinancialSummary({
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final revenue = await getTotalRevenue(startDate: startDate, endDate: endDate);
-    final expenses = await getTotalExpenses(startDate: startDate, endDate: endDate);
-    final profit = revenue - expenses;
+    final revenue = await getTotalRevenue(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final cogs = await getCostOfGoodsSold(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final expenses = await getTotalExpenses(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final grossProfit = revenue - cogs;
+    final profit = grossProfit - expenses;
     final profitMargin = revenue > 0 ? (profit / revenue) * 100 : 0.0;
     final revenueByMethod = await getRevenueByPaymentMethod(
       startDate: startDate,
@@ -162,12 +251,14 @@ class FinancialService {
 
     return {
       'revenue': revenue,
+      'cogs': cogs,
+      'grossProfit': grossProfit,
       'expenses': expenses,
       'profit': profit,
+      'netProfit': profit,
       'profitMargin': profitMargin,
       'revenueByPaymentMethod': revenueByMethod,
       'expensesByCategory': expensesByCategory,
     };
   }
 }
-

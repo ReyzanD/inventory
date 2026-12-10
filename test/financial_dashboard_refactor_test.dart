@@ -35,10 +35,7 @@ class _FakeFinancialService implements FinancialService {
   }
 
   @override
-  Future<int> getSoldUnitCount({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
+  Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async {
     return soldUnits;
   }
 
@@ -56,6 +53,23 @@ class _FakeFinancialService implements FinancialService {
     DateTime? endDate,
   }) async {
     return summary['expenses'] as double;
+  }
+
+  @override
+  Future<double> getCostOfGoodsSold({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return (summary['cogs'] as num?)?.toDouble() ?? 0;
+  }
+
+  @override
+  Future<double> getGrossProfit({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return (summary['grossProfit'] as num?)?.toDouble() ??
+        summary['profit'] as double;
   }
 
   @override
@@ -160,7 +174,7 @@ void main() {
   });
 
   testWidgets(
-    'four KPI cards share one row on desktop with margin as the 4th',
+    'five KPI cards share one row on desktop with margin as the 5th',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -173,6 +187,7 @@ void main() {
               child: FinancialSummaryCards(
                 revenue: 12500000,
                 expenses: 5000000,
+                grossProfit: 9000000,
                 profit: 7500000,
                 profitMargin: 60,
               ),
@@ -183,30 +198,36 @@ void main() {
 
       final revenue = find.byKey(const Key('financial-kpi-revenue'));
       final expenses = find.byKey(const Key('financial-kpi-expenses'));
+      final grossProfit = find.byKey(const Key('financial-kpi-gross-profit'));
       final profit = find.byKey(const Key('financial-kpi-profit'));
       final margin = find.byKey(const Key('financial-kpi-margin'));
 
       expect(revenue, findsOneWidget);
       expect(expenses, findsOneWidget);
+      expect(grossProfit, findsOneWidget);
       expect(profit, findsOneWidget);
       expect(margin, findsOneWidget);
 
       final revenueRect = tester.getRect(revenue);
       final expensesRect = tester.getRect(expenses);
+      final grossProfitRect = tester.getRect(grossProfit);
       final profitRect = tester.getRect(profit);
       final marginRect = tester.getRect(margin);
 
       expect(revenueRect.top, expensesRect.top);
+      expect(revenueRect.top, grossProfitRect.top);
       expect(revenueRect.top, profitRect.top);
       expect(revenueRect.top, marginRect.top);
       expect(revenueRect.right, lessThan(expensesRect.left));
-      expect(expensesRect.right, lessThan(profitRect.left));
+      expect(expensesRect.right, lessThan(grossProfitRect.left));
+      expect(grossProfitRect.right, lessThan(profitRect.left));
       expect(profitRect.right, lessThan(marginRect.left));
 
       expect(find.text('Pendapatan'), findsOneWidget);
       expect(find.text('Pengeluaran'), findsOneWidget);
-      expect(find.text('Profit'), findsOneWidget);
-      expect(find.text('Profit Margin'), findsOneWidget);
+      expect(find.text('Laba Kotor'), findsOneWidget);
+      expect(find.text('Laba Bersih'), findsOneWidget);
+      expect(find.text('Margin Laba'), findsOneWidget);
       expect(find.text('60.00%'), findsOneWidget);
       expect(find.text(CurrencyUtils.formatRupiah(12500000)), findsOneWidget);
     },

@@ -13,6 +13,7 @@ import 'barcode_scanner_screen.dart';
 import 'transaction_history_screen.dart';
 import 'settings_screen.dart';
 import 'financial_dashboard_screen.dart';
+import 'financial_reports_screen.dart';
 import 'expense_management_screen.dart';
 import 'store_data_screen.dart';
 import 'cashier_stock_screen.dart';
@@ -124,6 +125,12 @@ class _ResponsiveDashboardScreenState
               initialStart: _financialInitialStart,
               initialEnd: _financialInitialEnd,
             ),
+          ),
+          ShellDestination(
+            icon: Icons.description_outlined,
+            label: 'Laporan',
+            description: 'Laba rugi, arus kas, dan ekspor PDF',
+            screen: const FinancialReportsScreen(),
           ),
           ShellDestination(
             icon: Icons.receipt_outlined,
@@ -373,17 +380,17 @@ class _ResponsiveDashboardScreenState
         child: Scaffold(
           body: ResponsiveLayout(
             mobile: _buildMobileLayout(current, groups, roleLabel),
-                          tablet: _buildSideLayout(
-                content: content,
-                groups: groups,
-                settings: settings,
-                lowStockCount: lowStockCount,
-                roleLabel: roleLabel,
-                isCashier: isCashier,
-                settingsIndex: settingsIndex,
-                financialIndex: financialIndex,
-                collapsed: _sidebarCollapsed,
-              ),
+            tablet: _buildSideLayout(
+              content: content,
+              groups: groups,
+              settings: settings,
+              lowStockCount: lowStockCount,
+              roleLabel: roleLabel,
+              isCashier: isCashier,
+              settingsIndex: settingsIndex,
+              financialIndex: financialIndex,
+              collapsed: _sidebarCollapsed,
+            ),
             desktop: _buildSideLayout(
               content: content,
               groups: groups,

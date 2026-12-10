@@ -31,6 +31,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
   // P&L Data
   double _revenue = 0.0;
+  double _cogs = 0.0;
   double _expenses = 0.0;
   double _profit = 0.0;
   double _profitMargin = 0.0;
@@ -58,6 +59,8 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
         _financialService = FinancialService(
           posTransactionService: posService,
           expenseService: expenseService,
+          productLoader: () => _databaseService.getAllProducts(),
+          inventoryLoader: () => _databaseService.getAllInventoryItems(),
         );
       });
 
@@ -86,6 +89,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
       setState(() {
         _revenue = summary['revenue'] as double;
+        _cogs = (summary['cogs'] as num?)?.toDouble() ?? 0.0;
         _expenses = summary['expenses'] as double;
         _profit = summary['profit'] as double;
         _profitMargin = summary['profitMargin'] as double;
@@ -144,6 +148,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
           ? await FinancialPdfService.generatePLReport(
               revenue: _revenue,
               expenses: _expenses,
+              cogs: _cogs,
               profit: _profit,
               profitMargin: _profitMargin,
               revenueByMethod: _revenueByMethod,
@@ -224,6 +229,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
                         ? PLReportWidget(
                             revenue: _revenue,
                             expenses: _expenses,
+                            cogs: _cogs,
                             profit: _profit,
                             profitMargin: _profitMargin,
                             revenueByMethod: _revenueByMethod,

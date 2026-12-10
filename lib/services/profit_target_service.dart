@@ -45,6 +45,8 @@ class ProfitTargetService {
     return FinancialService(
       posTransactionService: await databaseService.posTransactionService,
       expenseService: await databaseService.expenseService,
+      productLoader: () => databaseService.getAllProducts(),
+      inventoryLoader: () => databaseService.getAllInventoryItems(),
     );
   }
 

@@ -33,18 +33,34 @@ class _FakeFinancialService implements FinancialService {
   }) async => {'profit': profit, 'revenue': profit * 2, 'expenses': profit};
 
   @override
-  Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async =>
-      soldUnits;
+  Future<int> getSoldUnitCount({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async => soldUnits;
 
   @override
-  Future<double> getTotalRevenue({DateTime? startDate, DateTime? endDate}) async =>
-      profit * 2;
+  Future<double> getTotalRevenue({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async => profit * 2;
 
   @override
   Future<double> getTotalExpenses({
     DateTime? startDate,
     DateTime? endDate,
   }) async => profit;
+
+  @override
+  Future<double> getCostOfGoodsSold({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async => 0;
+
+  @override
+  Future<double> getGrossProfit({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async => profit * 2;
 
   @override
   Future<double> getProfit({DateTime? startDate, DateTime? endDate}) async =>
@@ -115,10 +131,7 @@ void main() {
 
   test('returns null when settings cannot be read', () async {
     final progress = await ProfitTargetService(
-      settingsService: _StubSettingsService(
-        AppSettings(),
-        shouldThrow: true,
-      ),
+      settingsService: _StubSettingsService(AppSettings(), shouldThrow: true),
       financialService: () async =>
           _FakeFinancialService(profit: 0, soldUnits: 0),
     ).load();

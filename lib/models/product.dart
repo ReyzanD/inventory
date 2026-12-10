@@ -44,8 +44,10 @@ class Product {
   final DateTime dateCreated;
   final String category;
   final String? barcode; // Optional barcode for scanning
-  final List<ProductVariant> variants; // Product variants (e.g., Hot, Iced, Cold)
-  final List<ProductAddOn> addOns; // Product-specific add-ons (e.g., Extra Shot)
+  final List<ProductVariant>
+  variants; // Product variants (e.g., Hot, Iced, Cold)
+  final List<ProductAddOn>
+  addOns; // Product-specific add-ons (e.g., Extra Shot)
 
   /// Waktu produk diarsipkan (soft delete). Produk yang diarsipkan tidak
   /// tampil di daftar produk maupun POS, tetapi resep dan riwayat penjualannya
@@ -86,6 +88,43 @@ class Product {
 
   // Calculates the Cost of Goods Sold (COGS) for this product
   double calculateCogs(Map<String, InventoryItem> inventory) {
+    return _componentsCogs(components, inventory);
+  }
+
+  /// HPP per unit untuk satu penjualan, termasuk komponen varian dan add-on
+  /// yang dipilih. Dipakai untuk menghitung laba kotor transaksi.
+  double calculateCogsWithOptions({
+    required Map<String, InventoryItem> inventory,
+    String? variantId,
+    List<String>? addOnIds,
+  }) {
+    var total = calculateCogs(inventory);
+
+    if (variantId != null) {
+      for (final variant in variants) {
+        if (variant.id != variantId) continue;
+        total += _componentsCogs(variant.components, inventory);
+        break;
+      }
+    }
+
+    if (addOnIds != null) {
+      for (final addOnId in addOnIds) {
+        for (final addOn in addOns) {
+          if (addOn.id != addOnId) continue;
+          total += _componentsCogs(addOn.components, inventory);
+          break;
+        }
+      }
+    }
+
+    return total;
+  }
+
+  double _componentsCogs(
+    List<ProductComponent> components,
+    Map<String, InventoryItem> inventory,
+  ) {
     double totalCogs = 0.0;
 
     for (final component in components) {
@@ -133,14 +172,14 @@ class Product {
     List<ProductAddOn>? allAddOns,
   }) {
     Map<String, double> deductions = {};
-    
+
     // Base product components
     for (final component in components) {
       deductions[component.inventoryItemId] =
           (deductions[component.inventoryItemId] ?? 0) +
           component.quantityNeeded;
     }
-    
+
     // Variant components (if variant selected)
     if (variantId != null && allVariants != null) {
       final variant = allVariants.firstWhere(
@@ -161,7 +200,7 @@ class Product {
         }
       }
     }
-    
+
     // Add-on components (for each selected add-on)
     if (addOnIds != null && addOnIds.isNotEmpty && allAddOns != null) {
       for (final addOnId in addOnIds) {
@@ -184,7 +223,7 @@ class Product {
         }
       }
     }
-    
+
     return deductions;
   }
 
@@ -194,7 +233,7 @@ class Product {
     List<String>? addOnIds,
   }) {
     double finalPrice = sellingPrice;
-    
+
     // Add variant price modifier
     if (variantId != null) {
       final variant = variants.firstWhere(
@@ -209,7 +248,7 @@ class Product {
       );
       finalPrice += variant.priceModifier;
     }
-    
+
     // Add add-on prices
     if (addOnIds != null && addOnIds.isNotEmpty) {
       for (final addOnId in addOnIds) {
@@ -226,7 +265,7 @@ class Product {
         finalPrice += addOn.price;
       }
     }
-    
+
     return finalPrice;
   }
 
@@ -264,11 +303,13 @@ class Product {
       barcode: map['barcode'] != null && map['barcode'].toString().isNotEmpty
           ? map['barcode'].toString()
           : null,
-      variants: (map['variants'] as List<dynamic>?)
+      variants:
+          (map['variants'] as List<dynamic>?)
               ?.map((v) => ProductVariant.fromMap(v))
               .toList() ??
           [],
-      addOns: (map['addOns'] as List<dynamic>?)
+      addOns:
+          (map['addOns'] as List<dynamic>?)
               ?.map((a) => ProductAddOn.fromMap(a))
               .toList() ??
           [],

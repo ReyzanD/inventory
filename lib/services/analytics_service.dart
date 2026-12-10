@@ -14,12 +14,6 @@ class AnalyticsService {
       (sum, item) => sum + item.totalCost,
     );
 
-    // Calculate total cost of all items ever added (all time)
-    final totalCostAllTime = inventoryItems.fold(
-      0.0,
-      (sum, item) => sum + item.totalCost,
-    );
-
     // Nilai jual stok yang ada sekarang. Dihitung dari stok (bukan dari daftar
     // produk) supaya menghapus atau mengarsipkan produk tidak mengubah angka
     // ini; yang mengubahnya hanya perubahan jumlah/harga stok.
@@ -40,7 +34,6 @@ class AnalyticsService {
 
     return {
       'totalInventoryValue': totalInventoryValue,
-      'totalCostAllTime': totalCostAllTime,
       'totalSellingPrice': totalSellingPrice,
       'totalProducts': totalProducts,
       'totalInventoryItems': totalInventoryItems,

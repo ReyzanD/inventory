@@ -4,6 +4,8 @@ import '../providers/inventory_provider.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/dashboard_chart.dart';
 import '../services/analytics_service.dart';
+import '../services/financial_service.dart';
+import '../services/local_database_service.dart';
 import '../services/profit_target_service.dart';
 import '../utils/profit_target.dart';
 import '../widgets/financial/profit_target_card.dart';
@@ -27,10 +29,15 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   /// Progres target keuntungan periode berjalan; null selama belum terbaca.
   ProfitTargetProgress? _targetProgress;
 
+  /// HPP dan laba kotor dari transaksi POS; null selama belum terbaca.
+  double? _cogs;
+  double? _grossProfit;
+
   @override
   void initState() {
     super.initState();
     _loadTargetProgress();
+    _loadProfitSummary();
     // Provider utama sudah memuat data, tetapi pada cold start dashboard bisa
     // tampil lebih dulu dengan daftar kosong. Pastikan datanya dimuat sekali
     // lagi; pemanggilan kedua diabaikan bila pemuatan masih berjalan.
@@ -53,6 +60,29 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     final progress = await ProfitTargetService().load();
     if (!mounted || progress == null) return;
     setState(() => _targetProgress = progress);
+  }
+
+  /// Muat HPP dan laba kotor untuk ringkasan keuangan. Dipisah dari data
+  /// inventori supaya kegagalan membaca transaksi POS tidak menahan KPI lain.
+  Future<void> _loadProfitSummary() async {
+    try {
+      final databaseService = LocalDatabaseService();
+      final service = FinancialService(
+        posTransactionService: await databaseService.posTransactionService,
+        expenseService: await databaseService.expenseService,
+        productLoader: () => databaseService.getAllProducts(),
+        inventoryLoader: () => databaseService.getAllInventoryItems(),
+      );
+      final revenue = await service.getTotalRevenue();
+      final cogs = await service.getCostOfGoodsSold();
+      if (!mounted) return;
+      setState(() {
+        _cogs = cogs;
+        _grossProfit = revenue - cogs;
+      });
+    } catch (e) {
+      debugPrint('Dashboard: gagal memuat HPP/laba kotor: $e');
+    }
   }
 
   @override
@@ -263,11 +293,13 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         },
       ),
       child: DashboardFinancialCostSummary(
-        totalInventoryCost:
-            (analyticsData['totalInventoryValue'] as num).toDouble(),
-        potentialRevenue:
-            (analyticsData['totalSellingPrice'] as num).toDouble(),
+        totalInventoryCost: (analyticsData['totalInventoryValue'] as num)
+            .toDouble(),
+        potentialRevenue: (analyticsData['totalSellingPrice'] as num)
+            .toDouble(),
         items: provider.inventoryItems,
+        cogs: _cogs,
+        grossProfit: _grossProfit,
       ),
     );
   }
@@ -324,10 +356,7 @@ class _HeaderLinkButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  const _HeaderLinkButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _HeaderLinkButton({required this.label, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -340,10 +369,7 @@ class _HeaderLinkButton extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-        ),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
     );
   }

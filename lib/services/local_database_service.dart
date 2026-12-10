@@ -7,12 +7,13 @@ import 'product_database_service.dart';
 import 'transaction_database_service.dart';
 import 'pos_transaction_database_service.dart';
 import 'pos_product_database_service.dart';
+import 'open_bill_database_service.dart';
 import 'expense_database_service.dart';
 import 'category_service.dart';
 
 class LocalDatabaseService {
-  static const _databaseName = "InventoryManagement.db";
-  static const _databaseVersion = 13;
+  static const databaseName = "InventoryManagement.db";
+  static const int databaseVersion = 14;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -22,6 +23,7 @@ class LocalDatabaseService {
   static const String tablePosProducts = "pos_products";
   static const String tablePosProductComponents = "pos_product_components";
   static const String tableExpenses = "expenses";
+  static const String tablePosOpenBills = "pos_open_bills";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -29,6 +31,7 @@ class LocalDatabaseService {
   late TransactionDatabaseService _transactionService;
   late PosTransactionDatabaseService _posTransactionService;
   late PosProductDatabaseService _posProductService;
+  late OpenBillDatabaseService _openBillService;
   late ExpenseDatabaseService _expenseService;
   late CategoryService _categoryService;
 
@@ -40,6 +43,7 @@ class LocalDatabaseService {
     _transactionService = TransactionDatabaseService(_database!);
     _posTransactionService = PosTransactionDatabaseService(_database!);
     _posProductService = PosProductDatabaseService(_database!);
+    _openBillService = OpenBillDatabaseService(_database!);
     _expenseService = ExpenseDatabaseService(_database!);
     _categoryService = CategoryService(_database!);
     return _database!;
@@ -70,11 +74,16 @@ class LocalDatabaseService {
     return _categoryService;
   }
 
+  Future<OpenBillDatabaseService> get openBillService async {
+    await database; // Ensure database and services are initialized
+    return _openBillService;
+  }
+
   Future<Database> _initDatabase() async {
-    String path = join(await getDatabasesPath(), _databaseName);
+    String path = join(await getDatabasesPath(), databaseName);
     return await openDatabase(
       path,
-      version: _databaseVersion,
+      version: databaseVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -287,6 +296,19 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
+    ''');
+
+    // Create open bills table (held POS carts)
+    await db.execute('''
+      CREATE TABLE $tablePosOpenBills (
+        id TEXT PRIMARY KEY,
+        label TEXT NOT NULL,
+        items TEXT NOT NULL,
+        taxRate REAL NOT NULL DEFAULT 0,
+        discount REAL NOT NULL DEFAULT 0,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL
+      )
     ''');
 
     // Create expenses table
@@ -696,6 +718,20 @@ class LocalDatabaseService {
       await db.execute(
         'ALTER TABLE $tableExpenses ADD COLUMN inventoryItemId TEXT',
       );
+    }
+    if (oldVersion < 14) {
+      // Bill POS yang ditahan (open bill).
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tablePosOpenBills (
+          id TEXT PRIMARY KEY,
+          label TEXT NOT NULL,
+          items TEXT NOT NULL,
+          taxRate REAL NOT NULL DEFAULT 0,
+          discount REAL NOT NULL DEFAULT 0,
+          createdAt INTEGER NOT NULL,
+          updatedAt INTEGER NOT NULL
+        )
+      ''');
     }
   }
 

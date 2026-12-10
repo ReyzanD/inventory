@@ -15,6 +15,16 @@ class POSCart extends StatefulWidget {
   final Function(double) onDiscountChanged;
   final Function() onProcessTransaction;
 
+  /// Menahan keranjang saat ini sebagai open bill. Null berarti fitur tidak
+  /// tersedia di layar pemanggil.
+  final VoidCallback? onHoldBill;
+
+  /// Membuka daftar open bill untuk dilanjutkan.
+  final VoidCallback? onOpenBills;
+
+  /// Jumlah open bill yang tersimpan, untuk badge di tombol.
+  final int openBillCount;
+
   /// Lebar panel. Di ponsel panel ditampilkan penuh di bottom sheet, sehingga
   /// lebarnya null (mengikuti parent).
   final double? width;
@@ -28,6 +38,9 @@ class POSCart extends StatefulWidget {
     required this.onTaxRateChanged,
     required this.onDiscountChanged,
     required this.onProcessTransaction,
+    this.onHoldBill,
+    this.onOpenBills,
+    this.openBillCount = 0,
     this.width = 400,
   });
 
@@ -68,11 +81,7 @@ class _POSCartState extends State<POSCart> {
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                     itemCount: widget.cart.length,
                     itemBuilder: (context, index) {
-                      return _buildCartItem(
-                        context,
-                        widget.cart[index],
-                        index,
-                      );
+                      return _buildCartItem(context, widget.cart[index], index);
                     },
                   ),
           ),
@@ -227,11 +236,7 @@ class _POSCartState extends State<POSCart> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!isEmpty) ...[
-            _buildSummaryRow(
-              context,
-              l10n?.subtotal ?? 'Subtotal',
-              subtotal,
-            ),
+            _buildSummaryRow(context, l10n?.subtotal ?? 'Subtotal', subtotal),
             if (widget.taxRate > 0) ...[
               const SizedBox(height: 6),
               _buildSummaryRow(
@@ -253,6 +258,10 @@ class _POSCartState extends State<POSCart> {
             ],
             const SizedBox(height: 10),
             _buildTaxDiscountFields(),
+            const SizedBox(height: 12),
+          ],
+          if (widget.onHoldBill != null || widget.onOpenBills != null) ...[
+            _buildBillActions(context, isEmpty),
             const SizedBox(height: 12),
           ],
           _buildSummaryRow(
@@ -286,6 +295,59 @@ class _POSCartState extends State<POSCart> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Tombol tahan keranjang (open bill) dan buka daftar bill yang ditahan.
+  Widget _buildBillActions(BuildContext context, bool isEmpty) {
+    final hasHold = widget.onHoldBill != null;
+    final hasOpen = widget.onOpenBills != null;
+    final openLabel = widget.openBillCount > 0
+        ? 'Bill (${widget.openBillCount})'
+        : 'Bill Terbuka';
+
+    return Row(
+      children: [
+        if (hasHold)
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('pos-hold-bill'),
+              onPressed: isEmpty ? null : widget.onHoldBill,
+              icon: const Icon(Icons.pause_circle_outline, size: 18),
+              label: const Text(
+                'Tahan Bill',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+        if (hasHold && hasOpen) const SizedBox(width: 8),
+        if (hasOpen)
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('pos-open-bills'),
+              onPressed: widget.onOpenBills,
+              icon: const Icon(Icons.receipt_long, size: 18),
+              label: Text(
+                openLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

@@ -8,6 +8,11 @@ import 'package:intl/intl.dart';
 class PLReportWidget extends StatelessWidget {
   final double revenue;
   final double expenses;
+
+  /// Harga pokok penjualan (HPP) periode ini.
+  final double cogs;
+
+  /// Laba bersih (pendapatan - HPP - pengeluaran).
   final double profit;
   final double profitMargin;
   final Map<PaymentMethod, double> revenueByMethod;
@@ -19,6 +24,7 @@ class PLReportWidget extends StatelessWidget {
     super.key,
     required this.revenue,
     required this.expenses,
+    this.cogs = 0,
     required this.profit,
     required this.profitMargin,
     required this.revenueByMethod,
@@ -38,20 +44,14 @@ class PLReportWidget extends StatelessWidget {
             children: [
               Text(
                 'LAPORAN LABA RUGI',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 startDate != null && endDate != null
                     ? 'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
                     : 'Semua Periode',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
             ],
           ),
@@ -66,6 +66,8 @@ class PLReportWidget extends StatelessWidget {
               children: [
                 _buildPLRow('Pendapatan', revenue, isHeader: true),
                 const Divider(),
+                _buildPLRow('Harga Pokok Penjualan (HPP)', cogs),
+                _buildPLRow('LABA KOTOR', revenue - cogs, isSubtotal: true),
                 _buildPLRow('Pengeluaran', expenses),
                 const Divider(height: 2),
                 _buildPLRow(
@@ -113,10 +115,7 @@ class PLReportWidget extends StatelessWidget {
         if (revenueByMethod.isNotEmpty) ...[
           Text(
             'Pendapatan per Metode Pembayaran',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           Card(
@@ -137,10 +136,7 @@ class PLReportWidget extends StatelessWidget {
                   title: Text(transaction.paymentMethodName),
                   trailing: Text(
                     CurrencyUtils.formatRupiah(entry.value),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                 );
               }).toList(),
@@ -152,10 +148,7 @@ class PLReportWidget extends StatelessWidget {
         if (expensesByCategory.isNotEmpty) ...[
           Text(
             'Pengeluaran per Kategori',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           Card(
@@ -193,6 +186,7 @@ class PLReportWidget extends StatelessWidget {
     String label,
     double amount, {
     bool isHeader = false,
+    bool isSubtotal = false,
     bool isTotal = false,
     bool isPositive = true,
   }) {
@@ -205,7 +199,7 @@ class PLReportWidget extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: isTotal ? 18 : 16,
-              fontWeight: isTotal || isHeader
+              fontWeight: isTotal || isHeader || isSubtotal
                   ? FontWeight.bold
                   : FontWeight.w500,
             ),
@@ -225,4 +219,3 @@ class PLReportWidget extends StatelessWidget {
     );
   }
 }
-

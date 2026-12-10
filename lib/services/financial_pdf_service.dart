@@ -9,6 +9,7 @@ class FinancialPdfService {
   static Future<pw.Document> generatePLReport({
     required double revenue,
     required double expenses,
+    double cogs = 0,
     required double profit,
     required double profitMargin,
     required Map<PaymentMethod, double> revenueByMethod,
@@ -26,7 +27,7 @@ class FinancialPdfService {
           return [
             _buildPLHeader(dateFormat, startDate, endDate),
             pw.SizedBox(height: 20),
-            _buildPLStatement(revenue, expenses, profit, profitMargin),
+            _buildPLStatement(revenue, cogs, expenses, profit, profitMargin),
             pw.SizedBox(height: 20),
             _buildRevenueBreakdown(revenueByMethod),
             pw.SizedBox(height: 20),
@@ -85,10 +86,7 @@ class FinancialPdfService {
       children: [
         pw.Text(
           'LAPORAN LABA RUGI',
-          style: pw.TextStyle(
-            fontSize: 24,
-            fontWeight: pw.FontWeight.bold,
-          ),
+          style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 8),
         pw.Text(
@@ -106,6 +104,7 @@ class FinancialPdfService {
 
   static pw.Widget _buildPLStatement(
     double revenue,
+    double cogs,
     double expenses,
     double profit,
     double profitMargin,
@@ -144,6 +143,41 @@ class FinancialPdfService {
               child: pw.Text(
                 CurrencyUtils.formatRupiah(revenue),
                 textAlign: pw.TextAlign.right,
+              ),
+            ),
+          ],
+        ),
+        pw.TableRow(
+          children: [
+            pw.Padding(
+              padding: const pw.EdgeInsets.all(8),
+              child: pw.Text('Harga Pokok Penjualan (HPP)'),
+            ),
+            pw.Padding(
+              padding: const pw.EdgeInsets.all(8),
+              child: pw.Text(
+                CurrencyUtils.formatRupiah(cogs),
+                textAlign: pw.TextAlign.right,
+              ),
+            ),
+          ],
+        ),
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey50),
+          children: [
+            pw.Padding(
+              padding: const pw.EdgeInsets.all(8),
+              child: pw.Text(
+                'LABA KOTOR',
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              ),
+            ),
+            pw.Padding(
+              padding: const pw.EdgeInsets.all(8),
+              child: pw.Text(
+                CurrencyUtils.formatRupiah(revenue - cogs),
+                textAlign: pw.TextAlign.right,
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
             ),
           ],
@@ -215,10 +249,7 @@ class FinancialPdfService {
       children: [
         pw.Text(
           'Pendapatan per Metode Pembayaran',
-          style: pw.TextStyle(
-            fontSize: 16,
-            fontWeight: pw.FontWeight.bold,
-          ),
+          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 8),
         pw.Table(
@@ -287,10 +318,7 @@ class FinancialPdfService {
       children: [
         pw.Text(
           'Pengeluaran per Kategori',
-          style: pw.TextStyle(
-            fontSize: 16,
-            fontWeight: pw.FontWeight.bold,
-          ),
+          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 8),
         pw.Table(
@@ -357,10 +385,7 @@ class FinancialPdfService {
       children: [
         pw.Text(
           'LAPORAN ARUS KAS',
-          style: pw.TextStyle(
-            fontSize: 24,
-            fontWeight: pw.FontWeight.bold,
-          ),
+          style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 8),
         pw.Text(
@@ -499,7 +524,9 @@ class FinancialPdfService {
                 textAlign: pw.TextAlign.right,
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
-                  color: netCashFlow >= 0 ? PdfColors.green700 : PdfColors.red700,
+                  color: netCashFlow >= 0
+                      ? PdfColors.green700
+                      : PdfColors.red700,
                 ),
               ),
             ),
@@ -509,4 +536,3 @@ class FinancialPdfService {
     );
   }
 }
-

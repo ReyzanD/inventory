@@ -116,6 +116,8 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
         _financialService = FinancialService(
           posTransactionService: posService,
           expenseService: expenseService,
+          productLoader: () => _databaseService.getAllProducts(),
+          inventoryLoader: () => _databaseService.getAllInventoryItems(),
         );
       });
 
@@ -244,6 +246,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
       final pdf = await FinancialPdfService.generatePLReport(
         revenue: summary['revenue'] as double,
         expenses: summary['expenses'] as double,
+        cogs: (summary['cogs'] as num?)?.toDouble() ?? 0,
         profit: summary['profit'] as double,
         profitMargin: summary['profitMargin'] as double,
         revenueByMethod:
@@ -415,6 +418,11 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
                 FinancialSummaryCards(
                   revenue: summary['revenue'] as double,
                   expenses: summary['expenses'] as double,
+                  // Ringkasan dari service versi lama tidak punya HPP; anggap
+                  // tidak ada HPP agar kartu tetap bisa dirender.
+                  grossProfit:
+                      (summary['grossProfit'] as num?)?.toDouble() ??
+                      (summary['profit'] as num).toDouble(),
                   profit: summary['profit'] as double,
                   profitMargin: summary['profitMargin'] as double,
                 ),

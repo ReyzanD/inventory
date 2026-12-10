@@ -15,6 +15,9 @@ class InventoryItem implements BaseModel {
   final double lowStockThreshold; // configurable low stock threshold
   final DateTime? expiryDate; // optional expiry date for perishable items
 
+  /// ID supplier yang memasok item ini (null bila belum diatur).
+  final String? supplierId;
+
   InventoryItem({
     required this.id,
     required this.name,
@@ -27,6 +30,7 @@ class InventoryItem implements BaseModel {
     required this.category,
     this.lowStockThreshold = 5.0, // Default threshold to 5
     this.expiryDate,
+    this.supplierId,
   });
 
   // Calculate total cost for the current inventory
@@ -46,6 +50,7 @@ class InventoryItem implements BaseModel {
       'category': category,
       'lowStockThreshold': lowStockThreshold,
       'expiryDate': expiryDate?.millisecondsSinceEpoch,
+      'supplierId': supplierId,
     };
   }
 
@@ -70,6 +75,10 @@ class InventoryItem implements BaseModel {
           ? DateTime.fromMillisecondsSinceEpoch(
               TypeConverter.toInt(map['expiryDate']),
             )
+          : null,
+      supplierId: map['supplierId'] != null &&
+              TypeConverter.toStringValue(map['supplierId']).isNotEmpty
+          ? TypeConverter.toStringValue(map['supplierId'])
           : null,
     );
   }

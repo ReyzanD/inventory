@@ -25,6 +25,11 @@ class DatabaseMappers {
           : null,
       dateAdded: DateTime.fromMillisecondsSinceEpoch(map['dateAdded'] as int),
       category: map['category'] as String,
+      supplierId:
+          map['supplierId'] != null &&
+              map['supplierId'].toString().isNotEmpty
+          ? map['supplierId'].toString()
+          : null,
     );
   }
 

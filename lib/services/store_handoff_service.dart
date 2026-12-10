@@ -151,6 +151,8 @@ class StoreHandoffService {
             category: item.category,
             lowStockThreshold: item.lowStockThreshold,
             expiryDate: existing.expiryDate,
+            // Supplier hanya ada di perangkat ini; handoff tidak membawanya.
+            supplierId: existing.supplierId,
           ),
         );
         inventoryUpdated++;

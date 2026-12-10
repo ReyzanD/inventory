@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
-import '../../models/supplier.dart';
 
+import '../../models/supplier.dart';
+import '../../services/local_database_service.dart';
+
+/// Form tambah/ubah supplier yang langsung menyimpan ke database.
+///
+/// Versi lama hanya menampilkan SnackBar lalu menutup halaman tanpa menulis
+/// apa pun, sehingga supplier hilang setelah aplikasi ditutup.
 class SupplierFormDialog extends StatefulWidget {
-  final Supplier? supplier; // For editing existing supplier
+  final Supplier? supplier;
 
   const SupplierFormDialog({super.key, this.supplier});
+
+  /// Menampilkan dialog; mengembalikan true bila data tersimpan.
+  static Future<bool> show(BuildContext context, {Supplier? supplier}) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => SupplierFormDialog(supplier: supplier),
+    );
+    return saved ?? false;
+  }
 
   @override
   State<SupplierFormDialog> createState() => _SupplierFormDialogState();
@@ -14,28 +29,25 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _contactNameController = TextEditingController();
-  final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _addressController = TextEditingController();
+  final _emailController = TextEditingController();
   final _cityController = TextEditingController();
-  final _countryController = TextEditingController();
-  final _taxIdController = TextEditingController();
+  final _addressController = TextEditingController();
   bool _isActive = true;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.supplier != null) {
-      // Editing existing supplier
-      _nameController.text = widget.supplier!.name;
-      _contactNameController.text = widget.supplier!.contactName;
-      _emailController.text = widget.supplier!.email;
-      _phoneController.text = widget.supplier!.phone;
-      _addressController.text = widget.supplier!.address;
-      _cityController.text = widget.supplier!.city;
-      _countryController.text = widget.supplier!.country;
-      _taxIdController.text = widget.supplier!.taxId;
-      _isActive = widget.supplier!.isActive;
+    final supplier = widget.supplier;
+    if (supplier != null) {
+      _nameController.text = supplier.name;
+      _contactNameController.text = supplier.contactName;
+      _phoneController.text = supplier.phone;
+      _emailController.text = supplier.email;
+      _cityController.text = supplier.city;
+      _addressController.text = supplier.address;
+      _isActive = supplier.isActive;
     }
   }
 
@@ -43,234 +55,202 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
   void dispose() {
     _nameController.dispose();
     _contactNameController.dispose();
-    _emailController.dispose();
     _phoneController.dispose();
-    _addressController.dispose();
+    _emailController.dispose();
     _cityController.dispose();
-    _countryController.dispose();
-    _taxIdController.dispose();
+    _addressController.dispose();
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSaving = true);
+
+    final existing = widget.supplier;
+    final supplier = existing == null
+        ? Supplier(
+            name: _nameController.text.trim(),
+            contactName: _contactNameController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            address: _addressController.text.trim(),
+            city: _cityController.text.trim(),
+            country: '',
+            taxId: '',
+            isActive: _isActive,
+          )
+        : existing.copyWith(
+            name: _nameController.text.trim(),
+            contactName: _contactNameController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            address: _addressController.text.trim(),
+            city: _cityController.text.trim(),
+            isActive: _isActive,
+            dateUpdated: DateTime.now(),
+          );
+
+    try {
+      final database = LocalDatabaseService();
+      if (existing == null) {
+        await database.insertSupplier(supplier);
+      } else {
+        await database.updateSupplier(supplier);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan supplier: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.supplier != null ? 'Edit Supplier' : 'Add Supplier'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
-      ),
-      body: Padding(
-        padding: EdgeInsets.all(16.0),
+    final isEditing = widget.supplier != null;
+
+    return AlertDialog(
+      title: Text(isEditing ? 'Ubah Supplier' : 'Tambah Supplier'),
+      content: SizedBox(
+        width: 520,
         child: Form(
           key: _formKey,
-          child: ListView(
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: 'Supplier Name',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  key: const Key('supplier-form-name'),
+                  controller: _nameController,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama supplier',
+                    border: OutlineInputBorder(),
                   ),
-                  prefixIcon: Icon(Icons.business),
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama supplier wajib diisi';
+                    }
+                    return null;
+                  },
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter supplier name';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _contactNameController,
-                decoration: InputDecoration(
-                  labelText: 'Contact Name',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: Icon(Icons.person),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter contact name';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: Icon(Icons.email),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter email';
-                  }
-                  if (!RegExp(
-                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                  ).hasMatch(value)) {
-                    return 'Please enter a valid email';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'Phone',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: Icon(Icons.phone),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter phone number';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _addressController,
-                decoration: InputDecoration(
-                  labelText: 'Address',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  prefixIcon: Icon(Icons.location_on),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter address';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _cityController,
-                      decoration: InputDecoration(
-                        labelText: 'City',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('supplier-form-contact'),
+                        controller: _contactNameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama kontak',
+                          border: OutlineInputBorder(),
                         ),
+                        textInputAction: TextInputAction.next,
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter city';
-                        }
-                        return null;
-                      },
                     ),
-                  ),
-                  SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _countryController,
-                      decoration: InputDecoration(
-                        labelText: 'Country',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('supplier-form-phone'),
+                        controller: _phoneController,
+                        decoration: const InputDecoration(
+                          labelText: 'Telepon',
+                          border: OutlineInputBorder(),
                         ),
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter country';
-                        }
-                        return null;
-                      },
                     ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('supplier-form-email'),
+                  controller: _emailController,
+                  decoration: const InputDecoration(
+                    labelText: 'Email (opsional)',
+                    border: OutlineInputBorder(),
                   ),
-                ],
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _taxIdController,
-                decoration: InputDecoration(
-                  labelText: 'Tax/VAT ID',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return null;
+                    final valid = RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,}$',
+                    ).hasMatch(email);
+                    return valid ? null : 'Format email tidak valid';
+                  },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        key: const Key('supplier-form-address'),
+                        controller: _addressController,
+                        decoration: const InputDecoration(
+                          labelText: 'Alamat',
+                          border: OutlineInputBorder(),
+                        ),
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('supplier-form-city'),
+                        controller: _cityController,
+                        decoration: const InputDecoration(
+                          labelText: 'Kota',
+                          border: OutlineInputBorder(),
+                        ),
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _save(),
+                      ),
+                    ),
+                  ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Supplier aktif'),
+                  subtitle: const Text(
+                    'Supplier nonaktif tidak muncul saat memilih pemasok.',
                   ),
-                  prefixIcon: Icon(Icons.receipt),
+                  value: _isActive,
+                  onChanged: (value) => setState(() => _isActive = value),
                 ),
-              ),
-              SizedBox(height: 16),
-              SwitchListTile(
-                title: Text('Active Supplier'),
-                value: _isActive,
-                onChanged: (value) {
-                  setState(() {
-                    _isActive = value;
-                  });
-                },
-              ),
-              SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _saveSupplier,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: Text(
-                  widget.supplier != null ? 'Update Supplier' : 'Add Supplier',
-                  style: TextStyle(fontSize: 18),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          key: const Key('supplier-form-save'),
+          onPressed: _isSaving ? null : _save,
+          child: _isSaving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(isEditing ? 'Simpan' : 'Tambah'),
+        ),
+      ],
     );
   }
-
-  void _saveSupplier() {
-    if (_formKey.currentState!.validate()) {
-      // Create supplier object (not used yet, but kept for future database integration)
-      Supplier(
-        id: widget.supplier?.id,
-        name: _nameController.text,
-        contactName: _contactNameController.text,
-        email: _emailController.text,
-        phone: _phoneController.text,
-        address: _addressController.text,
-        city: _cityController.text,
-        country: _countryController.text,
-        taxId: _taxIdController.text,
-        isActive: _isActive,
-        dateUpdated: DateTime.now(),
-      );
-
-      // In a real app, this would save to a database
-      // For now, just show a success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.supplier != null
-                ? 'Supplier updated successfully'
-                : 'Supplier added successfully',
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      // Navigate back
-      Navigator.of(context).pop(true);
-    }
-  }
 }
-

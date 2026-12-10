@@ -518,6 +518,7 @@ class InventoryProvider extends ChangeNotifier {
         category: item.category,
         lowStockThreshold: item.lowStockThreshold,
         expiryDate: item.expiryDate,
+        supplierId: item.supplierId,
       );
 
       // Update item di database
@@ -1015,6 +1016,7 @@ class InventoryProvider extends ChangeNotifier {
             category: item.category,
             lowStockThreshold: item.lowStockThreshold,
             expiryDate: item.expiryDate,
+            supplierId: item.supplierId,
           );
 
           // Log restoration transaction

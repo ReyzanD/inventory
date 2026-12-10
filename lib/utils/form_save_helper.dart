@@ -48,6 +48,9 @@ class FormSaveHelper {
               category: category,
               lowStockThreshold: double.parse(lowStockThreshold),
               expiryDate: expiryDate,
+              // Supplier diatur dari alur restock, bukan dari form ini, jadi
+              // nilainya harus ikut disimpan ulang saat item diedit.
+              supplierId: existingItem.supplierId,
             )
           : InventoryItem(
               id: Uuid().v4(),

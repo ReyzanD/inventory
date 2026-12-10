@@ -512,6 +512,7 @@ class _POSScreenState extends State<POSScreen> {
                       category: inventoryItem.category,
                       lowStockThreshold: inventoryItem.lowStockThreshold,
                       expiryDate: inventoryItem.expiryDate,
+                      supplierId: inventoryItem.supplierId,
                     );
 
                     await inventoryProvider.updateInventoryItem(updatedItem);

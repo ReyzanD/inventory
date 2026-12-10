@@ -14,6 +14,7 @@ import 'transaction_history_screen.dart';
 import 'settings_screen.dart';
 import 'financial_dashboard_screen.dart';
 import 'financial_reports_screen.dart';
+import 'supplier_screen.dart';
 import 'expense_management_screen.dart';
 import 'store_data_screen.dart';
 import 'cashier_stock_screen.dart';
@@ -98,6 +99,12 @@ class _ResponsiveDashboardScreenState
             label: l10n.products,
             description: 'Menu jual, komponen resep, varian, dan tambahan',
             screen: const ProductScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.local_shipping_outlined,
+            label: 'Supplier',
+            description: 'Pemasok bahan baku dan restock stok',
+            screen: const SupplierScreen(),
           ),
           ShellDestination(
             icon: Icons.point_of_sale_outlined,

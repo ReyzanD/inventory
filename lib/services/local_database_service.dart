@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
+import '../models/supplier.dart';
 import 'inventory_database_service.dart';
 import 'product_database_service.dart';
 import 'transaction_database_service.dart';
@@ -9,11 +10,12 @@ import 'pos_transaction_database_service.dart';
 import 'pos_product_database_service.dart';
 import 'open_bill_database_service.dart';
 import 'expense_database_service.dart';
+import 'supplier_database_service.dart';
 import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 14;
+  static const int databaseVersion = 15;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -24,6 +26,7 @@ class LocalDatabaseService {
   static const String tablePosProductComponents = "pos_product_components";
   static const String tableExpenses = "expenses";
   static const String tablePosOpenBills = "pos_open_bills";
+  static const String tableSuppliers = "suppliers";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -32,6 +35,7 @@ class LocalDatabaseService {
   late PosTransactionDatabaseService _posTransactionService;
   late PosProductDatabaseService _posProductService;
   late OpenBillDatabaseService _openBillService;
+  late SupplierDatabaseService _supplierService;
   late ExpenseDatabaseService _expenseService;
   late CategoryService _categoryService;
 
@@ -44,6 +48,7 @@ class LocalDatabaseService {
     _posTransactionService = PosTransactionDatabaseService(_database!);
     _posProductService = PosProductDatabaseService(_database!);
     _openBillService = OpenBillDatabaseService(_database!);
+    _supplierService = SupplierDatabaseService(_database!);
     _expenseService = ExpenseDatabaseService(_database!);
     _categoryService = CategoryService(_database!);
     return _database!;
@@ -79,6 +84,11 @@ class LocalDatabaseService {
     return _openBillService;
   }
 
+  Future<SupplierDatabaseService> get supplierService async {
+    await database; // Ensure database and services are initialized
+    return _supplierService;
+  }
+
   Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), databaseName);
     return await openDatabase(
@@ -103,7 +113,8 @@ class LocalDatabaseService {
         dateAdded INTEGER NOT NULL,
         category TEXT,
         lowStockThreshold REAL NOT NULL DEFAULT 5,
-        expiryDate INTEGER
+        expiryDate INTEGER,
+        supplierId TEXT
       )
     ''');
 
@@ -296,6 +307,27 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_pos_transaction_items_productId ON $tablePosTransactionItems(productId)
+    ''');
+
+    // Create suppliers table
+    await db.execute('''
+      CREATE TABLE $tableSuppliers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        contactName TEXT,
+        email TEXT,
+        phone TEXT,
+        address TEXT,
+        city TEXT,
+        country TEXT,
+        taxId TEXT,
+        isActive INTEGER NOT NULL DEFAULT 1,
+        dateCreated INTEGER NOT NULL,
+        dateUpdated INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_suppliers_name ON $tableSuppliers(name)
     ''');
 
     // Create open bills table (held POS carts)
@@ -733,6 +765,40 @@ class LocalDatabaseService {
         )
       ''');
     }
+    if (oldVersion < 15) {
+      // Supplier yang benar-benar tersimpan, dan kaitan item inventori ke
+      // supplier pemasoknya (dipakai alur restock).
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableSuppliers (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          contactName TEXT,
+          email TEXT,
+          phone TEXT,
+          address TEXT,
+          city TEXT,
+          country TEXT,
+          taxId TEXT,
+          isActive INTEGER NOT NULL DEFAULT 1,
+          dateCreated INTEGER NOT NULL,
+          dateUpdated INTEGER
+        )
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_suppliers_name ON $tableSuppliers(name)
+      ''');
+      // Database yang dibuat versi lama selalu punya tabel inventory; cek dulu
+      // supaya upgrade tidak gagal total bila file database tidak lengkap.
+      final inventoryTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableInventory],
+      );
+      if (inventoryTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableInventory ADD COLUMN supplierId TEXT',
+        );
+      }
+    }
   }
 
   // Inventory Item methods
@@ -790,5 +856,26 @@ class LocalDatabaseService {
   Future<Product?> getProductById(String id) async {
     await database; // Ensure database and services are initialized
     return await _productService.getProductById(id);
+  }
+
+  // Supplier methods
+  Future<void> insertSupplier(Supplier supplier) async {
+    await database; // Ensure database and services are initialized
+    await _supplierService.insertSupplier(supplier);
+  }
+
+  Future<void> updateSupplier(Supplier supplier) async {
+    await database; // Ensure database and services are initialized
+    await _supplierService.updateSupplier(supplier);
+  }
+
+  Future<void> deleteSupplier(String id) async {
+    await database; // Ensure database and services are initialized
+    await _supplierService.deleteSupplier(id);
+  }
+
+  Future<List<Supplier>> getAllSuppliers() async {
+    await database; // Ensure database and services are initialized
+    return await _supplierService.getAllSuppliers();
   }
 }

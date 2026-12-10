@@ -37,6 +37,7 @@ class InventoryReductionHelper {
       category: item.category,
       lowStockThreshold: item.lowStockThreshold,
       expiryDate: item.expiryDate,
+      supplierId: item.supplierId,
     );
   }
 

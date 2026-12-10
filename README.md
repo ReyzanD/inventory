@@ -11,7 +11,9 @@ There is no server and no account system. The role lives on the device
 through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
-(Indonesian user guide). This README is for whoever builds and maintains the app.
+(Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
+(current: **[docs/RILIS_1.4.0.md](docs/RILIS_1.4.0.md)**). This README is for
+whoever builds and maintains the app.
 
 ## Release identity
 
@@ -20,7 +22,7 @@ End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.3.0` (`version: 1.3.0+5` in `pubspec.yaml`) |
+| Version | `1.4.0` (`version: 1.4.0+6` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the
@@ -129,8 +131,10 @@ docs/               user guide and historical fix notes
 ## Known limitations
 
 - Local-only: no sync, no multi-device realtime. The JSON handoff is the sync.
-- Settings require pressing the **save** icon (top-right or bottom of the page);
-  edits are discarded if you navigate back without saving.
+- Settings require pressing the **save** icon (top-right or bottom of the page).
+  Leaving with unsaved edits now asks whether to cancel, discard or save.
+- Manual POS lines are billed but do not touch stock, and suppliers are not part
+  of the owner → cashier handoff file; only the database backup carries them.
 - Auth screens (`login_screen.dart`, `signup_screen.dart`) exist from the original
   template but are not part of the startup flow; there are no user accounts.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).

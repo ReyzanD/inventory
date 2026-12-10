@@ -44,7 +44,8 @@ Buka BonInv, lalu masuk ke **Pengaturan → Peran Perangkat**.
 5. Tekan **ikon simpan** di kanan atas (atau tombol Simpan di bawah).
 
 > **Penting:** perubahan di Pengaturan tidak tersimpan otomatis. Selalu tekan
-> ikon simpan sebelum keluar dari halaman.
+> ikon simpan sebelum keluar dari halaman. Kalau mencoba keluar dengan perubahan
+> yang belum disimpan, aplikasi bertanya dulu: **Batal / Buang / Simpan**.
 
 ---
 
@@ -64,6 +65,26 @@ Untuk menambah stok barang yang sudah ada, buka barangnya lalu gunakan
 
 **Harga beli / modal** hanya terlihat di HP pemilik. Kasir tidak bisa melihat
 harga modal maupun mengubah stok.
+
+### Supplier dan restock
+
+Menu **Supplier** menyimpan daftar pemasok beserta kontaknya. Data ini ikut
+terbawa saat backup database.
+
+1. Tekan **Tambah Supplier**, isi nama (wajib) serta kontak/alamat bila ada.
+2. Buka salah satu supplier, lalu tekan **Tambah Stok**.
+3. Pilih barang, isi **jumlah** yang datang dan **harga beli per satuan**.
+4. Biarkan **Catat sebagai pengeluaran** tercentang bila pembelian ini perlu
+   masuk laporan keuangan, lalu tekan **Simpan Stok**.
+
+Setelah disimpan: stok bertambah, **harga beli terakhir dipakai sebagai HPP
+baru** (jadi laba dihitung dari harga terkini), barang terkait ke supplier itu,
+riwayat stok mencatat *Restock dari <nama supplier>*, dan total belanja supplier
+bertambah. Restock tanpa centang pengeluaran tetap menambah stok, hanya tidak
+masuk laporan uang keluar.
+
+Pemasok juga bisa dipilih langsung di form barang (**Supplier**) tanpa harus
+restock; tabel inventori menampilkan namanya di bawah nama barang.
 
 ---
 
@@ -140,19 +161,46 @@ Menu **POS**.
 
 Riwayat penjualan shift bisa dilihat kapan saja di menu **Riwayat Transaksi**.
 
+### Menjual barang yang belum terdaftar (item manual)
+
+Kalau stok kosong dan barang tetap dijual (misalnya beli air mineral pakai uang
+kas), tidak perlu membuat produk baru:
+
+1. Di menu **POS**, tekan ikon **Jual item manual** (ikon catatan di kanan atas).
+2. Isi **keterangan** (contoh `Air mineral botol`), **jumlah**, dan **harga**.
+3. Tekan **Tambahkan**. Baris masuk keranjang dan ditagih seperti biasa.
+
+Item manual **tidak memotong stok** karena tidak punya resep — keranjang
+menandainya *"Item manual · stok tidak dipotong"*. Kalau barang itu kemudian
+didaftarkan sebagai produk, penjualan berikutnya sebaiknya lewat produk supaya
+stok ikut terpantau.
+
 ---
 
-## 8. Tutup Kasir (Akhir Shift)
+## 8. Mulai dan Tutup Kasir (Shift)
 
-Menu **Tutup Kasir**.
+Menu **Tutup Kasir** (di menu kasir namanya **Shift Kasir**).
 
-1. Periksa ringkasan: jumlah **Transaksi**, **Item terjual**, dan
+### Mulai shift
+
+1. Sebelum melayani pembeli, isi **Modal awal (Rp)** — jumlah uang tunai yang
+   ada di kasir saat itu.
+2. Tekan **Mulai Shift**.
+
+Selama shift berjalan, halaman ini menampilkan modal awal, HPP barang terjual,
+laba kotor, dan **uang kas seharusnya**. Transaksi sebelum shift dimulai tidak
+ikut dihitung.
+
+### Tutup shift
+
+1. Periksa ringkasan shift: jumlah **Transaksi**, **Item terjual**, dan
    **Total penjualan shift**.
-2. Tekan **Bagikan Laporan Shift**.
-3. Kirim file `shift_....json` ke pemilik (WhatsApp / email / Drive).
-4. Setelah file terkirim, muncul pertanyaan *Tandai shift ini selesai?*
-   - **Tutup Shift** — transaksi berikutnya dihitung sebagai shift baru.
-   - **Nanti** — shift tetap berjalan; transaksi masih ikut shift ini.
+2. Tekan **Bagikan Laporan Shift**, lalu kirim file `shift_....json` ke pemilik
+   (WhatsApp / email / Drive).
+3. Tekan **Akhiri Shift & Lihat Rekap**. Muncul rekap: modal awal, pendapatan
+   shift, HPP, laba kotor, penjualan tunai, dan **uang kas seharusnya**.
+4. Cocokkan *uang kas seharusnya* dengan uang fisik di kasir, lalu tekan
+   **Tutup Shift**. Transaksi berikutnya dihitung sebagai shift baru.
 
 > Kirim laporan **sebelum** menutup shift. Kalau lupa, transaksi tetap tersimpan
 > dan bisa dibagikan lagi dari menu Tutup Kasir selama shift belum ditutup.
@@ -222,7 +270,8 @@ Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.
 ## 12. Rutinitas Harian
 
 **Pemilik, pagi:**
-- [ ] Update stok masuk (**Inventori → Tambah Stok**).
+- [ ] Update stok masuk (**Inventori → Tambah Stok**, atau **Supplier → Tambah
+      Stok** bila ingin sekaligus mencatat pengeluaran pembelian).
 - [ ] Tambah produk baru bila ada menu baru.
 - [ ] **Data untuk Kasir → Bagikan Data Toko** dan kirim ke kasir.
 
@@ -232,7 +281,8 @@ Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.
 
 **Kasir, tutup toko:**
 - [ ] **Tutup Kasir → Bagikan Laporan Shift** ke pemilik.
-- [ ] Tekan **Tutup Shift** setelah file terkirim.
+- [ ] Tekan **Akhiri Shift & Lihat Rekap**, cocokkan uang kas seharusnya dengan
+      uang fisik, lalu **Tutup Shift** setelah file terkirim.
 
 **Pemilik, malam:**
 - [ ] **Impor Transaksi Kasir**, pilih file shift.
@@ -247,8 +297,15 @@ Kasir belum mengimpor data toko, atau file yang dipilih bukan `data_toko`. Minta
 pemilik membagikan ulang dari menu **Data untuk Kasir**.
 
 **Stok kasir tidak berkurang setelah penjualan**
-Produk tersebut belum punya komponen bahan. Perbaiki di menu **Produk** (tambah
-komponen dan jumlah pemakaian), lalu bagikan ulang data toko.
+Kalau barangnya dijual lewat **Jual item manual**, stok memang tidak berkurang —
+item manual dipakai untuk barang yang belum terdaftar. Kalau barangnya produk
+biasa, produk tersebut belum punya komponen bahan: perbaiki di menu **Produk**
+(tambah komponen dan jumlah pemakaian), lalu bagikan ulang data toko.
+
+**Uang kas tidak cocok saat tutup shift**
+Bandingkan **uang kas seharusnya** (modal awal + penjualan tunai) dengan uang
+fisik. Selisih biasanya berasal dari penjualan tunai yang belum dimasukkan,
+pengambilan uang tanpa catatan, atau shift yang dimulai tanpa mengisi modal awal.
 
 **Stok pemilik tidak berkurang setelah impor shift**
 File shift sudah pernah diimpor (transaksi dilewati), atau file yang dipilih

@@ -24,17 +24,23 @@ class DateRangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sengaja tanpa Expanded: selector ini juga dipakai di AppBar.actions, di
+    // mana lebar anak tidak dibatasi (unbounded), dan Expanded di sana membuat
+    // layout gagal total.
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _selectDateRange(context),
-            icon: Icon(AppIcons.expiryDate, size: 18),
-            label: Text(
+        OutlinedButton.icon(
+          onPressed: () => _selectDateRange(context),
+          icon: Icon(AppIcons.expiryDate, size: 18),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(
               startDate != null && endDate != null
                   ? '${DateFormat('dd/MM/yyyy').format(startDate!)} - ${DateFormat('dd/MM/yyyy').format(endDate!)}'
                   : label ?? 'Select Date Range',
               style: const TextStyle(fontSize: 12),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),

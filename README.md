@@ -133,6 +133,5 @@ docs/               user guide and historical fix notes
   edits are discarded if you navigate back without saving.
 - Auth screens (`login_screen.dart`, `signup_screen.dart`) exist from the original
   template but are not part of the startup flow; there are no user accounts.
-- The test suite is inherited from the template and has pre-existing failures
-  (binding/timer setup, mock auth). `flutter analyze` is clean; `flutter test` is not.
+- `flutter analyze` is clean and the full test suite passes (`flutter test`).
 - Two Android devices are needed to exercise the cashier flow end to end.

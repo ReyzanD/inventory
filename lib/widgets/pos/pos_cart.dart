@@ -551,6 +551,18 @@ class _POSCartState extends State<POSCart> {
                         color: isDark ? Colors.white70 : Colors.grey[600],
                       ),
                     ),
+                    if (item.isManual)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'Item manual · stok tidak dipotong',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontStyle: FontStyle.italic,
+                            color: isDark ? Colors.white60 : Colors.grey[600],
+                          ),
+                        ),
+                      ),
                     if (item.addOnNames.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Wrap(

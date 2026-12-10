@@ -17,6 +17,7 @@ import '../services/backup_restore_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
+import '../widgets/pos/manual_item_dialog.dart';
 import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
@@ -408,6 +409,35 @@ class _POSScreenState extends State<POSScreen> {
     }
   }
 
+  /// Tambah baris keranjang yang diketik manual (tanpa produk terdaftar).
+  Future<void> _addManualItem() async {
+    final item = await ManualItemDialog.show(context);
+    if (item == null || !mounted) return;
+
+    setState(() {
+      // Keterangan yang sama digabung supaya keranjang tidak penuh baris
+      // duplikat, sama seperti menekan produk dua kali.
+      final existingIndex = _cart.indexWhere(
+        (cartItem) =>
+            cartItem.isManual && cartItem.productName == item.productName,
+      );
+
+      if (existingIndex != -1) {
+        final existing = _cart[existingIndex];
+        final quantity = existing.quantity + item.quantity;
+        _cart[existingIndex] = PosTransactionItem(
+          productId: existing.productId,
+          productName: existing.productName,
+          quantity: quantity,
+          unitPrice: existing.unitPrice,
+          totalItemPrice: existing.unitPrice * quantity,
+        );
+      } else {
+        _cart.add(item);
+      }
+    });
+  }
+
   Future<void> _processTransaction() async {
     if (_cart.isEmpty) return;
 
@@ -440,6 +470,9 @@ class _POSScreenState extends State<POSScreen> {
           listen: false,
         );
         for (final cartItem in _cart) {
+          // Item manual tidak punya resep maupun stok, jadi tidak ada yang
+          // perlu dipotong.
+          if (cartItem.isManual) continue;
           try {
             // Get product to access variants and add-ons
             final dbService = LocalDatabaseService();
@@ -588,6 +621,7 @@ class _POSScreenState extends State<POSScreen> {
           listen: false,
         );
         for (final item in transaction.items) {
+          if (item.isManual) continue;
           try {
             // Restore inventory for each item
             await inventoryProvider.restoreInventoryForCancelledTransaction(
@@ -1307,6 +1341,12 @@ class _POSScreenState extends State<POSScreen> {
               tooltip: localizations.scanBarcode,
             ),
           ],
+          IconButton(
+            key: const Key('pos-manual-item-button'),
+            icon: const Icon(Icons.edit_note),
+            onPressed: _addManualItem,
+            tooltip: 'Jual item manual',
+          ),
           IconButton(
             icon: Icon(Icons.receipt_long),
             onPressed: () {

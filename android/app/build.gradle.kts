@@ -17,8 +17,9 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.bonanno.boninv"
     compileSdk = flutter.compileSdkVersion
-    // NDK version will be auto-detected from installed NDK
-    // Remove ndkVersion to let Gradle use available NDK automatically
+    // NDK tertinggi yang dibutuhkan plugin (integration_test 28.2.x); versi NDK
+    // lebih lama tetap kompatibel, jadi pakai yang paling baru.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -25,6 +25,7 @@ class FormSaveHelper {
     required String category,
     required String lowStockThreshold,
     required DateTime? expiryDate,
+    String? supplierId,
     required Future<void> Function(InventoryItem) saveFunction,
     String successMessage = 'Inventory item saved successfully',
   }) async {
@@ -48,9 +49,9 @@ class FormSaveHelper {
               category: category,
               lowStockThreshold: double.parse(lowStockThreshold),
               expiryDate: expiryDate,
-              // Supplier diatur dari alur restock, bukan dari form ini, jadi
-              // nilainya harus ikut disimpan ulang saat item diedit.
-              supplierId: existingItem.supplierId,
+              // Supplier bisa dipilih di form; saat tidak dipilih, kaitan yang
+              // sudah ada dipertahankan (mis. dari alur restock).
+              supplierId: supplierId ?? existingItem.supplierId,
             )
           : InventoryItem(
               id: Uuid().v4(),
@@ -66,6 +67,7 @@ class FormSaveHelper {
               category: category,
               lowStockThreshold: double.parse(lowStockThreshold),
               expiryDate: expiryDate,
+              supplierId: supplierId,
             );
 
       await saveFunction(item);

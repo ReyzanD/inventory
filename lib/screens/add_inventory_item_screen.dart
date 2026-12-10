@@ -9,6 +9,7 @@ import '../utils/provider_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../models/expense.dart';
+import '../models/supplier.dart';
 import '../utils/error_handler.dart';
 import '../themes/app_theme.dart';
 
@@ -56,10 +57,15 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   List<String> _categories = [];
   bool _isLoadingCategories = true;
 
+  List<Supplier> _suppliers = [];
+  String? _selectedSupplierId;
+  bool _isLoadingSuppliers = true;
+
   @override
   void initState() {
     super.initState();
     _loadCategories();
+    _loadSuppliers();
 
     // Initialize controllers based on whether we're editing or adding a new item
     if (widget.inventoryItem != null) {
@@ -89,6 +95,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _selectedUnit = widget.inventoryItem!.unit;
       _selectedCategory = widget.inventoryItem!.category;
       _expiryDate = widget.inventoryItem!.expiryDate;
+      _selectedSupplierId = widget.inventoryItem!.supplierId;
     } else {
       // Adding new item
       _nameController = TextEditingController();
@@ -101,6 +108,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _selectedUnit = 'kg';
       _selectedCategory = 'Umum';
       _expiryDate = null;
+      _selectedSupplierId = null;
     }
 
     // Select the current quantity when the field gains focus so typing
@@ -109,6 +117,25 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
     if (widget.inventoryItem != null) {
       _loadLinkedExpense();
+    }
+  }
+
+  /// Muat supplier aktif untuk pilihan pemasok item.
+  ///
+  /// Gagal memuat supplier tidak boleh menghalangi penyimpanan item: pilihan
+  /// pemasok hanya pelengkap, jadi daftar kosong dibiarkan apa adanya.
+  Future<void> _loadSuppliers() async {
+    try {
+      final suppliers = await LocalDatabaseService().getAllSuppliers();
+      if (!mounted) return;
+      setState(() {
+        _suppliers = suppliers.where((supplier) => supplier.isActive).toList();
+        _isLoadingSuppliers = false;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat supplier: $e');
+      if (!mounted) return;
+      setState(() => _isLoadingSuppliers = false);
     }
   }
 
@@ -454,6 +481,8 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                             ],
                           ),
                           const SizedBox(height: 16),
+                          _buildSupplierField(),
+                          const SizedBox(height: 16),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -699,6 +728,45 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     );
   }
 
+  /// Pilihan pemasok untuk item ini.
+  ///
+  /// Supplier yang sedang terpasang tetap ditampilkan walau statusnya sudah
+  /// nonaktif, supaya nilai dropdown tidak menunjuk opsi yang tidak ada.
+  Widget _buildSupplierField() {
+    final options = <Supplier>[
+      ..._suppliers.where(
+        (supplier) =>
+            supplier.isActive || supplier.id == _selectedSupplierId,
+      ),
+    ];
+
+    return DropdownButtonFormField<String?>(
+      key: const Key('inventory-supplier-field'),
+      initialValue: _selectedSupplierId,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Supplier',
+        border: const OutlineInputBorder(),
+        hintText: _isLoadingSuppliers
+            ? 'Memuat supplier...'
+            : 'Belum diatur',
+      ),
+      items: [
+        const DropdownMenuItem<String?>(
+          value: null,
+          child: Text('Tanpa supplier'),
+        ),
+        ...options.map(
+          (supplier) => DropdownMenuItem<String?>(
+            value: supplier.id,
+            child: Text(supplier.name),
+          ),
+        ),
+      ],
+      onChanged: (value) => setState(() => _selectedSupplierId = value),
+    );
+  }
+
   Future<void> _save() async {
     final localizations = AppLocalizations.of(context);
     final success = await FormSaveHelper.saveInventoryItem(
@@ -714,6 +782,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       category: _selectedCategory,
       lowStockThreshold: _lowStockThresholdController.text,
       expiryDate: _expiryDate,
+      supplierId: _selectedSupplierId,
       saveFunction: widget.inventoryItem != null
           ? (item) => context.inventoryProvider.updateInventoryItem(item)
           : (item) => context.inventoryProvider.addInventoryItem(item),

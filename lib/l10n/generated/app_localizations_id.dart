@@ -783,6 +783,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get backupRestore => 'Backup & Restore';
 
   @override
+  String get backupRestoreSubtitle =>
+      'Seluruh database dan pengaturan aplikasi';
+
+  @override
   String get backupData => 'Backup Data';
 
   @override
@@ -802,11 +806,84 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backupDataDescription =>
-      'Ekspor data inventori dan produk Anda ke file CSV untuk disimpan atau ditransfer ke sistem lain.';
+      'Buat satu file berisi seluruh database (stok, produk, transaksi, pengeluaran) dan pengaturan aplikasi.';
 
   @override
   String get restoreDataDescription =>
-      'Impor data dari file CSV untuk memulihkan inventori dan produk Anda.';
+      'Pulihkan data dari file backup. Data saat ini baru diganti setelah aplikasi dibuka ulang.';
+
+  @override
+  String get createBackupFile => 'Buat File Backup';
+
+  @override
+  String get chooseBackupFile => 'Pilih File Backup';
+
+  @override
+  String get backupInProgress => 'Membuat backup...';
+
+  @override
+  String get restoreInProgress => 'Menyiapkan restore...';
+
+  @override
+  String get backupCreatedSuccessfully => 'File backup berhasil dibuat.';
+
+  @override
+  String get failedToCreateBackup => 'Gagal membuat backup';
+
+  @override
+  String get failedToRestoreBackup => 'Gagal memulihkan data';
+
+  @override
+  String get restoreConfirmTitle => 'Pulihkan data dari backup?';
+
+  @override
+  String get restoreConfirmWarning =>
+      'Semua data saat ini akan diganti dengan isi backup. Salinan pengaman database dibuat otomatis sebelum restore.';
+
+  @override
+  String get backupCreatedAtLabel => 'Dibuat';
+
+  @override
+  String get backupAppVersionLabel => 'Versi aplikasi';
+
+  @override
+  String get restoreNow => 'Restore';
+
+  @override
+  String get restoreReadyTitle => 'Restore siap';
+
+  @override
+  String get restoreReadyMessage =>
+      'Tutup lalu buka kembali BonInv untuk menerapkan restore. Jangan menambah data sebelum aplikasi dibuka ulang.';
+
+  @override
+  String get understood => 'Mengerti';
+
+  @override
+  String get lastBackupLabel => 'Backup terakhir';
+
+  @override
+  String get neverBackedUp => 'Belum pernah';
+
+  @override
+  String backupSavedTo(String path) {
+    return 'Backup disimpan di $path';
+  }
+
+  @override
+  String get noLocalBackupsFound => 'Belum ada file backup ditemukan';
+
+  @override
+  String get noLocalBackupsHint =>
+      'Letakkan file backup (.zip) di folder Download, lalu coba lagi.';
+
+  @override
+  String get autoBackupHint =>
+      'Berjalan otomatis saat aplikasi dibuka. Atur interval di Pengaturan.';
+
+  @override
+  String get notABackupFile =>
+      'File yang dipilih bukan backup BonInv yang valid.';
 
   @override
   String get importPosTransactionsDescription =>

@@ -776,6 +776,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupRestore => 'Backup & Restore';
 
   @override
+  String get backupRestoreSubtitle => 'Whole database and app settings';
+
+  @override
   String get backupData => 'Backup Data';
 
   @override
@@ -795,11 +798,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupDataDescription =>
-      'Export your inventory and product data to CSV files for safekeeping or transfer to another system.';
+      'Create one file containing the whole database (stock, products, transactions, expenses) and app settings.';
 
   @override
   String get restoreDataDescription =>
-      'Import data from CSV files to restore your inventory and products.';
+      'Restore from a backup file. Current data is replaced after the app is reopened.';
+
+  @override
+  String get createBackupFile => 'Create Backup File';
+
+  @override
+  String get chooseBackupFile => 'Choose Backup File';
+
+  @override
+  String get backupInProgress => 'Creating backup...';
+
+  @override
+  String get restoreInProgress => 'Preparing restore...';
+
+  @override
+  String get backupCreatedSuccessfully => 'Backup file created successfully.';
+
+  @override
+  String get failedToCreateBackup => 'Failed to create backup';
+
+  @override
+  String get failedToRestoreBackup => 'Failed to restore data';
+
+  @override
+  String get restoreConfirmTitle => 'Restore data from backup?';
+
+  @override
+  String get restoreConfirmWarning =>
+      'All current data will be replaced with the backup contents. A safety copy of the database is created automatically before restoring.';
+
+  @override
+  String get backupCreatedAtLabel => 'Created';
+
+  @override
+  String get backupAppVersionLabel => 'App version';
+
+  @override
+  String get restoreNow => 'Restore';
+
+  @override
+  String get restoreReadyTitle => 'Restore ready';
+
+  @override
+  String get restoreReadyMessage =>
+      'Close and reopen BonInv to apply the restore. Do not add data before the app is reopened.';
+
+  @override
+  String get understood => 'Got it';
+
+  @override
+  String get lastBackupLabel => 'Last backup';
+
+  @override
+  String get neverBackedUp => 'Never';
+
+  @override
+  String backupSavedTo(String path) {
+    return 'Backup saved to $path';
+  }
+
+  @override
+  String get noLocalBackupsFound => 'No backup files found';
+
+  @override
+  String get noLocalBackupsHint =>
+      'Put a backup (.zip) file in the Downloads folder, then try again.';
+
+  @override
+  String get autoBackupHint =>
+      'Runs automatically when the app opens. Set the interval in Settings.';
+
+  @override
+  String get notABackupFile =>
+      'The selected file is not a valid BonInv backup.';
 
   @override
   String get importPosTransactionsDescription =>

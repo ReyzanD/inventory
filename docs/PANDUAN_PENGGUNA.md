@@ -198,13 +198,24 @@ Data hanya ada di HP. Lakukan backup rutin, minimal seminggu sekali, dan sebelum
 mengganti HP.
 
 1. **Pengaturan → Backup & Restore**.
-2. Pilih **Export Data**, simpan file backup ke Google Drive atau kirim ke diri
-   sendiri lewat WhatsApp.
-3. Untuk memulihkan: buka menu yang sama → **Import**, pilih file backup.
+2. Tekan **Buat File Backup**, lalu pilih **Simpan File** atau **Bagikan**.
+   Simpan ke Google Drive, kirim ke diri sendiri lewat WhatsApp, atau simpan di
+   komputer. Di komputer (Windows/Linux/macOS), file backup langsung tersimpan
+   di folder **Download**.
+3. Untuk memulihkan: tekan **Pilih File Backup**, pilih file `.zip` yang pernah
+   dibuat, lalu konfirmasi. Tutup dan buka kembali BonInv — data baru dipakai
+   setelah aplikasi dibuka ulang.
 
-Backup ini berbeda dari file handoff: backup berisi **seluruh** data (stok,
-produk, transaksi), sedangkan `data_toko` dan `shift` hanya untuk pertukaran
-antara pemilik dan kasir.
+Backup berisi **seluruh** database (stok, produk, transaksi, pengeluaran) dan
+pengaturan aplikasi (nama toko, peran, PIN, target). Ini berbeda dari file
+handoff: `data_toko` dan `shift` hanya untuk pertukaran antara pemilik dan kasir.
+
+**Backup otomatis** (Pengaturan → Backup Otomatis) membuat salinan di folder
+aplikasi saat aplikasi dibuka, sesuai interval yang dipilih. Salinan ini
+melindungi dari database rusak di perangkat yang sama; tetap buat file backup
+manual dan simpan di luar HP.
+
+Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.
 
 ---
 

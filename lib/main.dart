@@ -16,6 +16,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'themes/app_theme.dart';
 import 'services/logging_service.dart';
+import 'services/backup_service.dart';
 import 'services/service_locator.dart';
 import 'services/connectivity_service.dart';
 import 'services/settings_service.dart';
@@ -26,6 +27,31 @@ void main() async {
 
   // Initialize logging service
   LoggingService.init();
+
+  // Use the FFI SQLite implementation on desktop only. On Android/iOS the
+  // native sqflite implementation must stay in place, otherwise the database
+  // cannot be opened.
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    LoggingService.info('SQLite FFI initialized for desktop');
+  }
+
+  // Restore and automatic backup must run before any provider opens the
+  // database, so a staged restore replaces the file that will be used.
+  final backupService = BackupService();
+  try {
+    if (await backupService.applyPendingRestore()) {
+      LoggingService.info('Pending restore applied before startup');
+    }
+  } catch (e) {
+    LoggingService.severe('Pending restore failed: $e');
+  }
+  try {
+    await backupService.runAutoBackupIfDue();
+  } catch (e) {
+    LoggingService.warning('Automatic backup skipped: $e');
+  }
 
   // Initialize dependency injection
   setupDependencies();
@@ -42,16 +68,6 @@ void main() async {
     LoggingService.info(
       'App will continue with default connectivity status (online)',
     );
-  }
-
-  // Use the FFI SQLite implementation on desktop only. On Android/iOS the
-  // native sqflite implementation must stay in place, otherwise the database
-  // cannot be opened.
-  if (!kIsWeb &&
-      (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    LoggingService.info('SQLite FFI initialized for desktop');
   }
 
   // Pre-load settings to avoid accessibility bridge errors

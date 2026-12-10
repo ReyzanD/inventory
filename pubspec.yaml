@@ -77,6 +77,9 @@ dependencies:
   # For CSV handling
   csv: ^6.0.0
 
+  # For packing the local database and settings into one backup file
+  archive: ^4.0.7
+
   # For reactive programming and debounced search
   rxdart: ^0.27.7
 

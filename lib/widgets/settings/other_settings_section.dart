@@ -76,7 +76,7 @@ class OtherSettingsSection extends StatelessWidget {
             ListTile(
               leading: Icon(AppIcons.backup),
               title: Text(localizations.backupRestore),
-              subtitle: Text('Export/Import data and POS transactions'),
+              subtitle: Text(localizations.backupRestoreSubtitle),
               trailing: Icon(AppIcons.arrowRight),
               onTap: () {
                 Navigator.push(

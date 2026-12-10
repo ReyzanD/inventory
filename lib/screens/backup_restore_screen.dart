@@ -1,17 +1,25 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:inventory/services/backup_restore_service.dart';
-import 'package:inventory/providers/inventory_provider.dart';
-import '../utils/error_handler.dart';
-import 'package:file_picker/file_picker.dart';
 import 'dart:io';
-import '../services/pos_import_service.dart';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../l10n/generated/app_localizations.dart';
+import '../models/pos_transaction.dart';
+import '../providers/inventory_provider.dart';
+import '../services/backup_service.dart';
 import '../services/local_database_service.dart';
 import '../services/logging_service.dart';
-import 'pos_transaction_import_preview_screen.dart';
-import '../models/pos_transaction.dart';
+import '../services/pos_import_service.dart';
 import '../utils/app_icons.dart';
-import '../l10n/generated/app_localizations.dart';
+import '../utils/error_handler.dart';
+import '../widgets/shell/shell_models.dart';
+import 'pos_transaction_import_preview_screen.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -21,104 +29,350 @@ class BackupRestoreScreen extends StatefulWidget {
 }
 
 class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
-  final BackupRestoreService _backupService = BackupRestoreService();
+  final BackupService _backupService = BackupService();
   final PosImportService _posImportService = PosImportService();
   final LocalDatabaseService _databaseService = LocalDatabaseService();
-  bool _isExporting = false;
-  bool _isImporting = false;
+
+  bool _isBackingUp = false;
+  bool _isRestoring = false;
   bool _isImportingPos = false;
   String _statusMessage = '';
   Color _statusColor = Colors.grey;
+  DateTime? _lastBackupAt;
 
-  Future<void> _exportData() async {
-    final localizations = AppLocalizations.of(context);
+  @override
+  void initState() {
+    super.initState();
+    _loadBackupStatus();
+  }
+
+  bool get _isDesktop =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  Future<void> _loadBackupStatus() async {
+    final lastBackup = await _backupService.lastBackupAt();
+    if (!mounted) return;
+    setState(() => _lastBackupAt = lastBackup);
+  }
+
+  Future<void> _createBackup() async {
+    final localizations = AppLocalizations.of(context)!;
     setState(() {
-      _isExporting = true;
-      _statusMessage = localizations?.exportingData ?? 'Exporting data...';
+      _isBackingUp = true;
+      _statusMessage = localizations.backupInProgress;
       _statusColor = Colors.blue;
     });
 
     try {
-      final provider = context.read<InventoryProvider>();
+      final bytes = await _backupService.createBackupArchive();
+      if (!mounted) return;
 
-      // Get current data using export methods
-      final items = provider.getExportableInventoryItems();
-      final products = provider.getExportableProducts();
+      // Desktop file dialogs go through the XDG portal, which does not show a
+      // usable dialog in every desktop session. Saving straight to Downloads
+      // keeps the backup flow working there.
+      if (_isDesktop) {
+        final file = await _backupService.saveBackupCopy(bytes);
+        if (!mounted) return;
+        setState(() {
+          _statusMessage = localizations.backupSavedTo(file.path);
+          _statusColor = Colors.green;
+        });
+        await _loadBackupStatus();
+        return;
+      }
 
-      // Create CSV content
-      final inventoryCsv = await _backupService.exportInventoryToCsv(items);
-      final productsCsv = await _backupService.exportProductsToCsv(products);
+      final action = await showDialog<String>(
+        context: context,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.backupData),
+            content: Text(l10n.chooseExportMethod),
+            actions: [
+              TextButton.icon(
+                icon: const Icon(Icons.save),
+                label: Text(l10n.saveFile),
+                onPressed: () => Navigator.pop(context, 'save'),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.share),
+                label: Text(l10n.share),
+                onPressed: () => Navigator.pop(context, 'share'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.cancel),
+              ),
+            ],
+          );
+        },
+      );
 
-      // In a real app, you would save these to files and possibly zip them
-      // For now, let's just show a simple dialog with the CSV content
-      await _showExportResult(inventoryCsv, productsCsv);
+      if (action == null) {
+        setState(() {
+          _statusMessage = '';
+          _statusColor = Colors.grey;
+        });
+        return;
+      }
 
-      setState(() {
-        _statusMessage = localizations?.exportCompletedSuccessfully ?? 'Export completed successfully!';
-        _statusColor = Colors.green;
-      });
+      final fileName = 'BonInv-backup-${_fileTimestamp()}.zip';
+      if (action == 'save') {
+        final savedUri = await FilePicker.saveFile(
+          dialogTitle: 'Simpan Backup BonInv',
+          fileName: fileName,
+          bytes: bytes,
+          mimeType: 'application/zip',
+        );
+        if (savedUri != null) {
+          await _backupService.recordBackup(filePath: savedUri.path);
+          if (mounted) {
+            setState(() {
+              _statusMessage = '${localizations.fileSavedTo} ${savedUri.path}';
+              _statusColor = Colors.green;
+            });
+          }
+        } else if (mounted) {
+          setState(() {
+            _statusMessage = '';
+            _statusColor = Colors.grey;
+          });
+        }
+      } else {
+        final tempDirectory = await getTemporaryDirectory();
+        final file = File('${tempDirectory.path}/$fileName');
+        await file.writeAsBytes(bytes, flush: true);
+        final result = await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: 'application/zip')],
+            text: 'BonInv backup',
+          ),
+        );
+        if (result.status != ShareResultStatus.dismissed) {
+          await _backupService.recordBackup();
+          if (mounted) {
+            setState(() {
+              _statusMessage = localizations.backupCreatedSuccessfully;
+              _statusColor = Colors.green;
+            });
+          }
+        } else if (mounted) {
+          setState(() {
+            _statusMessage = '';
+            _statusColor = Colors.grey;
+          });
+        }
+      }
+
+      await _loadBackupStatus();
     } catch (e) {
       if (!mounted) return;
-      final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
-        _statusMessage = '${localizations?.exportFailed ?? 'Export failed:'} $errorMessage';
+        _statusMessage = '${localizations.failedToCreateBackup}: $e';
         _statusColor = Colors.red;
       });
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: localizations?.failedToExportData ?? 'Failed to export data',
+        customMessage: localizations.failedToCreateBackup,
       );
     } finally {
-      setState(() {
-        _isExporting = false;
-      });
+      if (mounted) setState(() => _isBackingUp = false);
     }
   }
 
-  Future<void> _showExportResult(
-    String inventoryCsv,
-    String productsCsv,
-  ) async {
-    return showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        final localizations = AppLocalizations.of(context);
-        return AlertDialog(
-          title: Text(localizations?.exportData ?? 'Export Data'),
-          content: SizedBox(
-            width: double.maxFinite,
-            height: 400,
-            child: Column(
+  Future<void> _restoreBackup() async {
+    final localizations = AppLocalizations.of(context)!;
+    setState(() {
+      _isRestoring = true;
+      _statusMessage = localizations.restoreInProgress;
+      _statusColor = Colors.blue;
+    });
+
+    try {
+      final Uint8List bytes;
+
+      if (_isDesktop) {
+        final file = await _chooseDesktopBackupFile();
+        if (file == null) {
+          if (mounted) {
+            setState(() {
+              _statusMessage = '';
+              _statusColor = Colors.grey;
+            });
+          }
+          return;
+        }
+        bytes = await file.readAsBytes();
+      } else {
+        final files = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['zip'],
+          dialogTitle: localizations.chooseBackupFile,
+        );
+        if (files.isEmpty || files.single.path == null) {
+          setState(() {
+            _statusMessage = '';
+            _statusColor = Colors.grey;
+          });
+          return;
+        }
+        bytes = await File(files.single.path!).readAsBytes();
+      }
+
+      final manifest = await _backupService.inspectBackup(bytes);
+      if (!mounted) return;
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.restoreConfirmTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(localizations?.inventoryData ?? 'Inventory Data:'),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      inventoryCsv,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ),
+                Text(
+                  '${l10n.backupCreatedAtLabel}: '
+                  '${_formatDateTime(context, manifest.createdAt)}',
                 ),
-                const SizedBox(height: 10),
-                Text(localizations?.productsData ?? 'Products Data:'),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      productsCsv,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ),
-                ),
+                Text('${l10n.backupAppVersionLabel}: ${manifest.appVersion}'),
+                const SizedBox(height: 12),
+                Text(l10n.restoreConfirmWarning),
               ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.restoreNow),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (confirmed != true) {
+        setState(() {
+          _statusMessage = '';
+          _statusColor = Colors.grey;
+        });
+        return;
+      }
+
+      await _backupService.stageRestore(bytes);
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.restoreReadyTitle),
+            content: Text(l10n.restoreReadyMessage),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.understood),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (mounted) {
+        setState(() {
+          _statusMessage = localizations.restoreReadyMessage;
+          _statusColor = Colors.green;
+        });
+      }
+    } on BackupException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = e.message;
+        _statusColor = Colors.red;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = '${localizations.failedToRestoreBackup}: $e';
+        _statusColor = Colors.red;
+      });
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: localizations.failedToRestoreBackup,
+      );
+    } finally {
+      if (mounted) setState(() => _isRestoring = false);
+    }
+  }
+
+  Future<File?> _chooseDesktopBackupFile() async {
+    final files = await _backupService.findLocalBackupFiles();
+    if (!mounted) return null;
+
+    if (files.isEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.noLocalBackupsFound),
+            content: Text(l10n.noLocalBackupsHint),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.understood),
+              ),
+            ],
+          );
+        },
+      );
+      return null;
+    }
+
+    return showDialog<File>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return AlertDialog(
+          title: Text(l10n.chooseBackupFile),
+          content: SizedBox(
+            width: 560,
+            height: 340,
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: files.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final file = files[index];
+                final modified = _modifiedAt(file);
+                return ListTile(
+                  leading: const Icon(Icons.archive_outlined),
+                  title: Text(p.basename(file.path)),
+                  subtitle: Text(
+                    modified == null
+                        ? p.dirname(file.path)
+                        : '${_formatDateTime(context, modified)} · '
+                              '${p.dirname(file.path)}',
+                  ),
+                  onTap: () => Navigator.pop(context, file),
+                );
+              },
             ),
           ),
           actions: [
             TextButton(
-              child: Text(localizations?.close ?? 'Close'),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.cancel),
             ),
           ],
         );
@@ -126,66 +380,19 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     );
   }
 
-  Future<void> _importData() async {
-    final localizations = AppLocalizations.of(context);
-    setState(() {
-      _isImporting = true;
-      _statusMessage = localizations?.pleaseSelectCsvFile ?? 'Please select a CSV file to import...';
-      _statusColor = Colors.blue;
-    });
-
+  DateTime? _modifiedAt(File file) {
     try {
-      // In a real implementation, you would open a file picker dialog
-      // For now, simulate with sample CSV data
-      final sampleInventoryCsv =
-          '''ID,Name,Description,Quantity,Unit,Cost Per Unit,Selling Price Per Unit,Date Added,Category,Low Stock Threshold,Expiry Date
-1,Sample Item,Test item,10.0,pcs,2.0,3.0,1697000000000,Test Category,5.0,
-2,Another Item,Another test,5.0,kg,1.5,2.5,1697000000000,Test Category,3.0,''';
-
-      final sampleProductsCsv =
-          '''Product ID,Name,Description,Selling Price,Date Created,Category,Components
-1,Sample Product,Test product,15.0,1697000000000,Test Category,1:2.0:kg''';
-
-      // Validate CSV
-      if (!_backupService.validateInventoryCsv(sampleInventoryCsv)) {
-        throw Exception('Invalid inventory CSV format');
-      }
-
-      if (!_backupService.validateProductCsv(sampleProductsCsv)) {
-        throw Exception('Invalid products CSV format');
-      }
-
-      // Parse CSV
-      final importedItems = _backupService.importInventoryFromCsv(
-        sampleInventoryCsv,
-      );
-      final importedProducts = _backupService.importProductsFromCsv(
-        sampleProductsCsv,
-      );
-
-      // Add to provider (this would need update methods in the provider)
-      // For now, just showing the imported data
-      final provider = context.read<InventoryProvider>();
-
-      // Import items and products using the new provider methods
-      await provider.importInventoryItems(importedItems);
-      await provider.importProducts(importedProducts);
-
-      setState(() {
-        _statusMessage =
-            'Import completed successfully! Added ${importedItems.length} items and ${importedProducts.length} products.';
-        _statusColor = Colors.green;
-      });
-    } catch (e) {
-      setState(() {
-        _statusMessage = 'Import failed: $e';
-        _statusColor = Colors.red;
-      });
-    } finally {
-      setState(() {
-        _isImporting = false;
-      });
+      return file.statSync().modified;
+    } catch (_) {
+      return null;
     }
+  }
+
+  String _fileTimestamp() => DateFormat('yyyyMMdd-HHmm').format(DateTime.now());
+
+  String _formatDateTime(BuildContext context, DateTime value) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('dd MMM yyyy HH:mm', locale).format(value.toLocal());
   }
 
   Future<void> _importPosTransactions() async {
@@ -395,13 +602,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations?.backupRestore ?? 'Backup & Restore'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
-      ),
+      appBar: PageHeader(title: localizations.backupRestore),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -414,28 +617,37 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      localizations?.backupData ?? 'Backup Data',
-                      style: TextStyle(
+                      localizations.backupData,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      localizations?.backupDataDescription ?? 'Export your inventory and product data to CSV files for safekeeping or transfer to another system.',
-                      style: TextStyle(fontSize: 14),
+                      localizations.backupDataDescription,
+                      style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: _isExporting ? null : _exportData,
-                      icon: _isExporting
+                      onPressed: _isBackingUp ? null : _createBackup,
+                      icon: _isBackingUp
                           ? const SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.export),
-                      label: Text(localizations?.exportData ?? 'Export Data'),
+                      label: Text(localizations.createBackupFile),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${localizations.lastBackupLabel}: '
+                      '${_lastBackupAt == null ? localizations.neverBackedUp : _formatDateTime(context, _lastBackupAt!)}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -449,28 +661,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      localizations?.restoreData ?? 'Restore Data',
-                      style: TextStyle(
+                      localizations.restoreData,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      localizations?.restoreDataDescription ?? 'Import data from CSV files to restore your inventory and products.',
-                      style: TextStyle(fontSize: 14),
+                      localizations.restoreDataDescription,
+                      style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: _isImporting ? null : _importData,
-                      icon: _isImporting
+                      onPressed: _isRestoring ? null : _restoreBackup,
+                      icon: _isRestoring
                           ? const SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.import),
-                      label: Text(localizations?.importData ?? 'Import Data'),
+                      label: Text(localizations.chooseBackupFile),
                     ),
                   ],
                 ),
@@ -484,16 +696,39 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      localizations?.importPosTransactions ?? 'Import POS Transactions',
-                      style: TextStyle(
+                      localizations.autoBackup,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      localizations?.importPosTransactionsDescription ?? 'Import POS transaction files from Android POS app to update inventory.',
-                      style: TextStyle(fontSize: 14),
+                      localizations.autoBackupHint,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      localizations.importPosTransactions,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      localizations.importPosTransactionsDescription,
+                      style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
@@ -507,7 +742,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Icon(AppIcons.upload),
-                      label: Text(localizations?.importPosTransactions ?? 'Import POS Transactions'),
+                      label: Text(localizations.importPosTransactions),
                     ),
                   ],
                 ),
@@ -521,8 +756,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      localizations?.status ?? 'Status',
-                      style: TextStyle(
+                      localizations.status,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),

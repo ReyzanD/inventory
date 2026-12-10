@@ -1580,6 +1580,12 @@ abstract class AppLocalizations {
   /// **'Backup & Restore'**
   String get backupRestore;
 
+  /// No description provided for @backupRestoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole database and app settings'**
+  String get backupRestoreSubtitle;
+
   /// No description provided for @backupData.
   ///
   /// In en, this message translates to:
@@ -1619,14 +1625,146 @@ abstract class AppLocalizations {
   /// No description provided for @backupDataDescription.
   ///
   /// In en, this message translates to:
-  /// **'Export your inventory and product data to CSV files for safekeeping or transfer to another system.'**
+  /// **'Create one file containing the whole database (stock, products, transactions, expenses) and app settings.'**
   String get backupDataDescription;
 
   /// No description provided for @restoreDataDescription.
   ///
   /// In en, this message translates to:
-  /// **'Import data from CSV files to restore your inventory and products.'**
+  /// **'Restore from a backup file. Current data is replaced after the app is reopened.'**
   String get restoreDataDescription;
+
+  /// No description provided for @createBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Backup File'**
+  String get createBackupFile;
+
+  /// No description provided for @chooseBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Backup File'**
+  String get chooseBackupFile;
+
+  /// No description provided for @backupInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating backup...'**
+  String get backupInProgress;
+
+  /// No description provided for @restoreInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing restore...'**
+  String get restoreInProgress;
+
+  /// No description provided for @backupCreatedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file created successfully.'**
+  String get backupCreatedSuccessfully;
+
+  /// No description provided for @failedToCreateBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create backup'**
+  String get failedToCreateBackup;
+
+  /// No description provided for @failedToRestoreBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to restore data'**
+  String get failedToRestoreBackup;
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore data from backup?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'All current data will be replaced with the backup contents. A safety copy of the database is created automatically before restoring.'**
+  String get restoreConfirmWarning;
+
+  /// No description provided for @backupCreatedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get backupCreatedAtLabel;
+
+  /// No description provided for @backupAppVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get backupAppVersionLabel;
+
+  /// No description provided for @restoreNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreNow;
+
+  /// No description provided for @restoreReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore ready'**
+  String get restoreReadyTitle;
+
+  /// No description provided for @restoreReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Close and reopen BonInv to apply the restore. Do not add data before the app is reopened.'**
+  String get restoreReadyMessage;
+
+  /// No description provided for @understood.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get understood;
+
+  /// No description provided for @lastBackupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup'**
+  String get lastBackupLabel;
+
+  /// No description provided for @neverBackedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get neverBackedUp;
+
+  /// No description provided for @backupSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved to {path}'**
+  String backupSavedTo(String path);
+
+  /// No description provided for @noLocalBackupsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup files found'**
+  String get noLocalBackupsFound;
+
+  /// No description provided for @noLocalBackupsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a backup (.zip) file in the Downloads folder, then try again.'**
+  String get noLocalBackupsHint;
+
+  /// No description provided for @autoBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs automatically when the app opens. Set the interval in Settings.'**
+  String get autoBackupHint;
+
+  /// No description provided for @notABackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is not a valid BonInv backup.'**
+  String get notABackupFile;
 
   /// No description provided for @importPosTransactionsDescription.
   ///

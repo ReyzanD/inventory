@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
 
 import 'inventory_screen.dart';
+import 'stock_opname_screen.dart';
 import 'product_screen.dart';
 import 'pos_screen.dart';
 import 'pos_transaction_list_screen.dart';
@@ -94,6 +95,12 @@ class _ResponsiveDashboardScreenState
             label: l10n.inventory,
             description: 'Bahan baku, harga beli, dan tanggal kedaluwarsa',
             screen: const InventoryScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.fact_check_outlined,
+            label: 'Stock Opname',
+            description: 'Hitung stok fisik dan sesuaikan selisih',
+            screen: const StockOpnameScreen(),
           ),
           ShellDestination(
             icon: Icons.production_quantity_limits,

@@ -441,6 +441,77 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
+  /// Menyimpan hasil hitung fisik (stock opname).
+  ///
+  /// Hanya item yang ada di [countedQuantities] yang diproses; item lain
+  /// dibiarkan apa adanya. Setiap selisih dicatat ke riwayat stok dengan
+  /// alasan "Stock opname" agar bisa ditelusuri.
+  Future<int> applyStockOpname(
+    Map<String, double> countedQuantities, {
+    String? note,
+  }) async {
+    if (countedQuantities.isEmpty) return 0;
+
+    final trimmedNote = note?.trim() ?? '';
+    final reason = trimmedNote.isEmpty
+        ? 'Stock opname'
+        : 'Stock opname: $trimmedNote';
+    var adjusted = 0;
+
+    try {
+      for (final item in List<InventoryItem>.from(_inventoryItems)) {
+        final counted = countedQuantities[item.id];
+        if (counted == null) continue;
+        if (counted < 0) {
+          throw ArgumentError('Stok fisik tidak boleh negatif');
+        }
+
+        final difference = counted - item.quantity;
+        if (difference.abs() < 0.0000001) continue;
+
+        final updatedItem = InventoryItem(
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          quantity: counted,
+          unit: item.unit,
+          costPerUnit: item.costPerUnit,
+          sellingPricePerUnit: item.sellingPricePerUnit,
+          dateAdded: item.dateAdded,
+          category: item.category,
+          lowStockThreshold: item.lowStockThreshold,
+          expiryDate: item.expiryDate,
+          supplierId: item.supplierId,
+        );
+        await _inventoryService.updateInventoryItem(updatedItem);
+        _cacheService.invalidateInventoryItem(item.id);
+
+        await _auditService.logTransaction(
+          inventoryItemId: item.id,
+          itemName: item.name,
+          type: difference > 0
+              ? TransactionType.addition
+              : TransactionType.deduction,
+          quantity: difference.abs(),
+          unit: item.unit,
+          reason: reason,
+          userId: AppConstants.defaultUserId,
+        );
+        adjusted++;
+      }
+
+      if (adjusted > 0) {
+        _cacheService.invalidateInventoryCache();
+        await loadInventoryItems(forceRefresh: true);
+      }
+    } catch (e) {
+      LoggingService.severe('Error applying stock opname: $e');
+      rethrow;
+    }
+
+    return adjusted;
+  }
+
   Future<void> deleteInventoryItem(String id) async {
     try {
       final item = _inventoryItems.firstWhere(
@@ -671,9 +742,10 @@ class InventoryProvider extends ChangeNotifier {
   /// Memulihkan produk terarsip dan mengembalikannya ke POS.
   Future<void> restoreProduct(String id) async {
     try {
-      final product = [..._archivedProducts, ..._products].firstWhere(
-        (p) => p.id == id,
-      );
+      final product = [
+        ..._archivedProducts,
+        ..._products,
+      ].firstWhere((p) => p.id == id);
       await _inventoryService.setProductArchived(id, null);
 
       try {

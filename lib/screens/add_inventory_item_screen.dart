@@ -222,7 +222,8 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     // persis, supaya pembelian yang dibuat sebelum pembaruan tetap terbaca
     // dan centangnya bisa dibatalkan (yang menghapus expense-nya).
     final hasInitialPurchaseNote =
-        notes.contains('initial purchase:') || notes.contains('pembelian awal:');
+        notes.contains('initial purchase:') ||
+        notes.contains('pembelian awal:');
     final looksLikePurchase =
         description.contains('inventory purchase') ||
         description.contains('pembelian inventori');
@@ -761,8 +762,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   Widget _buildSupplierField() {
     final options = <Supplier>[
       ..._suppliers.where(
-        (supplier) =>
-            supplier.isActive || supplier.id == _selectedSupplierId,
+        (supplier) => supplier.isActive || supplier.id == _selectedSupplierId,
       ),
     ];
 
@@ -773,9 +773,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       decoration: InputDecoration(
         labelText: 'Supplier',
         border: const OutlineInputBorder(),
-        hintText: _isLoadingSuppliers
-            ? 'Memuat supplier...'
-            : 'Belum diatur',
+        hintText: _isLoadingSuppliers ? 'Memuat supplier...' : 'Belum diatur',
       ),
       items: [
         const DropdownMenuItem<String?>(

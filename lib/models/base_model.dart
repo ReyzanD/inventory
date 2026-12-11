@@ -7,4 +7,3 @@ abstract class BaseModel {
   /// Returns empty list if model is valid
   List<String> getValidationErrors();
 }
-

@@ -29,9 +29,7 @@ class CurrencyTextFormField extends StatelessWidget {
         prefixText: 'Rp ',
       ),
       keyboardType: TextInputType.number,
-      inputFormatters: [
-        RupiahInputFormatter(allowDecimal: withDecimals),
-      ],
+      inputFormatters: [RupiahInputFormatter(allowDecimal: withDecimals)],
       validator: validator,
       onChanged: onChanged,
     );

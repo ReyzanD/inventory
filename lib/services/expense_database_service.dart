@@ -55,10 +55,7 @@ class ExpenseDatabaseService {
     final List<Map<String, dynamic>> maps = await _database.query(
       LocalDatabaseService.tableExpenses,
       where: 'expenseDate >= ? AND expenseDate <= ?',
-      whereArgs: [
-        start.millisecondsSinceEpoch,
-        end.millisecondsSinceEpoch,
-      ],
+      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
       orderBy: 'expenseDate DESC, dateCreated DESC',
     );
 
@@ -107,7 +104,8 @@ class ExpenseDatabaseService {
     final Map<ExpenseCategory, double> grouped = {};
 
     for (final expense in expenses) {
-      grouped[expense.category] = (grouped[expense.category] ?? 0.0) + expense.amount;
+      grouped[expense.category] =
+          (grouped[expense.category] ?? 0.0) + expense.amount;
     }
 
     return grouped;
@@ -126,4 +124,3 @@ class ExpenseDatabaseService {
     return Expense.fromMap(maps.first);
   }
 }
-

@@ -73,7 +73,9 @@ class EmptySearchStateWidget extends StatelessWidget {
     return EmptyStateWidget(
       icon: Icons.search_off,
       title: localizations?.noItemsMatchSearch ?? 'No items match your search',
-      subtitle: localizations?.tryAdjustingSearch ?? 'Try adjusting your search or filter criteria',
+      subtitle:
+          localizations?.tryAdjustingSearch ??
+          'Try adjusting your search or filter criteria',
     );
   }
 }

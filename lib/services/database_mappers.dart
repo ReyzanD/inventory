@@ -26,8 +26,7 @@ class DatabaseMappers {
       dateAdded: DateTime.fromMillisecondsSinceEpoch(map['dateAdded'] as int),
       category: map['category'] as String,
       supplierId:
-          map['supplierId'] != null &&
-              map['supplierId'].toString().isNotEmpty
+          map['supplierId'] != null && map['supplierId'].toString().isNotEmpty
           ? map['supplierId'].toString()
           : null,
     );
@@ -66,16 +65,18 @@ class DatabaseMappers {
             unit: comp['unit'] as String,
           );
         }).toList();
-        
-        variants.add(ProductVariant(
-          id: variantId,
-          productId: variantMap['productId'] as String,
-          name: variantMap['name'] as String,
-          priceModifier: (variantMap['priceModifier'] is int)
-              ? (variantMap['priceModifier'] as int).toDouble()
-              : variantMap['priceModifier']?.toDouble() ?? 0.0,
-          components: variantComponentList,
-        ));
+
+        variants.add(
+          ProductVariant(
+            id: variantId,
+            productId: variantMap['productId'] as String,
+            name: variantMap['name'] as String,
+            priceModifier: (variantMap['priceModifier'] is int)
+                ? (variantMap['priceModifier'] as int).toDouble()
+                : variantMap['priceModifier']?.toDouble() ?? 0.0,
+            components: variantComponentList,
+          ),
+        );
       }
     }
 
@@ -94,16 +95,18 @@ class DatabaseMappers {
             unit: comp['unit'] as String,
           );
         }).toList();
-        
-        addOns.add(ProductAddOn(
-          id: addOnId,
-          productId: addOnMap['productId'] as String,
-          name: addOnMap['name'] as String,
-          price: (addOnMap['price'] is int)
-              ? (addOnMap['price'] as int).toDouble()
-              : addOnMap['price']?.toDouble() ?? 0.0,
-          components: addOnComponentList,
-        ));
+
+        addOns.add(
+          ProductAddOn(
+            id: addOnId,
+            productId: addOnMap['productId'] as String,
+            name: addOnMap['name'] as String,
+            price: (addOnMap['price'] is int)
+                ? (addOnMap['price'] as int).toDouble()
+                : addOnMap['price']?.toDouble() ?? 0.0,
+            components: addOnComponentList,
+          ),
+        );
       }
     }
 

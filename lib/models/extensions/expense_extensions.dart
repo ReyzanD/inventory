@@ -22,9 +22,8 @@ extension ExpenseExtensions on Expense {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ];
     return '${months[dateCreated.month - 1]} ${dateCreated.day}, ${dateCreated.year}';
   }
 }
-

@@ -31,12 +31,18 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   @override
   void initState() {
     super.initState();
-    
+
     if (widget.expense != null) {
       // Editing existing expense
-      _descriptionController = TextEditingController(text: widget.expense!.description);
-      _amountController = TextEditingController(text: widget.expense!.amount.toString());
-      _notesController = TextEditingController(text: widget.expense!.notes ?? '');
+      _descriptionController = TextEditingController(
+        text: widget.expense!.description,
+      );
+      _amountController = TextEditingController(
+        text: widget.expense!.amount.toString(),
+      );
+      _notesController = TextEditingController(
+        text: widget.expense!.notes ?? '',
+      );
       _selectedCategory = widget.expense!.category;
       _selectedDate = widget.expense!.expenseDate;
     } else {
@@ -81,7 +87,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
     try {
       final expenseService = await LocalDatabaseService().expenseService;
-      final amount = CurrencyUtils.tryParseRupiah(_amountController.text) ?? 0.0;
+      final amount =
+          CurrencyUtils.tryParseRupiah(_amountController.text) ?? 0.0;
       final notes = _notesController.text.trim();
 
       final expense =
@@ -162,7 +169,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.expense != null ? 'Edit Pengeluaran' : 'Tambah Pengeluaran'),
+        title: Text(
+          widget.expense != null ? 'Edit Pengeluaran' : 'Tambah Pengeluaran',
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -297,10 +306,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
-                        'Simpan',
-                        style: TextStyle(fontSize: 16),
-                      ),
+                    : const Text('Simpan', style: TextStyle(fontSize: 16)),
               ),
             ],
           ),
@@ -309,4 +315,3 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     );
   }
 }
-

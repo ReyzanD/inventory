@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
 import '../models/extensions/inventory_item_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../screens/inventory_screen.dart';
 import '../utils/currency_utils.dart';
 
 class EnhancedStatsCard extends StatelessWidget {
@@ -226,6 +227,14 @@ class EnhancedLowStockList extends StatelessWidget {
           final item = lowStockItems[index];
           return ListTile(
             dense: true,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      const InventoryScreen(initialShowLowStockOnly: true),
+                ),
+              );
+            },
             leading: Icon(Icons.warning, color: Colors.orange),
             title: Text(
               item.name,

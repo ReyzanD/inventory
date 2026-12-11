@@ -20,14 +20,20 @@ class BarcodeService {
       // First, search in products table
       final product = await productService.getProductByBarcode(barcode);
       if (product != null) {
-        LoggingService.info('Product found by barcode in products table: ${product.name}');
+        LoggingService.info(
+          'Product found by barcode in products table: ${product.name}',
+        );
         return product;
       }
 
       // If not found, search in pos_products table
-      final posProduct = await posProductService.getPosProductByBarcode(barcode);
+      final posProduct = await posProductService.getPosProductByBarcode(
+        barcode,
+      );
       if (posProduct != null) {
-        LoggingService.info('Product found by barcode in pos_products table: ${posProduct.name}');
+        LoggingService.info(
+          'Product found by barcode in pos_products table: ${posProduct.name}',
+        );
         return posProduct;
       }
 
@@ -49,11 +55,14 @@ class BarcodeService {
 
       // Get products without barcode from both tables
       final products = await productService.getProductsWithoutBarcode();
-      final posProducts = await posProductService.getPosProductsWithoutBarcode();
+      final posProducts = await posProductService
+          .getPosProductsWithoutBarcode();
 
       // Combine and return
       final allProducts = [...products, ...posProducts];
-      LoggingService.info('Found ${allProducts.length} products without barcode');
+      LoggingService.info(
+        'Found ${allProducts.length} products without barcode',
+      );
       return allProducts;
     } catch (e) {
       LoggingService.severe('Error getting products without barcode: $e');
@@ -72,7 +81,9 @@ class BarcodeService {
       // Check if barcode is already assigned to another product
       final existingProduct = await findProductByBarcode(barcode);
       if (existingProduct != null && existingProduct.id != productId) {
-        throw Exception('Barcode is already assigned to product: ${existingProduct.name}');
+        throw Exception(
+          'Barcode is already assigned to product: ${existingProduct.name}',
+        );
       }
 
       final db = await _databaseService.database;
@@ -82,7 +93,9 @@ class BarcodeService {
       // Try to update in products table first
       try {
         await productService.updateProductBarcode(productId, barcode);
-        LoggingService.info('Barcode assigned to product in products table: $productId');
+        LoggingService.info(
+          'Barcode assigned to product in products table: $productId',
+        );
         return;
       } catch (e) {
         // Product not found in products table, try pos_products
@@ -104,7 +117,9 @@ class BarcodeService {
           barcode: barcode,
         );
         await posProductService.updatePosProduct(updatedProduct);
-        LoggingService.info('Barcode assigned to product in pos_products table: $productId');
+        LoggingService.info(
+          'Barcode assigned to product in pos_products table: $productId',
+        );
         return;
       }
 
@@ -117,7 +132,10 @@ class BarcodeService {
 
   /// Check if barcode is unique (not assigned to any other product)
   /// excludeProductId: Optional product ID to exclude from uniqueness check
-  Future<bool> isBarcodeUnique(String barcode, {String? excludeProductId}) async {
+  Future<bool> isBarcodeUnique(
+    String barcode, {
+    String? excludeProductId,
+  }) async {
     try {
       if (barcode.isEmpty) return true; // Empty barcode is considered unique
 
@@ -136,4 +154,3 @@ class BarcodeService {
     }
   }
 }
-

@@ -280,7 +280,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                         Text(
                           'Supplier: ${widget.supplierName}',
                           key: const Key('detail-supplier-name'),
-                          style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: subtitleColor,
+                          ),
                         ),
                       ],
                     ],

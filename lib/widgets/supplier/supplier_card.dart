@@ -32,10 +32,7 @@ class SupplierCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 8,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: theme.primaryColor.withValues(alpha: 0.12),
           child: Icon(AppIcons.supplier, color: theme.primaryColor),
@@ -52,10 +49,7 @@ class SupplierCard extends StatelessWidget {
             if (!supplier.isActive) ...[
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: muted?.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(4),
@@ -70,9 +64,7 @@ class SupplierCard extends StatelessWidget {
         ),
         subtitle: Text(
           contactParts.isEmpty
-              ? (supplier.city.isEmpty
-                    ? 'Belum ada kontak'
-                    : supplier.city)
+              ? (supplier.city.isEmpty ? 'Belum ada kontak' : supplier.city)
               : contactParts.join(' · '),
           style: TextStyle(color: muted, fontSize: 12.5),
         ),

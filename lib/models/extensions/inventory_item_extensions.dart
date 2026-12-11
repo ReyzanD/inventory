@@ -43,4 +43,3 @@ extension InventoryItemExtensions on InventoryItem {
     return 'In Stock';
   }
 }
-

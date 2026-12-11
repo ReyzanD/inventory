@@ -34,11 +34,7 @@ class RupiahText extends StatelessWidget {
       formattedAmount = formatter.format(amount);
     }
 
-    return Text(
-      formattedAmount,
-      style: style,
-      textAlign: textAlign,
-    );
+    return Text(formattedAmount, style: style, textAlign: textAlign);
   }
 }
 
@@ -59,10 +55,6 @@ class NumberText extends StatelessWidget {
     final formatter = NumberFormat('#,##0', 'id_ID');
     final formattedNumber = formatter.format(number);
 
-    return Text(
-      formattedNumber,
-      style: style,
-      textAlign: textAlign,
-    );
+    return Text(formattedNumber, style: style, textAlign: textAlign);
   }
 }

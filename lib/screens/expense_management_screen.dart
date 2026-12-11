@@ -12,7 +12,8 @@ class ExpenseManagementScreen extends StatefulWidget {
   const ExpenseManagementScreen({super.key});
 
   @override
-  State<ExpenseManagementScreen> createState() => _ExpenseManagementScreenState();
+  State<ExpenseManagementScreen> createState() =>
+      _ExpenseManagementScreenState();
 }
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
@@ -264,10 +265,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                       children: [
                         Text(
                           'Total Pengeluaran',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: secondaryText,
-                          ),
+                          style: TextStyle(fontSize: 14, color: secondaryText),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -406,7 +404,8 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                             color: secondaryText,
                                           ),
                                         ),
-                                        if (expense.inventoryItemId != null) ...[
+                                        if (expense.inventoryItemId !=
+                                            null) ...[
                                           Text(
                                             ' · ',
                                             style: TextStyle(

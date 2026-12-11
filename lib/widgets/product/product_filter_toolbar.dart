@@ -3,11 +3,7 @@ import '../../themes/app_theme.dart';
 import '../inventory/inventory_status_badge.dart';
 
 /// Filter options for recipe completeness on the Products screen.
-enum ProductRecipeFilter {
-  all,
-  complete,
-  missing,
-}
+enum ProductRecipeFilter { all, complete, missing }
 
 /// Sort option entry pairing sort key with Indonesian display label.
 class ProductSortOption {
@@ -79,8 +75,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     super.dispose();
   }
 
-  bool get _hasDateFilter =>
-      widget.startDate != null && widget.endDate != null;
+  bool get _hasDateFilter => widget.startDate != null && widget.endDate != null;
 
   String _sortLabelForKey(String key) {
     for (final option in kProductSortOptions) {
@@ -152,11 +147,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
                   const SizedBox(width: 8),
                   _buildCategoryDropdown(isDark, surfaceColor, borderColor),
                   const SizedBox(width: 8),
-                  _buildRecipeStatusDropdown(
-                    isDark,
-                    surfaceColor,
-                    borderColor,
-                  ),
+                  _buildRecipeStatusDropdown(isDark, surfaceColor, borderColor),
                   const SizedBox(width: 8),
                   _buildDateRangeButton(isDark, surfaceColor, borderColor),
                   const SizedBox(width: 8),
@@ -180,11 +171,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      _buildCategoryDropdown(
-                        isDark,
-                        surfaceColor,
-                        borderColor,
-                      ),
+                      _buildCategoryDropdown(isDark, surfaceColor, borderColor),
                       const SizedBox(width: 8),
                       _buildRecipeStatusDropdown(
                         isDark,
@@ -192,11 +179,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
                         borderColor,
                       ),
                       const SizedBox(width: 8),
-                      _buildDateRangeButton(
-                        isDark,
-                        surfaceColor,
-                        borderColor,
-                      ),
+                      _buildDateRangeButton(isDark, surfaceColor, borderColor),
                       const SizedBox(width: 8),
                       _buildSortDropdown(isDark, surfaceColor, borderColor),
                     ],
@@ -210,11 +193,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     );
   }
 
-  Widget _buildSearchField(
-    bool isDark,
-    Color surfaceColor,
-    Color borderColor,
-  ) {
+  Widget _buildSearchField(bool isDark, Color surfaceColor, Color borderColor) {
     return SizedBox(
       height: 44,
       child: TextField(
@@ -286,9 +265,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     required Widget child,
   }) {
     final activeBorder = InventoryTheme.primaryGreen;
-    final activeBg = isDark
-        ? const Color(0x2E10B981)
-        : const Color(0xFFECFDF5);
+    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
     return Container(
       height: 44,
       decoration: BoxDecoration(

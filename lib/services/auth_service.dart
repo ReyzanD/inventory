@@ -14,27 +14,32 @@ class AuthService {
   }
 
   // Sign in with email and password
-  Future<bool> signInWithEmailAndPassword(
-      String email, String password) async {
+  Future<bool> signInWithEmailAndPassword(String email, String password) async {
     // In a real implementation, you would validate credentials against a server
     // For demo purposes, we'll allow any valid email/password combination
     if (email.isNotEmpty && password.length >= 6) {
       _currentUserEmail = email;
       return true;
     }
-    throw Exception('Invalid email or password - password must be at least 6 characters');
+    throw Exception(
+      'Invalid email or password - password must be at least 6 characters',
+    );
   }
 
   // Create account with email and password
   Future<bool> createAccountWithEmailAndPassword(
-      String email, String password) async {
+    String email,
+    String password,
+  ) async {
     // In a real implementation, you would create an account on a server
     // For demo purposes, we'll allow any valid email/password combination
     if (email.isNotEmpty && password.length >= 6) {
       _currentUserEmail = email;
       return true;
     }
-    throw Exception('Invalid email or password - password must be at least 6 characters');
+    throw Exception(
+      'Invalid email or password - password must be at least 6 characters',
+    );
   }
 
   // Sign out

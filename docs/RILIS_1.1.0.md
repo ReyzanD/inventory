@@ -11,11 +11,15 @@ aplikasi pertama kali dibuka.
 
 ## Yang berubah
 
-### 1. Angka dashboard tidak lagi turun saat produk dihapus
-**Potensi Pendapatan** dan **Keuntungan Potensial** sekarang dihitung dari
-**nilai jual stok yang ada** (jumlah tersisa × harga jual per satuan), bukan dari
-daftar menu. Menghapus atau mengarsipkan produk tidak lagi mengubah angka ini —
-hanya pembelian, penjualan, atau perubahan harga stok yang mengubahnya.
+### 1. Perhitungan Potensi Laba & Pendapatan Hibrida Berbasis Produk
+Sebelumnya, perhitungan sempat dipindahkan ke nilai jual stok bahan mentah karena penghapusan produk dapat menurunkan angka dasbor secara mendadak. Namun, untuk bisnis F&B/resep yang bahan bakunya tidak dijual eceran (`sellingPricePerUnit` kosong), model tersebut membuat keuntungan potensial bahan resep terbaca Rp 0.
+
+Dengan hadirnya **soft-delete (`archivedAt`)** pada produk (produk yang dihapus hanya diarsipkan dan mudah dipulihkan), perhitungan **Keuntungan Potensial** dan **Pendapatan Potensial** dikembalikan ke **model hibrida berbasis resep produk aktif (`archivedAt == null`)**:
+- **Alokasi bahan bersama (*sales-mix*):** Stok bahan yang dipakai lebih dari satu produk dibagi sesuai rasio unit terjual 30 hari terakhir. Jika belum ada riwayat penjualan, sistem memakai estimasi *greedy* (produk dengan laba per satuan bahan tertinggi diprioritaskan).
+- **Item retail & hibrida:** Item non-resep yang memiliki `sellingPricePerUnit` dihitung langsung (`quantity × sellingPricePerUnit − totalCost`), sedangkan item tanpa harga jual berkontribusi `0`. Untuk item hibrida, stok dialokasikan ke resep terlebih dahulu lalu sisanya dihitung sebagai penjualan langsung.
+- **Batasan yang perlu diperhatikan:**
+  - **Bahan pembatas (*bottleneck*):** Jika satu bahan habis lebih dulu, sisa stok bahan lain yang berpasangan dengannya bisa menganggur dan tidak ikut menghasilkan unit produk (namun tetap masuk ke Total Biaya Inventori).
+  - **Penghapusan transaksi permanen:** Karena penghapusan transaksi POS menghapus data transaksi secara permanen, rasio penjualan 30 hari terakhir dapat bergeser apabila ada transaksi yang dihapus.
 
 ### 2. Hapus transaksi wajib PIN pemilik
 Menghapus transaksi mengembalikan stok yang terjual, jadi sekarang selalu butuh

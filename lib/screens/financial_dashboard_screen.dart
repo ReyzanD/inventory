@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+import '../providers/inventory_provider.dart';
 import '../services/local_database_service.dart';
 import '../services/financial_service.dart';
 import '../services/financial_pdf_service.dart';
@@ -44,12 +48,15 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
   final MenuController _periodMenuController = MenuController();
 
   FinancialService? _financialService;
-  FinancialPeriod _period = FinancialPeriod.thisMonth;
+  FinancialPeriod _period = FinancialPeriod.today;
   DateTime? _startDate;
   DateTime? _endDate;
   bool _isLoading = true;
   bool _isExporting = false;
   Map<String, dynamic>? _financialSummary;
+
+  InventoryProvider? _inventoryProvider;
+  Timer? _reloadTimer;
 
   /// Target dan laba periode berjalan untuk kartu progres target keuntungan.
   double _profitTarget = 0;
@@ -101,7 +108,30 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Injected services (tests/previews) do not need a provider listener.
+    if (widget.financialService != null) return;
+
+    final provider = Provider.of<InventoryProvider>(context, listen: false);
+    if (identical(provider, _inventoryProvider)) return;
+    _inventoryProvider?.removeListener(_scheduleReload);
+    _inventoryProvider = provider;
+    provider.addListener(_scheduleReload);
+  }
+
+  /// Stok/produk berubah berarti angka pendapatan/HPP/biaya bisa berubah.
+  void _scheduleReload() {
+    _reloadTimer?.cancel();
+    _reloadTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadFinancialData();
+    });
+  }
+
+  @override
   void dispose() {
+    _reloadTimer?.cancel();
+    _inventoryProvider?.removeListener(_scheduleReload);
     _periodMenuController.close();
     super.dispose();
   }
@@ -291,9 +321,11 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
             controller: _periodMenuController,
             menuChildren: [
               for (final period in const [
+                FinancialPeriod.today,
+                FinancialPeriod.thisWeek,
                 FinancialPeriod.thisMonth,
-                FinancialPeriod.lastMonth,
                 FinancialPeriod.thisYear,
+                FinancialPeriod.lastMonth,
                 FinancialPeriod.allTime,
               ])
                 MenuItemButton(

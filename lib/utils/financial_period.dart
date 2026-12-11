@@ -1,5 +1,13 @@
 /// Reporting periods offered by the financial dashboard header.
-enum FinancialPeriod { thisMonth, lastMonth, thisYear, allTime, custom }
+enum FinancialPeriod {
+  today,
+  thisWeek,
+  thisMonth,
+  thisYear,
+  lastMonth,
+  allTime,
+  custom,
+}
 
 class FinancialPeriodRange {
   final DateTime? start;
@@ -19,6 +27,27 @@ FinancialPeriodRange financialPeriodRange(
   final reference = now ?? DateTime.now();
 
   switch (period) {
+    case FinancialPeriod.today:
+      return FinancialPeriodRange(
+        start: DateTime(reference.year, reference.month, reference.day),
+        end: DateTime(
+          reference.year,
+          reference.month,
+          reference.day,
+          23,
+          59,
+          59,
+          999,
+        ),
+      );
+    case FinancialPeriod.thisWeek:
+      final today = DateTime(reference.year, reference.month, reference.day);
+      final monday = today.subtract(Duration(days: reference.weekday - 1));
+      final sunday = monday.add(const Duration(days: 6));
+      return FinancialPeriodRange(
+        start: monday,
+        end: DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59, 999),
+      );
     case FinancialPeriod.thisMonth:
       return FinancialPeriodRange(
         start: DateTime(reference.year, reference.month, 1),
@@ -42,6 +71,8 @@ FinancialPeriodRange financialPeriodRange(
 
 String financialPeriodLabel(FinancialPeriod period) {
   return switch (period) {
+    FinancialPeriod.today => 'Hari Ini',
+    FinancialPeriod.thisWeek => 'Minggu Ini',
     FinancialPeriod.thisMonth => 'Bulan Ini',
     FinancialPeriod.lastMonth => 'Bulan Lalu',
     FinancialPeriod.thisYear => 'Tahun Ini',

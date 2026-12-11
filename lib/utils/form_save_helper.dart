@@ -136,7 +136,8 @@ class FormSaveHelper {
           : null;
 
       // Use provided productId for new products, or generate one
-      final newProductId = productId ?? 
+      final newProductId =
+          productId ??
           (variants.isNotEmpty ? variants.first.productId : null) ??
           (addOns.isNotEmpty ? addOns.first.productId : null) ??
           Uuid().v4();

@@ -78,7 +78,8 @@ class SupplierRestockService {
           amount: total,
           category: ExpenseCategory.supplies,
           expenseDate: DateTime.now(),
-          notes: note ??
+          notes:
+              note ??
               '${_formatQuantity(quantity)} ${item.unit}'
                   ' × ${updatedItem.costPerUnit.toStringAsFixed(0)}',
           dateCreated: DateTime.now(),

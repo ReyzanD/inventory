@@ -69,11 +69,8 @@ class InventoryTableView extends StatelessWidget {
                       itemCount: items.length,
                       separatorBuilder: (_, _) =>
                           Divider(height: 1, thickness: 1, color: borderColor),
-                      itemBuilder: (context, index) => _buildDataRow(
-                        context,
-                        items[index],
-                        isDark,
-                      ),
+                      itemBuilder: (context, index) =>
+                          _buildDataRow(context, items[index], isDark),
                     ),
                   ),
                 ],
@@ -131,11 +128,7 @@ class InventoryTableView extends StatelessWidget {
     );
   }
 
-  Widget _buildDataRow(
-    BuildContext context,
-    InventoryItem item,
-    bool isDark,
-  ) {
+  Widget _buildDataRow(BuildContext context, InventoryItem item, bool isDark) {
     final primaryText = isDark ? Colors.white : Colors.grey[900]!;
     final secondaryText = isDark ? Colors.white70 : Colors.grey[600]!;
     final sellPrice = item.sellingPricePerUnit;

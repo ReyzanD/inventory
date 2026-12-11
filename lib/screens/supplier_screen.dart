@@ -174,15 +174,17 @@ class _SupplierScreenState extends State<SupplierScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: _buildBody(context, suppliers, isDark),
-          ),
+          Expanded(child: _buildBody(context, suppliers, isDark)),
         ],
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, List<Supplier> suppliers, bool isDark) {
+  Widget _buildBody(
+    BuildContext context,
+    List<Supplier> suppliers,
+    bool isDark,
+  ) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -192,7 +194,10 @@ class _SupplierScreenState extends State<SupplierScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Gagal memuat supplier', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Gagal memuat supplier',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(
               _error!,
@@ -421,21 +426,31 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Kontak',
-                          style: theme.textTheme.titleSmall,
-                        ),
+                        Text('Kontak', style: theme.textTheme.titleSmall),
                         const SizedBox(height: 8),
-                        _detailRow(Icons.person_outline, 'Kontak',
-                            _supplier.contactName),
-                        _detailRow(Icons.phone_outlined, 'Telepon',
-                            _supplier.phone),
-                        _detailRow(Icons.email_outlined, 'Email',
-                            _supplier.email),
-                        _detailRow(Icons.location_on_outlined, 'Alamat',
-                            [_supplier.address, _supplier.city]
-                                .where((part) => part.isNotEmpty)
-                                .join(', ')),
+                        _detailRow(
+                          Icons.person_outline,
+                          'Kontak',
+                          _supplier.contactName,
+                        ),
+                        _detailRow(
+                          Icons.phone_outlined,
+                          'Telepon',
+                          _supplier.phone,
+                        ),
+                        _detailRow(
+                          Icons.email_outlined,
+                          'Email',
+                          _supplier.email,
+                        ),
+                        _detailRow(
+                          Icons.location_on_outlined,
+                          'Alamat',
+                          [
+                            _supplier.address,
+                            _supplier.city,
+                          ].where((part) => part.isNotEmpty).join(', '),
+                        ),
                       ],
                     ),
                   ),
@@ -479,40 +494,46 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                           ),
                         ] else ...[
                           const SizedBox(height: 12),
-                          ..._purchases.take(5).map(
-                            (purchase) => Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 78,
-                                    child: Text(
-                                      DateFormat(
-                                        'dd/MM/yy',
-                                      ).format(purchase.expenseDate),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: muted,
+                          ..._purchases
+                              .take(5)
+                              .map(
+                                (purchase) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 78,
+                                        child: Text(
+                                          DateFormat(
+                                            'dd/MM/yy',
+                                          ).format(purchase.expenseDate),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: muted,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      Expanded(
+                                        child: Text(
+                                          purchase.description,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        CurrencyUtils.formatRupiah(
+                                          purchase.amount,
+                                        ),
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
+                                    ],
                                   ),
-                                  Expanded(
-                                    child: Text(
-                                      purchase.description,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    CurrencyUtils.formatRupiah(purchase.amount),
-                                    style: const TextStyle(fontSize: 12.5),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
                         ],
                       ],
                     ),
@@ -569,8 +590,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
 
   Widget _detailRow(IconData icon, String label, String value) {
     final theme = Theme.of(context);
-    final muted =
-        theme.brightness == Brightness.dark ? Colors.white70 : Colors.grey[600];
+    final muted = theme.brightness == Brightness.dark
+        ? Colors.white70
+        : Colors.grey[600];
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -580,10 +602,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           const SizedBox(width: 8),
           SizedBox(
             width: 80,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12.5, color: muted),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
           ),
           Expanded(
             child: Text(

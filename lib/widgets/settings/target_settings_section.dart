@@ -30,10 +30,7 @@ class TargetSettingsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Target Keuntungan',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('Target Keuntungan', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'Laba bersih (pendapatan − pengeluaran) yang ingin dicapai pada '
@@ -73,7 +70,9 @@ class TargetSettingsSection extends StatelessWidget {
             const SizedBox(height: 12),
             TextFormField(
               key: const Key('profit-target-field'),
-              initialValue: hasTarget ? editableNumber(settings.profitTarget) : '',
+              initialValue: hasTarget
+                  ? editableNumber(settings.profitTarget)
+                  : '',
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(

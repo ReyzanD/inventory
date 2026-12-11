@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../themes/app_theme.dart';
 import 'shell_models.dart';
 
 /// Grouped, collapsible left rail for the desktop shell.
@@ -37,7 +38,9 @@ class AppSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF14201E) : Colors.white;
+    final surface = isDark
+        ? const Color(0xFF14201E)
+        : InventoryTheme.sidebarLight;
 
     var index = 0;
 
@@ -49,7 +52,9 @@ class AppSidebar extends StatelessWidget {
         color: surface,
         border: Border(
           right: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: theme.colorScheme.primary.withValues(
+              alpha: isDark ? 0.22 : 0.14,
+            ),
           ),
         ),
       ),
@@ -82,6 +87,7 @@ class AppSidebar extends StatelessWidget {
 
   Widget _buildBrand(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         collapsed ? 16 : 20,
@@ -111,8 +117,9 @@ class AppSidebar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
+                  color: isDark ? Colors.white : InventoryTheme.primaryGreen,
                 ),
               ),
             ),
@@ -124,6 +131,7 @@ class AppSidebar extends StatelessWidget {
 
   Widget _buildGroupLabel(BuildContext context, String label) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     if (collapsed) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -139,9 +147,11 @@ class AppSidebar extends StatelessWidget {
         label.toUpperCase(),
         style: theme.textTheme.labelSmall?.copyWith(
           fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.0,
-          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.1,
+          color: theme.colorScheme.primary.withValues(
+            alpha: isDark ? 0.9 : 0.72,
+          ),
         ),
       ),
     );
@@ -155,32 +165,44 @@ class AppSidebar extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    // The dark theme's primary is a deep emerald that disappears on the rail
-    // surface, so use the lighter emerald for selected items there.
-    final primary = isDark
-        ? const Color(0xFF34D399)
+    // A filled deep-green pill makes the current destination obvious without
+    // tinting the whole rail. White content keeps the label readable.
+    final selectedFill = isDark
+        ? const Color(0xFF0E7A4F)
         : theme.colorScheme.primary;
     final labelColor = selected
-        ? primary
+        ? Colors.white
         : theme.colorScheme.onSurface.withValues(alpha: 0.82);
 
     final item = Padding(
-      padding: EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => onSelect(index),
           borderRadius: BorderRadius.circular(10),
-          hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+          hoverColor: selected
+              ? Colors.white.withValues(alpha: 0.10)
+              : theme.colorScheme.primary.withValues(alpha: 0.07),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            height: 38,
-            padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 10),
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            height: 40,
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
             decoration: BoxDecoration(
-              color: selected
-                  ? primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
+              color: selected ? selectedFill : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: selectedFill.withValues(
+                          alpha: isDark ? 0.30 : 0.20,
+                        ),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               mainAxisAlignment: collapsed
@@ -191,7 +213,7 @@ class AppSidebar extends StatelessWidget {
                   destination.icon,
                   size: 20,
                   color: selected
-                      ? primary
+                      ? Colors.white
                       : theme.colorScheme.onSurfaceVariant,
                 ),
                 if (!collapsed) ...[
@@ -256,8 +278,9 @@ class AppSidebar extends StatelessWidget {
               child: Text(
                 'v$appVersion',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.72),
                   fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

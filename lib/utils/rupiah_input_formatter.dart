@@ -50,10 +50,9 @@ String formatRupiahInput(
 
   if (allowDecimal) {
     final commaIndex = cleaned.indexOf(',');
-    final integerDigits = (commaIndex >= 0
-            ? cleaned.substring(0, commaIndex)
-            : cleaned)
-        .replaceAll(RegExp(r'[^0-9]'), '');
+    final integerDigits =
+        (commaIndex >= 0 ? cleaned.substring(0, commaIndex) : cleaned)
+            .replaceAll(RegExp(r'[^0-9]'), '');
     final allFractionDigits = commaIndex >= 0
         ? cleaned.substring(commaIndex + 1).replaceAll(RegExp(r'[^0-9]'), '')
         : '';

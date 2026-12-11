@@ -24,7 +24,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final userEmail = _authService.getCurrentUserEmail();
     if (userEmail != null) {
       setState(() {
-        _nameController.text = userEmail.split('@')[0];  // Use part before @ as name
+        _nameController.text = userEmail.split(
+          '@',
+        )[0]; // Use part before @ as name
         _email = userEmail;
       });
     }
@@ -37,12 +39,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         title: Text('User Profile'),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.logout),
-            onPressed: _signOut,
-          ),
-        ],
+        actions: [IconButton(icon: Icon(Icons.logout), onPressed: _signOut)],
       ),
       body: Padding(
         padding: EdgeInsets.all(16.0),
@@ -53,27 +50,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               CircleAvatar(
                 radius: 50,
                 backgroundColor: Theme.of(context).primaryColor,
-                child: Icon(
-                  Icons.person,
-                  size: 50,
-                  color: Colors.white,
-                ),
+                child: Icon(Icons.person, size: 50, color: Colors.white),
               ),
               SizedBox(height: 16),
               Text(
                 _authService.getCurrentUserEmail()?.split('@')[0] ?? 'Guest',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 8),
-              Text(
-                _email,
-                style: TextStyle(
-                  color: Colors.grey[600],
-                ),
-              ),
+              Text(_email, style: TextStyle(color: Colors.grey[600])),
               SizedBox(height: 32),
               TextFormField(
                 controller: _nameController,
@@ -103,10 +88,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).primaryColor,
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 16,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 40, vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -117,10 +99,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               OutlinedButton(
                 onPressed: _signOut,
                 style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 16,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 40, vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

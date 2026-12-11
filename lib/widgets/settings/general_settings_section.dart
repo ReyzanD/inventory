@@ -58,4 +58,3 @@ class GeneralSettingsSection extends StatelessWidget {
     );
   }
 }
-

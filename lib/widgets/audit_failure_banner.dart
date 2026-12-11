@@ -31,7 +31,10 @@ class AuditFailureBanner extends StatelessWidget {
                 child: Text(
                   // Bahasa Indonesia tidak membedakan bentuk tunggal/jamak.
                   '$failedCount entri riwayat stok gagal disimpan',
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF8A5300)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF8A5300),
+                  ),
                 ),
               ),
             ],

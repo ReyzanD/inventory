@@ -31,8 +31,8 @@ class InventorySettingsSection extends StatelessWidget {
               localizations.thresholdDescription,
               // Warna skema mengikuti tema, jadi tetap terbaca di tema malam.
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             SizedBox(height: 16),
             Row(
@@ -89,4 +89,3 @@ class InventorySettingsSection extends StatelessWidget {
     );
   }
 }
-

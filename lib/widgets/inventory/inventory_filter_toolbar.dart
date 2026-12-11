@@ -94,10 +94,9 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       }
     }
     if (widget.maxStock != oldWidget.maxStock) {
-      final target =
-          (widget.maxStock ?? InventoryFilterToolbar.stockSliderMax)
-              .toInt()
-              .toString();
+      final target = (widget.maxStock ?? InventoryFilterToolbar.stockSliderMax)
+          .toInt()
+          .toString();
       if (_maxStockController.text != target) {
         _maxStockController.text = target;
       }
@@ -122,8 +121,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       (_effectiveMinStock > 0 ||
           _effectiveMaxStock < InventoryFilterToolbar.stockSliderMax);
 
-  bool get _hasDateFilter =>
-      widget.startDate != null && widget.endDate != null;
+  bool get _hasDateFilter => widget.startDate != null && widget.endDate != null;
 
   String _sortLabelForKey(String key) {
     for (final option in kInventorySortOptions) {
@@ -191,7 +189,11 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                   Expanded(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 260),
-                      child: _buildSearchField(isDark, surfaceColor, borderColor),
+                      child: _buildSearchField(
+                        isDark,
+                        surfaceColor,
+                        borderColor,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -265,11 +267,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     );
   }
 
-  Widget _buildSearchField(
-    bool isDark,
-    Color surfaceColor,
-    Color borderColor,
-  ) {
+  Widget _buildSearchField(bool isDark, Color surfaceColor, Color borderColor) {
     return SizedBox(
       height: 44,
       child: TextField(
@@ -341,9 +339,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     required Widget child,
   }) {
     final activeBorder = InventoryTheme.primaryGreen;
-    final activeBg = isDark
-        ? const Color(0x2E10B981)
-        : const Color(0xFFECFDF5);
+    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -533,10 +529,12 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                           divisions: 1000,
                           activeColor: InventoryTheme.primaryGreen,
                           onChanged: (values) {
-                            _minStockController.text =
-                                values.start.round().toString();
-                            _maxStockController.text =
-                                values.end.round().toString();
+                            _minStockController.text = values.start
+                                .round()
+                                .toString();
+                            _maxStockController.text = values.end
+                                .round()
+                                .toString();
                             widget.onStockRangeChanged(
                               values.start.roundToDouble(),
                               values.end.roundToDouble(),
@@ -765,11 +763,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     );
   }
 
-  Widget _buildViewToggle(
-    bool isDark,
-    Color surfaceColor,
-    Color borderColor,
-  ) {
+  Widget _buildViewToggle(bool isDark, Color surfaceColor, Color borderColor) {
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -817,9 +811,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     required BorderRadius borderRadius,
     required VoidCallback onTap,
   }) {
-    final activeBg = isDark
-        ? const Color(0x2E10B981)
-        : const Color(0xFFECFDF5);
+    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
     final activeColor = isDark
         ? const Color(0xFF6EE7B7)
         : InventoryTheme.primaryGreenDark;

@@ -1,12 +1,21 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    hide ChangeNotifierProvider;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
+import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/product.dart';
+import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/providers/riverpod_inventory_provider.dart';
+import 'package:inventory/screens/inventory_screen.dart';
+import 'package:inventory/screens/notification_screen.dart';
 import 'package:inventory/services/audit_service.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
 import 'package:inventory/services/notification_preference_service.dart';
+import 'package:inventory/themes/app_theme.dart';
 
 class _FakeInventoryService implements IInventoryService {
   final List<InventoryItem> items;
@@ -187,6 +196,50 @@ void main() {
       expect(notifier.state.notifications.every((n) => n.isRead), isTrue);
       expect(prefs.readIds, contains('low_stock_i1'));
     });
+  });
+
+  testWidgets('low stock notification opens the filtered inventory list', (
+    tester,
+  ) async {
+    final service = _FakeInventoryService(items: [_item(quantity: 2)]);
+    final notifier = InventoryNotifier(
+      service,
+      AuditService(),
+      notificationPreferences: _FakeNotificationPreferences(),
+    );
+    await notifier.loadInventoryItems();
+    await notifier.loadProducts();
+    await notifier.checkNotifications();
+
+    final inventoryChangeNotifier = InventoryProvider.forTesting(service);
+    await inventoryChangeNotifier.loadInventoryItems();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [inventoryProvider.overrideWith((ref) => notifier)],
+        child: ChangeNotifierProvider<InventoryProvider>.value(
+          value: inventoryChangeNotifier,
+          child: MaterialApp(
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: InventoryTheme.theme,
+            home: const NotificationScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Low Stock Alert'), findsOneWidget);
+    await tester.tap(find.text('Low Stock Alert'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InventoryScreen), findsOneWidget);
+    expect(
+      find.text('Hanya menampilkan bahan dengan stok menipis'),
+      findsOneWidget,
+    );
   });
 
   test('modal awal shift tersimpan di AppSettings', () {

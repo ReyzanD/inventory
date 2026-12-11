@@ -748,9 +748,7 @@ class _ProductScreenState extends State<ProductScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Berhasil mengekspor ${products.length} produk',
-              ),
+              content: Text('Berhasil mengekspor ${products.length} produk'),
               backgroundColor: Colors.green,
             ),
           );

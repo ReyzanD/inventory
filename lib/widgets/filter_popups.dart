@@ -5,7 +5,8 @@ class StockRangePopup extends StatefulWidget {
   final double initialMin;
   final double initialMax;
 
-  const StockRangePopup({super.key, 
+  const StockRangePopup({
+    super.key,
     required this.onApply,
     this.initialMin = 0,
     this.initialMax = 10000,
@@ -84,7 +85,8 @@ class DateRangePopup extends StatefulWidget {
   final DateTime? initialStart;
   final DateTime? initialEnd;
 
-  const DateRangePopup({super.key, 
+  const DateRangePopup({
+    super.key,
     required this.onApply,
     this.initialStart,
     this.initialEnd,

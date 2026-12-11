@@ -110,19 +110,12 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.qr_code_scanner,
-              size: 80,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.qr_code_scanner, size: 80, color: Colors.grey[400]),
             SizedBox(height: 16),
             Text(
               'Enter Barcode Manually',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 32),
             TextField(
@@ -160,10 +153,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             Text(
               'Note: Camera scanner is not supported on this platform',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             ),
           ],
         ),

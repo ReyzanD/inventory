@@ -31,10 +31,7 @@ class NotificationBadge extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: Colors.white, width: 2),
             ),
-            constraints: BoxConstraints(
-              minWidth: 16,
-              minHeight: 16,
-            ),
+            constraints: BoxConstraints(minWidth: 16, minHeight: 16),
             child: Text(
               count > 9 ? '9+' : '$count',
               style: TextStyle(

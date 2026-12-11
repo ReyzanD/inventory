@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/inventory_notification.dart';
 import '../widgets/notification_item.dart';
 import '../providers/riverpod_inventory_provider.dart';
+import 'inventory_screen.dart';
 import '../services/logging_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../widgets/shell/shell_models.dart';
@@ -76,6 +78,15 @@ class NotificationScreen extends ConsumerWidget {
                     ref
                         .read(inventoryProvider.notifier)
                         .markNotificationRead(notification.id);
+                    if (notification.type == NotificationType.lowStock) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const InventoryScreen(
+                            initialShowLowStockOnly: true,
+                          ),
+                        ),
+                      );
+                    }
                   },
                   onDismiss: () {
                     ref

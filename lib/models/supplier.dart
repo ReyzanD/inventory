@@ -27,8 +27,8 @@ class Supplier {
     this.isActive = true,
     DateTime? dateCreated,
     this.dateUpdated,
-  })  : id = id ?? Uuid().v4(),
-        dateCreated = dateCreated ?? DateTime.now();
+  }) : id = id ?? Uuid().v4(),
+       dateCreated = dateCreated ?? DateTime.now();
 
   Map<String, dynamic> toMap() {
     return {
@@ -59,8 +59,12 @@ class Supplier {
       country: map['country'] ?? '',
       taxId: map['taxId'] ?? '',
       isActive: map['isActive'] == 1 || map['isActive'] == null,
-      dateCreated: DateTime.fromMillisecondsSinceEpoch(map['dateCreated'] ?? DateTime.now().millisecondsSinceEpoch),
-      dateUpdated: map['dateUpdated'] != null ? DateTime.fromMillisecondsSinceEpoch(map['dateUpdated']) : null,
+      dateCreated: DateTime.fromMillisecondsSinceEpoch(
+        map['dateCreated'] ?? DateTime.now().millisecondsSinceEpoch,
+      ),
+      dateUpdated: map['dateUpdated'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['dateUpdated'])
+          : null,
     );
   }
 

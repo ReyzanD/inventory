@@ -8,7 +8,11 @@ class ExpiryDateTrackerChart extends StatelessWidget {
   final List<InventoryItem> items;
   final int daysAhead;
 
-  const ExpiryDateTrackerChart({super.key, required this.items, this.daysAhead = 30});
+  const ExpiryDateTrackerChart({
+    super.key,
+    required this.items,
+    this.daysAhead = 30,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -71,68 +75,69 @@ class ExpiryDateTrackerChart extends StatelessWidget {
           child: ExcludeSemantics(
             child: BarChart(
               BarChartData(
-              titlesData: FlTitlesData(
-                topTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                rightTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 40,
-                    getTitlesWidget: (value, meta) {
-                      int index = value.toInt();
-                      if (index >= 0 && index < xAxisLabels.length) {
-                        return SideTitleWidget(
-                          axisSide: meta.axisSide,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              return Transform.rotate(
-                                angle: -0.5,
-                                child: SizedBox(
-                                  width: constraints.maxWidth,
-                                  child: Text(
-                                    xAxisLabels[index],
-                                    style: TextStyle(fontSize: 9),
-                                    overflow: TextOverflow.ellipsis,
+                titlesData: FlTitlesData(
+                  topTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 40,
+                      getTitlesWidget: (value, meta) {
+                        int index = value.toInt();
+                        if (index >= 0 && index < xAxisLabels.length) {
+                          return SideTitleWidget(
+                            axisSide: meta.axisSide,
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Transform.rotate(
+                                  angle: -0.5,
+                                  child: SizedBox(
+                                    width: constraints.maxWidth,
+                                    child: Text(
+                                      xAxisLabels[index],
+                                      style: TextStyle(fontSize: 9),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
+                                );
+                              },
+                            ),
+                          );
+                        }
+                        return Text('');
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 30,
+                      getTitlesWidget: (value, meta) {
+                        final localizations = AppLocalizations.of(context);
+                        return Text(
+                          '${value.toInt()}${localizations?.daysAbbreviation ?? 'd'}',
+                          style: TextStyle(fontSize: 10),
                         );
-                      }
-                      return Text('');
-                    },
+                      },
+                    ),
                   ),
                 ),
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 30,
-                    getTitlesWidget: (value, meta) {
-                      final localizations = AppLocalizations.of(context);
-                      return Text(
-                        '${value.toInt()}${localizations?.daysAbbreviation ?? 'd'}',
-                        style: TextStyle(fontSize: 10),
-                      );
-                    },
-                  ),
-                ),
+                borderData: FlBorderData(show: false),
+                barGroups: groups,
+                maxY:
+                    topExpiring.isNotEmpty &&
+                        topExpiring.first['daysUntilExpiry'] != null
+                    ? ((topExpiring.first['daysUntilExpiry'] as int)
+                                  .toDouble() *
+                              1.2)
+                          .clamp(1.0, 365.0)
+                    : 30.0,
+                barTouchData: BarTouchData(enabled: false),
               ),
-              borderData: FlBorderData(show: false),
-              barGroups: groups,
-              maxY:
-                  topExpiring.isNotEmpty &&
-                      topExpiring.first['daysUntilExpiry'] != null
-                  ? ((topExpiring.first['daysUntilExpiry'] as int).toDouble() *
-                            1.2)
-                        .clamp(1.0, 365.0)
-                  : 30.0,
-              barTouchData: BarTouchData(enabled: false),
-            ),
             ),
           ),
         ),

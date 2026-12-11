@@ -16,10 +16,10 @@ final backupRestoreServiceProvider = Provider<BackupRestoreService>((ref) {
 
 final posProductProvider =
     StateNotifierProvider<PosProductNotifier, PosProductState>((ref) {
-  final posProductService = ref.watch(posProductServiceProvider);
-  final backupService = ref.watch(backupRestoreServiceProvider);
-  return PosProductNotifier(posProductService, backupService);
-});
+      final posProductService = ref.watch(posProductServiceProvider);
+      final backupService = ref.watch(backupRestoreServiceProvider);
+      return PosProductNotifier(posProductService, backupService);
+    });
 
 class PosProductState {
   final List<Product> importedProducts;
@@ -56,7 +56,7 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
   final BackupRestoreService _backupService;
 
   PosProductNotifier(this._posProductService, this._backupService)
-      : super(PosProductState());
+    : super(PosProductState());
 
   /// Load imported products from database
   Future<void> loadImportedProducts() async {
@@ -71,10 +71,7 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
       );
       LoggingService.info('Loaded ${products.length} imported products');
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
       LoggingService.severe('Error loading imported products: $e');
     }
   }
@@ -92,10 +89,14 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
         // Import from JSON - parse JSON array
         final jsonData = jsonDecode(fileContent);
         if (jsonData is! List) {
-          throw Exception('Invalid JSON format. Expected an array of products.');
+          throw Exception(
+            'Invalid JSON format. Expected an array of products.',
+          );
         }
         products = jsonData
-            .map<Product>((json) => Product.fromMap(json as Map<String, dynamic>))
+            .map<Product>(
+              (json) => Product.fromMap(json as Map<String, dynamic>),
+            )
             .toList();
       } else if (extension == 'csv') {
         // Import from CSV
@@ -119,10 +120,7 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
 
       LoggingService.info('Imported ${products.length} products from file');
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
       LoggingService.severe('Error importing products from file: $e');
       rethrow;
     }
@@ -136,10 +134,7 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
       await loadImportedProducts();
       LoggingService.info('Imported ${products.length} products');
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
       LoggingService.severe('Error importing products: $e');
       rethrow;
     }
@@ -157,10 +152,7 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
       );
       LoggingService.info('Cleared all imported products');
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
       LoggingService.severe('Error clearing products: $e');
     }
   }
@@ -198,4 +190,3 @@ class PosProductNotifier extends StateNotifier<PosProductState> {
     }
   }
 }
-

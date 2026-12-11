@@ -67,7 +67,9 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                    color: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -122,13 +124,17 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                 decoration: BoxDecoration(
                                   color: isSelected
                                       ? selectedColor.withValues(alpha: 0.2)
-                                      : (isDark ? const Color(0xFF2A3F3C) : Colors.white),
+                                      : (isDark
+                                            ? const Color(0xFF2A3F3C)
+                                            : Colors.white),
                                   border: Border.all(
                                     color: isSelected
                                         ? selectedColor
                                         : (isDark
-                                            ? Colors.white.withValues(alpha: 0.15)
-                                            : Colors.grey[300]!),
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.15,
+                                                )
+                                              : Colors.grey[300]!),
                                     width: isSelected ? 2 : 1,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
@@ -139,27 +145,36 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? selectedColor.withValues(alpha: 0.2)
+                                            ? selectedColor.withValues(
+                                                alpha: 0.2,
+                                              )
                                             : Colors.transparent,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Icon(
-                                        isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-                                        color: isSelected ? selectedColor : Colors.grey,
+                                        isSelected
+                                            ? Icons.check_box
+                                            : Icons.check_box_outline_blank,
+                                        color: isSelected
+                                            ? selectedColor
+                                            : Colors.grey,
                                         size: 24,
                                       ),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             addOn.name,
                                             style: TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
-                                              color: isDark ? Colors.white : Colors.black87,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : Colors.black87,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -208,4 +223,3 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
     );
   }
 }
-

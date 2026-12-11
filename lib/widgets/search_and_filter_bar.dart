@@ -112,7 +112,10 @@ class _SearchAndFilterBarState extends State<SearchAndFilterBar> {
                   color: isDark ? Colors.white70 : Colors.black87,
                 ),
                 decoration: InputDecoration(
-                  hintText: widget.hintText ?? localizations?.searchHint ?? 'Search...',
+                  hintText:
+                      widget.hintText ??
+                      localizations?.searchHint ??
+                      'Search...',
                   hintStyle: TextStyle(
                     color: isDark ? Colors.white54 : Colors.grey[600],
                   ),

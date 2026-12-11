@@ -15,7 +15,8 @@ class PosTransactionListScreen extends StatefulWidget {
   const PosTransactionListScreen({super.key});
 
   @override
-  State<PosTransactionListScreen> createState() => _PosTransactionListScreenState();
+  State<PosTransactionListScreen> createState() =>
+      _PosTransactionListScreenState();
 }
 
 class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
@@ -178,11 +179,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                 padding: const EdgeInsets.all(16),
                 itemBuilder: (context, index) {
                   final transaction = _transactions[index];
-                  return _buildTransactionCard(
-                    context,
-                    transaction,
-                    index,
-                  );
+                  return _buildTransactionCard(context, transaction, index);
                 },
               ),
             ),
@@ -205,8 +202,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
           : item.productName;
     });
     final remaining = transaction.items.length - 2;
-    return shown.join(', ') +
-        (remaining > 0 ? ' +$remaining lainnya' : '');
+    return shown.join(', ') + (remaining > 0 ? ' +$remaining lainnya' : '');
   }
 
   Widget _buildTransactionCard(
@@ -217,8 +213,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final number = _transactions.length - index;
-    final date = DateFormat('dd/MM/yyyy · HH:mm')
-        .format(transaction.transactionDate);
+    final date = DateFormat(
+      'dd/MM/yyyy · HH:mm',
+    ).format(transaction.transactionDate);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),

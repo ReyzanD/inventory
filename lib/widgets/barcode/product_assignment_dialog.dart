@@ -8,7 +8,8 @@ class ProductAssignmentDialog extends StatefulWidget {
   const ProductAssignmentDialog({super.key, required this.products});
 
   @override
-  State<ProductAssignmentDialog> createState() => _ProductAssignmentDialogState();
+  State<ProductAssignmentDialog> createState() =>
+      _ProductAssignmentDialogState();
 
   static Future<Product?> show(BuildContext context, List<Product> products) {
     return showDialog<Product>(

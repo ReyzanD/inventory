@@ -50,7 +50,9 @@ class AppTopBar extends StatelessWidget {
         color: surface,
         border: Border(
           bottom: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: theme.colorScheme.primary.withValues(
+              alpha: isDark ? 0.22 : 0.12,
+            ),
           ),
         ),
       ),
@@ -95,9 +97,7 @@ class AppTopBar extends StatelessWidget {
     final progress = targetProgress!;
     final ratio = (progress.profit / progress.target).clamp(0.0, 1.0);
     final reached = progress.profit >= progress.target;
-    final accent = isDark
-        ? const Color(0xFF6EE7B7)
-        : theme.colorScheme.primary;
+    final accent = isDark ? const Color(0xFF6EE7B7) : theme.colorScheme.primary;
 
     final details =
         'Target keuntungan ${profitTargetRangeLabel(progress.period)}: '
@@ -163,7 +163,9 @@ class AppTopBar extends StatelessWidget {
   Widget _buildSearch(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final fill = isDark ? const Color(0xFF1C2A27) : const Color(0xFFF3F6F5);
+    final fill = isDark
+        ? const Color(0xFF1C2A27)
+        : theme.colorScheme.primary.withValues(alpha: 0.055);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
@@ -203,14 +205,17 @@ class AppTopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(5),
                     border: Border.all(
-                      color:
-                          theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
                     ),
                   ),
                   child: Text(

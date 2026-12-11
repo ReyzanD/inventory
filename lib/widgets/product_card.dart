@@ -98,29 +98,27 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 8),
-                ...componentsList
-                    .map(
-                      (component) => Container(
-                        margin: EdgeInsets.only(bottom: 4),
-                        padding: EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.2)
-                                : Colors.grey[300]!,
-                          ),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          component,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white70 : Colors.black87,
-                          ),
-                        ),
+                ...componentsList.map(
+                  (component) => Container(
+                    margin: EdgeInsets.only(bottom: 4),
+                    padding: EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.2)
+                            : Colors.grey[300]!,
                       ),
-                    )
-                    ,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      component,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ),
                 SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,

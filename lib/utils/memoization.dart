@@ -3,12 +3,12 @@
 class Memoization {
   /// Cache untuk menyimpan hasil komputasi
   static final Map<String, _CacheEntry> _cache = {};
-  
+
   /// Durasi default untuk cache expiry (5 menit)
   static const Duration defaultExpiry = Duration(minutes: 5);
 
   /// Memoize hasil function dengan key tertentu
-  /// 
+  ///
   /// Contoh penggunaan:
   /// ```dart
   /// final result = Memoization.memoize(
@@ -17,25 +17,21 @@ class Memoization {
   ///   expiry: Duration(minutes: 10),
   /// );
   /// ```
-  static T memoize<T>(
-    String key,
-    T Function() compute, {
-    Duration? expiry,
-  }) {
+  static T memoize<T>(String key, T Function() compute, {Duration? expiry}) {
     final entry = _cache[key];
     final now = DateTime.now();
-    
+
     // Jika cache masih valid, return cached value
     if (entry != null && entry.isValid(expiry ?? defaultExpiry, now)) {
       return entry.value as T;
     }
-    
+
     // Compute new value
     final value = compute();
-    
+
     // Store in cache
     _cache[key] = _CacheEntry(value, now);
-    
+
     return value;
   }
 
@@ -47,18 +43,18 @@ class Memoization {
   }) async {
     final entry = _cache[key];
     final now = DateTime.now();
-    
+
     // Jika cache masih valid, return cached value
     if (entry != null && entry.isValid(expiry ?? defaultExpiry, now)) {
       return entry.value as T;
     }
-    
+
     // Compute new value
     final value = await compute();
-    
+
     // Store in cache
     _cache[key] = _CacheEntry(value, now);
-    
+
     return value;
   }
 
@@ -77,13 +73,13 @@ class Memoization {
     final now = DateTime.now();
     final expiryDuration = expiry ?? defaultExpiry;
     final keysToRemove = <String>[];
-    
+
     _cache.forEach((key, entry) {
       if (!entry.isValid(expiryDuration, now)) {
         keysToRemove.add(key);
       }
     });
-    
+
     for (final key in keysToRemove) {
       _cache.remove(key);
     }
@@ -91,10 +87,7 @@ class Memoization {
 
   /// Get cache statistics
   static Map<String, dynamic> getStats() {
-    return {
-      'totalEntries': _cache.length,
-      'keys': _cache.keys.toList(),
-    };
+    return {'totalEntries': _cache.length, 'keys': _cache.keys.toList()};
   }
 }
 
@@ -109,4 +102,3 @@ class _CacheEntry {
     return now.difference(timestamp) < expiry;
   }
 }
-

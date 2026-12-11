@@ -2,15 +2,17 @@ import '../models/inventory_item.dart';
 import '../models/inventory_notification.dart';
 
 class NotificationService {
-
   // Check for low stock items and create notifications
-  Future<List<InventoryNotification>> checkLowStockItems(List<InventoryItem> items) async {
+  Future<List<InventoryNotification>> checkLowStockItems(
+    List<InventoryItem> items,
+  ) async {
     List<InventoryNotification> notifications = [];
 
     // For now, we'll use a default low stock threshold of 5
     // In a real app, this could be configurable per item
     for (final item in items) {
-      if (item.quantity <= 5) { // Threshold could be configurable
+      if (item.quantity <= 5) {
+        // Threshold could be configurable
         final notification = InventoryNotification.lowStock(
           id: 'low_stock_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
           itemName: item.name,
@@ -25,7 +27,9 @@ class NotificationService {
   }
 
   // Check for expiry dates and create notifications
-  Future<List<InventoryNotification>> checkExpiryItems(List<InventoryItem> items) async {
+  Future<List<InventoryNotification>> checkExpiryItems(
+    List<InventoryItem> items,
+  ) async {
     List<InventoryNotification> notifications = [];
 
     // Check items that expire in the next 7 days

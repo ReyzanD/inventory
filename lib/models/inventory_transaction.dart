@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/type_converter.dart';
 
-enum TransactionType {
-  addition,
-  deduction,
-  transfer,
-}
+enum TransactionType { addition, deduction, transfer }
 
 class InventoryTransaction {
   final String id;

@@ -26,10 +26,7 @@ class AsyncStateBuilder<T> extends StatelessWidget {
       builder: (context, snapshot) {
         // Loading state
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return loading ??
-              const Center(
-                child: CircularProgressIndicator(),
-              );
+          return loading ?? const Center(child: CircularProgressIndicator());
         }
 
         // Error state
@@ -41,11 +38,7 @@ class AsyncStateBuilder<T> extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 64,
-                  color: Colors.red,
-                ),
+                const Icon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
                 Text(
                   'Error: ${snapshot.error}',
@@ -66,16 +59,9 @@ class AsyncStateBuilder<T> extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.inbox_outlined,
-                  size: 64,
-                  color: Colors.grey,
-                ),
+                Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
                 SizedBox(height: 16),
-                Text(
-                  'No data available',
-                  style: TextStyle(color: Colors.grey),
-                ),
+                Text('No data available', style: TextStyle(color: Colors.grey)),
               ],
             ),
           );
@@ -87,4 +73,3 @@ class AsyncStateBuilder<T> extends StatelessWidget {
     );
   }
 }
-

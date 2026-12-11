@@ -21,21 +21,19 @@ class PosProductDatabaseService {
       // pos_products tidak punya kolom arsip; produk terarsip tidak masuk POS.
       productMap.remove('archivedAt');
       // Add importedAt timestamp
-      productMap['importedAt'] = importedAt ?? DateTime.now().millisecondsSinceEpoch;
+      productMap['importedAt'] =
+          importedAt ?? DateTime.now().millisecondsSinceEpoch;
 
       await txn.insert(tablePosProducts, productMap);
 
       // Insert components
       for (final component in product.components) {
-        await txn.insert(
-          LocalDatabaseService.tablePosProductComponents,
-          {
-            'productId': product.id,
-            'inventoryItemId': component.inventoryItemId,
-            'quantityNeeded': component.quantityNeeded,
-            'unit': component.unit,
-          },
-        );
+        await txn.insert(LocalDatabaseService.tablePosProductComponents, {
+          'productId': product.id,
+          'inventoryItemId': component.inventoryItemId,
+          'quantityNeeded': component.quantityNeeded,
+          'unit': component.unit,
+        });
       }
     });
   }
@@ -68,15 +66,12 @@ class PosProductDatabaseService {
 
       // Insert new components
       for (final component in product.components) {
-        await txn.insert(
-          LocalDatabaseService.tablePosProductComponents,
-          {
-            'productId': product.id,
-            'inventoryItemId': component.inventoryItemId,
-            'quantityNeeded': component.quantityNeeded,
-            'unit': component.unit,
-          },
-        );
+        await txn.insert(LocalDatabaseService.tablePosProductComponents, {
+          'productId': product.id,
+          'inventoryItemId': component.inventoryItemId,
+          'quantityNeeded': component.quantityNeeded,
+          'unit': component.unit,
+        });
       }
     });
   }
@@ -117,8 +112,11 @@ class PosProductDatabaseService {
       whereArgs: productIds,
     );
 
-    final List<String> variantIds = allVariantMaps.map((m) => m['id'] as String).toList();
-    final List<Map<String, dynamic>> allVariantComponentMaps = variantIds.isNotEmpty
+    final List<String> variantIds = allVariantMaps
+        .map((m) => m['id'] as String)
+        .toList();
+    final List<Map<String, dynamic>> allVariantComponentMaps =
+        variantIds.isNotEmpty
         ? await db.query(
             'product_variant_components',
             where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
@@ -132,7 +130,9 @@ class PosProductDatabaseService {
       whereArgs: productIds,
     );
 
-    final List<String> addOnIds = allAddOnMaps.map((m) => m['id'] as String).toList();
+    final List<String> addOnIds = allAddOnMaps
+        .map((m) => m['id'] as String)
+        .toList();
     final List<Map<String, dynamic>> allAddOnComponentMaps = addOnIds.isNotEmpty
         ? await db.query(
             'product_addon_components',
@@ -156,10 +156,13 @@ class PosProductDatabaseService {
     }
 
     // Group variant components by variantId
-    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId =
+        {};
     for (var componentMap in allVariantComponentMaps) {
       final variantId = componentMap['variantId'] as String;
-      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+      variantComponentsByVariantId
+          .putIfAbsent(variantId, () => [])
+          .add(componentMap);
     }
 
     // Group add-ons by productId
@@ -182,7 +185,7 @@ class PosProductDatabaseService {
       final componentMaps = componentsByProductId[productId] ?? [];
       final variantMaps = variantsByProductId[productId] ?? [];
       final addOnMaps = addOnsByProductId[productId] ?? [];
-      
+
       return DatabaseMappers.mapToProduct(
         maps[i],
         componentMaps,
@@ -217,8 +220,11 @@ class PosProductDatabaseService {
       whereArgs: [id],
     );
 
-    final List<String> variantIds = variantMaps.map((m) => m['id'] as String).toList();
-    final List<Map<String, dynamic>> variantComponentMaps = variantIds.isNotEmpty
+    final List<String> variantIds = variantMaps
+        .map((m) => m['id'] as String)
+        .toList();
+    final List<Map<String, dynamic>> variantComponentMaps =
+        variantIds.isNotEmpty
         ? await db.query(
             'product_variant_components',
             where: "variantId IN (${variantIds.map((_) => '?').join(',')})",
@@ -232,7 +238,9 @@ class PosProductDatabaseService {
       whereArgs: [id],
     );
 
-    final List<String> addOnIds = addOnMaps.map((m) => m['id'] as String).toList();
+    final List<String> addOnIds = addOnMaps
+        .map((m) => m['id'] as String)
+        .toList();
     final List<Map<String, dynamic>> addOnComponentMaps = addOnIds.isNotEmpty
         ? await db.query(
             'product_addon_components',
@@ -242,10 +250,13 @@ class PosProductDatabaseService {
         : [];
 
     // Group variant components by variantId
-    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId = {};
+    final Map<String, List<Map<String, dynamic>>> variantComponentsByVariantId =
+        {};
     for (var componentMap in variantComponentMaps) {
       final variantId = componentMap['variantId'] as String;
-      variantComponentsByVariantId.putIfAbsent(variantId, () => []).add(componentMap);
+      variantComponentsByVariantId
+          .putIfAbsent(variantId, () => [])
+          .add(componentMap);
     }
 
     // Group add-on components by addOnId
@@ -319,7 +330,8 @@ class PosProductDatabaseService {
     // Use getAllPosProducts logic but filter by barcode condition
     // For simplicity, get all and filter, or reuse getAllPosProducts
     final allProducts = await getAllPosProducts();
-    return allProducts.where((p) => p.barcode == null || p.barcode!.isEmpty).toList();
+    return allProducts
+        .where((p) => p.barcode == null || p.barcode!.isEmpty)
+        .toList();
   }
 }
-

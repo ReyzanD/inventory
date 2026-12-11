@@ -28,10 +28,8 @@ Future<void> showGlobalSearch(
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.45),
-    builder: (_) => _GlobalSearchDialog(
-      entries: entries,
-      onSelected: onSelected,
-    ),
+    builder: (_) =>
+        _GlobalSearchDialog(entries: entries, onSelected: onSelected),
   );
 }
 
@@ -87,14 +85,15 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final results = _results;
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown && results.isNotEmpty) {
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+        results.isNotEmpty) {
       setState(() => _highlighted = (_highlighted + 1) % results.length);
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowUp && results.isNotEmpty) {
       setState(
-        () => _highlighted =
-            (_highlighted - 1 + results.length) % results.length,
+        () =>
+            _highlighted = (_highlighted - 1 + results.length) % results.length,
       );
       return KeyEventResult.handled;
     }
@@ -119,7 +118,12 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
 
     return Dialog(
       alignment: Alignment.topCenter,
-      insetPadding: const EdgeInsets.only(top: 96, left: 24, right: 24, bottom: 24),
+      insetPadding: const EdgeInsets.only(
+        top: 96,
+        left: 24,
+        right: 24,
+        bottom: 24,
+      ),
       backgroundColor: theme.colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -203,7 +207,9 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                             ),
                           Material(
                             color: selected
-                                ? theme.colorScheme.primary.withValues(alpha: 0.10)
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.10,
+                                  )
                                 : Colors.transparent,
                             child: InkWell(
                               onTap: () => _open(entry),
@@ -243,7 +249,8 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                                               overflow: TextOverflow.ellipsis,
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
-                                                    color: theme.colorScheme
+                                                    color: theme
+                                                        .colorScheme
                                                         .onSurfaceVariant,
                                                   ),
                                             ),
@@ -268,12 +275,16 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                 ),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   border: Border(
                     top: BorderSide(
-                      color: theme.colorScheme.outlineVariant
-                          .withValues(alpha: 0.4),
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.4,
+                      ),
                     ),
                   ),
                 ),

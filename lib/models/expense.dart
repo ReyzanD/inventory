@@ -72,7 +72,8 @@ class Expense {
   }
 
   String get formattedDate => DateFormat('yyyy-MM-dd').format(expenseDate);
-  String get formattedDateCreated => DateFormat('yyyy-MM-dd HH:mm').format(dateCreated);
+  String get formattedDateCreated =>
+      DateFormat('yyyy-MM-dd HH:mm').format(dateCreated);
 
   Map<String, dynamic> toMap() {
     return {
@@ -95,12 +96,17 @@ class Expense {
       description: map['description'] as String,
       amount: (map['amount'] as num).toDouble(),
       category: ExpenseCategory.values[map['category'] as int],
-      expenseDate: DateTime.fromMillisecondsSinceEpoch(map['expenseDate'] as int),
+      expenseDate: DateTime.fromMillisecondsSinceEpoch(
+        map['expenseDate'] as int,
+      ),
       notes: map['notes'] as String?,
-      dateCreated: DateTime.fromMillisecondsSinceEpoch(map['dateCreated'] as int),
+      dateCreated: DateTime.fromMillisecondsSinceEpoch(
+        map['dateCreated'] as int,
+      ),
       inventoryItemId: map['inventoryItemId'] as String?,
       supplierId: map['supplierId'] as String?,
-      paidFromDrawer: map['paidFromDrawer'] == 1 || map['paidFromDrawer'] == true,
+      paidFromDrawer:
+          map['paidFromDrawer'] == 1 || map['paidFromDrawer'] == true,
     );
   }
 
@@ -132,4 +138,3 @@ class Expense {
 
   static const Object _unset = Object();
 }
-

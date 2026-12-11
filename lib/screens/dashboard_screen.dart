@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
@@ -19,7 +21,11 @@ import '../utils/currency_utils.dart';
 import '../widgets/shell/shell_models.dart';
 
 class AnalyticsDashboard extends StatefulWidget {
-  const AnalyticsDashboard({super.key});
+  /// Optional service for tests/previews. Production leaves this null so the
+  /// dashboard reads the local database.
+  final FinancialService? financialService;
+
+  const AnalyticsDashboard({super.key, this.financialService});
 
   @override
   State<AnalyticsDashboard> createState() => _AnalyticsDashboardState();
@@ -32,6 +38,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   /// HPP dan laba kotor dari transaksi POS; null selama belum terbaca.
   double? _cogs;
   double? _grossProfit;
+
+  /// Rasio penjualan 30 hari terakhir per productId; kosong berarti fallback greedy.
+  Map<String, int> _salesMix = const {};
+
+  InventoryProvider? _inventoryProvider;
+  Timer? _profitReloadTimer;
+  bool _isLoadingProfitSummary = false;
+  bool _profitReloadPending = false;
 
   @override
   void initState() {
@@ -62,27 +76,93 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     setState(() => _targetProgress = progress);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = Provider.of<InventoryProvider>(context, listen: false);
+    if (identical(provider, _inventoryProvider)) return;
+    _inventoryProvider?.removeListener(_scheduleProfitReload);
+    _inventoryProvider = provider;
+    provider.addListener(_scheduleProfitReload);
+  }
+
+  /// Stok/produk berubah berarti HPP dan laba kotor ikut berubah. Debounce
+  /// supaya pemuatan massal tidak memicu banyak query database berturut-turut.
+  void _scheduleProfitReload() {
+    _profitReloadTimer?.cancel();
+    _profitReloadTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadProfitSummary();
+    });
+  }
+
   /// Muat HPP dan laba kotor untuk ringkasan keuangan. Dipisah dari data
   /// inventori supaya kegagalan membaca transaksi POS tidak menahan KPI lain.
   Future<void> _loadProfitSummary() async {
+    if (_isLoadingProfitSummary) {
+      _profitReloadPending = true;
+      return;
+    }
+    _isLoadingProfitSummary = true;
+
     try {
-      final databaseService = LocalDatabaseService();
-      final service = FinancialService(
-        posTransactionService: await databaseService.posTransactionService,
-        expenseService: await databaseService.expenseService,
-        productLoader: () => databaseService.getAllProducts(),
-        inventoryLoader: () => databaseService.getAllInventoryItems(),
+      LocalDatabaseService? databaseService;
+      final service =
+          widget.financialService ??
+          await () async {
+            databaseService = LocalDatabaseService();
+            return FinancialService(
+              posTransactionService:
+                  await databaseService!.posTransactionService,
+              expenseService: await databaseService!.expenseService,
+              productLoader: () => databaseService!.getAllProducts(),
+              inventoryLoader: () => databaseService!.getAllInventoryItems(),
+            );
+          }();
+      // Dashboard ini merangkum kondisi hari ini, jadi HPP dan laba kotor
+      // memakai transaksi hari berjalan—bukan seluruh riwayat penjualan.
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+      final revenue = await service.getTotalRevenue(
+        startDate: startOfDay,
+        endDate: endOfDay,
       );
-      final revenue = await service.getTotalRevenue();
-      final cogs = await service.getCostOfGoodsSold();
+      final cogs = await service.getCostOfGoodsSold(
+        startDate: startOfDay,
+        endDate: endOfDay,
+      );
+      var salesMix = _salesMix;
+      if (databaseService != null) {
+        try {
+          final posService = await databaseService!.posTransactionService;
+          salesMix = await posService.getProductSalesMixLastDays(days: 30);
+        } catch (e) {
+          debugPrint('Dashboard: gagal memuat sales mix 30 hari: $e');
+          salesMix = const {};
+        }
+      }
       if (!mounted) return;
       setState(() {
         _cogs = cogs;
         _grossProfit = revenue - cogs;
+        _salesMix = salesMix;
       });
     } catch (e) {
       debugPrint('Dashboard: gagal memuat HPP/laba kotor: $e');
+    } finally {
+      _isLoadingProfitSummary = false;
+      if (_profitReloadPending) {
+        _profitReloadPending = false;
+        if (mounted) unawaited(_loadProfitSummary());
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _profitReloadTimer?.cancel();
+    _inventoryProvider?.removeListener(_scheduleProfitReload);
+    super.dispose();
   }
 
   @override
@@ -97,6 +177,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         final analyticsData = AnalyticsService.calculateDashboardData(
           inventoryItems: provider.inventoryItems,
           products: provider.products,
+          salesMix: _salesMix,
         );
         final localizations = AppLocalizations.of(context);
         return Scaffold(
@@ -300,6 +381,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         items: provider.inventoryItems,
         cogs: _cogs,
         grossProfit: _grossProfit,
+        activeRecipeProductCount:
+            (analyticsData['activeRecipeProductCount'] as int?) ?? 0,
+        usedGreedyFallback:
+            (analyticsData['usedGreedyFallback'] as bool?) ?? false,
       ),
     );
   }

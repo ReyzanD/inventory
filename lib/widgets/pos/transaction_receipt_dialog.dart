@@ -7,10 +7,7 @@ import 'package:intl/intl.dart';
 class TransactionReceiptDialog extends StatelessWidget {
   final PosTransaction transaction;
 
-  const TransactionReceiptDialog({
-    super.key,
-    required this.transaction,
-  });
+  const TransactionReceiptDialog({super.key, required this.transaction});
 
   @override
   Widget build(BuildContext context) {
@@ -41,11 +38,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    AppIcons.success,
-                    color: Colors.green,
-                    size: 28,
-                  ),
+                  child: Icon(AppIcons.success, color: Colors.green, size: 28),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -62,10 +55,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         dateFormat.format(transaction.transactionDate),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                     ],
                   ),
@@ -84,10 +74,7 @@ class TransactionReceiptDialog extends StatelessWidget {
               children: [
                 Text(
                   'Transaction ID: ',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
                 Expanded(
                   child: Text(
@@ -187,10 +174,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Payment: ${paymentMethodNames[transaction.paymentMethod] ?? 'Unknown'}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
               ],
             ),
@@ -208,9 +192,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.undo, size: 18),
                   label: const Text('Undo Transaction'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.red,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: Colors.red),
                 ),
               ],
             ),
@@ -246,12 +228,11 @@ class TransactionReceiptDialog extends StatelessWidget {
             color: isDiscount
                 ? Colors.red[600]
                 : isTotal
-                    ? Colors.green[700]
-                    : Colors.grey[800],
+                ? Colors.green[700]
+                : Colors.grey[800],
           ),
         ),
       ],
     );
   }
 }
-

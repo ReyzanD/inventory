@@ -15,18 +15,14 @@ class PaginationHelper {
   }
 
   /// Get items for current page
-  static List<T> getPageItems<T>(
-    List<T> allItems,
-    int page,
-    int pageSize,
-  ) {
+  static List<T> getPageItems<T>(List<T> allItems, int page, int pageSize) {
     final startIndex = page * pageSize;
     final endIndex = (startIndex + pageSize).clamp(0, allItems.length);
-    
+
     if (startIndex >= allItems.length) {
       return [];
     }
-    
+
     return allItems.sublist(startIndex, endIndex);
   }
 
@@ -46,4 +42,3 @@ class PaginationHelper {
     return null;
   }
 }
-

@@ -76,7 +76,8 @@ class InventoryItem implements BaseModel {
               TypeConverter.toInt(map['expiryDate']),
             )
           : null,
-      supplierId: map['supplierId'] != null &&
+      supplierId:
+          map['supplierId'] != null &&
               TypeConverter.toStringValue(map['supplierId']).isNotEmpty
           ? TypeConverter.toStringValue(map['supplierId'])
           : null,

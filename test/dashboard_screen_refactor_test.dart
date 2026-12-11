@@ -2,13 +2,107 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
+import 'package:inventory/models/expense.dart';
 import 'package:inventory/models/inventory_item.dart';
+import 'package:inventory/models/pos_transaction.dart';
 import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/screens/dashboard_screen.dart';
 import 'package:inventory/screens/inventory_screen.dart';
+import 'package:inventory/services/financial_service.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
 import 'package:inventory/themes/app_theme.dart';
+import 'package:inventory/utils/currency_utils.dart';
+
+class _FakeDashboardFinancialService implements FinancialService {
+  double revenue;
+  double cogs;
+
+  _FakeDashboardFinancialService({required this.revenue, required this.cogs});
+
+  @override
+  Future<double> getTotalRevenue({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return revenue;
+  }
+
+  @override
+  Future<double> getTotalExpenses({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return 0;
+  }
+
+  @override
+  Future<double> getCostOfGoodsSold({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return cogs;
+  }
+
+  @override
+  Future<double> getGrossProfit({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return revenue - cogs;
+  }
+
+  @override
+  Future<double> getProfit({DateTime? startDate, DateTime? endDate}) async {
+    return revenue - cogs;
+  }
+
+  @override
+  Future<double> getProfitMargin({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return revenue == 0 ? 0 : ((revenue - cogs) / revenue) * 100;
+  }
+
+  @override
+  Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async {
+    return 0;
+  }
+
+  @override
+  Future<Map<PaymentMethod, double>> getRevenueByPaymentMethod({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return const {};
+  }
+
+  @override
+  Future<Map<ExpenseCategory, double>> getExpensesByCategory({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return const {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getFinancialSummary({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return {
+      'revenue': revenue,
+      'expenses': 0.0,
+      'cogs': cogs,
+      'grossProfit': revenue - cogs,
+      'profit': revenue - cogs,
+      'profitMargin': revenue == 0 ? 0.0 : ((revenue - cogs) / revenue) * 100,
+      'revenueByPaymentMethod': const <PaymentMethod, double>{},
+      'expensesByCategory': const <ExpenseCategory, double>{},
+    };
+  }
+}
 
 class _FakeDashboardInventoryService implements IInventoryService {
   final List<InventoryItem> items;
@@ -87,16 +181,8 @@ List<Product> _sampleProducts() => [
     description: 'Kopi susu gula aren',
     sellingPrice: 18000,
     components: [
-      ProductComponent(
-        inventoryItemId: 'i1',
-        quantityNeeded: 0.05,
-        unit: 'kg',
-      ),
-      ProductComponent(
-        inventoryItemId: 'i2',
-        quantityNeeded: 0.02,
-        unit: 'kg',
-      ),
+      ProductComponent(inventoryItemId: 'i1', quantityNeeded: 0.05, unit: 'kg'),
+      ProductComponent(inventoryItemId: 'i2', quantityNeeded: 0.02, unit: 'kg'),
     ],
     category: 'Beverage',
     dateCreated: DateTime.now(),
@@ -106,6 +192,7 @@ List<Product> _sampleProducts() => [
 Widget _wrapDashboard(
   InventoryProvider provider, {
   Size surfaceSize = const Size(1280, 900),
+  FinancialService? financialService,
 }) {
   return MediaQuery(
     data: MediaQueryData(size: surfaceSize),
@@ -116,7 +203,7 @@ Widget _wrapDashboard(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: InventoryTheme.theme,
-        home: const AnalyticsDashboard(),
+        home: AnalyticsDashboard(financialService: financialService),
       ),
     ),
   );
@@ -143,7 +230,10 @@ void main() {
       // 1. Top KPI cards
       expect(find.byKey(const Key('dashboard-kpi-inventory')), findsOneWidget);
       expect(find.byKey(const Key('dashboard-kpi-products')), findsOneWidget);
-      expect(find.byKey(const Key('dashboard-kpi-total-value')), findsOneWidget);
+      expect(
+        find.byKey(const Key('dashboard-kpi-total-value')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('dashboard-kpi-low-stock')), findsOneWidget);
 
       // Redundant Status Inventori card is removed
@@ -210,6 +300,45 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     },
   );
+
+  testWidgets('financial summary refreshes after inventory changes', (
+    tester,
+  ) async {
+    final provider = InventoryProvider.forTesting(
+      _FakeDashboardInventoryService(_sampleItems(), _sampleProducts()),
+    );
+    await provider.loadInventoryItems();
+    await provider.loadProducts();
+
+    final finance = _FakeDashboardFinancialService(
+      revenue: 100000,
+      cogs: 40000,
+    );
+
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      _wrapDashboard(provider, financialService: finance),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('HPP Penjualan Hari Ini'), findsOneWidget);
+    expect(find.text(CurrencyUtils.formatRupiah(40000)), findsOneWidget);
+
+    finance
+      ..revenue = 130000
+      ..cogs = 55000;
+    await provider.loadInventoryItems(forceRefresh: true);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text(CurrencyUtils.formatRupiah(55000)), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+  });
 
   testWidgets('Clicking Stok Rendah KPI card navigates to InventoryScreen', (
     tester,

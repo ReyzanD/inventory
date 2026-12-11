@@ -64,59 +64,61 @@ class ProfitMarginChart extends StatelessWidget {
       child: ExcludeSemantics(
         child: BarChart(
           BarChartData(
-          titlesData: FlTitlesData(
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  int index = value.toInt();
-                  if (index >= 0 && index < xAxisLabels.length) {
-                    return SideTitleWidget(
-                      axisSide: meta.axisSide,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          return Transform.rotate(
-                            angle: -0.5,
-                            child: SizedBox(
-                              width: constraints.maxWidth,
-                              child: Text(
-                                xAxisLabels[index],
-                                style: TextStyle(fontSize: 9),
-                                overflow: TextOverflow.ellipsis,
+            titlesData: FlTitlesData(
+              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 40,
+                  getTitlesWidget: (value, meta) {
+                    int index = value.toInt();
+                    if (index >= 0 && index < xAxisLabels.length) {
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return Transform.rotate(
+                              angle: -0.5,
+                              child: SizedBox(
+                                width: constraints.maxWidth,
+                                child: Text(
+                                  xAxisLabels[index],
+                                  style: TextStyle(fontSize: 9),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
+                            );
+                          },
+                        ),
+                      );
+                    }
+                    return Text('');
+                  },
+                ),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 40,
+                  getTitlesWidget: (value, meta) {
+                    return Text(
+                      'Rp${value.toInt()}',
+                      style: TextStyle(fontSize: 10),
                     );
-                  }
-                  return Text('');
-                },
+                  },
+                ),
               ),
             ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  return Text(
-                    'Rp${value.toInt()}',
-                    style: TextStyle(fontSize: 10),
-                  );
-                },
-              ),
-            ),
+            borderData: FlBorderData(show: false),
+            barGroups: groups,
+            maxY: topItems.isNotEmpty
+                ? (topItems.first['sellingPrice'] as double) * 1.2
+                : 100,
+            barTouchData: BarTouchData(enabled: false),
           ),
-          borderData: FlBorderData(show: false),
-          barGroups: groups,
-          maxY: topItems.isNotEmpty
-              ? (topItems.first['sellingPrice'] as double) * 1.2
-              : 100,
-          barTouchData: BarTouchData(enabled: false),
-        ),
         ),
       ),
     );

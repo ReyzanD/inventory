@@ -60,7 +60,9 @@ class CurrencyUtils {
     final integerPart = text.substring(0, index);
     final fractionPart = text.substring(index + separator.length);
 
-    if (fractionPart.length == 3 && integerPart != '0' && integerPart.isNotEmpty) {
+    if (fractionPart.length == 3 &&
+        integerPart != '0' &&
+        integerPart.isNotEmpty) {
       return integerPart + fractionPart;
     }
     return '$integerPart.${fractionPart.isEmpty ? '0' : fractionPart}';

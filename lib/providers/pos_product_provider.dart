@@ -30,7 +30,9 @@ class PosProductProvider extends ChangeNotifier {
     try {
       _importedProducts = await _posProductService.getImportedProducts();
       _lastImportDate = await _posProductService.getLastImportDate();
-      LoggingService.info('Loaded ${_importedProducts.length} imported products (forceRefresh: $forceRefresh)');
+      LoggingService.info(
+        'Loaded ${_importedProducts.length} imported products (forceRefresh: $forceRefresh)',
+      );
       // Debug: Log product details
       for (var product in _importedProducts) {
         LoggingService.info(
@@ -43,7 +45,9 @@ class PosProductProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
-      LoggingService.info('PosProductProvider: Notified listeners, product count: ${_importedProducts.length}');
+      LoggingService.info(
+        'PosProductProvider: Notified listeners, product count: ${_importedProducts.length}',
+      );
     }
   }
 
@@ -63,10 +67,14 @@ class PosProductProvider extends ChangeNotifier {
         // Import from JSON - parse JSON array
         final jsonData = jsonDecode(fileContent);
         if (jsonData is! List) {
-          throw Exception('Invalid JSON format. Expected an array of products.');
+          throw Exception(
+            'Invalid JSON format. Expected an array of products.',
+          );
         }
         products = jsonData
-            .map<Product>((json) => Product.fromMap(json as Map<String, dynamic>))
+            .map<Product>(
+              (json) => Product.fromMap(json as Map<String, dynamic>),
+            )
             .toList();
       } else if (extension == 'csv') {
         // Import from CSV
@@ -187,7 +195,7 @@ class PosProductProvider extends ChangeNotifier {
 
       // Get all POS products
       final allPosProducts = await _posProductService.getImportedProducts();
-      
+
       // Find products in POS that don't exist in inventory
       final productsToDelete = allPosProducts
           .where((posProduct) => !inventoryProductIds.contains(posProduct.id))
@@ -225,4 +233,3 @@ class PosProductProvider extends ChangeNotifier {
     }
   }
 }
-

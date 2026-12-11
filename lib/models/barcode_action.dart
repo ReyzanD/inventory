@@ -1,5 +1,1 @@
-enum BarcodeAction {
-  createNew,
-  assignExisting,
-}
-
+enum BarcodeAction { createNew, assignExisting }

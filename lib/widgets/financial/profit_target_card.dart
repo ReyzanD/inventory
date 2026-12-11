@@ -71,10 +71,7 @@ class ProfitTargetCard extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(
-                periodLabel,
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+              Text(periodLabel, style: TextStyle(fontSize: 12, color: muted)),
             ],
           ),
           const SizedBox(height: 12),

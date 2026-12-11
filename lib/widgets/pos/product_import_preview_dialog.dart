@@ -5,10 +5,7 @@ import '../../utils/currency_utils.dart';
 class ProductImportPreviewDialog extends StatelessWidget {
   final List<Product> products;
 
-  const ProductImportPreviewDialog({
-    super.key,
-    required this.products,
-  });
+  const ProductImportPreviewDialog({super.key, required this.products});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +16,8 @@ class ProductImportPreviewDialog extends StatelessWidget {
     // Count products by category
     final categoryCounts = <String, int>{};
     for (final product in products) {
-      categoryCounts[product.category] = (categoryCounts[product.category] ?? 0) + 1;
+      categoryCounts[product.category] =
+          (categoryCounts[product.category] ?? 0) + 1;
     }
 
     return Dialog(
@@ -36,7 +34,9 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                    color: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -60,10 +60,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${products.length} product(s) ready to import',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
                   ),
@@ -130,7 +127,9 @@ class ProductImportPreviewDialog extends StatelessWidget {
                   final count = categoryCounts[category] ?? 0;
                   return Chip(
                     label: Text('$category ($count)'),
-                    backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.1),
                   );
                 }).toList(),
               ),
@@ -151,7 +150,9 @@ class ProductImportPreviewDialog extends StatelessWidget {
                     return ListTile(
                       dense: true,
                       leading: CircleAvatar(
-                        backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                        backgroundColor: Theme.of(
+                          context,
+                        ).primaryColor.withValues(alpha: 0.1),
                         child: Icon(
                           Icons.shopping_bag,
                           size: 20,
@@ -227,10 +228,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             ),
             Text(
               value,
@@ -246,4 +244,3 @@ class ProductImportPreviewDialog extends StatelessWidget {
     );
   }
 }
-

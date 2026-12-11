@@ -6,7 +6,8 @@ class ProductAddOn {
   final String productId;
   final String name;
   final double price; // Additional price for this add-on
-  final List<ProductComponent> components; // Optional components specific to this add-on
+  final List<ProductComponent>
+  components; // Optional components specific to this add-on
 
   ProductAddOn({
     required this.id,
@@ -32,11 +33,11 @@ class ProductAddOn {
       productId: TypeConverter.toStringValue(map['productId']),
       name: TypeConverter.toStringValue(map['name']),
       price: TypeConverter.toDouble(map['price']),
-      components: (map['components'] as List<dynamic>?)
+      components:
+          (map['components'] as List<dynamic>?)
               ?.map((comp) => ProductComponent.fromMap(comp))
               .toList() ??
           [],
     );
   }
 }
-

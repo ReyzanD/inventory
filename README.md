@@ -12,7 +12,7 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.4.0.md](docs/RILIS_1.4.0.md)**). This README is for
+(current: **[docs/RILIS_1.5.0.md](docs/RILIS_1.5.0.md)**). This README is for
 whoever builds and maintains the app.
 
 ## Release identity
@@ -22,7 +22,7 @@ whoever builds and maintains the app.
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.4.0` (`version: 1.4.0+6` in `pubspec.yaml`) |
+| Version | `1.5.0` (`version: 1.5.0+7` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

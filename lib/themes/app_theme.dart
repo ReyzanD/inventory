@@ -18,17 +18,16 @@ class InventoryTheme {
     0xFF0E7A4F,
   ); // Accessible green for dark mode
   static const Color accentPurple = Color(0xFF8E6BB8); // Softer purple
-  static const Color accentTeal = Color(
-    0xFF0B6E46,
-  ); // Secondary green accent
+  static const Color accentTeal = Color(0xFF0B6E46); // Secondary green accent
   static const Color accentOrange = Color(0xFFFFA366); // Softer orange
   static const Color backgroundLight = Color(
-    0xFFFFFFFF,
-  ); // Pure white background
+    0xFFF3F8F5,
+  ); // Soft mint canvas so white cards read as raised surfaces
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceGrey = Color(
-    0xFFF9FBFA,
-  ); // Crisp near-white surface for cards on white scaffold
+    0xFFFFFFFF,
+  ); // White cards on the mint canvas
+  static const Color sidebarLight = Color(0xFFF8FBF9);
 
   static ThemeData get theme {
     return ThemeData(
@@ -103,11 +102,15 @@ class InventoryTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6)),
+          borderSide: BorderSide(
+            color: Colors.grey.shade300.withValues(alpha: 0.6),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade300.withValues(alpha: 0.6)),
+          borderSide: BorderSide(
+            color: Colors.grey.shade300.withValues(alpha: 0.6),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -138,7 +141,9 @@ class InventoryTheme {
       scaffoldBackgroundColor: Color(
         0xFF0D1B1A,
       ), // Dark green-tinted background
-      cardColor: Color(0xFF2A3F3C), // Lighter dark green-tinted card background for better contrast
+      cardColor: Color(
+        0xFF2A3F3C,
+      ), // Lighter dark green-tinted card background for better contrast
       appBarTheme: AppBarTheme(
         backgroundColor: primaryGreenDarkMode, // Use green instead of grey
         foregroundColor: Colors.white,
@@ -170,7 +175,9 @@ class InventoryTheme {
         labelSmall: TextStyle(color: Colors.white60),
       ),
       cardTheme: CardThemeData(
-        color: Color(0xFF2A3F3C), // Lighter dark green-tinted card for better contrast
+        color: Color(
+          0xFF2A3F3C,
+        ), // Lighter dark green-tinted card for better contrast
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -202,14 +209,20 @@ class InventoryTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Color(0xFF2F4542), // Lighter dark green-tinted input background for better contrast
+        fillColor: Color(
+          0xFF2F4542,
+        ), // Lighter dark green-tinted input background for better contrast
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade700.withValues(alpha: 0.6)),
+          borderSide: BorderSide(
+            color: Colors.grey.shade700.withValues(alpha: 0.6),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: Colors.grey.shade700.withValues(alpha: 0.6)),
+          borderSide: BorderSide(
+            color: Colors.grey.shade700.withValues(alpha: 0.6),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),

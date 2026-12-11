@@ -144,6 +144,18 @@ void main() {
   group('financial period ranges', () {
     final now = DateTime(2026, 12, 8, 15, 30);
 
+    test('today covers the current day only', () {
+      final range = financialPeriodRange(FinancialPeriod.today, now: now);
+      expect(range.start, DateTime(2026, 12, 8));
+      expect(range.end, DateTime(2026, 12, 8, 23, 59, 59, 999));
+    });
+
+    test('this week runs from Monday through Sunday', () {
+      final range = financialPeriodRange(FinancialPeriod.thisWeek, now: now);
+      expect(range.start, DateTime(2026, 12, 7));
+      expect(range.end, DateTime(2026, 12, 13, 23, 59, 59, 999));
+    });
+
     test('this month covers the full current month', () {
       final range = financialPeriodRange(FinancialPeriod.thisMonth, now: now);
       expect(range.start, DateTime(2026, 12, 1));
@@ -166,6 +178,8 @@ void main() {
       final range = financialPeriodRange(FinancialPeriod.allTime, now: now);
       expect(range.start, isNull);
       expect(range.end, isNull);
+      expect(financialPeriodLabel(FinancialPeriod.today), 'Hari Ini');
+      expect(financialPeriodLabel(FinancialPeriod.thisWeek), 'Minggu Ini');
       expect(financialPeriodLabel(FinancialPeriod.thisMonth), 'Bulan Ini');
       expect(financialPeriodLabel(FinancialPeriod.lastMonth), 'Bulan Lalu');
       expect(financialPeriodLabel(FinancialPeriod.thisYear), 'Tahun Ini');
@@ -365,8 +379,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Periode: Bulan Ini'), findsOneWidget);
+      expect(find.text('Periode: Hari Ini'), findsOneWidget);
       expect(find.text('Ekspor Laporan'), findsOneWidget);
+
+      final today = DateTime.now();
+      expect(fake.lastStart, DateTime(today.year, today.month, today.day));
+      expect(
+        fake.lastEnd,
+        DateTime(today.year, today.month, today.day, 23, 59, 59, 999),
+      );
 
       final revenueChart = find.byKey(
         const Key('financial-revenue-chart-card'),
@@ -401,6 +422,24 @@ void main() {
       final now = DateTime.now();
       expect(fake.lastStart, DateTime(now.year, now.month - 1, 1));
       expect(fake.lastEnd, DateTime(now.year, now.month, 0, 23, 59, 59, 999));
+
+      await tester.tap(find.byKey(const Key('financial-period-selector')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Minggu Ini'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Periode: Minggu Ini'), findsOneWidget);
+      final monday = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: now.weekday - 1));
+      final sunday = monday.add(const Duration(days: 6));
+      expect(fake.lastStart, monday);
+      expect(
+        fake.lastEnd,
+        DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59, 999),
+      );
     },
   );
 

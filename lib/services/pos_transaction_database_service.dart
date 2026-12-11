@@ -265,6 +265,41 @@ class PosTransactionDatabaseService {
     });
   }
 
+  /// Agregasi jumlah unit terjual per productId dalam [days] hari terakhir
+  /// berdasarkan waktu lokal (tanpa loop N+1). Transaksi yang dihapus tidak
+  /// lagi berada di tabel sehingga otomatis tidak ikut terhitung.
+  Future<Map<String, int>> getProductSalesMixLastDays({
+    int days = 30,
+    DateTime? now,
+  }) async {
+    final referenceNow = now ?? DateTime.now();
+    final cutoffMs = referenceNow
+        .subtract(Duration(days: days))
+        .millisecondsSinceEpoch;
+
+    final rows = await _database.rawQuery(
+      '''
+      SELECT i.productId AS productId, SUM(i.quantity) AS totalQuantity
+      FROM ${LocalDatabaseService.tablePosTransactionItems} i
+      INNER JOIN ${LocalDatabaseService.tablePosTransactions} t
+        ON t.id = i.transactionId
+      WHERE t.transactionDate >= ?
+      GROUP BY i.productId
+      ''',
+      [cutoffMs],
+    );
+
+    final result = <String, int>{};
+    for (final row in rows) {
+      final productId = row['productId'] as String?;
+      final qty = (row['totalQuantity'] as num?)?.toInt() ?? 0;
+      if (productId != null && productId.isNotEmpty && qty > 0) {
+        result[productId] = qty;
+      }
+    }
+    return result;
+  }
+
   /// Undo a transaction by deleting it
   /// Returns the deleted transaction if found, null otherwise
   Future<PosTransaction?> undoTransaction(String id) async {

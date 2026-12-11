@@ -131,4 +131,3 @@ class AppearanceSettingsSection extends StatelessWidget {
     );
   }
 }
-

@@ -30,7 +30,11 @@ import '../services/local_database_service.dart';
 import '../widgets/shell/shell_models.dart';
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key});
+  /// Buka layar langsung dalam mode "hanya stok menipis". Dipakai oleh kartu
+  /// KPI dan notifikasi stok agar klik selalu mendarat di daftar yang relevan.
+  final bool initialShowLowStockOnly;
+
+  const InventoryScreen({super.key, this.initialShowLowStockOnly = false});
 
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
@@ -44,7 +48,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   double? _maxStock;
   DateTime? _startDate;
   DateTime? _endDate;
-  bool _showLowStockOnly = false;
+  late bool _showLowStockOnly;
   bool? _userSelectedTableView;
   bool _isInitialized = false;
   bool _isImporting = false;
@@ -60,6 +64,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   void initState() {
     super.initState();
+    _showLowStockOnly = widget.initialShowLowStockOnly;
     // Load data after first frame to avoid semantics conflicts
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_isInitialized) {

@@ -211,10 +211,8 @@ class DashboardStatsRow extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const InventoryScreen(),
-              settings: const RouteSettings(
-                arguments: {'showLowStockOnly': true},
-              ),
+              builder: (context) =>
+                  const InventoryScreen(initialShowLowStockOnly: true),
             ),
           );
         },
@@ -450,6 +448,12 @@ class DashboardFinancialCostSummary extends StatelessWidget {
   /// Laba kotor (pendapatan penjualan - HPP); null menyembunyikan barisnya.
   final double? grossProfit;
 
+  /// Jumlah produk aktif beresep yang ikut dihitung; 0 berarti hanya stok retail.
+  final int activeRecipeProductCount;
+
+  /// True bila alokasi memakai fallback greedy karena belum ada riwayat penjualan.
+  final bool usedGreedyFallback;
+
   const DashboardFinancialCostSummary({
     super.key,
     required this.totalInventoryCost,
@@ -457,6 +461,8 @@ class DashboardFinancialCostSummary extends StatelessWidget {
     required this.items,
     this.cogs,
     this.grossProfit,
+    this.activeRecipeProductCount = 0,
+    this.usedGreedyFallback = false,
   });
 
   @override
@@ -522,9 +528,12 @@ class DashboardFinancialCostSummary extends StatelessWidget {
         ),
         const Divider(height: 14),
         Tooltip(
-          message:
-              localizations?.potentialProfitTooltip ??
-              'Keuntungan potensial = Pendapatan Potensial - Total Biaya Inventori',
+          message: activeRecipeProductCount > 0
+              ? (usedGreedyFallback
+                    ? 'Belum ada riwayat penjualan, memakai estimasi margin tertinggi'
+                    : 'Estimasi berdasarkan resep produk aktif ($activeRecipeProductCount produk) dan penjualan 30 hari terakhir')
+              : (localizations?.potentialProfitTooltip ??
+                    'Keuntungan potensial = Pendapatan Potensial - Total Biaya Inventori'),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
@@ -580,7 +589,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
         if (cogs != null) ...[
           const Divider(height: 14),
           DashboardFinancialSummaryItem(
-            title: 'HPP Penjualan',
+            title: 'HPP Penjualan Hari Ini',
             value: cogs!,
             color: Colors.red,
             tooltip: FinancialTooltips.cogs,
@@ -589,7 +598,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
         if (grossProfit != null) ...[
           const Divider(height: 14),
           DashboardFinancialSummaryItem(
-            title: 'Laba Kotor',
+            title: 'Laba Kotor Hari Ini',
             value: grossProfit!,
             color: grossProfit! >= 0 ? Colors.green : Colors.red,
             tooltip: FinancialTooltips.grossProfit,

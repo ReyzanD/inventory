@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import '../services/logging_service.dart';
 
 class ConnectivityService {
-  static final ConnectivityService _instance = ConnectivityService._privateConstructor();
+  static final ConnectivityService _instance =
+      ConnectivityService._privateConstructor();
   ConnectivityService._privateConstructor();
 
   // Singleton accessor
@@ -17,7 +18,8 @@ class ConnectivityService {
   bool _isPluginAvailable = false;
 
   // Stream to broadcast connectivity status
-  final StreamController<bool> _connectionStatusController = StreamController.broadcast();
+  final StreamController<bool> _connectionStatusController =
+      StreamController.broadcast();
   Stream<bool> get connectionStatus => _connectionStatusController.stream;
 
   bool _hasConnection = true; // Assume online by default
@@ -27,7 +29,7 @@ class ConnectivityService {
     try {
       // Try to initialize connectivity plugin
       _connectivity = Connectivity();
-      
+
       // Test if plugin is available by attempting a check
       try {
         await _connectivity!.checkConnectivity();
@@ -48,7 +50,9 @@ class ConnectivityService {
       } on MissingPluginException catch (e) {
         // Plugin not available on this platform
         _isPluginAvailable = false;
-        LoggingService.warning('Connectivity plugin not available on this platform: $e');
+        LoggingService.warning(
+          'Connectivity plugin not available on this platform: $e',
+        );
         // Default to online mode
         _hasConnection = true;
         _connectionStatusController.add(_hasConnection);
@@ -83,7 +87,7 @@ class ConnectivityService {
     if (!_isPluginAvailable || _connectivity == null) {
       return true; // Default to online if plugin not available
     }
-    
+
     try {
       final result = await _connectivity!.checkConnectivity();
       return result.isNotEmpty && !result.contains(ConnectivityResult.none);
@@ -105,18 +109,18 @@ class ConnectivityService {
     if (!_isPluginAvailable) {
       return; // Don't update if plugin not available
     }
-    
+
     try {
       // Check if any connection type is available (WiFi, cellular, etc.)
-      bool hasConnection = results.isNotEmpty && (
-        results.contains(ConnectivityResult.wifi) || 
-        results.contains(ConnectivityResult.mobile) || 
-        results.contains(ConnectivityResult.ethernet) ||
-        results.contains(ConnectivityResult.vpn) ||
-        results.contains(ConnectivityResult.bluetooth) ||
-        results.contains(ConnectivityResult.other)
-      );
-      
+      bool hasConnection =
+          results.isNotEmpty &&
+          (results.contains(ConnectivityResult.wifi) ||
+              results.contains(ConnectivityResult.mobile) ||
+              results.contains(ConnectivityResult.ethernet) ||
+              results.contains(ConnectivityResult.vpn) ||
+              results.contains(ConnectivityResult.bluetooth) ||
+              results.contains(ConnectivityResult.other));
+
       // Specifically check if no connection is available
       if (results.contains(ConnectivityResult.none)) {
         hasConnection = false;

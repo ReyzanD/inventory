@@ -35,20 +35,14 @@ class CashFlowReportWidget extends StatelessWidget {
             children: [
               Text(
                 'LAPORAN ARUS KAS',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 startDate != null && endDate != null
                     ? 'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
                     : 'Semua Periode',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
             ],
           ),
@@ -61,14 +55,10 @@ class CashFlowReportWidget extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                _buildCashFlowSection(
-                  'Arus Kas dari Operasi',
-                  [
-                    _CashFlowItem('Pendapatan', revenue),
-                    _CashFlowItem('Pengeluaran Operasional', -expenses),
-                  ],
-                  operatingCashFlow,
-                ),
+                _buildCashFlowSection('Arus Kas dari Operasi', [
+                  _CashFlowItem('Pendapatan', revenue),
+                  _CashFlowItem('Pengeluaran Operasional', -expenses),
+                ], operatingCashFlow),
                 const SizedBox(height: 24),
                 _buildCashFlowSection(
                   'Arus Kas dari Investasi',
@@ -105,32 +95,25 @@ class CashFlowReportWidget extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         if (items.isNotEmpty)
-          ...items.map((item) => Padding(
-                padding: const EdgeInsets.only(left: 16, bottom: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      item.label,
-                      style: TextStyle(fontSize: 14),
-                    ),
-                    Text(
-                      CurrencyUtils.formatRupiah(item.amount),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              )),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(item.label, style: TextStyle(fontSize: 14)),
+                  Text(
+                    CurrencyUtils.formatRupiah(item.amount),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ),
         const Divider(),
         _buildCashFlowRow('Total $title', total),
       ],
@@ -173,4 +156,3 @@ class _CashFlowItem {
 
   _CashFlowItem(this.label, this.amount);
 }
-

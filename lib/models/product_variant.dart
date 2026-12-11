@@ -6,7 +6,8 @@ class ProductVariant {
   final String productId;
   final String name;
   final double priceModifier; // Can be positive or negative
-  final List<ProductComponent> components; // Optional components specific to this variant
+  final List<ProductComponent>
+  components; // Optional components specific to this variant
 
   ProductVariant({
     required this.id,
@@ -37,11 +38,11 @@ class ProductVariant {
       productId: TypeConverter.toStringValue(map['productId']),
       name: TypeConverter.toStringValue(map['name']),
       priceModifier: TypeConverter.toDouble(map['priceModifier']),
-      components: (map['components'] as List<dynamic>?)
+      components:
+          (map['components'] as List<dynamic>?)
               ?.map((comp) => ProductComponent.fromMap(comp))
               .toList() ??
           [],
     );
   }
 }
-

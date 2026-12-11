@@ -4,10 +4,7 @@ import '../../models/barcode_action.dart';
 class BarcodeNotFoundDialog extends StatelessWidget {
   final String barcode;
 
-  const BarcodeNotFoundDialog({
-    super.key,
-    required this.barcode,
-  });
+  const BarcodeNotFoundDialog({super.key, required this.barcode});
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +31,8 @@ class BarcodeNotFoundDialog extends StatelessWidget {
           child: Text('Create New Product'),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pop(BarcodeAction.assignExisting),
+          onPressed: () =>
+              Navigator.of(context).pop(BarcodeAction.assignExisting),
           child: Text('Assign to Existing Product'),
         ),
       ],
@@ -48,4 +46,3 @@ class BarcodeNotFoundDialog extends StatelessWidget {
     );
   }
 }
-

@@ -36,4 +36,3 @@ extension PosTransactionItemExtensions on PosTransactionItem {
   /// Get formatted total item price as currency string
   String get formattedTotalPrice => CurrencyUtils.formatRupiah(totalItemPrice);
 }
-

@@ -8,25 +8,25 @@ class InventoryCostTrackingScreen extends StatefulWidget {
   const InventoryCostTrackingScreen({super.key});
 
   @override
-  State<InventoryCostTrackingScreen> createState() => _InventoryCostTrackingScreenState();
+  State<InventoryCostTrackingScreen> createState() =>
+      _InventoryCostTrackingScreenState();
 }
 
-class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScreen> {
+class _InventoryCostTrackingScreenState
+    extends State<InventoryCostTrackingScreen> {
   String _selectedPeriod = 'Month'; // Day, Week, Month, Year
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Inventory Cost Tracking'),
-      ),
+      appBar: AppBar(title: Text('Inventory Cost Tracking')),
       body: Consumer<InventoryProvider>(
         builder: (context, provider, child) {
           final items = provider.inventoryItems;
-          
+
           Map<String, double> costData = {};
           String periodLabel = '';
-          
+
           switch (_selectedPeriod) {
             case 'Day':
               costData = InventoryCostService.getCostByDay(items);
@@ -42,15 +42,19 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
               break;
             case 'Year':
               final yearlyCosts = InventoryCostService.getCostByYear(items);
-              costData = yearlyCosts.map((year, cost) => 
-                MapEntry(year.toString(), cost));
+              costData = yearlyCosts.map(
+                (year, cost) => MapEntry(year.toString(), cost),
+              );
               periodLabel = 'Yearly';
               break;
           }
 
-          final totalCost = costData.values.fold(0.0, (sum, cost) => sum + cost);
-          final averageCost = costData.isNotEmpty 
-              ? totalCost / costData.length 
+          final totalCost = costData.values.fold(
+            0.0,
+            (sum, cost) => sum + cost,
+          );
+          final averageCost = costData.isNotEmpty
+              ? totalCost / costData.length
               : 0.0;
           final sortedEntries = costData.entries.toList()
             ..sort((a, b) => b.value.compareTo(a.value));
@@ -67,10 +71,12 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
                     border: OutlineInputBorder(),
                   ),
                   items: ['Day', 'Week', 'Month', 'Year']
-                      .map((period) => DropdownMenuItem(
-                            value: period,
-                            child: Text(period),
-                          ))
+                      .map(
+                        (period) => DropdownMenuItem(
+                          value: period,
+                          child: Text(period),
+                        ),
+                      )
                       .toList(),
                   onChanged: (value) {
                     setState(() {
@@ -79,7 +85,7 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
                   },
                 ),
               ),
-              
+
               // Summary cards
               Padding(
                 padding: EdgeInsets.all(16),
@@ -153,11 +159,18 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey),
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
                             SizedBox(height: 16),
                             Text(
                               'No data available',
-                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                              ),
                             ),
                           ],
                         ),
@@ -172,7 +185,10 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: Colors.blue[100],
-                                child: Icon(Icons.inventory_2, color: Colors.blue),
+                                child: Icon(
+                                  Icons.inventory_2,
+                                  color: Colors.blue,
+                                ),
                               ),
                               title: Text(entry.key),
                               subtitle: Text('$periodLabel Cost'),
@@ -196,4 +212,3 @@ class _InventoryCostTrackingScreenState extends State<InventoryCostTrackingScree
     );
   }
 }
-

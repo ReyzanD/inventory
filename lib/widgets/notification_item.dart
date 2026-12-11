@@ -26,10 +26,7 @@ class NotificationItem extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            left: BorderSide(
-              width: 4,
-              color: notification.getColor(context),
-            ),
+            left: BorderSide(width: 4, color: notification.getColor(context)),
           ),
         ),
         child: ListTile(

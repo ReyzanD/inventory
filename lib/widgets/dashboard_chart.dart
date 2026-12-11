@@ -178,10 +178,7 @@ class DashboardCategoryChart extends StatelessWidget {
                 child: SizedBox(height: 190, child: pieChartWidget),
               ),
               const SizedBox(width: 16),
-              Expanded(
-                flex: 1,
-                child: legendWidget,
-              ),
+              Expanded(flex: 1, child: legendWidget),
             ],
           ),
         );

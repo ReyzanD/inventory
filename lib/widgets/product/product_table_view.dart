@@ -83,7 +83,8 @@ class _ProductTableViewState extends State<ProductTableView> {
         clipBehavior: Clip.antiAlias,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final tableWidth = constraints.maxWidth < ProductTableView._minTableWidth
+            final tableWidth =
+                constraints.maxWidth < ProductTableView._minTableWidth
                 ? ProductTableView._minTableWidth
                 : constraints.maxWidth;
             final tableContent = SizedBox(
@@ -150,10 +151,7 @@ class _ProductTableViewState extends State<ProductTableView> {
             flex: 18,
             child: Text('Margin Keuntungan', style: headerStyle),
           ),
-          Expanded(
-            flex: 12,
-            child: Text('Unit ke Target', style: headerStyle),
-          ),
+          Expanded(flex: 12, child: Text('Unit ke Target', style: headerStyle)),
           Expanded(flex: 13, child: Text('Komponen', style: headerStyle)),
           SizedBox(
             width: 124,
@@ -400,7 +398,9 @@ class _ProductTableViewState extends State<ProductTableView> {
                       _RowActionIcon(
                         icon: Icons.archive_outlined,
                         tooltip: 'Arsipkan',
-                        color: isDark ? Colors.amber[300]! : Colors.orange[700]!,
+                        color: isDark
+                            ? Colors.amber[300]!
+                            : Colors.orange[700]!,
                         onPressed: () => widget.onArchive(product),
                       ),
                     ],
@@ -473,10 +473,7 @@ class _ProductTableViewState extends State<ProductTableView> {
     required Color secondaryText,
   }) {
     if (!hasRecipe || cogs <= 0) {
-      return Text(
-        '-',
-        style: TextStyle(fontSize: 13, color: secondaryText),
-      );
+      return Text('-', style: TextStyle(fontSize: 13, color: secondaryText));
     }
 
     final rawPct = (profit / cogs) * 100;
@@ -793,11 +790,7 @@ class _MissingRecipeBadge extends StatelessWidget {
       ),
       child: Text(
         'Belum ada resep',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

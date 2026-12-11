@@ -61,7 +61,15 @@ ProfitTargetRange profitTargetRange(
     case ProfitTargetPeriod.daily:
       return ProfitTargetRange(
         today,
-        DateTime(reference.year, reference.month, reference.day, 23, 59, 59, 999),
+        DateTime(
+          reference.year,
+          reference.month,
+          reference.day,
+          23,
+          59,
+          59,
+          999,
+        ),
       );
     case ProfitTargetPeriod.weekly:
       final monday = today.subtract(Duration(days: reference.weekday - 1));
@@ -80,10 +88,7 @@ ProfitTargetRange profitTargetRange(
 
 /// Label periode untuk kartu target, mis. `Hari Ini`, `Minggu Ini (12–18/01)`,
 /// atau `Januari 2026`.
-String profitTargetRangeLabel(
-  ProfitTargetPeriod period, {
-  DateTime? now,
-}) {
+String profitTargetRangeLabel(ProfitTargetPeriod period, {DateTime? now}) {
   final reference = now ?? DateTime.now();
 
   switch (period) {

@@ -73,7 +73,9 @@ class ReportTypeSelector extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? selectedColor.withValues(alpha: isDark ? 0.3 : 0.1)
-                : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[100]),
+                : (isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.grey[100]),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected

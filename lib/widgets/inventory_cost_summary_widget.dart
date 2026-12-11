@@ -38,23 +38,37 @@ class InventoryCostSummaryWidget extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    localizations?.inventoryCostSummary ?? 'Inventory Cost Summary',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    localizations?.inventoryCostSummary ??
+                        'Inventory Cost Summary',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   Icon(Icons.arrow_forward, color: Colors.grey),
                 ],
               ),
               SizedBox(height: 16),
-              _buildCostRow(localizations?.today ?? 'Today', todayCost, Colors.blue),
+              _buildCostRow(
+                localizations?.today ?? 'Today',
+                todayCost,
+                Colors.blue,
+              ),
               SizedBox(height: 8),
-              _buildCostRow(localizations?.thisWeek ?? 'This Week', weekCost, Colors.green),
+              _buildCostRow(
+                localizations?.thisWeek ?? 'This Week',
+                weekCost,
+                Colors.green,
+              ),
               SizedBox(height: 8),
-              _buildCostRow(localizations?.thisMonth ?? 'This Month', monthCost, Colors.orange),
+              _buildCostRow(
+                localizations?.thisMonth ?? 'This Month',
+                monthCost,
+                Colors.orange,
+              ),
               SizedBox(height: 8),
-              _buildCostRow(localizations?.thisYear ?? 'This Year', yearCost, Colors.purple),
+              _buildCostRow(
+                localizations?.thisYear ?? 'This Year',
+                yearCost,
+                Colors.purple,
+              ),
             ],
           ),
         ),
@@ -66,13 +80,7 @@ class InventoryCostSummaryWidget extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[600],
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
         Text(
           CurrencyUtils.formatRupiah(cost),
           style: TextStyle(
@@ -85,4 +93,3 @@ class InventoryCostSummaryWidget extends StatelessWidget {
     );
   }
 }
-

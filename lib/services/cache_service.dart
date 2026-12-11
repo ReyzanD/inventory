@@ -49,14 +49,14 @@ class CacheService {
   List<InventoryItem>? getCachedInventoryList() {
     if (_inventoryListCache == null) return null;
     if (_inventoryCacheTimestamp == null) return null;
-    
+
     final age = DateTime.now().difference(_inventoryCacheTimestamp!);
     if (age > _cacheExpiry) {
       _inventoryListCache = null;
       _inventoryCacheTimestamp = null;
       return null;
     }
-    
+
     return _inventoryListCache;
   }
 
@@ -84,14 +84,14 @@ class CacheService {
   List<Product>? getCachedProductList() {
     if (_productListCache == null) return null;
     if (_productCacheTimestamp == null) return null;
-    
+
     final age = DateTime.now().difference(_productCacheTimestamp!);
     if (age > _cacheExpiry) {
       _productListCache = null;
       _productCacheTimestamp = null;
       return null;
     }
-    
+
     return _productListCache;
   }
 
@@ -105,14 +105,14 @@ class CacheService {
   T? getCachedComputed<T>(String key) {
     final timestamp = _computedCacheTimestamp[key];
     if (timestamp == null) return null;
-    
+
     final age = DateTime.now().difference(timestamp);
     if (age > _computedCacheExpiry) {
       _computedCache.remove(key);
       _computedCacheTimestamp.remove(key);
       return null;
     }
-    
+
     return _computedCache[key] as T?;
   }
 
@@ -178,4 +178,3 @@ class CacheService {
     };
   }
 }
-

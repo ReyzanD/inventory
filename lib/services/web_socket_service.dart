@@ -23,15 +23,11 @@ class WebSocketService {
     try {
       _channel?.sink.close();
       _channel = WebSocketChannel.connect(Uri.parse(url));
-      
-      _channel?.stream.listen(
-        _onMessage,
-        onError: _onError,
-        onDone: _onDone,
-      );
-      
+
+      _channel?.stream.listen(_onMessage, onError: _onError, onDone: _onDone);
+
       _isConnected = true;
-      
+
       // Cancel any reconnect attempts since we're now connected
       _reconnectTimer?.cancel();
     } catch (e) {
@@ -45,7 +41,7 @@ class WebSocketService {
       try {
         final data = jsonDecode(message) as Map<String, dynamic>;
         final eventType = data['event_type'];
-        
+
         switch (eventType) {
           case 'inventory_update':
             for (var callback in _inventoryUpdateCallbacks) {
@@ -86,7 +82,9 @@ class WebSocketService {
   void _scheduleReconnect() {
     _reconnectTimer = Timer.periodic(Duration(seconds: 5), (timer) {
       if (!_isConnected) {
-        connect('ws://localhost:8080/ws'); // Default URL, should be configurable
+        connect(
+          'ws://localhost:8080/ws',
+        ); // Default URL, should be configurable
       }
     });
   }
@@ -117,20 +115,14 @@ class WebSocketService {
 
   void sendInventoryUpdate(InventoryItem item) {
     if (_isConnected) {
-      final data = {
-        'event_type': 'inventory_update',
-        'item': item.toMap(),
-      };
+      final data = {'event_type': 'inventory_update', 'item': item.toMap()};
       _channel?.sink.add(jsonEncode(data));
     }
   }
 
   void sendProductUpdate(Product product) {
     if (_isConnected) {
-      final data = {
-        'event_type': 'product_update',
-        'product': product.toMap(),
-      };
+      final data = {'event_type': 'product_update', 'product': product.toMap()};
       _channel?.sink.add(jsonEncode(data));
     }
   }

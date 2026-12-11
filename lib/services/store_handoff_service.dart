@@ -255,6 +255,7 @@ class StoreHandoffService {
               'variantName': item.variantName,
               'addOnIds': item.addOnIds,
               'addOnNames': item.addOnNames,
+              'unitCogs': item.unitCogs,
             },
           )
           .toList(),
@@ -279,6 +280,7 @@ class StoreHandoffService {
         addOnNames: (item['addOnNames'] as List<dynamic>? ?? [])
             .map((name) => name.toString())
             .toList(),
+        unitCogs: (item['unitCogs'] as num?)?.toDouble(),
       );
     }).toList();
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../constants.dart';
 import '../models/inventory_item.dart';
 import '../widgets/form_widgets.dart';
 import '../utils/validation_utils.dart';
@@ -8,6 +9,7 @@ import '../utils/currency_utils.dart';
 import '../utils/provider_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
+import '../services/settings_service.dart';
 import '../models/expense.dart';
 import '../models/supplier.dart';
 import '../utils/error_handler.dart';
@@ -103,7 +105,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _quantityController = TextEditingController();
       _costPerUnitController = TextEditingController();
       _sellingPriceController = TextEditingController();
-      _lowStockThresholdController = TextEditingController(text: '5');
+      _lowStockThresholdController = TextEditingController(
+        text: editableNumber(AppConstants.defaultLowStockThreshold),
+      );
       _categoryController = TextEditingController();
       _selectedUnit = 'kg';
       _selectedCategory = 'Umum';
@@ -117,6 +121,27 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
     if (widget.inventoryItem != null) {
       _loadLinkedExpense();
+    } else {
+      _loadDefaultLowStockThreshold();
+    }
+  }
+
+  /// Item baru memakai batas stok rendah dari pengaturan, bukan angka 5 yang
+  /// ditulis mati di form. Bila pengaturan gagal dibaca, nilai bawaan tetap
+  /// dipakai agar form tidak kosong.
+  Future<void> _loadDefaultLowStockThreshold() async {
+    try {
+      final settings = await SettingsService().loadSettings();
+      if (!mounted) return;
+      final defaultText = editableNumber(AppConstants.defaultLowStockThreshold);
+      if (_lowStockThresholdController.text.trim() != defaultText) return;
+      setState(() {
+        _lowStockThresholdController.text = editableNumber(
+          settings.defaultLowStockThreshold,
+        );
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat batas stok rendah: $e');
     }
   }
 
@@ -258,8 +283,8 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         }
       }
 
-      final quantity = double.tryParse(_quantityController.text) ?? 0;
-      final costPerUnit = double.tryParse(_costPerUnitController.text) ?? 0;
+      final quantity = _quantityValue;
+      final costPerUnit = _costPerUnitValue;
       final expense = Expense(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         description: 'Pembelian Inventori: $name',
@@ -366,13 +391,14 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   }
 
   double get _quantityValue =>
-      double.tryParse(_quantityController.text.trim()) ?? 0;
+      double.tryParse(_quantityController.text.trim().replaceAll(',', '.')) ??
+      0;
 
   double get _costPerUnitValue =>
-      double.tryParse(_costPerUnitController.text.trim()) ?? 0;
+      CurrencyUtils.tryParseRupiah(_costPerUnitController.text) ?? 0;
 
   double get _sellingPriceValue =>
-      double.tryParse(_sellingPriceController.text.trim()) ?? 0;
+      CurrencyUtils.tryParseRupiah(_sellingPriceController.text) ?? 0;
 
   @override
   Widget build(BuildContext context) {

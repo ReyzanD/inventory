@@ -1,4 +1,5 @@
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../models/product.dart';
 import '../models/inventory_transaction.dart';
 
@@ -43,13 +44,11 @@ class FilterHelper {
     }).toList();
   }
 
-  /// Filter inventory items by low stock (quantity < lowStockThreshold)
+  /// Filter inventory items by the shared low-stock definition.
   static List<InventoryItem> filterInventoryByLowStock(
     List<InventoryItem> items,
   ) {
-    return items.where((item) {
-      return item.quantity < item.lowStockThreshold;
-    }).toList();
+    return items.where((item) => item.isLowStock).toList();
   }
 
   /// Filter inventory items by date range

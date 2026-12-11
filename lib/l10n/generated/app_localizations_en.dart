@@ -945,4 +945,314 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profitMarginLabel => 'Profit Margin';
+
+  @override
+  String get stockOpnameSubtitle =>
+      'Count physical stock and adjust the difference against system stock.';
+
+  @override
+  String get stockOpnameSearchLabel => 'Search ingredients';
+
+  @override
+  String get stockOpnameNoteLabel => 'Note (optional)';
+
+  @override
+  String get stockOpnameNoteHint => 'e.g. End-of-month physical count';
+
+  @override
+  String get stockOpnameCountedLabel => 'Counted';
+
+  @override
+  String stockOpnameCountedValue(int counted, int total) {
+    return '$counted / $total ingredients';
+  }
+
+  @override
+  String get stockOpnameChangedLabel => 'Changed';
+
+  @override
+  String stockOpnameChangedValue(int count) {
+    return '$count ingredients';
+  }
+
+  @override
+  String get stockOpnameDifferenceValueLabel => 'Difference value';
+
+  @override
+  String get stockOpnameInvalidInput =>
+      'Some physical stock fields are invalid. Fix them before saving.';
+
+  @override
+  String get stockOpnameEmptyTitle => 'No ingredients yet';
+
+  @override
+  String get stockOpnameEmptySubtitle =>
+      'Add ingredients in Inventory before doing a stock opname.';
+
+  @override
+  String get stockOpnameNoResultsTitle => 'No ingredients found';
+
+  @override
+  String get stockOpnameNoResultsSubtitle => 'Try another keyword.';
+
+  @override
+  String stockOpnameSystemStock(String quantity, String unit) {
+    return 'System stock: $quantity $unit';
+  }
+
+  @override
+  String get stockOpnamePhysicalStock => 'Physical stock';
+
+  @override
+  String get stockOpnameInvalidNumber => 'Invalid number';
+
+  @override
+  String get stockOpnameNotCounted => 'Not counted';
+
+  @override
+  String get stockOpnameMatches => 'Matches';
+
+  @override
+  String get stockOpnameConfirmTitle => 'Save Stock Opname?';
+
+  @override
+  String stockOpnameConfirmBody(int count, String difference) {
+    return '$count ingredients will be adjusted. Difference value: $difference.';
+  }
+
+  @override
+  String stockOpnameConfirmNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get stockOpnameConfirmHistory =>
+      'This change is recorded in stock history.';
+
+  @override
+  String get stockOpnameSavedNoDifference => 'No stock difference.';
+
+  @override
+  String stockOpnameSaved(int count) {
+    return 'Stock opname saved. $count ingredients adjusted.';
+  }
+
+  @override
+  String get stockOpnameSaveFailed => 'Failed to save stock opname';
+
+  @override
+  String get startShiftTitle => 'Start Shift';
+
+  @override
+  String get startShiftDescription =>
+      'Enter the cash in the drawer when the shift starts. This amount is used to calculate expected cash at closing.';
+
+  @override
+  String get startShiftOpeningCashLabel => 'Opening cash (Rp)';
+
+  @override
+  String get startShiftOpeningCashHint => 'e.g. 150000';
+
+  @override
+  String get startShiftOpeningCashRequired => 'Enter opening cash';
+
+  @override
+  String get shiftCashierTitle => 'Cashier Shift';
+
+  @override
+  String get shiftCashierSubtitle =>
+      'Start a shift with opening cash, then view the recap at closing.';
+
+  @override
+  String get shiftReloadTooltip => 'Reload';
+
+  @override
+  String get shiftBackToOwner => 'Back to Owner Mode';
+
+  @override
+  String get shiftNoActive =>
+      'No active shift. Enter the cash currently in the drawer (opening cash) so end-of-shift cash can be calculated.';
+
+  @override
+  String get shiftOpeningCashHint => 'Example: 200000';
+
+  @override
+  String get shiftStartButton => 'Start Shift';
+
+  @override
+  String shiftCashierLabel(String name) {
+    return 'Cashier: $name';
+  }
+
+  @override
+  String shiftStartedAt(String time) {
+    return 'Shift started: $time';
+  }
+
+  @override
+  String get shiftTransactionsLabel => 'Transactions';
+
+  @override
+  String get shiftItemsSoldLabel => 'Items sold';
+
+  @override
+  String get shiftRevenueLabel => 'Shift revenue';
+
+  @override
+  String get shiftCogsLabel => 'COGS of items sold';
+
+  @override
+  String get shiftGrossProfitLabel => 'Gross profit';
+
+  @override
+  String get shiftCashSalesLabel => 'Cash sales';
+
+  @override
+  String get shiftDrawerExpensesLabel => 'Expenses from drawer';
+
+  @override
+  String get shiftExpectedCashLabel => 'Expected cash';
+
+  @override
+  String get shiftShareReport => 'Share Shift Report';
+
+  @override
+  String get shiftEndAndRecap => 'End Shift & View Recap';
+
+  @override
+  String get shiftShareHint =>
+      'Send the file to the owner (WhatsApp, email, or drive). The owner imports it in Import Cashier Transactions; their stock is reduced according to the sales.';
+
+  @override
+  String get shiftStartInvalidCash =>
+      'Enter a valid opening cash amount (0 or more).';
+
+  @override
+  String get shiftStartFailed => 'Failed to start shift';
+
+  @override
+  String shiftStartSuccess(String amount) {
+    return 'Shift started with opening cash $amount.';
+  }
+
+  @override
+  String get shiftRecapTitle => 'Shift Recap';
+
+  @override
+  String get shiftRecapHint =>
+      'Match the expected cash with the physical cash in the drawer before closing the shift.';
+
+  @override
+  String get shiftClose => 'Close Shift';
+
+  @override
+  String get shiftEndFailed => 'Failed to close shift';
+
+  @override
+  String get shiftEndSuccess =>
+      'Shift closed. Start a new shift when the cashier opens again.';
+
+  @override
+  String get shiftSharedTitle => 'Shift shared';
+
+  @override
+  String get shiftSharedBody =>
+      'Mark this shift as finished? The next transactions will count as a new shift.';
+
+  @override
+  String get shiftLater => 'Later';
+
+  @override
+  String get shiftSharedCloseSuccess =>
+      'Shift closed. New transactions will go to the next shift.';
+
+  @override
+  String get shiftShareFailed => 'Failed to share shift report';
+
+  @override
+  String get shiftLoadFailed => 'Failed to load shift transactions';
+
+  @override
+  String get ownerPinRequiredTitle => 'Owner PIN required';
+
+  @override
+  String get ownerPinCreateTitle => 'Create Owner PIN';
+
+  @override
+  String get ownerPinChangeTitle => 'Change Owner PIN';
+
+  @override
+  String get ownerPinSetupDescription =>
+      'This PIN is required before leaving cashier mode.';
+
+  @override
+  String get ownerPinExitDescription =>
+      'Enter the owner PIN to leave cashier mode.';
+
+  @override
+  String get ownerPinNewLabel => 'New PIN (at least 4 digits)';
+
+  @override
+  String get ownerPinConfirmLabel => 'Confirm PIN';
+
+  @override
+  String get ownerPinMinLength => 'PIN must be at least 4 digits.';
+
+  @override
+  String get ownerPinMismatch => 'PIN confirmation does not match.';
+
+  @override
+  String get ownerPinSaveFailed => 'Failed to save PIN. Try again.';
+
+  @override
+  String get ownerPinSave => 'Save PIN';
+
+  @override
+  String get ownerPinWrong => 'Wrong PIN. Try again.';
+
+  @override
+  String get ownerPinVerifyAction => 'Log in';
+
+  @override
+  String get ownerPinNotSet => 'Owner PIN is not set';
+
+  @override
+  String get ownerPinIsSet => 'Owner PIN is set';
+
+  @override
+  String get ownerPinSetAction => 'Set PIN';
+
+  @override
+  String get ownerPinChangeAction => 'Change PIN';
+
+  @override
+  String get shiftNoTransactions => 'No transactions in this shift.';
+
+  @override
+  String get shiftShareText => 'Cashier shift report for the owner';
+
+  @override
+  String get shiftStoreFallback => 'Store';
+
+  @override
+  String get shiftOwnerLoginTitle => 'Sign in as Owner';
+
+  @override
+  String get shiftOwnerPinLabel => 'Owner PIN';
+
+  @override
+  String get shiftLogin => 'Sign in';
+
+  @override
+  String get shiftOwnerPinWrong => 'Incorrect owner PIN';
+
+  @override
+  String get shiftBackToOwnerTitle => 'Back to Owner Mode';
+
+  @override
+  String get shiftBackToOwnerBody =>
+      'This device will open full owner access. Continue?';
+
+  @override
+  String get shiftContinue => 'Continue';
 }

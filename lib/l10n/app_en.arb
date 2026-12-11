@@ -333,6 +333,146 @@
   "productAddOns": "Product Add-ons",
   "saveProduct": "Save Product",
   "hppLabel": "COGS",
-  "profitMarginLabel": "Profit Margin"
+  "profitMarginLabel": "Profit Margin",
+  "stockOpnameSubtitle": "Count physical stock and adjust the difference against system stock.",
+  "stockOpnameSearchLabel": "Search ingredients",
+  "stockOpnameNoteLabel": "Note (optional)",
+  "stockOpnameNoteHint": "e.g. End-of-month physical count",
+  "stockOpnameCountedLabel": "Counted",
+  "stockOpnameCountedValue": "{counted} / {total} ingredients",
+  "@stockOpnameCountedValue": {
+    "placeholders": {
+      "counted": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "stockOpnameChangedLabel": "Changed",
+  "stockOpnameChangedValue": "{count} ingredients",
+  "@stockOpnameChangedValue": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "stockOpnameDifferenceValueLabel": "Difference value",
+  "stockOpnameInvalidInput": "Some physical stock fields are invalid. Fix them before saving.",
+  "stockOpnameEmptyTitle": "No ingredients yet",
+  "stockOpnameEmptySubtitle": "Add ingredients in Inventory before doing a stock opname.",
+  "stockOpnameNoResultsTitle": "No ingredients found",
+  "stockOpnameNoResultsSubtitle": "Try another keyword.",
+  "stockOpnameSystemStock": "System stock: {quantity} {unit}",
+  "@stockOpnameSystemStock": {
+    "placeholders": {
+      "quantity": {"type": "String"},
+      "unit": {"type": "String"}
+    }
+  },
+  "stockOpnamePhysicalStock": "Physical stock",
+  "stockOpnameInvalidNumber": "Invalid number",
+  "stockOpnameNotCounted": "Not counted",
+  "stockOpnameMatches": "Matches",
+  "stockOpnameConfirmTitle": "Save Stock Opname?",
+  "stockOpnameConfirmBody": "{count} ingredients will be adjusted. Difference value: {difference}.",
+  "@stockOpnameConfirmBody": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "difference": {"type": "String"}
+    }
+  },
+  "stockOpnameConfirmNote": "Note: {note}",
+  "@stockOpnameConfirmNote": {
+    "placeholders": {
+      "note": {"type": "String"}
+    }
+  },
+  "stockOpnameConfirmHistory": "This change is recorded in stock history.",
+  "stockOpnameSavedNoDifference": "No stock difference.",
+  "stockOpnameSaved": "Stock opname saved. {count} ingredients adjusted.",
+  "@stockOpnameSaved": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "stockOpnameSaveFailed": "Failed to save stock opname",
+  "startShiftTitle": "Start Shift",
+  "startShiftDescription": "Enter the cash in the drawer when the shift starts. This amount is used to calculate expected cash at closing.",
+  "startShiftOpeningCashLabel": "Opening cash (Rp)",
+  "startShiftOpeningCashHint": "e.g. 150000",
+  "startShiftOpeningCashRequired": "Enter opening cash",
+  "shiftCashierTitle": "Cashier Shift",
+  "shiftCashierSubtitle": "Start a shift with opening cash, then view the recap at closing.",
+  "shiftReloadTooltip": "Reload",
+  "shiftBackToOwner": "Back to Owner Mode",
+  "shiftNoActive": "No active shift. Enter the cash currently in the drawer (opening cash) so end-of-shift cash can be calculated.",
+  "shiftOpeningCashHint": "Example: 200000",
+  "shiftStartButton": "Start Shift",
+  "shiftCashierLabel": "Cashier: {name}",
+  "@shiftCashierLabel": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shiftStartedAt": "Shift started: {time}",
+  "@shiftStartedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "shiftTransactionsLabel": "Transactions",
+  "shiftItemsSoldLabel": "Items sold",
+  "shiftRevenueLabel": "Shift revenue",
+  "shiftCogsLabel": "COGS of items sold",
+  "shiftGrossProfitLabel": "Gross profit",
+  "shiftCashSalesLabel": "Cash sales",
+  "shiftDrawerExpensesLabel": "Expenses from drawer",
+  "shiftExpectedCashLabel": "Expected cash",
+  "shiftShareReport": "Share Shift Report",
+  "shiftEndAndRecap": "End Shift & View Recap",
+  "shiftShareHint": "Send the file to the owner (WhatsApp, email, or drive). The owner imports it in Import Cashier Transactions; their stock is reduced according to the sales.",
+  "shiftStartInvalidCash": "Enter a valid opening cash amount (0 or more).",
+  "shiftStartFailed": "Failed to start shift",
+  "shiftStartSuccess": "Shift started with opening cash {amount}.",
+  "@shiftStartSuccess": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "shiftRecapTitle": "Shift Recap",
+  "shiftRecapHint": "Match the expected cash with the physical cash in the drawer before closing the shift.",
+  "shiftClose": "Close Shift",
+  "shiftEndFailed": "Failed to close shift",
+  "shiftEndSuccess": "Shift closed. Start a new shift when the cashier opens again.",
+  "shiftSharedTitle": "Shift shared",
+  "shiftSharedBody": "Mark this shift as finished? The next transactions will count as a new shift.",
+  "shiftLater": "Later",
+  "shiftSharedCloseSuccess": "Shift closed. New transactions will go to the next shift.",
+  "shiftShareFailed": "Failed to share shift report",
+  "shiftLoadFailed": "Failed to load shift transactions",
+  "ownerPinRequiredTitle": "Owner PIN required",
+  "ownerPinCreateTitle": "Create Owner PIN",
+  "ownerPinChangeTitle": "Change Owner PIN",
+  "ownerPinSetupDescription": "This PIN is required before leaving cashier mode.",
+  "ownerPinExitDescription": "Enter the owner PIN to leave cashier mode.",
+  "ownerPinNewLabel": "New PIN (at least 4 digits)",
+  "ownerPinConfirmLabel": "Confirm PIN",
+  "ownerPinMinLength": "PIN must be at least 4 digits.",
+  "ownerPinMismatch": "PIN confirmation does not match.",
+  "ownerPinSaveFailed": "Failed to save PIN. Try again.",
+  "ownerPinSave": "Save PIN",
+  "ownerPinWrong": "Wrong PIN. Try again.",
+  "ownerPinVerifyAction": "Log in",
+  "ownerPinNotSet": "Owner PIN is not set",
+  "ownerPinIsSet": "Owner PIN is set",
+  "ownerPinSetAction": "Set PIN",
+  "ownerPinChangeAction": "Change PIN",
+  "shiftNoTransactions": "No transactions in this shift.",
+  "shiftShareText": "Cashier shift report for the owner",
+  "shiftStoreFallback": "Store",
+  "shiftOwnerLoginTitle": "Sign in as Owner",
+  "shiftOwnerPinLabel": "Owner PIN",
+  "shiftLogin": "Sign in",
+  "shiftOwnerPinWrong": "Incorrect owner PIN",
+  "shiftBackToOwnerTitle": "Back to Owner Mode",
+  "shiftBackToOwnerBody": "This device will open full owner access. Continue?",
+  "shiftContinue": "Continue"
 }
 

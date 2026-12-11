@@ -110,7 +110,7 @@ class Expense {
     double? amount,
     ExpenseCategory? category,
     DateTime? expenseDate,
-    String? notes,
+    Object? notes = _unset,
     DateTime? dateCreated,
     String? inventoryItemId,
     String? supplierId,
@@ -122,12 +122,14 @@ class Expense {
       amount: amount ?? this.amount,
       category: category ?? this.category,
       expenseDate: expenseDate ?? this.expenseDate,
-      notes: notes ?? this.notes,
+      notes: identical(notes, _unset) ? this.notes : notes as String?,
       dateCreated: dateCreated ?? this.dateCreated,
       inventoryItemId: inventoryItemId ?? this.inventoryItemId,
       supplierId: supplierId ?? this.supplierId,
       paidFromDrawer: paidFromDrawer ?? this.paidFromDrawer,
     );
   }
+
+  static const Object _unset = Object();
 }
 

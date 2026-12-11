@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../models/inventory_item.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
@@ -76,26 +77,28 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
     List<InventoryItem> changed,
     double differenceValue,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     final note = _noteController.text.trim();
+    final noteLine = note.isEmpty
+        ? ''
+        : '\n\n${l10n.stockOpnameConfirmNote(note)}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Simpan Stock Opname?'),
+        title: Text(l10n.stockOpnameConfirmTitle),
         content: Text(
-          '${changed.length} bahan akan disesuaikan. '
-          'Selisih nilai: ${CurrencyUtils.formatRupiah(differenceValue)}.'
-          '${note.isEmpty ? '' : '\n\nCatatan: $note'}'
-          '\n\nPerubahan ini tercatat di riwayat stok.',
+          '${l10n.stockOpnameConfirmBody(changed.length, CurrencyUtils.formatRupiah(differenceValue))}'
+          '$noteLine\n\n${l10n.stockOpnameConfirmHistory}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             key: const Key('stock-opname-confirm-save'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Simpan'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -118,15 +121,15 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
       ErrorHandler.showSuccessSnackBar(
         context,
         adjusted == 0
-            ? 'Tidak ada selisih stok.'
-            : 'Stock opname disimpan. $adjusted bahan disesuaikan.',
+            ? l10n.stockOpnameSavedNoDifference
+            : l10n.stockOpnameSaved(adjusted),
       );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal menyimpan stock opname',
+        customMessage: l10n.stockOpnameSaveFailed,
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -135,6 +138,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final provider = context.watchInventoryProvider();
     final items = provider.inventoryItems;
     final counts = _collectCounts(items);
@@ -162,7 +166,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: 'Stock Opname',
-        subtitle: 'Hitung stok fisik dan sesuaikan selisih dengan stok sistem.',
+        subtitle: l10n.stockOpnameSubtitle,
         actions: [
           FilledButton.icon(
             key: const Key('stock-opname-save-button'),
@@ -176,7 +180,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined, size: 18),
-            label: const Text('Simpan'),
+            label: Text(l10n.save),
           ),
         ],
       ),
@@ -193,10 +197,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                       key: const Key('stock-opname-search-field'),
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Cari bahan',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.stockOpnameSearchLabel,
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -212,10 +216,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                     TextField(
                       key: const Key('stock-opname-note'),
                       controller: _noteController,
-                      decoration: const InputDecoration(
-                        labelText: 'Catatan (opsional)',
-                        hintText: 'mis. Hitung fisik akhir bulan',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.stockOpnameNoteLabel,
+                        hintText: l10n.stockOpnameNoteHint,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -238,19 +242,19 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
     if (provider.isLoadingInventory && items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+    final l10n = AppLocalizations.of(context)!;
     if (items.isEmpty) {
-      return const EmptyStateWidget(
+      return EmptyStateWidget(
         icon: Icons.inventory_2_outlined,
-        title: 'Belum ada bahan',
-        subtitle:
-            'Tambahkan bahan di menu Inventori sebelum melakukan stock opname.',
+        title: l10n.stockOpnameEmptyTitle,
+        subtitle: l10n.stockOpnameEmptySubtitle,
       );
     }
     if (filtered.isEmpty) {
-      return const EmptyStateWidget(
+      return EmptyStateWidget(
         icon: Icons.search_off,
-        title: 'Bahan tidak ditemukan',
-        subtitle: 'Coba kata kunci lain.',
+        title: l10n.stockOpnameNoResultsTitle,
+        subtitle: l10n.stockOpnameNoResultsSubtitle,
       );
     }
     return ListView.separated(
@@ -287,6 +291,7 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
@@ -303,12 +308,15 @@ class _SummaryCard extends StatelessWidget {
             runSpacing: 10,
             children: [
               _SummaryMetric(
-                label: 'Dihitung',
-                value: '$counted / $total bahan',
+                label: l10n.stockOpnameCountedLabel,
+                value: l10n.stockOpnameCountedValue(counted, total),
               ),
-              _SummaryMetric(label: 'Berbeda', value: '$changed bahan'),
               _SummaryMetric(
-                label: 'Nilai selisih',
+                label: l10n.stockOpnameChangedLabel,
+                value: l10n.stockOpnameChangedValue(changed),
+              ),
+              _SummaryMetric(
+                label: l10n.stockOpnameDifferenceValueLabel,
                 value: CurrencyUtils.formatRupiah(differenceValue),
               ),
             ],
@@ -316,8 +324,7 @@ class _SummaryCard extends StatelessWidget {
           if (hasInvalidInput) ...[
             const SizedBox(height: 10),
             Text(
-              'Ada kolom stok fisik yang tidak valid. Perbaiki dulu sebelum '
-              'menyimpan.',
+              l10n.stockOpnameInvalidInput,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -375,6 +382,7 @@ class _StockOpnameRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final raw = controller.text.trim();
     final counted = parseQuantity(raw);
@@ -391,8 +399,7 @@ class _StockOpnameRow extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Stok sistem: ${CurrencyUtils.formatQuantity(item.quantity)} '
-          '${item.unit}'
+          '${l10n.stockOpnameSystemStock(CurrencyUtils.formatQuantity(item.quantity), item.unit)}'
           '${item.category.isEmpty ? '' : ' · ${item.category}'}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -408,11 +415,11 @@ class _StockOpnameRow extends StatelessWidget {
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       onChanged: (_) => onChanged(),
       decoration: InputDecoration(
-        labelText: 'Stok fisik',
+        labelText: l10n.stockOpnamePhysicalStock,
         suffixText: item.unit,
         isDense: true,
         border: const OutlineInputBorder(),
-        errorText: hasError ? 'Angka tidak valid' : null,
+        errorText: hasError ? l10n.stockOpnameInvalidNumber : null,
       ),
     );
 
@@ -469,11 +476,12 @@ class _DifferenceLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final value = difference;
     if (value == null) {
       return Text(
-        'Belum dihitung',
+        l10n.stockOpnameNotCounted,
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -481,7 +489,7 @@ class _DifferenceLabel extends StatelessWidget {
     }
     if (value.abs() < 0.0000001) {
       return Text(
-        'Sesuai',
+        l10n.stockOpnameMatches,
         style: theme.textTheme.bodySmall?.copyWith(
           color: Colors.green.shade700,
           fontWeight: FontWeight.w600,

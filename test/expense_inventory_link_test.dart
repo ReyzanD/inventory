@@ -36,4 +36,18 @@ void main() {
     expect(renamed.inventoryItemId, 'item-7');
     expect(renamed.description, 'Pembelian Inventori: Gula Pasir');
   });
+
+  test('copyWith can clear notes without dropping drawer and supplier links', () {
+    final original = _expense(inventoryItemId: 'item-7').copyWith(
+      supplierId: 'supplier-3',
+      paidFromDrawer: true,
+    );
+
+    final cleared = original.copyWith(notes: null);
+
+    expect(cleared.notes, isNull);
+    expect(cleared.inventoryItemId, 'item-7');
+    expect(cleared.supplierId, 'supplier-3');
+    expect(cleared.paidFromDrawer, isTrue);
+  });
 }

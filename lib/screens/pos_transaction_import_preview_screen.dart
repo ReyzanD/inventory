@@ -18,7 +18,8 @@ class PosTransactionImportPreviewScreen extends StatefulWidget {
   });
 
   @override
-  State<PosTransactionImportPreviewScreen> createState() => _PosTransactionImportPreviewScreenState();
+  State<PosTransactionImportPreviewScreen> createState() =>
+      _PosTransactionImportPreviewScreenState();
 }
 
 class _PosTransactionImportPreviewScreenState
@@ -183,6 +184,11 @@ class _PosTransactionImportPreviewScreenState
           quantity: newQuantity,
           unitPrice: item.unitPrice,
           totalItemPrice: item.unitPrice * newQuantity,
+          variantId: item.variantId,
+          variantName: item.variantName,
+          addOnIds: item.addOnIds,
+          addOnNames: item.addOnNames,
+          unitCogs: item.unitCogs,
         );
 
         // Recalculate transaction totals
@@ -490,7 +496,9 @@ class _PosTransactionImportPreviewScreenState
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            '${transaction.items.length} item(s) • ${CurrencyUtils.formatRupiah(transaction.total)}',
+                            '${transaction.items.length} item(s) • '
+                            '${transaction.paymentMethodName} • '
+                            '${CurrencyUtils.formatRupiah(transaction.total)}',
                           ),
                           children: [
                             Padding(

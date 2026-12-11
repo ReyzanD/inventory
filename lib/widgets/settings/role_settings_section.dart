@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
+import '../security/owner_pin_dialog.dart';
 
 /// Pengaturan peran perangkat: pemilik (akses penuh) atau kasir (POS saja).
 class RoleSettingsSection extends StatelessWidget {
@@ -77,22 +79,58 @@ class RoleSettingsSection extends StatelessWidget {
                   onSettingsChanged(settings.copyWith(cashierName: value)),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              initialValue: settings.ownerPin,
-              keyboardType: TextInputType.number,
-              obscureText: true,
-              maxLength: 4,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'PIN Pemilik (opsional)',
-                helperText:
-                    'Diminta saat perangkat kembali dari mode kasir ke mode pemilik.',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lock_outline),
-                counterText: '',
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(8),
               ),
-              onChanged: (value) =>
-                  onSettingsChanged(settings.copyWith(ownerPin: value)),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          settings.ownerPin.isEmpty
+                              ? AppLocalizations.of(context)!.ownerPinNotSet
+                              : AppLocalizations.of(context)!.ownerPinIsSet,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          AppLocalizations.of(
+                            context,
+                          )!.ownerPinSetupDescription,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final hashedPin = await showOwnerPinSetupDialog(
+                        context,
+                        hasPin: settings.ownerPin.isNotEmpty,
+                      );
+                      if (hashedPin != null) {
+                        onSettingsChanged(
+                          settings.copyWith(ownerPin: hashedPin),
+                        );
+                      }
+                    },
+                    child: Text(
+                      settings.ownerPin.isEmpty
+                          ? AppLocalizations.of(context)!.ownerPinSetAction
+                          : AppLocalizations.of(context)!.ownerPinChangeAction,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Container(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/inventory_item.dart';
 import '../../utils/currency_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
 
 /// Isian satu kali restock, sebelum ditulis lewat `SupplierRestockService`.
 class RestockInput {
@@ -69,7 +70,8 @@ class _RestockDialogState extends State<RestockDialog> {
     // DropdownButton mencocokkan nilai berdasarkan identitas objek, jadi item
     // awal harus diambil dari daftar yang sama; kalau pemanggil mengirim
     // salinan lain, dialog akan gagal membangun dropdown.
-    final desired = widget.initialItem ??
+    final desired =
+        widget.initialItem ??
         (widget.items.length == 1 ? widget.items.first : null);
     if (desired != null) {
       _selectedItem = widget.items.firstWhere(
@@ -88,8 +90,11 @@ class _RestockDialogState extends State<RestockDialog> {
     super.dispose();
   }
 
-  double get _quantity => double.tryParse(_quantityController.text.trim()) ?? 0;
-  double get _unitCost => double.tryParse(_unitCostController.text.trim()) ?? 0;
+  double get _quantity =>
+      double.tryParse(_quantityController.text.trim().replaceAll(',', '.')) ??
+      0;
+  double get _unitCost =>
+      CurrencyUtils.tryParseRupiah(_unitCostController.text) ?? 0;
 
   void _submit() {
     // Validasi selalu dijalankan supaya kasir melihat alasan simpan ditolak
@@ -176,7 +181,9 @@ class _RestockDialogState extends State<RestockDialog> {
                         ),
                         onChanged: (_) => setState(() {}),
                         validator: (value) {
-                          final parsed = double.tryParse(value?.trim() ?? '');
+                          final parsed = double.tryParse(
+                            (value ?? '').trim().replaceAll(',', '.'),
+                          );
                           if (parsed == null || parsed <= 0) {
                             return 'Jumlah harus lebih dari 0';
                           }
@@ -194,12 +201,11 @@ class _RestockDialogState extends State<RestockDialog> {
                           prefixText: 'Rp ',
                           border: OutlineInputBorder(),
                         ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: const [RupiahInputFormatter()],
                         onChanged: (_) => setState(() {}),
                         validator: (value) {
-                          final parsed = double.tryParse(value?.trim() ?? '');
+                          final parsed = CurrencyUtils.tryParseRupiah(value);
                           if (parsed == null || parsed < 0) {
                             return 'Harga tidak valid';
                           }

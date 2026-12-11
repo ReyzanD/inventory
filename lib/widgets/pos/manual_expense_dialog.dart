@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/expense.dart';
+import '../../utils/currency_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
 
 /// Isian pengeluaran yang dicatat kasir dari POS.
 ///
@@ -60,7 +62,7 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
     Navigator.of(context).pop(
       ManualExpenseInput(
         description: _descriptionController.text.trim(),
-        amount: double.parse(_amountController.text.trim()),
+        amount: CurrencyUtils.tryParseRupiah(_amountController.text) ?? 0,
         category: _category,
       ),
     );
@@ -133,13 +135,12 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                     prefixText: 'Rp ',
                     border: OutlineInputBorder(),
                   ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [RupiahInputFormatter()],
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
                   validator: (value) {
-                    final parsed = double.tryParse((value ?? '').trim());
+                    final parsed = CurrencyUtils.tryParseRupiah(value);
                     if (parsed == null || parsed <= 0) {
                       return 'Nominal harus lebih dari 0';
                     }

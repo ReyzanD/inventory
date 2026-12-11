@@ -512,7 +512,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
       int savedCount = 0;
       int skippedCount = 0;
-      int processedCount = 0;
+      int failedCount = 0;
       final List<String> skippedTransactionIds = [];
 
       for (final transaction in editedTransactions) {
@@ -527,27 +527,39 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           continue;
         }
 
-        // Save transaction
-        await posService.insertPosTransaction(transaction);
-        savedCount++;
-
-        // Process transaction to update inventory
-        for (final item in transaction.items) {
-          try {
-            // Reduce inventory for each sold item with quantity and options
-            await provider.reduceInventoryForSoldProductWithQuantity(
+        // Potong stok lebih dulu; bila gagal, transaksi tidak disimpan dan
+        // potongan yang sempat terjadi dikembalikan.
+        final deductedItems = <PosTransactionItem>[];
+        try {
+          for (final item in transaction.items) {
+            await provider.reduceInventoryForSale(
               item.productId,
               item.quantity,
               variantId: item.variantId,
               addOnIds: item.addOnIds,
             );
-            processedCount++;
-          } catch (e) {
-            // Log error but continue with other items
-            LoggingService.warning(
-              'Failed to process item ${item.productId}: $e',
-            );
+            deductedItems.add(item);
           }
+
+          await posService.insertPosTransaction(transaction);
+          savedCount++;
+        } catch (e) {
+          for (final item in deductedItems) {
+            try {
+              await provider.restoreInventoryForCancelledTransaction(
+                item.productId,
+                item.quantity,
+                variantId: item.variantId,
+                addOnIds: item.addOnIds,
+              );
+            } catch (_) {
+              // Kegagalan pemulihan dicatat lewat log transaksi di bawah.
+            }
+          }
+          failedCount++;
+          LoggingService.warning(
+            'Failed to import transaction ${transaction.id}: $e',
+          );
         }
       }
 
@@ -563,22 +575,30 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           statusMessage += '\nSkipped IDs: ${skippedTransactionIds.join(", ")}';
         }
       }
-      statusMessage += ', Items processed: $processedCount';
+      if (failedCount > 0) {
+        statusMessage += ', Failed: $failedCount (incomplete stock)';
+      }
 
       setState(() {
         _statusMessage = statusMessage;
-        _statusColor = Colors.green;
+        _statusColor = (skippedCount > 0 || failedCount > 0)
+            ? Colors.orange
+            : Colors.green;
       });
 
       if (mounted) {
-        final snackBarMessage = skippedCount > 0
-            ? 'Imported $savedCount transaction(s). $skippedCount skipped (already exist).'
+        final snackBarMessage = skippedCount > 0 || failedCount > 0
+            ? 'Imported $savedCount transaction(s). '
+                  '$skippedCount skipped (already exist), '
+                  '$failedCount failed (incomplete stock).'
             : 'Successfully imported $savedCount transaction(s)';
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(snackBarMessage),
-            backgroundColor: skippedCount > 0 ? Colors.orange : Colors.green,
+            backgroundColor: (skippedCount > 0 || failedCount > 0)
+                ? Colors.orange
+                : Colors.green,
             duration: const Duration(seconds: 4),
           ),
         );

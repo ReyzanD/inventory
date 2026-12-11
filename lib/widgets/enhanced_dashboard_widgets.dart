@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 
@@ -10,7 +11,8 @@ class EnhancedStatsCard extends StatelessWidget {
   final Color? backgroundColor;
   final Color? textColor;
 
-  const EnhancedStatsCard({super.key, 
+  const EnhancedStatsCard({
+    super.key,
     required this.title,
     required this.value,
     this.backgroundColor,
@@ -50,7 +52,8 @@ class EnhancedStatsRow extends StatelessWidget {
   final int totalProducts;
   final int lowStockItems;
 
-  const EnhancedStatsRow({super.key, 
+  const EnhancedStatsRow({
+    super.key,
     required this.totalItems,
     required this.totalValue,
     required this.totalProducts,
@@ -119,7 +122,7 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
           barRods: [
             BarChartRodData(
               toY: item.quantity,
-              color: _getQuantityColor(item.quantity),
+              color: _getQuantityColor(item),
               width: 10,
             ),
           ],
@@ -182,9 +185,9 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
     );
   }
 
-  Color _getQuantityColor(double quantity) {
-    if (quantity < 10) return Colors.red;
-    if (quantity < 50) return Colors.orange;
+  Color _getQuantityColor(InventoryItem item) {
+    if (item.isLowStock) return Colors.red;
+    if (item.quantity < item.lowStockThreshold * 5) return Colors.orange;
     return Colors.green;
   }
 }
@@ -196,7 +199,7 @@ class EnhancedLowStockList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lowStockItems = items.where((item) => item.quantity < 10).toList();
+    final lowStockItems = items.where((item) => item.isLowStock).toList();
 
     if (lowStockItems.isEmpty) {
       final localizations = AppLocalizations.of(context);
@@ -232,18 +235,14 @@ class EnhancedLowStockList extends StatelessWidget {
               '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
               style: TextStyle(fontSize: 10),
             ),
-            trailing: Builder(
-              builder: (context) {
-                final localizations = AppLocalizations.of(context);
-                return Text(
-                  localizations?.lowStockThreshold ?? '< 10',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
-                  ),
-                );
-              },
+            trailing: Text(
+              '< ${CurrencyUtils.formatQuantity(item.lowStockThreshold)} '
+              '${item.unit}',
+              style: TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
             ),
           );
         },

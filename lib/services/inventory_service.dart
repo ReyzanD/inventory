@@ -1,9 +1,10 @@
 import '../models/inventory_item.dart';
+import '../models/inventory_transaction.dart';
 import '../models/product.dart';
 import 'local_database_service.dart';
 import 'inventory_service_interface.dart';
 
-class InventoryService implements IInventoryService {
+class InventoryService implements IInventoryService, IAtomicInventoryAdjuster {
   final LocalDatabaseService _localService = LocalDatabaseService();
 
   @override
@@ -58,6 +59,17 @@ class InventoryService implements IInventoryService {
   @override
   Future<void> setProductArchived(String id, DateTime? archivedAt) async {
     await _localService.setProductArchived(id, archivedAt);
+  }
+
+  @override
+  Future<void> applyInventoryAdjustments({
+    required List<InventoryItem> updatedItems,
+    required List<InventoryTransaction> transactions,
+  }) async {
+    await _localService.applyInventoryAdjustments(
+      updatedItems: updatedItems,
+      transactions: transactions,
+    );
   }
 
   @override

@@ -172,6 +172,13 @@ void main() {
       },
     );
 
+    test('stok tepat di batas tidak dianggap rendah', () async {
+      final prefs = _FakeNotificationPreferences();
+      final notifier = await _buildNotifier(prefs, quantity: 5);
+
+      expect(notifier.state.notifications, isEmpty);
+    });
+
     test('tandai semua dibaca menyimpan seluruh ID', () async {
       final prefs = _FakeNotificationPreferences();
       final notifier = await _buildNotifier(prefs);

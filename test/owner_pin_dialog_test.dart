@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/providers/settings_provider.dart';
+import 'package:inventory/services/owner_pin_service.dart';
 import 'package:inventory/services/settings_service.dart';
 import 'package:inventory/widgets/security/owner_pin_dialog.dart';
 
@@ -17,12 +18,19 @@ class _StubSettingsService extends SettingsService {
   Future<bool> saveSettings(AppSettings newSettings) async => true;
 }
 
-Widget _harness(String pin, {required Future<void> Function(BuildContext) onTap}) {
+Widget _harness(
+  String pin, {
+  required Future<void> Function(BuildContext) onTap,
+}) {
   return ProviderScope(
     overrides: [
       settingsProvider.overrideWith(
         (ref) => SettingsNotifier(
-          _StubSettingsService(AppSettings(ownerPin: pin)),
+          _StubSettingsService(
+            AppSettings(
+              ownerPin: pin.isEmpty ? '' : OwnerPinService.hashPin(pin),
+            ),
+          ),
         ),
       ),
     ],
@@ -145,6 +153,8 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold)),
     );
-    expect(container.read(settingsProvider).ownerPin, '1234');
+    final storedPin = container.read(settingsProvider).ownerPin;
+    expect(storedPin, isNot('1234'));
+    expect(OwnerPinService.verifyPin('1234', storedPin), isTrue);
   });
 }

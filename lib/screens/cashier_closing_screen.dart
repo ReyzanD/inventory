@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../models/expense.dart';
 import '../models/inventory_item.dart';
@@ -13,6 +14,7 @@ import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../utils/list_extensions.dart';
+import '../widgets/security/owner_pin_dialog.dart';
 import '../widgets/shell/shell_models.dart';
 
 /// Layar kasir untuk memulai shift dengan modal awal, melihat ringkasan
@@ -101,7 +103,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal memuat transaksi shift',
+        customMessage: AppLocalizations.of(context)!.shiftLoadFailed,
       );
     }
   }
@@ -153,13 +155,11 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   double get _grossProfit => _total - _cogs;
 
   Future<void> _startShift() async {
+    final l10n = AppLocalizations.of(context)!;
     final raw = _openingCashController.text.trim().replaceAll('.', '');
     final openingCash = double.tryParse(raw.replaceAll(',', '.'));
     if (openingCash == null || openingCash < 0) {
-      ErrorHandler.showWarningToast(
-        context,
-        'Masukkan modal awal yang valid (0 atau lebih).',
-      );
+      ErrorHandler.showWarningToast(context, l10n.shiftStartInvalidCash);
       return;
     }
 
@@ -170,8 +170,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     if (!success) {
       ErrorHandler.showErrorSnackBar(
         context,
-        Exception('Gagal'),
-        customMessage: 'Gagal memulai shift',
+        Exception(l10n.shiftStartFailed),
+        customMessage: l10n.shiftStartFailed,
       );
       return;
     }
@@ -181,35 +181,38 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     if (!mounted) return;
     ErrorHandler.showSuccessSnackBar(
       context,
-      'Shift dimulai dengan modal ${CurrencyUtils.formatRupiah(openingCash)}.',
+      l10n.shiftStartSuccess(CurrencyUtils.formatRupiah(openingCash)),
     );
   }
 
   Future<void> _endShift() async {
+    final l10n = AppLocalizations.of(context)!;
     final settings = ref.read(settingsProvider);
     final expectedCash = _expectedCash;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rekap Shift'),
+        title: Text(l10n.shiftRecapTitle),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _recapRow('Modal awal', settings.shiftOpeningCash),
-              _recapRow('Pendapatan shift', _total),
-              _recapRow('HPP barang terjual', _cogs),
-              _recapRow('Laba kotor', _grossProfit, bold: true),
+              _recapRow(
+                l10n.startShiftOpeningCashLabel,
+                settings.shiftOpeningCash,
+              ),
+              _recapRow(l10n.shiftRevenueLabel, _total),
+              _recapRow(l10n.shiftCogsLabel, _cogs),
+              _recapRow(l10n.shiftGrossProfitLabel, _grossProfit, bold: true),
               const Divider(height: 20),
-              _recapRow('Penjualan tunai', _cashSales),
+              _recapRow(l10n.shiftCashSalesLabel, _cashSales),
               if (_drawerExpenseTotal > 0)
-                _recapRow('Pengeluaran dari kas', -_drawerExpenseTotal),
-              _recapRow('Uang kas seharusnya', expectedCash, bold: true),
+                _recapRow(l10n.shiftDrawerExpensesLabel, -_drawerExpenseTotal),
+              _recapRow(l10n.shiftExpectedCashLabel, expectedCash, bold: true),
               const SizedBox(height: 12),
               Text(
-                'Cocokkan "Uang kas seharusnya" dengan uang fisik di kasir '
-                'sebelum menutup shift.',
+                l10n.shiftRecapHint,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -218,11 +221,11 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Tutup Shift'),
+            child: Text(l10n.shiftClose),
           ),
         ],
       ),
@@ -234,18 +237,15 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     if (!success) {
       ErrorHandler.showErrorSnackBar(
         context,
-        Exception('Gagal'),
-        customMessage: 'Gagal menutup shift',
+        Exception(l10n.shiftEndFailed),
+        customMessage: l10n.shiftEndFailed,
       );
       return;
     }
 
     await _loadTransactions();
     if (!mounted) return;
-    ErrorHandler.showSuccessSnackBar(
-      context,
-      'Shift ditutup. Mulai shift baru saat kasir kembali buka.',
-    );
+    ErrorHandler.showSuccessSnackBar(context, l10n.shiftEndSuccess);
   }
 
   Widget _recapRow(String label, double value, {bool bold = false}) {
@@ -268,11 +268,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   }
 
   Future<void> _shareShift() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_transactions.isEmpty) {
-      ErrorHandler.showWarningToast(
-        context,
-        'Belum ada transaksi pada shift ini.',
-      );
+      ErrorHandler.showWarningToast(context, l10n.shiftNoTransactions);
       return;
     }
 
@@ -296,28 +294,22 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         filename,
         isJson: true,
       );
-      await _exportService.shareExportFile(
-        file,
-        text: 'Laporan shift kasir untuk pemilik',
-      );
+      await _exportService.shareExportFile(file, text: l10n.shiftShareText);
 
       if (!mounted) return;
       final closeShift = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Shift sudah dibagikan'),
-          content: const Text(
-            'Tandai shift ini selesai? Transaksi berikutnya akan dihitung '
-            'sebagai shift baru.',
-          ),
+          title: Text(l10n.shiftSharedTitle),
+          content: Text(l10n.shiftSharedBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Nanti'),
+              child: Text(l10n.shiftLater),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Tutup Shift'),
+              child: Text(l10n.shiftClose),
             ),
           ],
         ),
@@ -328,17 +320,14 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         if (!mounted) return;
         await _loadTransactions();
         if (!mounted) return;
-        ErrorHandler.showSuccessSnackBar(
-          context,
-          'Shift ditutup. Transaksi baru akan masuk ke shift berikutnya.',
-        );
+        ErrorHandler.showSuccessSnackBar(context, l10n.shiftSharedCloseSuccess);
       }
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal membagikan laporan shift',
+        customMessage: l10n.shiftShareFailed,
       );
     } finally {
       if (mounted) setState(() => _isSharing = false);
@@ -346,70 +335,14 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   }
 
   Future<void> _backToOwner() async {
-    final settings = ref.read(settingsProvider);
-    if (settings.ownerPin.isNotEmpty) {
-      final controller = TextEditingController();
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Masuk sebagai Pemilik'),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 4,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'PIN Pemilik',
-              counterText: '',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.pop(context, controller.text == settings.ownerPin),
-              child: const Text('Masuk'),
-            ),
-          ],
-        ),
-      );
-      controller.dispose();
-      if (ok != true) {
-        if (ok == false && mounted) {
-          ErrorHandler.showErrorSnackBar(
-            context,
-            Exception('PIN salah'),
-            customMessage: 'PIN pemilik salah',
-          );
-        }
-        return;
-      }
-    } else {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Kembali ke Mode Pemilik'),
-          content: const Text(
-            'Perangkat ini akan membuka akses penuh pemilik. Lanjutkan?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Lanjutkan'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await confirmOwnerPin(
+      context,
+      title: l10n.shiftOwnerLoginTitle,
+      description: l10n.ownerPinExitDescription,
+      actionLabel: l10n.shiftLogin,
+    );
+    if (!ok || !mounted) return;
 
     await ref.read(settingsProvider.notifier).updateStoreRole('owner');
     if (!mounted) return;
@@ -418,18 +351,21 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsProvider);
     final active = settings.shiftStartedAtMillis > 0;
     final start = _shiftStart();
-    final store = settings.storeName.isEmpty ? 'Toko' : settings.storeName;
+    final store = settings.storeName.isEmpty
+        ? l10n.shiftStoreFallback
+        : settings.storeName;
 
     return Scaffold(
       appBar: PageHeader(
-        title: 'Shift Kasir',
-        subtitle: 'Mulai shift dengan modal awal, lalu lihat rekap saat tutup.',
+        title: l10n.shiftCashierTitle,
+        subtitle: l10n.shiftCashierSubtitle,
         actions: [
           IconButton(
-            tooltip: 'Muat ulang',
+            tooltip: l10n.shiftReloadTooltip,
             onPressed: _isLoading ? null : _loadTransactions,
             icon: const Icon(Icons.refresh),
           ),
@@ -448,7 +384,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
             OutlinedButton.icon(
               onPressed: _backToOwner,
               icon: const Icon(Icons.admin_panel_settings_outlined),
-              label: const Text('Kembali ke Mode Pemilik'),
+              label: Text(l10n.shiftBackToOwner),
             ),
           ],
         ),
@@ -457,6 +393,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   }
 
   List<Widget> _buildStartShift(BuildContext context, String store) {
+    final l10n = AppLocalizations.of(context)!;
     return [
       Card(
         child: Padding(
@@ -471,10 +408,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Belum ada shift aktif. Masukkan uang tunai yang ada di kasir '
-                'saat ini (modal awal) supaya uang akhir shift bisa dihitung.',
-              ),
+              Text(l10n.shiftNoActive),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('shift-opening-cash-field'),
@@ -482,11 +416,11 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Modal awal (Rp)',
-                  hintText: 'Contoh: 200000',
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.startShiftOpeningCashLabel,
+                  hintText: l10n.shiftOpeningCashHint,
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                  border: const OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _startShift(),
               ),
@@ -497,7 +431,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   key: const Key('shift-start-button'),
                   onPressed: _startShift,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Mulai Shift'),
+                  label: Text(l10n.shiftStartButton),
                 ),
               ),
             ],
@@ -513,6 +447,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     DateTime start,
     String store,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     return [
       Card(
         child: Padding(
@@ -528,11 +463,13 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Kasir: ${settings.cashierName.isEmpty ? '-' : settings.cashierName}',
+                l10n.shiftCashierLabel(
+                  settings.cashierName.isEmpty ? '-' : settings.cashierName,
+                ),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               Text(
-                'Shift mulai: ${_formatDateTime(start)}',
+                l10n.shiftStartedAt(_formatDateTime(start)),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const Divider(height: 24),
@@ -550,7 +487,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                       child: _summaryTile(
                         context,
                         '${_transactions.length}',
-                        'Transaksi',
+                        l10n.shiftTransactionsLabel,
                         Icons.receipt_long_outlined,
                       ),
                     ),
@@ -558,7 +495,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                       child: _summaryTile(
                         context,
                         '$_itemCount',
-                        'Item terjual',
+                        l10n.shiftItemsSoldLabel,
                         Icons.local_mall_outlined,
                       ),
                     ),
@@ -577,7 +514,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'Pendapatan shift',
+                        l10n.shiftRevenueLabel,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       Text(
@@ -592,12 +529,18 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _recapRow('Modal awal', settings.shiftOpeningCash),
-                _recapRow('HPP barang terjual', _cogs),
-                _recapRow('Laba kotor', _grossProfit, bold: true),
+                _recapRow(
+                  l10n.startShiftOpeningCashLabel,
+                  settings.shiftOpeningCash,
+                ),
+                _recapRow(l10n.shiftCogsLabel, _cogs),
+                _recapRow(l10n.shiftGrossProfitLabel, _grossProfit, bold: true),
                 if (_drawerExpenseTotal > 0)
-                  _recapRow('Pengeluaran dari kas', -_drawerExpenseTotal),
-                _recapRow('Uang kas seharusnya', _expectedCash),
+                  _recapRow(
+                    l10n.shiftDrawerExpensesLabel,
+                    -_drawerExpenseTotal,
+                  ),
+                _recapRow(l10n.shiftExpectedCashLabel, _expectedCash),
               ],
             ],
           ),
@@ -616,20 +559,18 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                 ),
               )
             : const Icon(Icons.ios_share),
-        label: const Text('Bagikan Laporan Shift'),
+        label: Text(l10n.shiftShareReport),
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         key: const Key('shift-end-button'),
         onPressed: _isLoading ? null : _endShift,
         icon: const Icon(Icons.lock_clock_outlined),
-        label: const Text('Akhiri Shift & Lihat Rekap'),
+        label: Text(l10n.shiftEndAndRecap),
       ),
       const SizedBox(height: 8),
       Text(
-        'Kirim file ke pemilik (WhatsApp, email, atau drive). Pemilik '
-        'mengimpornya di menu Impor Transaksi Kasir; stok pemilik ikut '
-        'berkurang sesuai penjualan.',
+        l10n.shiftShareHint,
         style: Theme.of(context).textTheme.bodySmall,
         textAlign: TextAlign.center,
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/form_preview_utils.dart';
+import '../utils/rupiah_input_formatter.dart';
 
 class CurrencyTextFormField extends StatelessWidget {
   final TextEditingController? controller;
@@ -27,7 +28,10 @@ class CurrencyTextFormField extends StatelessWidget {
         border: OutlineInputBorder(),
         prefixText: 'Rp ',
       ),
-      keyboardType: TextInputType.numberWithOptions(decimal: withDecimals),
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        RupiahInputFormatter(allowDecimal: withDecimals),
+      ],
       validator: validator,
       onChanged: onChanged,
     );

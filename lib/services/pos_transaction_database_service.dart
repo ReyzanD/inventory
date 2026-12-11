@@ -37,8 +37,13 @@ class PosTransactionDatabaseService {
           'totalItemPrice': item.totalItemPrice,
           'variantId': item.variantId,
           'variantName': item.variantName,
-          'addonIds': item.addOnIds.isNotEmpty ? jsonEncode(item.addOnIds) : null,
-          'addonNames': item.addOnNames.isNotEmpty ? jsonEncode(item.addOnNames) : null,
+          'addonIds': item.addOnIds.isNotEmpty
+              ? jsonEncode(item.addOnIds)
+              : null,
+          'addonNames': item.addOnNames.isNotEmpty
+              ? jsonEncode(item.addOnNames)
+              : null,
+          'unitCogs': item.unitCogs,
         });
       }
     });
@@ -66,13 +71,15 @@ class PosTransactionDatabaseService {
       final List<PosTransactionItem> items = itemMaps.map((itemMap) {
         final addOnIdsStr = itemMap['addonIds'] as String?;
         final addOnNamesStr = itemMap['addonNames'] as String?;
-        final List<String> addOnIds = addOnIdsStr != null && addOnIdsStr.isNotEmpty
+        final List<String> addOnIds =
+            addOnIdsStr != null && addOnIdsStr.isNotEmpty
             ? List<String>.from(jsonDecode(addOnIdsStr))
             : [];
-        final List<String> addOnNames = addOnNamesStr != null && addOnNamesStr.isNotEmpty
+        final List<String> addOnNames =
+            addOnNamesStr != null && addOnNamesStr.isNotEmpty
             ? List<String>.from(jsonDecode(addOnNamesStr))
             : [];
-        
+
         return PosTransactionItem(
           productId: itemMap['productId'] as String,
           productName: itemMap['productName'] as String,
@@ -83,6 +90,7 @@ class PosTransactionDatabaseService {
           variantName: itemMap['variantName'] as String?,
           addOnIds: addOnIds,
           addOnNames: addOnNames,
+          unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
         );
       }).toList();
 
@@ -134,13 +142,15 @@ class PosTransactionDatabaseService {
       final List<PosTransactionItem> items = itemMaps.map((itemMap) {
         final addOnIdsStr = itemMap['addonIds'] as String?;
         final addOnNamesStr = itemMap['addonNames'] as String?;
-        final List<String> addOnIds = addOnIdsStr != null && addOnIdsStr.isNotEmpty
+        final List<String> addOnIds =
+            addOnIdsStr != null && addOnIdsStr.isNotEmpty
             ? List<String>.from(jsonDecode(addOnIdsStr))
             : [];
-        final List<String> addOnNames = addOnNamesStr != null && addOnNamesStr.isNotEmpty
+        final List<String> addOnNames =
+            addOnNamesStr != null && addOnNamesStr.isNotEmpty
             ? List<String>.from(jsonDecode(addOnNamesStr))
             : [];
-        
+
         return PosTransactionItem(
           productId: itemMap['productId'] as String,
           productName: itemMap['productName'] as String,
@@ -151,6 +161,7 @@ class PosTransactionDatabaseService {
           variantName: itemMap['variantName'] as String?,
           addOnIds: addOnIds,
           addOnNames: addOnNames,
+          unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
         );
       }).toList();
 
@@ -202,6 +213,7 @@ class PosTransactionDatabaseService {
         quantity: itemMap['quantity'] as int,
         unitPrice: (itemMap['unitPrice'] as num).toDouble(),
         totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
+        unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
       );
     }).toList();
 

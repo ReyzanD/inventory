@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'dart:async';
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../models/product.dart';
 import '../models/inventory_notification.dart';
 import '../models/inventory_transaction.dart';
@@ -275,8 +276,8 @@ class InventoryProvider extends ChangeNotifier {
     List<InventoryNotification> notifications = [];
 
     for (final item in _inventoryItems) {
-      // Use item-specific low stock threshold
-      if (item.quantity <= item.lowStockThreshold) {
+      // Satu definisi stok rendah untuk seluruh aplikasi.
+      if (item.isLowStock) {
         final notification = InventoryNotification.lowStock(
           id: 'low_stock_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
           itemName: item.name,
@@ -456,7 +457,9 @@ class InventoryProvider extends ChangeNotifier {
     final reason = trimmedNote.isEmpty
         ? 'Stock opname'
         : 'Stock opname: $trimmedNote';
-    var adjusted = 0;
+    final updatedItems = <InventoryItem>[];
+    final transactions = <InventoryTransaction>[];
+    final timestamp = DateTime.now();
 
     try {
       for (final item in List<InventoryItem>.from(_inventoryItems)) {
@@ -469,38 +472,46 @@ class InventoryProvider extends ChangeNotifier {
         final difference = counted - item.quantity;
         if (difference.abs() < 0.0000001) continue;
 
-        final updatedItem = InventoryItem(
-          id: item.id,
-          name: item.name,
-          description: item.description,
-          quantity: counted,
-          unit: item.unit,
-          costPerUnit: item.costPerUnit,
-          sellingPricePerUnit: item.sellingPricePerUnit,
-          dateAdded: item.dateAdded,
-          category: item.category,
-          lowStockThreshold: item.lowStockThreshold,
-          expiryDate: item.expiryDate,
-          supplierId: item.supplierId,
+        updatedItems.add(
+          InventoryItem(
+            id: item.id,
+            name: item.name,
+            description: item.description,
+            quantity: counted,
+            unit: item.unit,
+            costPerUnit: item.costPerUnit,
+            sellingPricePerUnit: item.sellingPricePerUnit,
+            dateAdded: item.dateAdded,
+            category: item.category,
+            lowStockThreshold: item.lowStockThreshold,
+            expiryDate: item.expiryDate,
+            supplierId: item.supplierId,
+          ),
         );
-        await _inventoryService.updateInventoryItem(updatedItem);
-        _cacheService.invalidateInventoryItem(item.id);
-
-        await _auditService.logTransaction(
-          inventoryItemId: item.id,
-          itemName: item.name,
-          type: difference > 0
-              ? TransactionType.addition
-              : TransactionType.deduction,
-          quantity: difference.abs(),
-          unit: item.unit,
-          reason: reason,
-          userId: AppConstants.defaultUserId,
+        transactions.add(
+          InventoryTransaction(
+            id: '${timestamp.microsecondsSinceEpoch}_opname_${updatedItems.length}',
+            inventoryItemId: item.id,
+            itemName: item.name,
+            type: difference > 0
+                ? TransactionType.addition
+                : TransactionType.deduction,
+            quantity: difference.abs(),
+            unit: item.unit,
+            reason: reason,
+            timestamp: timestamp,
+            userId: AppConstants.defaultUserId,
+          ),
         );
-        adjusted++;
       }
 
-      if (adjusted > 0) {
+      if (updatedItems.isNotEmpty) {
+        // Satu transaksi database: bila satu item gagal, tidak ada perubahan
+        // yang tersimpan dan stok di UI tetap sesuai kondisi sebelumnya.
+        await _commitInventoryAdjustments(updatedItems, transactions);
+        for (final item in updatedItems) {
+          _cacheService.invalidateInventoryItem(item.id);
+        }
         _cacheService.invalidateInventoryCache();
         await loadInventoryItems(forceRefresh: true);
       }
@@ -509,7 +520,124 @@ class InventoryProvider extends ChangeNotifier {
       rethrow;
     }
 
-    return adjusted;
+    return updatedItems.length;
+  }
+
+  /// Menulis perubahan stok beserta riwayatnya secara atomik bila layanan
+  /// mendukungnya. Implementasi uji lama tetap memakai jalur per item.
+  Future<void> _commitInventoryAdjustments(
+    List<InventoryItem> updatedItems,
+    List<InventoryTransaction> transactions,
+  ) async {
+    final service = _inventoryService;
+    if (service is IAtomicInventoryAdjuster) {
+      final atomic = service as IAtomicInventoryAdjuster;
+      await atomic.applyInventoryAdjustments(
+        updatedItems: updatedItems,
+        transactions: transactions,
+      );
+      return;
+    }
+
+    for (final item in updatedItems) {
+      await service.updateInventoryItem(item);
+    }
+    for (final transaction in transactions) {
+      await _auditService.logTransaction(
+        inventoryItemId: transaction.inventoryItemId,
+        itemName: transaction.itemName,
+        type: transaction.type,
+        quantity: transaction.quantity,
+        unit: transaction.unit,
+        reason: transaction.reason,
+        userId: transaction.userId,
+      );
+    }
+  }
+
+  Future<InventoryItem?> _findInventoryItem(String id) async {
+    try {
+      return _inventoryItems.firstWhere((item) => item.id == id);
+    } catch (_) {
+      return _inventoryService.getInventoryItemById(id);
+    }
+  }
+
+  /// Memotong stok untuk satu baris penjualan sebagai satu transaksi database.
+  ///
+  /// Berbeda dari [reduceInventoryForSoldProductWithQuantity], kegagalan
+  /// komponen dilempar ke pemanggil. Pos memakai ini sebelum menyimpan
+  /// transaksi, sehingga penjualan tidak pernah tersimpan tanpa potongan stok.
+  Future<void> reduceInventoryForSale(
+    String productId,
+    int quantity, {
+    String? variantId,
+    List<String>? addOnIds,
+  }) async {
+    Product? product;
+    try {
+      product = _products.firstWhere((p) => p.id == productId);
+    } catch (_) {
+      product = await _inventoryService.getProductById(productId);
+    }
+    if (product == null) return; // Produk tanpa kaitan inventori.
+
+    final components = product.componentsForSale(
+      variantId: variantId,
+      addOnIds: addOnIds,
+    );
+    final updates = <String, InventoryItem>{};
+    final transactions = <InventoryTransaction>[];
+    final timestamp = DateTime.now();
+
+    for (final component in components) {
+      if (component.quantityNeeded <= 0) continue;
+
+      final current =
+          updates[component.inventoryItemId] ??
+          await _findInventoryItem(component.inventoryItemId);
+      if (current == null) {
+        throw StateError(
+          'Bahan untuk ${product.name} tidak ditemukan di inventori',
+        );
+      }
+
+      final adjustedComponent = ProductComponent(
+        inventoryItemId: component.inventoryItemId,
+        quantityNeeded: component.quantityNeeded * quantity,
+        unit: component.unit,
+      );
+      final amount = InventoryReductionHelper.calculateReductionAmount(
+        current,
+        adjustedComponent,
+      );
+      updates[current.id] = InventoryReductionHelper.createReducedItem(
+        current,
+        amount,
+      );
+      transactions.add(
+        InventoryTransaction(
+          id: '${timestamp.microsecondsSinceEpoch}_sale_${transactions.length}',
+          inventoryItemId: current.id,
+          itemName: current.name,
+          type: TransactionType.deduction,
+          quantity: amount,
+          unit: current.unit,
+          reason: 'Used in product: ${product.name}',
+          timestamp: timestamp,
+          userId: AppConstants.defaultUserId,
+        ),
+      );
+    }
+
+    if (updates.isEmpty) return;
+
+    await _commitInventoryAdjustments(updates.values.toList(), transactions);
+    for (final id in updates.keys) {
+      _cacheService.invalidateInventoryItem(id);
+    }
+    _cacheService.invalidateInventoryCache();
+    await loadInventoryItems(forceRefresh: true);
   }
 
   Future<void> deleteInventoryItem(String id) async {
@@ -865,13 +993,27 @@ class InventoryProvider extends ChangeNotifier {
 
   // Calculate COGS for a product
   double calculateProductCogs(String productId) {
+    return calculateProductCogsForItem(productId);
+  }
+
+  /// HPP satu unit untuk produk + varian + add-on yang dijual, memakai harga
+  /// bahan saat ini. Dipakai sebagai snapshot saat transaksi dibuat.
+  double calculateProductCogsForItem(
+    String productId, {
+    String? variantId,
+    List<String>? addOnIds,
+  }) {
     try {
       final product = _products.firstWhere((p) => p.id == productId);
 
       // Create a map of inventory items for quick lookup
       final inventoryMap = _inventoryItems.toMapById();
 
-      return product.calculateCogs(inventoryMap);
+      return product.calculateCogsWithOptions(
+        inventory: inventoryMap,
+        variantId: variantId,
+        addOnIds: addOnIds,
+      );
     } catch (e) {
       // Product not found
       return 0.0;

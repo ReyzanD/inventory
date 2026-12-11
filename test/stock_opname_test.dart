@@ -226,4 +226,48 @@ void main() {
     await pumpAsync(tester, rounds: 10);
     provider.dispose();
   });
+
+  testWidgets('stock opname follows the English locale', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final provider = InventoryProvider.forTesting(InventoryService());
+    await tester.runAsync(() => provider.init());
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const StockOpnameScreen(),
+        ),
+      ),
+    );
+
+    await pumpUntil(
+      tester,
+      () async => find.text('Biji Kopi').evaluate().isNotEmpty,
+    );
+
+    expect(
+      find.text(
+        'Count physical stock and adjust the difference against system stock.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Search ingredients'), findsOneWidget);
+    expect(find.text('Physical stock'), findsWidgets);
+    expect(find.textContaining('System stock:'), findsWidgets);
+    expect(find.text('0 / 4 ingredients'), findsOneWidget);
+
+    await pumpAsync(tester, rounds: 20);
+    await tester.pump(const Duration(seconds: 3));
+    await pumpAsync(tester, rounds: 10);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpAsync(tester, rounds: 10);
+    provider.dispose();
+  });
 }

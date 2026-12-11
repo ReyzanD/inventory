@@ -953,4 +953,314 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profitMarginLabel => 'Margin Keuntungan';
+
+  @override
+  String get stockOpnameSubtitle =>
+      'Hitung stok fisik dan sesuaikan selisih dengan stok sistem.';
+
+  @override
+  String get stockOpnameSearchLabel => 'Cari bahan';
+
+  @override
+  String get stockOpnameNoteLabel => 'Catatan (opsional)';
+
+  @override
+  String get stockOpnameNoteHint => 'mis. Hitung fisik akhir bulan';
+
+  @override
+  String get stockOpnameCountedLabel => 'Dihitung';
+
+  @override
+  String stockOpnameCountedValue(int counted, int total) {
+    return '$counted / $total bahan';
+  }
+
+  @override
+  String get stockOpnameChangedLabel => 'Berbeda';
+
+  @override
+  String stockOpnameChangedValue(int count) {
+    return '$count bahan';
+  }
+
+  @override
+  String get stockOpnameDifferenceValueLabel => 'Nilai selisih';
+
+  @override
+  String get stockOpnameInvalidInput =>
+      'Ada kolom stok fisik yang tidak valid. Perbaiki dulu sebelum menyimpan.';
+
+  @override
+  String get stockOpnameEmptyTitle => 'Belum ada bahan';
+
+  @override
+  String get stockOpnameEmptySubtitle =>
+      'Tambahkan bahan di menu Inventori sebelum melakukan stock opname.';
+
+  @override
+  String get stockOpnameNoResultsTitle => 'Bahan tidak ditemukan';
+
+  @override
+  String get stockOpnameNoResultsSubtitle => 'Coba kata kunci lain.';
+
+  @override
+  String stockOpnameSystemStock(String quantity, String unit) {
+    return 'Stok sistem: $quantity $unit';
+  }
+
+  @override
+  String get stockOpnamePhysicalStock => 'Stok fisik';
+
+  @override
+  String get stockOpnameInvalidNumber => 'Angka tidak valid';
+
+  @override
+  String get stockOpnameNotCounted => 'Belum dihitung';
+
+  @override
+  String get stockOpnameMatches => 'Sesuai';
+
+  @override
+  String get stockOpnameConfirmTitle => 'Simpan Stock Opname?';
+
+  @override
+  String stockOpnameConfirmBody(int count, String difference) {
+    return '$count bahan akan disesuaikan. Selisih nilai: $difference.';
+  }
+
+  @override
+  String stockOpnameConfirmNote(String note) {
+    return 'Catatan: $note';
+  }
+
+  @override
+  String get stockOpnameConfirmHistory =>
+      'Perubahan ini tercatat di riwayat stok.';
+
+  @override
+  String get stockOpnameSavedNoDifference => 'Tidak ada selisih stok.';
+
+  @override
+  String stockOpnameSaved(int count) {
+    return 'Stock opname disimpan. $count bahan disesuaikan.';
+  }
+
+  @override
+  String get stockOpnameSaveFailed => 'Gagal menyimpan stock opname';
+
+  @override
+  String get startShiftTitle => 'Mulai Shift';
+
+  @override
+  String get startShiftDescription =>
+      'Masukkan jumlah uang tunai di kasir saat shift dimulai. Angka ini dipakai untuk menghitung uang kas seharusnya saat tutup shift.';
+
+  @override
+  String get startShiftOpeningCashLabel => 'Modal awal (Rp)';
+
+  @override
+  String get startShiftOpeningCashHint => 'mis. 150000';
+
+  @override
+  String get startShiftOpeningCashRequired => 'Masukkan modal awal';
+
+  @override
+  String get shiftCashierTitle => 'Shift Kasir';
+
+  @override
+  String get shiftCashierSubtitle =>
+      'Mulai shift dengan modal awal, lalu lihat rekap saat tutup.';
+
+  @override
+  String get shiftReloadTooltip => 'Muat ulang';
+
+  @override
+  String get shiftBackToOwner => 'Kembali ke Mode Pemilik';
+
+  @override
+  String get shiftNoActive =>
+      'Belum ada shift aktif. Masukkan uang tunai yang ada di kasir saat ini (modal awal) supaya uang akhir shift bisa dihitung.';
+
+  @override
+  String get shiftOpeningCashHint => 'Contoh: 200000';
+
+  @override
+  String get shiftStartButton => 'Mulai Shift';
+
+  @override
+  String shiftCashierLabel(String name) {
+    return 'Kasir: $name';
+  }
+
+  @override
+  String shiftStartedAt(String time) {
+    return 'Shift mulai: $time';
+  }
+
+  @override
+  String get shiftTransactionsLabel => 'Transaksi';
+
+  @override
+  String get shiftItemsSoldLabel => 'Item terjual';
+
+  @override
+  String get shiftRevenueLabel => 'Pendapatan shift';
+
+  @override
+  String get shiftCogsLabel => 'HPP barang terjual';
+
+  @override
+  String get shiftGrossProfitLabel => 'Laba kotor';
+
+  @override
+  String get shiftCashSalesLabel => 'Penjualan tunai';
+
+  @override
+  String get shiftDrawerExpensesLabel => 'Pengeluaran dari kas';
+
+  @override
+  String get shiftExpectedCashLabel => 'Uang kas seharusnya';
+
+  @override
+  String get shiftShareReport => 'Bagikan Laporan Shift';
+
+  @override
+  String get shiftEndAndRecap => 'Akhiri Shift & Lihat Rekap';
+
+  @override
+  String get shiftShareHint =>
+      'Kirim file ke pemilik (WhatsApp, email, atau drive). Pemilik mengimpornya di menu Impor Transaksi Kasir; stok pemilik ikut berkurang sesuai penjualan.';
+
+  @override
+  String get shiftStartInvalidCash =>
+      'Masukkan modal awal yang valid (0 atau lebih).';
+
+  @override
+  String get shiftStartFailed => 'Gagal memulai shift';
+
+  @override
+  String shiftStartSuccess(String amount) {
+    return 'Shift dimulai dengan modal $amount.';
+  }
+
+  @override
+  String get shiftRecapTitle => 'Rekap Shift';
+
+  @override
+  String get shiftRecapHint =>
+      'Cocokkan uang kas seharusnya dengan uang fisik di kasir sebelum menutup shift.';
+
+  @override
+  String get shiftClose => 'Tutup Shift';
+
+  @override
+  String get shiftEndFailed => 'Gagal menutup shift';
+
+  @override
+  String get shiftEndSuccess =>
+      'Shift ditutup. Mulai shift baru saat kasir kembali buka.';
+
+  @override
+  String get shiftSharedTitle => 'Shift sudah dibagikan';
+
+  @override
+  String get shiftSharedBody =>
+      'Tandai shift ini selesai? Transaksi berikutnya akan dihitung sebagai shift baru.';
+
+  @override
+  String get shiftLater => 'Nanti';
+
+  @override
+  String get shiftSharedCloseSuccess =>
+      'Shift ditutup. Transaksi baru akan masuk ke shift berikutnya.';
+
+  @override
+  String get shiftShareFailed => 'Gagal membagikan laporan shift';
+
+  @override
+  String get shiftLoadFailed => 'Gagal memuat transaksi shift';
+
+  @override
+  String get ownerPinRequiredTitle => 'PIN Pemilik diperlukan';
+
+  @override
+  String get ownerPinCreateTitle => 'Buat PIN Pemilik';
+
+  @override
+  String get ownerPinChangeTitle => 'Ganti PIN Pemilik';
+
+  @override
+  String get ownerPinSetupDescription =>
+      'PIN ini diminta sebelum keluar dari mode kasir.';
+
+  @override
+  String get ownerPinExitDescription =>
+      'Masukkan PIN pemilik untuk keluar dari mode kasir.';
+
+  @override
+  String get ownerPinNewLabel => 'PIN baru (minimal 4 angka)';
+
+  @override
+  String get ownerPinConfirmLabel => 'Ulangi PIN';
+
+  @override
+  String get ownerPinMinLength => 'PIN minimal 4 angka.';
+
+  @override
+  String get ownerPinMismatch => 'Ulangi PIN tidak sama.';
+
+  @override
+  String get ownerPinSaveFailed => 'Gagal menyimpan PIN. Coba lagi.';
+
+  @override
+  String get ownerPinSave => 'Simpan PIN';
+
+  @override
+  String get ownerPinWrong => 'PIN salah. Coba lagi.';
+
+  @override
+  String get ownerPinVerifyAction => 'Masuk';
+
+  @override
+  String get ownerPinNotSet => 'PIN Pemilik belum diatur';
+
+  @override
+  String get ownerPinIsSet => 'PIN Pemilik sudah diatur';
+
+  @override
+  String get ownerPinSetAction => 'Atur PIN';
+
+  @override
+  String get ownerPinChangeAction => 'Ganti PIN';
+
+  @override
+  String get shiftNoTransactions => 'Belum ada transaksi pada shift ini.';
+
+  @override
+  String get shiftShareText => 'Laporan shift kasir untuk pemilik';
+
+  @override
+  String get shiftStoreFallback => 'Toko';
+
+  @override
+  String get shiftOwnerLoginTitle => 'Masuk sebagai Pemilik';
+
+  @override
+  String get shiftOwnerPinLabel => 'PIN Pemilik';
+
+  @override
+  String get shiftLogin => 'Masuk';
+
+  @override
+  String get shiftOwnerPinWrong => 'PIN pemilik salah';
+
+  @override
+  String get shiftBackToOwnerTitle => 'Kembali ke Mode Pemilik';
+
+  @override
+  String get shiftBackToOwnerBody =>
+      'Perangkat ini akan membuka akses penuh pemilik. Lanjutkan?';
+
+  @override
+  String get shiftContinue => 'Lanjutkan';
 }

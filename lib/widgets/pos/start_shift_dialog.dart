@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Dialog untuk memulai shift kasir langsung dari POS.
 ///
 /// Mengembalikan modal awal tunai yang diisi kasir, atau null bila dibatalkan.
@@ -35,10 +37,11 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
     return AlertDialog(
-      title: const Text('Mulai Shift'),
+      title: Text(l10n.startShiftTitle),
       content: SizedBox(
         width: 420,
         child: Form(
@@ -48,9 +51,7 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Masukkan jumlah uang tunai di kasir saat shift dimulai. '
-                'Angka ini dipakai untuk menghitung uang kas seharusnya saat '
-                'tutup shift.',
+                l10n.startShiftDescription,
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
@@ -60,17 +61,17 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Modal awal (Rp)',
-                  hintText: 'mis. 150000',
+                decoration: InputDecoration(
+                  labelText: l10n.startShiftOpeningCashLabel,
+                  hintText: l10n.startShiftOpeningCashHint,
                   prefixText: 'Rp ',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Masukkan modal awal';
+                    return l10n.startShiftOpeningCashRequired;
                   }
                   return null;
                 },
@@ -82,12 +83,12 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           key: const Key('start-shift-confirm'),
           onPressed: _submit,
-          child: const Text('Mulai Shift'),
+          child: Text(l10n.startShiftTitle),
         ),
       ],
     );

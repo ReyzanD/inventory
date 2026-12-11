@@ -25,9 +25,18 @@ class PosExportService {
         'Tax',
         'Discount',
         'Total',
+        // Kolom tambahan; file lama tanpa kolom ini tetap bisa diimpor.
+        'Payment Method',
+        'Variant ID',
+        'Variant Name',
+        'Add-on IDs',
+        'Add-on Names',
+        'Unit COGS',
       ],
       // Data rows - flatten transactions with items
-      ...transactions.expand((transaction) => transaction.items.map((item) => [
+      ...transactions.expand(
+        (transaction) => transaction.items.map(
+          (item) => [
             transaction.id,
             transaction.transactionDate.millisecondsSinceEpoch,
             item.productId,
@@ -39,7 +48,15 @@ class PosExportService {
             transaction.tax,
             transaction.discount,
             transaction.total,
-          ])),
+            transaction.paymentMethod.name,
+            item.variantId ?? '',
+            item.variantName ?? '',
+            item.addOnIds.isEmpty ? '' : jsonEncode(item.addOnIds),
+            item.addOnNames.isEmpty ? '' : jsonEncode(item.addOnNames),
+            item.unitCogs ?? '',
+          ],
+        ),
+      ),
     ]);
     return csv;
   }
@@ -48,21 +65,35 @@ class PosExportService {
   Future<String> exportTransactionsToJson(
     List<PosTransaction> transactions,
   ) async {
-    final jsonList = transactions.map((t) => {
-      'id': t.id,
-      'date': t.transactionDate.millisecondsSinceEpoch,
-      'subtotal': t.subtotal,
-      'tax': t.tax,
-      'discount': t.discount,
-      'total': t.total,
-      'items': t.items.map((item) => {
-        'productId': item.productId,
-        'productName': item.productName,
-        'quantity': item.quantity,
-        'unitPrice': item.unitPrice,
-        'totalItemPrice': item.totalItemPrice,
-      }).toList(),
-    }).toList();
+    final jsonList = transactions
+        .map(
+          (t) => {
+            'id': t.id,
+            'date': t.transactionDate.millisecondsSinceEpoch,
+            'subtotal': t.subtotal,
+            'tax': t.tax,
+            'discount': t.discount,
+            'total': t.total,
+            'paymentMethod': t.paymentMethod.name,
+            'items': t.items
+                .map(
+                  (item) => {
+                    'productId': item.productId,
+                    'productName': item.productName,
+                    'quantity': item.quantity,
+                    'unitPrice': item.unitPrice,
+                    'totalItemPrice': item.totalItemPrice,
+                    'variantId': item.variantId,
+                    'variantName': item.variantName,
+                    'addOnIds': item.addOnIds,
+                    'addOnNames': item.addOnNames,
+                    'unitCogs': item.unitCogs,
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList();
     return jsonEncode(jsonList);
   }
 
@@ -101,9 +132,7 @@ class PosExportService {
   }
 
   /// Export and share transactions as CSV
-  Future<void> exportAndShareCsv(
-    List<PosTransaction> transactions,
-  ) async {
+  Future<void> exportAndShareCsv(List<PosTransaction> transactions) async {
     try {
       final csv = await exportTransactionsToCsv(transactions);
       final timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -117,9 +146,7 @@ class PosExportService {
   }
 
   /// Export and share transactions as JSON
-  Future<void> exportAndShareJson(
-    List<PosTransaction> transactions,
-  ) async {
+  Future<void> exportAndShareJson(List<PosTransaction> transactions) async {
     try {
       final json = await exportTransactionsToJson(transactions);
       final timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -132,4 +159,3 @@ class PosExportService {
     }
   }
 }
-

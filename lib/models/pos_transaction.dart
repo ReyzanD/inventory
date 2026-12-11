@@ -19,6 +19,13 @@ class PosTransactionItem {
   final List<String> addOnIds; // Selected add-on IDs
   final List<String> addOnNames; // Selected add-on names (for display)
 
+  /// HPP per unit saat transaksi terjadi.
+  ///
+  /// Disimpan supaya laporan lama tidak ikut berubah ketika harga bahan atau
+  /// resep diubah hari ini. Null pada transaksi lama: laporan memakai HPP
+  /// saat ini sebagai cadangan.
+  final double? unitCogs;
+
   PosTransactionItem({
     required this.productId,
     required this.productName,
@@ -29,7 +36,34 @@ class PosTransactionItem {
     this.variantName,
     this.addOnIds = const [],
     this.addOnNames = const [],
+    this.unitCogs,
   });
+
+  PosTransactionItem copyWith({
+    String? productId,
+    String? productName,
+    int? quantity,
+    double? unitPrice,
+    double? totalItemPrice,
+    String? variantId,
+    String? variantName,
+    List<String>? addOnIds,
+    List<String>? addOnNames,
+    double? unitCogs,
+  }) {
+    return PosTransactionItem(
+      productId: productId ?? this.productId,
+      productName: productName ?? this.productName,
+      quantity: quantity ?? this.quantity,
+      unitPrice: unitPrice ?? this.unitPrice,
+      totalItemPrice: totalItemPrice ?? this.totalItemPrice,
+      variantId: variantId ?? this.variantId,
+      variantName: variantName ?? this.variantName,
+      addOnIds: addOnIds ?? this.addOnIds,
+      addOnNames: addOnNames ?? this.addOnNames,
+      unitCogs: unitCogs ?? this.unitCogs,
+    );
+  }
 
   // Helper method to check if two items are the same (same product + variant + add-ons)
   bool isSameItem(PosTransactionItem other) {

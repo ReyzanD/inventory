@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
@@ -62,7 +63,7 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
 
         final items = _filtered(provider.inventoryItems);
         final lowStockCount = provider.inventoryItems
-            .where((item) => item.quantity < item.lowStockThreshold)
+            .where((item) => item.isLowStock)
             .length;
 
         return Scaffold(
@@ -153,8 +154,7 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
                               const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final item = items[index];
-                            final isLow =
-                                item.quantity < item.lowStockThreshold;
+                            final isLow = item.isLowStock;
                             return Card(
                               margin: EdgeInsets.zero,
                               child: ListTile(

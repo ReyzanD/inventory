@@ -4,6 +4,7 @@ import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../models/product_addon.dart';
 import '../utils/validation_utils.dart';
+import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'package:uuid/uuid.dart';
@@ -39,15 +40,15 @@ class FormSaveHelper {
               id: existingItem.id,
               name: ValidationUtils.sanitizeString(name),
               description: ValidationUtils.sanitizeString(description),
-              quantity: double.parse(quantity),
+              quantity: _parseDecimal(quantity),
               unit: unit,
-              costPerUnit: double.parse(costPerUnit),
+              costPerUnit: CurrencyUtils.tryParseRupiah(costPerUnit) ?? 0,
               sellingPricePerUnit: sellingPrice.isNotEmpty
-                  ? double.parse(sellingPrice)
+                  ? CurrencyUtils.tryParseRupiah(sellingPrice)
                   : null,
               dateAdded: existingItem.dateAdded,
               category: category,
-              lowStockThreshold: double.parse(lowStockThreshold),
+              lowStockThreshold: _parseDecimal(lowStockThreshold),
               expiryDate: expiryDate,
               // Supplier bisa dipilih di form; saat tidak dipilih, kaitan yang
               // sudah ada dipertahankan (mis. dari alur restock).
@@ -57,15 +58,15 @@ class FormSaveHelper {
               id: Uuid().v4(),
               name: ValidationUtils.sanitizeString(name),
               description: ValidationUtils.sanitizeString(description),
-              quantity: double.parse(quantity),
+              quantity: _parseDecimal(quantity),
               unit: unit,
-              costPerUnit: double.parse(costPerUnit),
+              costPerUnit: CurrencyUtils.tryParseRupiah(costPerUnit) ?? 0,
               sellingPricePerUnit: sellingPrice.isNotEmpty
-                  ? double.parse(sellingPrice)
+                  ? CurrencyUtils.tryParseRupiah(sellingPrice)
                   : null,
               dateAdded: DateTime.now(),
               category: category,
-              lowStockThreshold: double.parse(lowStockThreshold),
+              lowStockThreshold: _parseDecimal(lowStockThreshold),
               expiryDate: expiryDate,
               supplierId: supplierId,
             );
@@ -145,7 +146,7 @@ class FormSaveHelper {
               id: existingProduct.id,
               name: ValidationUtils.sanitizeString(name),
               description: ValidationUtils.sanitizeString(description),
-              sellingPrice: double.parse(sellingPrice),
+              sellingPrice: CurrencyUtils.tryParseRupiah(sellingPrice) ?? 0,
               components: components,
               dateCreated: existingProduct.dateCreated,
               category: category,
@@ -157,7 +158,7 @@ class FormSaveHelper {
               id: newProductId,
               name: ValidationUtils.sanitizeString(name),
               description: ValidationUtils.sanitizeString(description),
-              sellingPrice: double.parse(sellingPrice),
+              sellingPrice: CurrencyUtils.tryParseRupiah(sellingPrice) ?? 0,
               components: components,
               dateCreated: DateTime.now(),
               category: category,
@@ -202,4 +203,8 @@ class FormSaveHelper {
       return false;
     }
   }
+}
+
+double _parseDecimal(String value) {
+  return double.tryParse(value.trim().replaceAll(',', '.')) ?? 0;
 }

@@ -98,7 +98,6 @@ class FinancialService {
 
     final products = await productLoader();
     final inventoryItems = await inventoryLoader();
-    if (products.isEmpty || inventoryItems.isEmpty) return 0.0;
 
     final productsById = <String, Product>{
       for (final product in products) product.id: product,
@@ -110,14 +109,16 @@ class FinancialService {
     var cogs = 0.0;
     for (final transaction in transactions) {
       for (final item in transaction.items) {
-        final product = productsById[item.productId];
-        if (product == null) continue;
-
-        final unitCogs = product.calculateCogsWithOptions(
-          inventory: inventoryById,
-          variantId: item.variantId,
-          addOnIds: item.addOnIds,
-        );
+        // Transaksi baru membawa HPP saat penjualan terjadi. Transaksi lama
+        // yang belum punya snapshot memakai harga bahan saat ini.
+        final unitCogs =
+            item.unitCogs ??
+            productsById[item.productId]?.calculateCogsWithOptions(
+              inventory: inventoryById,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
+            ) ??
+            0.0;
         cogs += unitCogs * item.quantity;
       }
     }

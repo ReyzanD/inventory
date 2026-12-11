@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
 import '../providers/inventory_provider.dart';
 import '../services/local_database_service.dart';
+import '../services/logging_service.dart';
 import '../services/pos_import_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
@@ -121,6 +122,7 @@ class _CashierTransactionsImportScreenState
 
       var saved = 0;
       var skipped = 0;
+      var failed = 0;
       for (final transaction in edited) {
         final exists = await posService.transactionExists(transaction.id);
         if (exists) {
@@ -128,20 +130,39 @@ class _CashierTransactionsImportScreenState
           continue;
         }
 
-        await posService.insertPosTransaction(transaction);
-        saved++;
-
-        for (final item in transaction.items) {
-          try {
-            await provider.reduceInventoryForSoldProductWithQuantity(
+        // Potong stok lebih dulu; transaksi yang stoknya gagal diproses tidak
+        // disimpan supaya rekap kas dan stok tetap konsisten.
+        final deductedItems = <PosTransactionItem>[];
+        try {
+          for (final item in transaction.items) {
+            await provider.reduceInventoryForSale(
               item.productId,
               item.quantity,
               variantId: item.variantId,
               addOnIds: item.addOnIds,
             );
-          } catch (_) {
-            // Produk tanpa komponen bahan tetap boleh diimpor.
+            deductedItems.add(item);
           }
+
+          await posService.insertPosTransaction(transaction);
+          saved++;
+        } catch (e) {
+          for (final item in deductedItems) {
+            try {
+              await provider.restoreInventoryForCancelledTransaction(
+                item.productId,
+                item.quantity,
+                variantId: item.variantId,
+                addOnIds: item.addOnIds,
+              );
+            } catch (_) {
+              // Stok yang tidak bisa dipulihkan tetap tercatat di log di bawah.
+            }
+          }
+          failed++;
+          LoggingService.warning(
+            'Impor transaksi ${transaction.id} dilewati: $e',
+          );
         }
       }
 
@@ -152,14 +173,18 @@ class _CashierTransactionsImportScreenState
         _lastShift = shift;
         _lastResult =
             '$saved transaksi diimpor'
-            '${skipped > 0 ? ', $skipped dilewati (sudah ada)' : ''}.';
+            '${skipped > 0 ? ', $skipped dilewati (sudah ada)' : ''}'
+            '${failed > 0 ? ', $failed gagal (stok tidak lengkap)' : ''}.';
       });
-      ErrorHandler.showSuccessSnackBar(
-        context,
-        skipped > 0
-            ? 'Impor selesai: $saved baru, $skipped sudah ada.'
-            : 'Impor selesai: $saved transaksi.',
-      );
+      final summary =
+          '$saved transaksi diimpor'
+          '${skipped > 0 ? ', $skipped sudah ada' : ''}'
+          '${failed > 0 ? ', $failed gagal karena stok' : ''}.';
+      if (failed > 0) {
+        ErrorHandler.showWarningToast(context, summary);
+      } else {
+        ErrorHandler.showSuccessSnackBar(context, summary);
+      }
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
@@ -177,7 +202,8 @@ class _CashierTransactionsImportScreenState
     return Scaffold(
       appBar: const PageHeader(
         title: 'Impor Transaksi Kasir',
-        subtitle: 'Terima file shift dari kasir agar penjualan masuk ke laporan.',
+        subtitle:
+            'Terima file shift dari kasir agar penjualan masuk ke laporan.',
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

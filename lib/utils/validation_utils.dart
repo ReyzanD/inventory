@@ -1,3 +1,5 @@
+import 'currency_utils.dart';
+
 /// Validation utilities for inventory app
 class ValidationUtils {
   /// Validate item name
@@ -28,7 +30,7 @@ class ValidationUtils {
       return 'Jumlah wajib diisi';
     }
 
-    final numValue = double.tryParse(value);
+    final numValue = double.tryParse(value.trim().replaceAll(',', '.'));
     if (numValue == null) {
       return 'Masukkan angka yang valid';
     }
@@ -51,7 +53,7 @@ class ValidationUtils {
       return 'Harga wajib diisi';
     }
 
-    final numValue = double.tryParse(value);
+    final numValue = CurrencyUtils.tryParseRupiah(value);
     if (numValue == null) {
       return 'Masukkan angka yang valid';
     }
@@ -74,7 +76,7 @@ class ValidationUtils {
       return '$fieldName wajib diisi';
     }
 
-    final numValue = double.tryParse(value);
+    final numValue = double.tryParse(value.trim().replaceAll(',', '.'));
     if (numValue == null) {
       return 'Masukkan angka yang valid untuk $fieldName';
     }

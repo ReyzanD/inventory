@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'
-    hide Consumer, Provider;
+import 'package:flutter_riverpod/flutter_riverpod.dart' hide Consumer, Provider;
 import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
 import '../models/open_bill.dart';
@@ -454,6 +453,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   }
 
   Future<void> _startShift() async {
+    final l10n = AppLocalizations.of(context)!;
     final openingCash = await StartShiftDialog.show(context);
     if (openingCash == null || !mounted) return;
 
@@ -464,16 +464,15 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     if (!success) {
       ErrorHandler.showErrorSnackBar(
         context,
-        Exception('Gagal memulai shift'),
-        customMessage: 'Gagal memulai shift',
+        Exception(l10n.shiftStartFailed),
+        customMessage: l10n.shiftStartFailed,
       );
       return;
     }
 
     ErrorHandler.showSuccessSnackBar(
       context,
-      'Shift dimulai dengan modal awal '
-      '${CurrencyUtils.formatRupiah(openingCash)}.',
+      l10n.shiftStartSuccess(CurrencyUtils.formatRupiah(openingCash)),
     );
   }
 
@@ -483,51 +482,65 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     // Show payment method selection dialog
     final paymentMethod = await _showPaymentMethodDialog();
     if (paymentMethod == null) return; // User cancelled
+    if (!mounted) return;
+
+    // Ambil provider inventori lebih dulu: HPP per item disalin ke transaksi
+    // agar laporan historis tidak berubah saat harga bahan berubah.
+    InventoryProvider? inventoryProvider;
+    try {
+      inventoryProvider = Provider.of<InventoryProvider>(
+        context,
+        listen: false,
+      );
+    } catch (e) {
+      // InventoryProvider tidak tersedia pada mode POS mandiri.
+      LoggingService.warning('POS: InventoryProvider tidak tersedia: $e');
+    }
+
+    final items = _cart.map((cartItem) {
+      return cartItem.copyWith(
+        unitCogs: inventoryProvider?.calculateProductCogsForItem(
+          cartItem.productId,
+          variantId: cartItem.variantId,
+          addOnIds: cartItem.addOnIds,
+        ),
+      );
+    }).toList();
 
     // Process transaction - no inventory check now
     final transaction = PosTransaction.create(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       // Salin list: _cart dikosongkan setelah transaksi, dan kalau referensinya
       // ikut tersimpan, struk serta data transaksi jadi tanpa item.
-      items: List<PosTransactionItem>.from(_cart),
+      items: items,
       taxRate: _taxRate / 100,
       discount: _discount,
       paymentMethod: paymentMethod,
     );
 
+    // Baris yang stoknya sudah terpotong, untuk dikembalikan bila penyimpanan
+    // transaksi gagal di tengah jalan.
+    final deductedItems = <PosTransactionItem>[];
+
     try {
-      // Save transaction to database
       final posService = await _databaseService.posTransactionService;
+
+      // Potong stok lebih dulu. Bila salah satu baris gagal, penjualan tidak
+      // disimpan sehingga tidak ada transaksi tanpa potongan stok.
+      if (inventoryProvider != null) {
+        for (final cartItem in _cart) {
+          await inventoryProvider.reduceInventoryForSale(
+            cartItem.productId,
+            cartItem.quantity,
+            variantId: cartItem.variantId,
+            addOnIds: cartItem.addOnIds,
+          );
+          deductedItems.add(cartItem);
+        }
+      }
+
       await posService.insertPosTransaction(transaction);
       if (!mounted) return;
-
-      // Potong stok lewat InventoryProvider supaya satuan resep dikonversi
-      // ke satuan inventori dan varian/add-on ikut terhitung.
-      try {
-        final inventoryProvider = Provider.of<InventoryProvider>(
-          context,
-          listen: false,
-        );
-        for (final cartItem in _cart) {
-          try {
-            await inventoryProvider.reduceInventoryForSoldProductWithQuantity(
-              cartItem.productId,
-              cartItem.quantity,
-              variantId: cartItem.variantId,
-              addOnIds: cartItem.addOnIds,
-            );
-          } catch (e) {
-            // Produk tanpa resep tetap boleh dijual; stoknya memang tidak
-            // berkurang. Kesalahan lain dicatat supaya tidak hilang diam-diam.
-            LoggingService.warning(
-              'POS: gagal memotong stok ${cartItem.productName}: $e',
-            );
-          }
-        }
-      } catch (e) {
-        // InventoryProvider tidak tersedia pada mode POS mandiri.
-        LoggingService.warning('POS: InventoryProvider tidak tersedia: $e');
-      }
 
       // Clear cart
       setState(() {
@@ -579,11 +592,34 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         );
       }
     } catch (e) {
+      // Kembalikan stok yang sempat terpotong agar tidak hilang tanpa
+      // transaksi yang tersimpan.
+      if (inventoryProvider != null) {
+        for (final item in deductedItems) {
+          try {
+            await inventoryProvider.restoreInventoryForCancelledTransaction(
+              item.productId,
+              item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
+            );
+          } catch (restoreError) {
+            LoggingService.severe(
+              'POS: gagal mengembalikan stok ${item.productName}: '
+              '$restoreError',
+            );
+          }
+        }
+      }
+
+      LoggingService.severe('POS: transaksi dibatalkan: $e');
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to save transaction',
+        customMessage:
+            'Transaksi tidak disimpan karena stok gagal diproses. '
+            'Periksa stok bahan lalu coba lagi.',
       );
     }
   }
@@ -1333,7 +1369,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                     key: const Key('pos-start-shift-button'),
                     onPressed: _startShift,
                     icon: const Icon(Icons.lock_open, size: 18),
-                    label: const Text('Mulai Shift'),
+                    label: Text(localizations.startShiftTitle),
                     style: FilledButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(
@@ -1346,7 +1382,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                     key: const Key('pos-start-shift-button'),
                     onPressed: _startShift,
                     icon: const Icon(Icons.lock_open),
-                    tooltip: 'Mulai Shift',
+                    tooltip: localizations.startShiftTitle,
                   ),
           // Only show scanner button in PRO flavor
           if (hasScanner) ...[

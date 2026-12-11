@@ -5,6 +5,7 @@ import '../services/audit_service.dart';
 import '../services/logging_service.dart';
 import '../services/notification_preference_service.dart';
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../models/product.dart';
 import '../models/inventory_notification.dart';
 import '../models/inventory_transaction.dart';
@@ -80,6 +81,7 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
 
   Set<String> _readNotificationIds = <String>{};
   Set<String> _dismissedNotificationIds = <String>{};
+  bool _isRefreshingNotifications = false;
 
   InventoryNotifier(
     this._inventoryService,
@@ -259,6 +261,23 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
     }
   }
 
+  /// Memuat ulang stok dan produk dari database lalu menghitung peringatan.
+  ///
+  /// Layar notifikasi memakai notifier ini, sedangkan POS, inventori, dan
+  /// stock opname menulis lewat `InventoryProvider`. Tanpa muat ulang, angka
+  /// peringatan di sini tetap memakai data saat aplikasi dibuka.
+  Future<void> refreshNotificationsFromDatabase() async {
+    if (_isRefreshingNotifications) return;
+    _isRefreshingNotifications = true;
+    try {
+      await loadInventoryItems();
+      // loadProducts juga memanggil checkNotifications setelah datanya siap.
+      await loadProducts();
+    } finally {
+      _isRefreshingNotifications = false;
+    }
+  }
+
   Future<void> checkNotifications() async {
     state = state.copyWith(isLoadingNotifications: true);
     try {
@@ -345,8 +364,8 @@ class InventoryNotifier extends StateNotifier<InventoryState> {
     List<InventoryNotification> notifications = [];
 
     for (final item in state.inventoryItems) {
-      // Use item-specific low stock threshold
-      if (item.quantity <= item.lowStockThreshold) {
+      // Satu definisi stok rendah untuk seluruh aplikasi.
+      if (item.isLowStock) {
         final notification = InventoryNotification.lowStock(
           // ID stabil agar status baca/dismiss bertahan antar pengecekan.
           id: 'low_stock_${item.id}',

@@ -11,6 +11,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'local_database_service.dart';
 import 'logging_service.dart';
+import 'owner_pin_service.dart';
 
 /// Thrown when a backup cannot be created or a restore file is not usable.
 class BackupException implements Exception {
@@ -664,7 +665,15 @@ class BackupService {
         case 'double':
           if (value is num) await prefs.setDouble(key, value.toDouble());
         case 'string':
-          if (value is String) await prefs.setString(key, value);
+          if (value is String) {
+            final stored =
+                key == 'ownerPin' &&
+                    value.isNotEmpty &&
+                    !OwnerPinService.isHashed(value)
+                ? OwnerPinService.hashPin(value)
+                : value;
+            await prefs.setString(key, stored);
+          }
         case 'stringList':
           if (value is List) {
             await prefs.setStringList(key, value.whereType<String>().toList());

@@ -27,14 +27,16 @@ class TransactionItemEditor extends StatelessWidget {
       child: ListTile(
         title: Text(
           item.productName,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Product ID: ${item.productId}'),
+            if (item.variantName != null && item.variantName!.isNotEmpty)
+              Text('Variant: ${item.variantName}'),
+            if (item.addOnNames.isNotEmpty)
+              Text('Add-ons: ${item.addOnNames.join(', ')}'),
             Text(
               'Qty: ${item.quantity} × ${CurrencyUtils.formatRupiah(item.unitPrice)} = ${CurrencyUtils.formatRupiah(item.totalItemPrice)}',
             ),
@@ -49,18 +51,12 @@ class TransactionItemEditor extends StatelessWidget {
               tooltip: 'Edit Quantity',
             ),
             IconButton(
-              icon: Icon(
-                AppIcons.swap,
-                color: Colors.blue,
-              ),
+              icon: Icon(AppIcons.swap, color: Colors.blue),
               onPressed: () => onSelectProduct(itemIndex, item),
               tooltip: 'Change Product',
             ),
             IconButton(
-              icon: Icon(
-                AppIcons.delete,
-                color: Colors.red,
-              ),
+              icon: Icon(AppIcons.delete, color: Colors.red),
               onPressed: () => onRemoveItem(itemIndex),
               tooltip: 'Remove Item',
             ),
@@ -70,4 +66,3 @@ class TransactionItemEditor extends StatelessWidget {
     );
   }
 }
-

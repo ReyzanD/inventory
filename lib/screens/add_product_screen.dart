@@ -178,7 +178,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   double get _sellingPriceValue =>
-      double.tryParse(_sellingPriceController.text.trim()) ?? 0;
+      CurrencyUtils.tryParseRupiah(_sellingPriceController.text) ?? 0;
 
   @override
   void dispose() {

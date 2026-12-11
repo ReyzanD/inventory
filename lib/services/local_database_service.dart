@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/inventory_item.dart';
+import '../models/inventory_transaction.dart';
 import '../models/product.dart';
 import '../models/supplier.dart';
 import 'inventory_database_service.dart';
@@ -15,7 +16,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 17;
+  static const int databaseVersion = 18;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -294,6 +295,7 @@ class LocalDatabaseService {
         variantName TEXT,
         addonIds TEXT,
         addonNames TEXT,
+        unitCogs REAL,
         FOREIGN KEY (transactionId) REFERENCES $tablePosTransactions(id)
       )
     ''');
@@ -827,6 +829,19 @@ class LocalDatabaseService {
         );
       }
     }
+    if (oldVersion < 18) {
+      // Simpan HPP per unit pada saat transaksi, bukan menghitungnya ulang
+      // dengan harga bahan hari ini ketika laporan dibuka.
+      final posItemTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tablePosTransactionItems],
+      );
+      if (posItemTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tablePosTransactionItems ADD COLUMN unitCogs REAL',
+        );
+      }
+    }
   }
 
   // Inventory Item methods
@@ -838,6 +853,34 @@ class LocalDatabaseService {
   Future<void> updateInventoryItem(InventoryItem item) async {
     await database; // Ensure database and services are initialized
     await _inventoryService.updateInventoryItem(item);
+  }
+
+  /// Menulis semua perubahan stok dan riwayatnya dalam satu transaksi.
+  ///
+  /// Dipakai stock opname dan penjualan supaya kegagalan di tengah proses
+  /// tidak meninggalkan sebagian penyesuaian sudah tersimpan.
+  Future<void> applyInventoryAdjustments({
+    required List<InventoryItem> updatedItems,
+    required List<InventoryTransaction> transactions,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final item in updatedItems) {
+        await txn.update(
+          tableInventory,
+          item.toMap(),
+          where: 'id = ?',
+          whereArgs: [item.id],
+        );
+      }
+      for (final transaction in transactions) {
+        await txn.insert(
+          tableTransactions,
+          transaction.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
   }
 
   Future<void> deleteInventoryItem(String id) async {

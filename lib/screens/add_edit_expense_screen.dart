@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/expense.dart';
 import '../services/local_database_service.dart';
 import '../utils/app_icons.dart';
+import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../utils/rupiah_input_formatter.dart';
 import '../utils/validation_utils.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
@@ -79,19 +81,26 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
     try {
       final expenseService = await LocalDatabaseService().expenseService;
-      final amount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
+      final amount = CurrencyUtils.tryParseRupiah(_amountController.text) ?? 0.0;
+      final notes = _notesController.text.trim();
 
-      final expense = Expense(
-        id: widget.expense?.id ?? const Uuid().v4(),
-        description: _descriptionController.text.trim(),
-        amount: amount,
-        category: _selectedCategory,
-        expenseDate: _selectedDate,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
-        dateCreated: widget.expense?.dateCreated ?? DateTime.now(),
-        // Jangan lepas kaitan ke item inventori saat pengeluaran diedit.
-        inventoryItemId: widget.expense?.inventoryItemId,
-      );
+      final expense =
+          widget.expense?.copyWith(
+            description: _descriptionController.text.trim(),
+            amount: amount,
+            category: _selectedCategory,
+            expenseDate: _selectedDate,
+            notes: notes.isEmpty ? null : notes,
+          ) ??
+          Expense(
+            id: const Uuid().v4(),
+            description: _descriptionController.text.trim(),
+            amount: amount,
+            category: _selectedCategory,
+            expenseDate: _selectedDate,
+            notes: notes.isEmpty ? null : notes,
+            dateCreated: DateTime.now(),
+          );
 
       if (widget.expense != null) {
         await expenseService.updateExpense(expense);
@@ -178,6 +187,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
               // Amount field
               TextFormField(
+                key: const Key('expense-amount-field'),
                 controller: _amountController,
                 decoration: const InputDecoration(
                   labelText: 'Jumlah',
@@ -185,26 +195,17 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.attach_money),
                 ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                keyboardType: TextInputType.number,
+                inputFormatters: const [RupiahInputFormatter()],
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Jumlah harus diisi';
                   }
-                  final amount = double.tryParse(value.replaceAll(',', ''));
+                  final amount = CurrencyUtils.tryParseRupiah(value);
                   if (amount == null || amount <= 0) {
                     return 'Jumlah harus lebih dari 0';
                   }
                   return null;
-                },
-                onChanged: (value) {
-                  // Format as user types (optional)
-                  final numericValue = value.replaceAll(RegExp(r'[^\d.]'), '');
-                  if (numericValue != value) {
-                    _amountController.value = TextEditingValue(
-                      text: numericValue,
-                      selection: TextSelection.collapsed(offset: numericValue.length),
-                    );
-                  }
                 },
               ),
               const SizedBox(height: 16),

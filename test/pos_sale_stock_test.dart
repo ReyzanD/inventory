@@ -17,6 +17,7 @@ import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/providers/pos_product_provider.dart';
 import 'package:inventory/providers/settings_provider.dart';
 import 'package:inventory/screens/pos_screen.dart';
+import 'package:inventory/services/financial_service.dart';
 import 'package:inventory/services/inventory_service.dart';
 import 'package:inventory/services/local_database_service.dart';
 import 'package:inventory/services/settings_service.dart';
@@ -173,8 +174,138 @@ void main() {
     expect(deduction.unit, 'kg');
     expect(deduction.reason, 'Used in product: Kopi');
 
+    // HPP per unit disalin ke transaksi: 18 g × Rp120.000/kg = Rp2.160.
+    final transactions = await tester.runAsync(() async {
+      final service = await database.posTransactionService;
+      return service.getAllPosTransactions();
+    });
+    expect(transactions!.single.items.single.unitCogs, closeTo(2160, 0.0001));
+
+    final cogsBefore = await tester.runAsync(() async {
+      final financial = FinancialService(
+        posTransactionService: await database.posTransactionService,
+        expenseService: await database.expenseService,
+        productLoader: database.getAllProducts,
+        inventoryLoader: database.getAllInventoryItems,
+      );
+      return financial.getCostOfGoodsSold();
+    });
+    expect(cogsBefore, closeTo(2160, 0.0001));
+
+    // Mengubah harga bahan hari ini tidak boleh mengubah HPP transaksi lama.
+    final cogsAfterPriceChange = await tester.runAsync(() async {
+      await database.updateInventoryItem(
+        InventoryItem(
+          id: inventoryItem.id,
+          name: inventoryItem.name,
+          description: inventoryItem.description,
+          quantity: inventoryItem.quantity,
+          unit: inventoryItem.unit,
+          costPerUnit: 900000,
+          sellingPricePerUnit: inventoryItem.sellingPricePerUnit,
+          dateAdded: inventoryItem.dateAdded,
+          category: inventoryItem.category,
+        ),
+      );
+      final financial = FinancialService(
+        posTransactionService: await database.posTransactionService,
+        expenseService: await database.expenseService,
+        productLoader: database.getAllProducts,
+        inventoryLoader: database.getAllInventoryItems,
+      );
+      return financial.getCostOfGoodsSold();
+    });
+    expect(cogsAfterPriceChange, closeTo(2160, 0.0001));
+
     // Biarkan timer notifikasi stok yang terjadwal selesai sebelum test tutup.
     await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox.shrink());
+    inventoryProvider.dispose();
+    posProvider.dispose();
+  });
+
+  testWidgets('penjualan tidak tersimpan bila stok gagal dipotong', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final brokenProduct = Product(
+      id: 'rusak',
+      name: 'Rusak',
+      description: '',
+      sellingPrice: 10000,
+      components: [
+        ProductComponent(
+          inventoryItemId: 'tidak-ada',
+          quantityNeeded: 1,
+          unit: 'g',
+        ),
+      ],
+      dateCreated: DateTime(2026, 1, 1),
+      category: 'Minuman',
+    );
+    await tester.runAsync(() async {
+      await database.insertProduct(brokenProduct);
+      final posProducts = await database.posProductService;
+      await posProducts.insertPosProduct(brokenProduct);
+    });
+
+    final inventoryProvider = InventoryProvider.forTesting(InventoryService());
+    await tester.runAsync(() => inventoryProvider.init());
+    final posProvider = PosProductProvider();
+    await tester.runAsync(() => posProvider.loadImportedProducts());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            (ref) => SettingsNotifier(_StubSettingsService()),
+          ),
+        ],
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: inventoryProvider),
+            ChangeNotifierProvider.value(value: posProvider),
+          ],
+          child: MaterialApp(
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const POSScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await pumpUntil(
+      tester,
+      () async => find.text('Rusak').evaluate().isNotEmpty,
+    );
+
+    await tester.tap(find.text('Rusak'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('PROSES TRANSAKSI'));
+    await pumpUntil(
+      tester,
+      () async => find.text('Tunai').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.text('Tunai'));
+    await pumpUntil(
+      tester,
+      () async =>
+          find.textContaining('Transaksi tidak disimpan').evaluate().isNotEmpty,
+    );
+
+    final transactions = await tester.runAsync(() async {
+      final service = await database.posTransactionService;
+      return service.getAllPosTransactions();
+    });
+    expect(transactions, isEmpty);
+
+    // Tunggu toast error (auto-close 4 detik) selesai sebelum tree dibuang.
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpWidget(const SizedBox.shrink());
     inventoryProvider.dispose();
     posProvider.dispose();

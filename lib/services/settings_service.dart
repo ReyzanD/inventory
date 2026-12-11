@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 import 'logging_service.dart';
+import 'owner_pin_service.dart';
 
 /// Service untuk mengelola pengaturan aplikasi menggunakan SharedPreferences
 class SettingsService {
@@ -69,6 +70,19 @@ class SettingsService {
         profitTargetPeriod:
             prefs.getString(_keyProfitTargetPeriod) ?? 'monthly',
       );
+
+      if (settings.ownerPin.isNotEmpty &&
+          !OwnerPinService.isHashed(settings.ownerPin)) {
+        final migrated = settings.copyWith(
+          ownerPin: OwnerPinService.hashPin(settings.ownerPin),
+        );
+        final saved = await saveSettings(migrated);
+        if (!saved) {
+          LoggingService.warning('Could not persist hashed owner PIN');
+        }
+        LoggingService.info('Owner PIN migrated to hashed storage');
+        return migrated;
+      }
 
       LoggingService.info('Settings loaded successfully');
       return settings;

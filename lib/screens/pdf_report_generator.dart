@@ -2,6 +2,7 @@ import 'package:pdf/widgets.dart';
 import 'package:pdf/pdf.dart';
 import 'package:intl/intl.dart';
 import '../models/inventory_item.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../models/product.dart';
 import '../services/logging_service.dart';
 
@@ -32,10 +33,7 @@ Future<void> generatePdfReport({
             .toList()
       : products;
 
-  final pdf = Document(
-    title: 'Inventory Report',
-    author: 'BonInv',
-  );
+  final pdf = Document(title: 'Inventory Report', author: 'BonInv');
 
   // Add cover page
   pdf.addPage(
@@ -87,7 +85,7 @@ Future<void> generatePdfReport({
                       style: TextStyle(fontSize: 14),
                     ),
                     Text(
-                      'Low Stock Items (< 10): ${filteredInventoryItems.where((item) => item.quantity < 10).length}',
+                      'Low Stock Items: ${filteredInventoryItems.where((item) => item.isLowStock).length}',
                       style: TextStyle(fontSize: 14),
                     ),
                   ],

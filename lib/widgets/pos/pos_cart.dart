@@ -4,6 +4,7 @@ import '../../widgets/currency_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
 import 'package:toastification/toastification.dart';
 
 class POSCart extends StatefulWidget {
@@ -415,7 +416,7 @@ class _POSCartState extends State<POSCart> {
             ),
             keyboardType: TextInputType.numberWithOptions(decimal: true),
             onChanged: (value) {
-              final parsed = double.tryParse(value);
+              final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
               widget.onTaxRateChanged(parsed ?? 0.0);
             },
           ),
@@ -443,9 +444,10 @@ class _POSCartState extends State<POSCart> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            keyboardType: TextInputType.number,
+            inputFormatters: const [RupiahInputFormatter()],
             onChanged: (value) {
-              final parsed = double.tryParse(value);
+              final parsed = CurrencyUtils.tryParseRupiah(value);
               widget.onDiscountChanged(parsed ?? 0.0);
             },
           ),

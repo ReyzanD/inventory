@@ -1897,6 +1897,558 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profit Margin'**
   String get profitMarginLabel;
+
+  /// No description provided for @stockOpnameSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count physical stock and adjust the difference against system stock.'**
+  String get stockOpnameSubtitle;
+
+  /// No description provided for @stockOpnameSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search ingredients'**
+  String get stockOpnameSearchLabel;
+
+  /// No description provided for @stockOpnameNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get stockOpnameNoteLabel;
+
+  /// No description provided for @stockOpnameNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. End-of-month physical count'**
+  String get stockOpnameNoteHint;
+
+  /// No description provided for @stockOpnameCountedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get stockOpnameCountedLabel;
+
+  /// No description provided for @stockOpnameCountedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} / {total} ingredients'**
+  String stockOpnameCountedValue(int counted, int total);
+
+  /// No description provided for @stockOpnameChangedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get stockOpnameChangedLabel;
+
+  /// No description provided for @stockOpnameChangedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients'**
+  String stockOpnameChangedValue(int count);
+
+  /// No description provided for @stockOpnameDifferenceValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference value'**
+  String get stockOpnameDifferenceValueLabel;
+
+  /// No description provided for @stockOpnameInvalidInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Some physical stock fields are invalid. Fix them before saving.'**
+  String get stockOpnameInvalidInput;
+
+  /// No description provided for @stockOpnameEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients yet'**
+  String get stockOpnameEmptyTitle;
+
+  /// No description provided for @stockOpnameEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ingredients in Inventory before doing a stock opname.'**
+  String get stockOpnameEmptySubtitle;
+
+  /// No description provided for @stockOpnameNoResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients found'**
+  String get stockOpnameNoResultsTitle;
+
+  /// No description provided for @stockOpnameNoResultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another keyword.'**
+  String get stockOpnameNoResultsSubtitle;
+
+  /// No description provided for @stockOpnameSystemStock.
+  ///
+  /// In en, this message translates to:
+  /// **'System stock: {quantity} {unit}'**
+  String stockOpnameSystemStock(String quantity, String unit);
+
+  /// No description provided for @stockOpnamePhysicalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical stock'**
+  String get stockOpnamePhysicalStock;
+
+  /// No description provided for @stockOpnameInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid number'**
+  String get stockOpnameInvalidNumber;
+
+  /// No description provided for @stockOpnameNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get stockOpnameNotCounted;
+
+  /// No description provided for @stockOpnameMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get stockOpnameMatches;
+
+  /// No description provided for @stockOpnameConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Stock Opname?'**
+  String get stockOpnameConfirmTitle;
+
+  /// No description provided for @stockOpnameConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients will be adjusted. Difference value: {difference}.'**
+  String stockOpnameConfirmBody(int count, String difference);
+
+  /// No description provided for @stockOpnameConfirmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String stockOpnameConfirmNote(String note);
+
+  /// No description provided for @stockOpnameConfirmHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'This change is recorded in stock history.'**
+  String get stockOpnameConfirmHistory;
+
+  /// No description provided for @stockOpnameSavedNoDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock difference.'**
+  String get stockOpnameSavedNoDifference;
+
+  /// No description provided for @stockOpnameSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock opname saved. {count} ingredients adjusted.'**
+  String stockOpnameSaved(int count);
+
+  /// No description provided for @stockOpnameSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save stock opname'**
+  String get stockOpnameSaveFailed;
+
+  /// No description provided for @startShiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Shift'**
+  String get startShiftTitle;
+
+  /// No description provided for @startShiftDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the cash in the drawer when the shift starts. This amount is used to calculate expected cash at closing.'**
+  String get startShiftDescription;
+
+  /// No description provided for @startShiftOpeningCashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash (Rp)'**
+  String get startShiftOpeningCashLabel;
+
+  /// No description provided for @startShiftOpeningCashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 150000'**
+  String get startShiftOpeningCashHint;
+
+  /// No description provided for @startShiftOpeningCashRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter opening cash'**
+  String get startShiftOpeningCashRequired;
+
+  /// No description provided for @shiftCashierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier Shift'**
+  String get shiftCashierTitle;
+
+  /// No description provided for @shiftCashierSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shift with opening cash, then view the recap at closing.'**
+  String get shiftCashierSubtitle;
+
+  /// No description provided for @shiftReloadTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get shiftReloadTooltip;
+
+  /// No description provided for @shiftBackToOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Owner Mode'**
+  String get shiftBackToOwner;
+
+  /// No description provided for @shiftNoActive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active shift. Enter the cash currently in the drawer (opening cash) so end-of-shift cash can be calculated.'**
+  String get shiftNoActive;
+
+  /// No description provided for @shiftOpeningCashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: 200000'**
+  String get shiftOpeningCashHint;
+
+  /// No description provided for @shiftStartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Shift'**
+  String get shiftStartButton;
+
+  /// No description provided for @shiftCashierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier: {name}'**
+  String shiftCashierLabel(String name);
+
+  /// No description provided for @shiftStartedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift started: {time}'**
+  String shiftStartedAt(String time);
+
+  /// No description provided for @shiftTransactionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get shiftTransactionsLabel;
+
+  /// No description provided for @shiftItemsSoldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items sold'**
+  String get shiftItemsSoldLabel;
+
+  /// No description provided for @shiftRevenueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift revenue'**
+  String get shiftRevenueLabel;
+
+  /// No description provided for @shiftCogsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS of items sold'**
+  String get shiftCogsLabel;
+
+  /// No description provided for @shiftGrossProfitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get shiftGrossProfitLabel;
+
+  /// No description provided for @shiftCashSalesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash sales'**
+  String get shiftCashSalesLabel;
+
+  /// No description provided for @shiftDrawerExpensesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses from drawer'**
+  String get shiftDrawerExpensesLabel;
+
+  /// No description provided for @shiftExpectedCashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected cash'**
+  String get shiftExpectedCashLabel;
+
+  /// No description provided for @shiftShareReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Shift Report'**
+  String get shiftShareReport;
+
+  /// No description provided for @shiftEndAndRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'End Shift & View Recap'**
+  String get shiftEndAndRecap;
+
+  /// No description provided for @shiftShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the file to the owner (WhatsApp, email, or drive). The owner imports it in Import Cashier Transactions; their stock is reduced according to the sales.'**
+  String get shiftShareHint;
+
+  /// No description provided for @shiftStartInvalidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid opening cash amount (0 or more).'**
+  String get shiftStartInvalidCash;
+
+  /// No description provided for @shiftStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start shift'**
+  String get shiftStartFailed;
+
+  /// No description provided for @shiftStartSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift started with opening cash {amount}.'**
+  String shiftStartSuccess(String amount);
+
+  /// No description provided for @shiftRecapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift Recap'**
+  String get shiftRecapTitle;
+
+  /// No description provided for @shiftRecapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the expected cash with the physical cash in the drawer before closing the shift.'**
+  String get shiftRecapHint;
+
+  /// No description provided for @shiftClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Shift'**
+  String get shiftClose;
+
+  /// No description provided for @shiftEndFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to close shift'**
+  String get shiftEndFailed;
+
+  /// No description provided for @shiftEndSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed. Start a new shift when the cashier opens again.'**
+  String get shiftEndSuccess;
+
+  /// No description provided for @shiftSharedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift shared'**
+  String get shiftSharedTitle;
+
+  /// No description provided for @shiftSharedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this shift as finished? The next transactions will count as a new shift.'**
+  String get shiftSharedBody;
+
+  /// No description provided for @shiftLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get shiftLater;
+
+  /// No description provided for @shiftSharedCloseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed. New transactions will go to the next shift.'**
+  String get shiftSharedCloseSuccess;
+
+  /// No description provided for @shiftShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to share shift report'**
+  String get shiftShareFailed;
+
+  /// No description provided for @shiftLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load shift transactions'**
+  String get shiftLoadFailed;
+
+  /// No description provided for @ownerPinRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner PIN required'**
+  String get ownerPinRequiredTitle;
+
+  /// No description provided for @ownerPinCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Owner PIN'**
+  String get ownerPinCreateTitle;
+
+  /// No description provided for @ownerPinChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Owner PIN'**
+  String get ownerPinChangeTitle;
+
+  /// No description provided for @ownerPinSetupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This PIN is required before leaving cashier mode.'**
+  String get ownerPinSetupDescription;
+
+  /// No description provided for @ownerPinExitDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the owner PIN to leave cashier mode.'**
+  String get ownerPinExitDescription;
+
+  /// No description provided for @ownerPinNewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN (at least 4 digits)'**
+  String get ownerPinNewLabel;
+
+  /// No description provided for @ownerPinConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm PIN'**
+  String get ownerPinConfirmLabel;
+
+  /// No description provided for @ownerPinMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN must be at least 4 digits.'**
+  String get ownerPinMinLength;
+
+  /// No description provided for @ownerPinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN confirmation does not match.'**
+  String get ownerPinMismatch;
+
+  /// No description provided for @ownerPinSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save PIN. Try again.'**
+  String get ownerPinSaveFailed;
+
+  /// No description provided for @ownerPinSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save PIN'**
+  String get ownerPinSave;
+
+  /// No description provided for @ownerPinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN. Try again.'**
+  String get ownerPinWrong;
+
+  /// No description provided for @ownerPinVerifyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get ownerPinVerifyAction;
+
+  /// No description provided for @ownerPinNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner PIN is not set'**
+  String get ownerPinNotSet;
+
+  /// No description provided for @ownerPinIsSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner PIN is set'**
+  String get ownerPinIsSet;
+
+  /// No description provided for @ownerPinSetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get ownerPinSetAction;
+
+  /// No description provided for @ownerPinChangeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get ownerPinChangeAction;
+
+  /// No description provided for @shiftNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions in this shift.'**
+  String get shiftNoTransactions;
+
+  /// No description provided for @shiftShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier shift report for the owner'**
+  String get shiftShareText;
+
+  /// No description provided for @shiftStoreFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get shiftStoreFallback;
+
+  /// No description provided for @shiftOwnerLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in as Owner'**
+  String get shiftOwnerLoginTitle;
+
+  /// No description provided for @shiftOwnerPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner PIN'**
+  String get shiftOwnerPinLabel;
+
+  /// No description provided for @shiftLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get shiftLogin;
+
+  /// No description provided for @shiftOwnerPinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect owner PIN'**
+  String get shiftOwnerPinWrong;
+
+  /// No description provided for @shiftBackToOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Owner Mode'**
+  String get shiftBackToOwnerTitle;
+
+  /// No description provided for @shiftBackToOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will open full owner access. Continue?'**
+  String get shiftBackToOwnerBody;
+
+  /// No description provided for @shiftContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get shiftContinue;
 }
 
 class _AppLocalizationsDelegate

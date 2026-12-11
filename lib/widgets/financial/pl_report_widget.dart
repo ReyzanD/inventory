@@ -3,6 +3,7 @@ import '../../models/pos_transaction.dart';
 import '../../models/expense.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
+import 'financial_tooltips.dart';
 import 'package:intl/intl.dart';
 
 class PLReportWidget extends StatelessWidget {
@@ -64,46 +65,69 @@ class PLReportWidget extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                _buildPLRow('Pendapatan', revenue, isHeader: true),
+                _buildPLRow(
+                  'Pendapatan',
+                  revenue,
+                  isHeader: true,
+                  tooltip: FinancialTooltips.revenue,
+                ),
                 const Divider(),
-                _buildPLRow('Harga Pokok Penjualan (HPP)', cogs),
-                _buildPLRow('LABA KOTOR', revenue - cogs, isSubtotal: true),
-                _buildPLRow('Pengeluaran', expenses),
+                _buildPLRow(
+                  'Harga Pokok Penjualan (HPP)',
+                  cogs,
+                  tooltip: FinancialTooltips.cogs,
+                ),
+                _buildPLRow(
+                  'LABA KOTOR',
+                  revenue - cogs,
+                  isSubtotal: true,
+                  tooltip: FinancialTooltips.grossProfit,
+                ),
+                _buildPLRow(
+                  'Pengeluaran',
+                  expenses,
+                  tooltip: FinancialTooltips.expenses,
+                ),
                 const Divider(height: 2),
                 _buildPLRow(
                   'LABA / RUGI BERSIH',
                   profit,
                   isTotal: true,
                   isPositive: profit >= 0,
+                  tooltip: FinancialTooltips.netProfit,
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Profit Margin',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                Tooltip(
+                  message: FinancialTooltips.profitMargin,
+                  waitDuration: FinancialTooltips.waitDuration,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Profit Margin',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${profitMargin.toStringAsFixed(2)}%',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: profitMargin >= 0
-                              ? Colors.green[700]
-                              : Colors.red[700],
+                        Text(
+                          '${profitMargin.toStringAsFixed(2)}%',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: profitMargin >= 0
+                                ? Colors.green[700]
+                                : Colors.red[700],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -189,8 +213,9 @@ class PLReportWidget extends StatelessWidget {
     bool isSubtotal = false,
     bool isTotal = false,
     bool isPositive = true,
+    String? tooltip,
   }) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -216,6 +241,13 @@ class PLReportWidget extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (tooltip == null) return row;
+    return Tooltip(
+      message: tooltip,
+      waitDuration: FinancialTooltips.waitDuration,
+      child: row,
     );
   }
 }

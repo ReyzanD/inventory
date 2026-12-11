@@ -6,6 +6,7 @@ import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
+import 'financial/financial_tooltips.dart';
 import '../screens/inventory_screen.dart';
 
 class DashboardStatCard extends StatefulWidget {
@@ -582,8 +583,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             title: 'HPP Penjualan',
             value: cogs!,
             color: Colors.red,
-            tooltip:
-                'Harga pokok penjualan dari resep produk yang sudah terjual.',
+            tooltip: FinancialTooltips.cogs,
           ),
         ],
         if (grossProfit != null) ...[
@@ -592,9 +592,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             title: 'Laba Kotor',
             value: grossProfit!,
             color: grossProfit! >= 0 ? Colors.green : Colors.red,
-            tooltip:
-                'Laba kotor = pendapatan penjualan - HPP, sebelum biaya '
-                'operasional.',
+            tooltip: FinancialTooltips.grossProfit,
           ),
         ],
         const Divider(height: 22),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import 'financial_tooltips.dart';
 
 /// Five KPI tiles in one responsive grid: revenue, expenses, gross profit,
 /// net profit, and margin.
@@ -48,6 +49,7 @@ class FinancialSummaryCards extends StatelessWidget {
         value: CurrencyUtils.formatRupiah(revenue),
         icon: AppIcons.revenue,
         color: _positive(isDark),
+        tooltip: FinancialTooltips.revenue,
       ),
       _KpiCard(
         key: const Key('financial-kpi-expenses'),
@@ -55,6 +57,7 @@ class FinancialSummaryCards extends StatelessWidget {
         value: CurrencyUtils.formatRupiah(expenses),
         icon: AppIcons.cost,
         color: _negative(isDark),
+        tooltip: FinancialTooltips.expenses,
       ),
       _KpiCard(
         key: const Key('financial-kpi-gross-profit'),
@@ -62,6 +65,7 @@ class FinancialSummaryCards extends StatelessWidget {
         value: CurrencyUtils.formatRupiah(gross),
         icon: AppIcons.profit,
         color: gross >= 0 ? _positive(isDark) : _negative(isDark),
+        tooltip: FinancialTooltips.grossProfit,
       ),
       _KpiCard(
         key: const Key('financial-kpi-profit'),
@@ -69,6 +73,7 @@ class FinancialSummaryCards extends StatelessWidget {
         value: CurrencyUtils.formatRupiah(profit),
         icon: AppIcons.profit,
         color: profit >= 0 ? _positive(isDark) : _negative(isDark),
+        tooltip: FinancialTooltips.netProfit,
       ),
       _KpiCard(
         key: const Key('financial-kpi-margin'),
@@ -76,6 +81,7 @@ class FinancialSummaryCards extends StatelessWidget {
         value: '${profitMargin.toStringAsFixed(2)}%',
         icon: AppIcons.chart,
         color: profitMargin >= 0 ? _positive(isDark) : _negative(isDark),
+        tooltip: FinancialTooltips.profitMargin,
       ),
     ];
 
@@ -107,6 +113,7 @@ class _KpiCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
+  final String? tooltip;
 
   const _KpiCard({
     super.key,
@@ -114,6 +121,7 @@ class _KpiCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    this.tooltip,
   });
 
   @override
@@ -121,7 +129,7 @@ class _KpiCard extends StatelessWidget {
     final theme = Theme.of(context);
     final labelColor = theme.colorScheme.onSurfaceVariant;
 
-    return Card(
+    final card = Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -161,6 +169,13 @@ class _KpiCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    if (tooltip == null) return card;
+    return Tooltip(
+      message: tooltip!,
+      waitDuration: FinancialTooltips.waitDuration,
+      child: card,
     );
   }
 }

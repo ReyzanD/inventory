@@ -12,10 +12,11 @@ class InventoryTableView extends StatelessWidget {
   final Map<String, String> supplierNames;
   final ValueChanged<InventoryItem> onRowTap;
   final ValueChanged<InventoryItem> onAddStock;
+  final ValueChanged<InventoryItem>? onDeductStock;
   final ValueChanged<InventoryItem> onEdit;
   final ValueChanged<InventoryItem> onDelete;
 
-  static const double _minTableWidth = 920.0;
+  static const double _minTableWidth = 960.0;
 
   const InventoryTableView({
     super.key,
@@ -23,6 +24,7 @@ class InventoryTableView extends StatelessWidget {
     this.supplierNames = const {},
     required this.onRowTap,
     required this.onAddStock,
+    this.onDeductStock,
     required this.onEdit,
     required this.onDelete,
   });
@@ -117,7 +119,7 @@ class InventoryTableView extends StatelessWidget {
           ),
           Expanded(flex: 11, child: Text('Ditambahkan', style: headerStyle)),
           SizedBox(
-            width: 128,
+            width: 164,
             child: Align(
               alignment: Alignment.centerRight,
               child: Text('Aksi', style: headerStyle),
@@ -341,7 +343,7 @@ class InventoryTableView extends StatelessWidget {
             ),
             // Aksi
             SizedBox(
-              width: 128,
+              width: 164,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -354,6 +356,15 @@ class InventoryTableView extends StatelessWidget {
                         : Colors.green[700]!,
                     onPressed: () => onAddStock(item),
                   ),
+                  if (onDeductStock != null) ...[
+                    const SizedBox(width: 2),
+                    _ActionIconButton(
+                      icon: AppIcons.removeStock,
+                      tooltip: 'Kurangi Stok',
+                      color: isDark ? Colors.orange[300]! : Colors.orange[700]!,
+                      onPressed: () => onDeductStock!(item),
+                    ),
+                  ],
                   const SizedBox(width: 2),
                   _ActionIconButton(
                     icon: AppIcons.edit,

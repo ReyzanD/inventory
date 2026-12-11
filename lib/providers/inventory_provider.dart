@@ -694,22 +694,66 @@ class InventoryProvider extends ChangeNotifier {
     double quantityToAdd, {
     String? reason,
   }) async {
-    if (quantityToAdd <= 0) {
+    if (!quantityToAdd.isFinite || quantityToAdd <= 0) {
       throw ArgumentError('Jumlah stok yang ditambahkan harus lebih dari 0');
     }
 
+    await _adjustItemStock(
+      itemId: itemId,
+      delta: quantityToAdd,
+      type: TransactionType.addition,
+      reason: reason?.trim().isNotEmpty == true
+          ? reason!.trim()
+          : 'Stok ditambahkan',
+    );
+  }
+
+  /// Kurangi stok item inventori secara manual (mis. kedaluwarsa, rusak, hilang).
+  Future<void> deductStockFromItem(
+    String itemId,
+    double quantityToDeduct, {
+    required String reason,
+  }) async {
+    if (!quantityToDeduct.isFinite || quantityToDeduct <= 0) {
+      throw ArgumentError('Jumlah stok yang dikurangi harus lebih dari 0');
+    }
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) {
+      throw ArgumentError('Alasan pengurangan stok wajib diisi');
+    }
+
+    await _adjustItemStock(
+      itemId: itemId,
+      delta: -quantityToDeduct,
+      type: TransactionType.deduction,
+      reason: trimmedReason,
+    );
+  }
+
+  Future<void> _adjustItemStock({
+    required String itemId,
+    required double delta,
+    required TransactionType type,
+    required String reason,
+  }) async {
     try {
       final item = _inventoryItems.firstWhere(
         (i) => i.id == itemId,
         orElse: () => throw Exception('Item tidak ditemukan'),
       );
 
-      // Buat item baru dengan stok yang ditambahkan
+      final nextQuantity = item.quantity + delta;
+      if (nextQuantity < 0) {
+        throw ArgumentError(
+          'Jumlah pengurangan melebihi stok saat ini (${item.quantity.toStringAsFixed(2)} ${item.unit})',
+        );
+      }
+
       final updatedItem = InventoryItem(
         id: item.id,
         name: item.name,
         description: item.description,
-        quantity: item.quantity + quantityToAdd,
+        quantity: nextQuantity,
         unit: item.unit,
         costPerUnit: item.costPerUnit,
         sellingPricePerUnit: item.sellingPricePerUnit,
@@ -720,28 +764,25 @@ class InventoryProvider extends ChangeNotifier {
         supplierId: item.supplierId,
       );
 
-      // Update item di database
       await _inventoryService.updateInventoryItem(updatedItem);
-      // Invalidate cache dan refresh
       _cacheService.invalidateInventoryItem(itemId);
       await loadInventoryItems(forceRefresh: true);
 
-      // Log transaction untuk audit trail
       await _auditService.logTransaction(
         inventoryItemId: item.id,
         itemName: item.name,
-        type: TransactionType.addition,
-        quantity: quantityToAdd,
+        type: type,
+        quantity: delta.abs(),
         unit: item.unit,
-        reason: reason ?? 'Stok ditambahkan',
+        reason: reason,
         userId: AppConstants.defaultUserId,
       );
 
       LoggingService.info(
-        'Added $quantityToAdd ${item.unit} to ${item.name} (ID: $itemId)',
+        '${type == TransactionType.addition ? 'Added' : 'Deducted'} ${delta.abs()} ${item.unit} ${type == TransactionType.addition ? 'to' : 'from'} ${item.name} (ID: $itemId)',
       );
     } catch (e) {
-      LoggingService.severe('Error adding stock to item: $e');
+      LoggingService.severe('Error adjusting stock for item: $e');
       rethrow;
     }
   }

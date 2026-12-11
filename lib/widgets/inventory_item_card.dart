@@ -16,6 +16,7 @@ class InventoryItemCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback? onAddStock;
+  final VoidCallback? onDeductStock;
   final VoidCallback? onCardTap;
   final VoidCallback? onLowStockTap;
   final double lowStockThreshold;
@@ -33,6 +34,7 @@ class InventoryItemCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onAddStock,
+    this.onDeductStock,
     this.onCardTap,
     this.onLowStockTap,
     this.lowStockThreshold = 5.0,
@@ -646,6 +648,8 @@ class InventoryItemCard extends StatelessWidget {
                 onSelected: (value) {
                   if (value == 'add_stock' && onAddStock != null) {
                     onAddStock!();
+                  } else if (value == 'deduct_stock' && onDeductStock != null) {
+                    onDeductStock!();
                   } else if (value == 'edit') {
                     onEdit();
                   } else if (value == 'delete') {
@@ -666,6 +670,26 @@ class InventoryItemCard extends StatelessWidget {
                           SizedBox(width: 8),
                           Text(
                             'Tambah Stok',
+                            style: TextStyle(
+                              color: isDark ? Colors.white70 : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (onDeductStock != null)
+                    PopupMenuItem(
+                      value: 'deduct_stock',
+                      child: Row(
+                        children: [
+                          Icon(
+                            AppIcons.removeStock,
+                            size: 18,
+                            color: Colors.orange[700],
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Kurangi Stok',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),

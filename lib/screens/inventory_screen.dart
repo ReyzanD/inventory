@@ -9,6 +9,7 @@ import '../widgets/inventory/inventory_filter_toolbar.dart';
 import '../widgets/inventory/inventory_table_view.dart';
 import '../themes/app_theme.dart';
 import '../widgets/add_stock_dialog.dart';
+import '../widgets/deduct_stock_dialog.dart';
 import '../utils/debouncer.dart';
 import '../widgets/loading_widgets.dart';
 import '../utils/error_handler.dart';
@@ -302,6 +303,60 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ErrorHandler.showSuccessSnackBar(
           context,
           'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ErrorHandler.showErrorSnackBar(context, e);
+      }
+    }
+  }
+
+  Future<void> _handleDeductStock(InventoryItem item) async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => DeductStockDialog(
+        itemName: item.name,
+        unit: item.unit,
+        currentQuantity: item.quantity,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    try {
+      final quantityToDeduct = result['quantity'] as double;
+      final reason = result['reason'] as String;
+      final recordAsExpense = result['recordAsExpense'] as bool? ?? false;
+
+      await Provider.of<InventoryProvider>(
+        context,
+        listen: false,
+      ).deductStockFromItem(item.id, quantityToDeduct, reason: reason);
+
+      if (recordAsExpense) {
+        try {
+          final databaseService = LocalDatabaseService();
+          final expenseService = await databaseService.expenseService;
+          final expense = Expense(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            description: 'Pengurangan Stok ($reason): ${item.name}',
+            amount: quantityToDeduct * item.costPerUnit,
+            category: ExpenseCategory.supplies,
+            expenseDate: DateTime.now(),
+            notes: 'Pengurangan $quantityToDeduct ${item.unit}: $reason',
+            dateCreated: DateTime.now(),
+          );
+          await expenseService.insertExpense(expense);
+        } catch (e) {
+          debugPrint('Failed to create deduction expense: $e');
+        }
+      }
+
+      if (mounted) {
+        ErrorHandler.showSuccessSnackBar(
+          context,
+          'Stok berhasil dikurangi: -${quantityToDeduct.toStringAsFixed(2)} ${item.unit} ($reason)',
         );
       }
     } catch (e) {
@@ -650,6 +705,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         supplierNames: _supplierNames,
                         onRowTap: _openItemDetail,
                         onAddStock: _handleAddStock,
+                        onDeductStock: _handleDeductStock,
                         onEdit: _openAddOrEditItem,
                         onDelete: (item) =>
                             _handleDeleteItem(item, provider, localizations),
@@ -696,6 +752,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                 },
                                 onCardTap: () => _openItemDetail(item),
                                 onAddStock: () => _handleAddStock(item),
+                                onDeductStock: () => _handleDeductStock(item),
                                 onEdit: () => _openAddOrEditItem(item),
                                 onDelete: () => _handleDeleteItem(
                                   item,

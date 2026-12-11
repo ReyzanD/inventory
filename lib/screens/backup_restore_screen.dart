@@ -534,10 +534,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         // Process transaction to update inventory
         for (final item in transaction.items) {
           try {
-            // Reduce inventory for each sold item with quantity
+            // Reduce inventory for each sold item with quantity and options
             await provider.reduceInventoryForSoldProductWithQuantity(
               item.productId,
               item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
             );
             processedCount++;
           } catch (e) {

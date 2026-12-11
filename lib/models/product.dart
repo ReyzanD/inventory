@@ -163,68 +163,37 @@ class Product {
     return true;
   }
 
-  // Deduct inventory quantities after selling a product
-  // Optionally include variant and add-on components
-  Map<String, double> deductInventoryQuantities({
+  // Komponen yang benar-benar dipakai untuk satu penjualan: resep dasar
+  // ditambah komponen varian dan add-on yang dipilih. Tiap komponen tetap
+  // membawa satuannya sendiri agar pemanggil bisa mengonversinya ke satuan
+  // inventori sebelum memotong stok.
+  List<ProductComponent> componentsForSale({
     String? variantId,
     List<String>? addOnIds,
-    List<ProductVariant>? allVariants,
-    List<ProductAddOn>? allAddOns,
   }) {
-    Map<String, double> deductions = {};
+    final used = <ProductComponent>[...components];
 
-    // Base product components
-    for (final component in components) {
-      deductions[component.inventoryItemId] =
-          (deductions[component.inventoryItemId] ?? 0) +
-          component.quantityNeeded;
-    }
-
-    // Variant components (if variant selected)
-    if (variantId != null && allVariants != null) {
-      final variant = allVariants.firstWhere(
-        (v) => v.id == variantId && v.productId == id,
-        orElse: () => ProductVariant(
-          id: '',
-          productId: '',
-          name: '',
-          priceModifier: 0,
-          components: [],
-        ),
-      );
-      if (variant.components.isNotEmpty) {
-        for (final component in variant.components) {
-          deductions[component.inventoryItemId] =
-              (deductions[component.inventoryItemId] ?? 0) +
-              component.quantityNeeded;
+    if (variantId != null) {
+      for (final variant in variants) {
+        if (variant.id == variantId) {
+          used.addAll(variant.components);
+          break;
         }
       }
     }
 
-    // Add-on components (for each selected add-on)
-    if (addOnIds != null && addOnIds.isNotEmpty && allAddOns != null) {
+    if (addOnIds != null) {
       for (final addOnId in addOnIds) {
-        final addOn = allAddOns.firstWhere(
-          (a) => a.id == addOnId && a.productId == id,
-          orElse: () => ProductAddOn(
-            id: '',
-            productId: '',
-            name: '',
-            price: 0,
-            components: [],
-          ),
-        );
-        if (addOn.components.isNotEmpty) {
-          for (final component in addOn.components) {
-            deductions[component.inventoryItemId] =
-                (deductions[component.inventoryItemId] ?? 0) +
-                component.quantityNeeded;
+        for (final addOn in addOns) {
+          if (addOn.id == addOnId) {
+            used.addAll(addOn.components);
+            break;
           }
         }
       }
     }
 
-    return deductions;
+    return used;
   }
 
   // Calculate price with variant and add-ons

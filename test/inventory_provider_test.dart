@@ -4,6 +4,8 @@ import 'package:mockito/annotations.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/product.dart';
+import 'package:inventory/models/product_addon.dart';
+import 'package:inventory/models/product_variant.dart';
 import 'package:inventory/models/inventory_notification.dart';
 import 'package:inventory/services/inventory_service.dart';
 import 'package:inventory/services/cache_service.dart';
@@ -332,6 +334,213 @@ void main() {
         
         // Should not update the existing item since the referenced component doesn't exist
         verifyNever(mockService.updateInventoryItem(any));
+      });
+
+      test('sold quantity reduces the base recipe using unit conversion', () async {
+        final item = InventoryItem(
+          id: 'beans',
+          name: 'Biji Kopi',
+          description: '',
+          quantity: 3.0,
+          unit: 'kg',
+          costPerUnit: 120000,
+          sellingPricePerUnit: null,
+          dateAdded: DateTime.now(),
+          category: 'Bahan Baku',
+        );
+        final soldProduct = Product(
+          id: 'kopi',
+          name: 'Kopi',
+          description: '',
+          sellingPrice: 20000,
+          components: [
+            ProductComponent(
+              inventoryItemId: 'beans',
+              quantityNeeded: 18.0,
+              unit: 'g',
+            ),
+          ],
+          dateCreated: DateTime.now(),
+          category: 'Minuman',
+        );
+
+        when(mockService.getAllInventoryItems()).thenAnswer((_) async => [item]);
+        when(mockService.getAllProducts()).thenAnswer((_) async => [soldProduct]);
+        await provider.loadInventoryItems();
+        await provider.loadProducts();
+
+        await provider.reduceInventoryForSoldProductWithQuantity('kopi', 2);
+
+        final updated = verify(
+          mockService.updateInventoryItem(captureAny),
+        ).captured.cast<InventoryItem>();
+        expect(updated, hasLength(1));
+        // 2 × 18 g = 36 g = 0.036 kg; sisa 2.964 kg.
+        expect(updated.single.quantity, closeTo(2.964, 0.000001));
+      });
+
+      test('variant and add-on components reduce inventory too', () async {
+        InventoryItem item(String id) => InventoryItem(
+          id: id,
+          name: id,
+          description: '',
+          quantity: 1000.0,
+          unit: 'g',
+          costPerUnit: 1,
+          sellingPricePerUnit: null,
+          dateAdded: DateTime.now(),
+          category: 'Bahan Baku',
+        );
+
+        final soldProduct = Product(
+          id: 'kopi',
+          name: 'Kopi',
+          description: '',
+          sellingPrice: 20000,
+          components: [
+            ProductComponent(
+              inventoryItemId: 'base',
+              quantityNeeded: 10.0,
+              unit: 'g',
+            ),
+          ],
+          dateCreated: DateTime.now(),
+          category: 'Minuman',
+          variants: [
+            ProductVariant(
+              id: 'v1',
+              productId: 'kopi',
+              name: 'Dingin',
+              priceModifier: 0,
+              components: [
+                ProductComponent(
+                  inventoryItemId: 'variant',
+                  quantityNeeded: 5.0,
+                  unit: 'g',
+                ),
+              ],
+            ),
+          ],
+          addOns: [
+            ProductAddOn(
+              id: 'a1',
+              productId: 'kopi',
+              name: 'Extra Shot',
+              price: 5000,
+              components: [
+                ProductComponent(
+                  inventoryItemId: 'addon',
+                  quantityNeeded: 2.0,
+                  unit: 'g',
+                ),
+              ],
+            ),
+          ],
+        );
+
+        when(mockService.getAllInventoryItems()).thenAnswer(
+          (_) async => [item('base'), item('variant'), item('addon')],
+        );
+        when(mockService.getAllProducts()).thenAnswer((_) async => [soldProduct]);
+        await provider.loadInventoryItems();
+        await provider.loadProducts();
+
+        await provider.reduceInventoryForSoldProductWithQuantity(
+          'kopi',
+          2,
+          variantId: 'v1',
+          addOnIds: ['a1'],
+        );
+
+        final updated = verify(
+          mockService.updateInventoryItem(captureAny),
+        ).captured.cast<InventoryItem>();
+        final byId = {for (final entry in updated) entry.id: entry.quantity};
+        expect(byId['base'], 980.0); // 1000 - 2×10
+        expect(byId['variant'], 990.0); // 1000 - 2×5
+        expect(byId['addon'], 996.0); // 1000 - 2×2
+      });
+
+      test('cancelled sale restores base, variant, and add-on stock', () async {
+        InventoryItem item(String id) => InventoryItem(
+          id: id,
+          name: id,
+          description: '',
+          quantity: 100.0,
+          unit: 'g',
+          costPerUnit: 1,
+          sellingPricePerUnit: null,
+          dateAdded: DateTime.now(),
+          category: 'Bahan Baku',
+        );
+
+        final soldProduct = Product(
+          id: 'kopi',
+          name: 'Kopi',
+          description: '',
+          sellingPrice: 20000,
+          components: [
+            ProductComponent(
+              inventoryItemId: 'base',
+              quantityNeeded: 10.0,
+              unit: 'g',
+            ),
+          ],
+          dateCreated: DateTime.now(),
+          category: 'Minuman',
+          variants: [
+            ProductVariant(
+              id: 'v1',
+              productId: 'kopi',
+              name: 'Dingin',
+              priceModifier: 0,
+              components: [
+                ProductComponent(
+                  inventoryItemId: 'variant',
+                  quantityNeeded: 5.0,
+                  unit: 'g',
+                ),
+              ],
+            ),
+          ],
+          addOns: [
+            ProductAddOn(
+              id: 'a1',
+              productId: 'kopi',
+              name: 'Extra Shot',
+              price: 5000,
+              components: [
+                ProductComponent(
+                  inventoryItemId: 'addon',
+                  quantityNeeded: 2.0,
+                  unit: 'g',
+                ),
+              ],
+            ),
+          ],
+        );
+
+        when(mockService.getAllInventoryItems()).thenAnswer(
+          (_) async => [item('base'), item('variant'), item('addon')],
+        );
+        when(mockService.getAllProducts()).thenAnswer((_) async => [soldProduct]);
+        await provider.loadInventoryItems();
+        await provider.loadProducts();
+
+        await provider.restoreInventoryForCancelledTransaction(
+          'kopi',
+          2,
+          variantId: 'v1',
+          addOnIds: ['a1'],
+        );
+
+        final updated = verify(
+          mockService.updateInventoryItem(captureAny),
+        ).captured.cast<InventoryItem>();
+        final byId = {for (final entry in updated) entry.id: entry.quantity};
+        expect(byId['base'], 120.0);
+        expect(byId['variant'], 110.0);
+        expect(byId['addon'], 104.0);
       });
     });
     

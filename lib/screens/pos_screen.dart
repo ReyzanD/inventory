@@ -8,7 +8,7 @@ import '../widgets/pos_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
-import '../models/inventory_item.dart';
+import '../services/logging_service.dart';
 import '../services/pos_export_service.dart';
 import '../utils/error_handler.dart';
 import '../utils/app_icons.dart';
@@ -473,8 +473,8 @@ class _POSScreenState extends State<POSScreen> {
       await posService.insertPosTransaction(transaction);
       if (!mounted) return;
 
-      // Try to reduce inventory if InventoryProvider is available (full app mode)
-      // This allows inventory reduction when using the full app
+      // Potong stok lewat InventoryProvider supaya satuan resep dikonversi
+      // ke satuan inventori dan varian/add-on ikut terhitung.
       try {
         final inventoryProvider = Provider.of<InventoryProvider>(
           context,
@@ -482,69 +482,23 @@ class _POSScreenState extends State<POSScreen> {
         );
         for (final cartItem in _cart) {
           try {
-            // Get product to access variants and add-ons
-            final dbService = LocalDatabaseService();
-            final product = await dbService.getProductById(cartItem.productId);
-
-            if (product != null) {
-              // Calculate inventory deductions including variant and add-on components
-              final deductions = product.deductInventoryQuantities(
-                variantId: cartItem.variantId,
-                addOnIds: cartItem.addOnIds,
-                allVariants: product.variants,
-                allAddOns: product.addOns,
-              );
-
-              // Reduce inventory for each component with quantity multiplier
-              for (final entry in deductions.entries) {
-                try {
-                  final inventoryItem = inventoryProvider.inventoryItems
-                      .firstWhere((i) => i.id == entry.key);
-
-                  final quantityToReduce = entry.value * cartItem.quantity;
-
-                  // Use unit conversion if needed
-                  final updatedQuantity =
-                      inventoryItem.quantity - quantityToReduce;
-
-                  if (updatedQuantity >= 0) {
-                    final updatedItem = InventoryItem(
-                      id: inventoryItem.id,
-                      name: inventoryItem.name,
-                      description: inventoryItem.description,
-                      quantity: updatedQuantity,
-                      unit: inventoryItem.unit,
-                      costPerUnit: inventoryItem.costPerUnit,
-                      sellingPricePerUnit: inventoryItem.sellingPricePerUnit,
-                      dateAdded: inventoryItem.dateAdded,
-                      category: inventoryItem.category,
-                      lowStockThreshold: inventoryItem.lowStockThreshold,
-                      expiryDate: inventoryItem.expiryDate,
-                      supplierId: inventoryItem.supplierId,
-                    );
-
-                    await inventoryProvider.updateInventoryItem(updatedItem);
-                  }
-                } catch (e) {
-                  // Item not found, continue to next component
-                  continue;
-                }
-              }
-            } else {
-              // Fallback to old method if product not found
-              await inventoryProvider.reduceInventoryForSoldProductWithQuantity(
-                cartItem.productId,
-                cartItem.quantity,
-              );
-            }
+            await inventoryProvider.reduceInventoryForSoldProductWithQuantity(
+              cartItem.productId,
+              cartItem.quantity,
+              variantId: cartItem.variantId,
+              addOnIds: cartItem.addOnIds,
+            );
           } catch (e) {
-            // Product might not have inventory components or not found
-            // This is OK for standalone POS mode - continue silently
+            // Produk tanpa resep tetap boleh dijual; stoknya memang tidak
+            // berkurang. Kesalahan lain dicatat supaya tidak hilang diam-diam.
+            LoggingService.warning(
+              'POS: gagal memotong stok ${cartItem.productName}: $e',
+            );
           }
         }
       } catch (e) {
-        // InventoryProvider not available - this is OK for standalone POS
-        // Inventory will be reduced when transactions are imported to inventory app
+        // InventoryProvider tidak tersedia pada mode POS mandiri.
+        LoggingService.warning('POS: InventoryProvider tidak tersedia: $e');
       }
 
       // Clear cart
@@ -631,10 +585,12 @@ class _POSScreenState extends State<POSScreen> {
         );
         for (final item in transaction.items) {
           try {
-            // Restore inventory for each item
+            // Restore inventory for each item, including its variant/add-ons
             await inventoryProvider.restoreInventoryForCancelledTransaction(
               item.productId,
               item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
             );
           } catch (e) {
             // Product might not have inventory components or not found

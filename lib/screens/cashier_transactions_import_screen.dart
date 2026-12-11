@@ -136,6 +136,8 @@ class _CashierTransactionsImportScreenState
             await provider.reduceInventoryForSoldProductWithQuantity(
               item.productId,
               item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
             );
           } catch (_) {
             // Produk tanpa komponen bahan tetap boleh diimpor.

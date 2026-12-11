@@ -856,11 +856,16 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
-  // Reduce inventory after selling a product with specific quantity
+  // Reduce inventory after selling a product with specific quantity.
+  //
+  // `variantId` dan `addOnIds` ikut dipotong karena komponennya juga memakai
+  // bahan. Jumlah komponen dikonversi ke satuan inventori sebelum dikurangi.
   Future<void> reduceInventoryForSoldProductWithQuantity(
     String productId,
-    int quantity,
-  ) async {
+    int quantity, {
+    String? variantId,
+    List<String>? addOnIds,
+  }) async {
     try {
       // Try to get product from in-memory list first
       Product? product;
@@ -877,8 +882,14 @@ class InventoryProvider extends ChangeNotifier {
         }
       }
 
-      // Process each component reduction with quantity multiplier
-      for (final component in product.components) {
+      // Process each component reduction with quantity multiplier, including
+      // the components of the selected variant and add-ons.
+      final components = product.componentsForSale(
+        variantId: variantId,
+        addOnIds: addOnIds,
+      );
+      for (final component in components) {
+        if (component.quantityNeeded <= 0) continue;
         try {
           // Try to get inventory item from in-memory list first
           InventoryItem? item;
@@ -953,10 +964,13 @@ class InventoryProvider extends ChangeNotifier {
       try {
         for (final item in transaction.items) {
           try {
-            // Reduce inventory for each sold item with quantity
+            // Reduce inventory for each sold item with quantity, including
+            // the selected variant and add-ons.
             await reduceInventoryForSoldProductWithQuantity(
               item.productId,
               item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
             );
             processedCount++;
           } catch (e) {
@@ -978,20 +992,56 @@ class InventoryProvider extends ChangeNotifier {
     return {'processed': processedCount, 'errors': errorCount};
   }
 
-  // Restore inventory when a transaction is cancelled/undone
+  // Restore inventory when a transaction is cancelled/undone.
+  //
+  // Variant dan add-on ikut dikembalikan supaya stok persis seperti sebelum
+  // penjualan. Produk dibaca ulang dari database bila belum ada di memori.
   Future<void> restoreInventoryForCancelledTransaction(
     String productId,
-    int quantity,
-  ) async {
+    int quantity, {
+    String? variantId,
+    List<String>? addOnIds,
+  }) async {
     try {
-      final product = _products.firstWhere((p) => p.id == productId);
+      Product? product;
+      try {
+        product = _products.firstWhere((p) => p.id == productId);
+      } catch (e) {
+        product = await _inventoryService.getProductById(productId);
+        if (product == null) {
+          LoggingService.warning(
+            'Product $productId not found for inventory restoration',
+          );
+          return;
+        }
+      }
+
+      final components = product.componentsForSale(
+        variantId: variantId,
+        addOnIds: addOnIds,
+      );
 
       // Process each component restoration with quantity multiplier
-      for (final component in product.components) {
+      for (final component in components) {
+        if (component.quantityNeeded <= 0) continue;
         try {
-          final item = _inventoryItems.firstWhere(
-            (i) => i.id == component.inventoryItemId,
-          );
+          InventoryItem? item;
+          try {
+            item = _inventoryItems.firstWhere(
+              (i) => i.id == component.inventoryItemId,
+            );
+          } catch (e) {
+            item = await _inventoryService.getInventoryItemById(
+              component.inventoryItemId,
+            );
+            if (item == null) {
+              LoggingService.warning(
+                'Inventory item ${component.inventoryItemId} not found for '
+                'restoration of product ${product.name}',
+              );
+              continue;
+            }
+          }
 
           // Calculate total quantity to restore for all units
           final totalQuantityToRestore = component.quantityNeeded * quantity;

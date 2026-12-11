@@ -73,10 +73,12 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
         );
         for (final item in transaction.items) {
           try {
-            // Restore inventory for each item
+            // Restore inventory for each item, including its variant/add-ons
             await inventoryProvider.restoreInventoryForCancelledTransaction(
               item.productId,
               item.quantity,
+              variantId: item.variantId,
+              addOnIds: item.addOnIds,
             );
           } catch (e) {
             // Product might not have inventory components or not found

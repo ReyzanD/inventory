@@ -144,5 +144,14 @@ void main() {
       // Indonesian locale uses comma as decimal separator
       expect(formatted.endsWith('1.234,50'), isTrue);
     });
+
+    test('formatQuantity keeps small deductions visible', () {
+      // 3 kg dikurangi 1 g tidak boleh tampil kembali sebagai "3.00".
+      expect(CurrencyUtils.formatQuantity(2.999), '2.999');
+      expect(CurrencyUtils.formatQuantity(2.982), '2.982');
+      expect(CurrencyUtils.formatQuantity(3), '3.00');
+      expect(CurrencyUtils.formatQuantity(12.5), '12.50');
+      expect(CurrencyUtils.formatQuantity(0.018), '0.018');
+    });
   });
 }

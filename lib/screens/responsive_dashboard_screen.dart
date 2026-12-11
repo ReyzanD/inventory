@@ -35,6 +35,7 @@ import '../widgets/audit_failure_banner.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
 import '../utils/profit_target.dart';
+import '../utils/currency_utils.dart';
 
 class ResponsiveDashboardScreen extends ConsumerStatefulWidget {
   const ResponsiveDashboardScreen({super.key});
@@ -296,7 +297,7 @@ class _ResponsiveDashboardScreenState
               category: 'Bahan / Stok',
               title: item.name,
               subtitle:
-                  '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} ${item.unit} · ${item.category.isEmpty ? 'Tanpa kategori' : item.category}',
+                  '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit} · ${item.category.isEmpty ? 'Tanpa kategori' : item.category}',
               icon: Icons.inventory_2_outlined,
               destinationIndex: inventoryIndex,
             ),

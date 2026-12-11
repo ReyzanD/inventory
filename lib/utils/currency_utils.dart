@@ -28,16 +28,21 @@ class CurrencyUtils {
   /// Format quantity with appropriate decimal places
   /// Shows enough precision to avoid rounding errors (min 3 decimals for small values)
   static String formatQuantity(double quantity) {
+    final magnitude = quantity.abs();
     // For very small values (< 0.01), show more decimals to avoid showing 0.00
-    if (quantity < 0.01 && quantity > 0) {
+    if (magnitude < 0.01 && magnitude > 0) {
       // Show up to 6 decimal places for very small values
       return quantity.toStringAsFixed(6);
     }
     // For small values (< 1), show 3 decimal places to show precision
-    if (quantity < 1) {
+    if (magnitude < 1) {
       return quantity.toStringAsFixed(3);
     }
-    // For larger values, show 2 decimal places
-    return quantity.toStringAsFixed(2);
+    // Nilai >= 1 tetap menampilkan dua desimal seperti sebelumnya, tetapi
+    // desimal tambahan dipertahankan bila ada. Tanpa ini pengurangan kecil
+    // (mis. 1,5 g dari 3 kg) dibulatkan kembali menjadi "3.00" sehingga stok
+    // tampak tidak berkurang padahal nilainya sudah benar.
+    final fixed = quantity.toStringAsFixed(4);
+    return fixed.replaceFirst(RegExp(r'0{1,2}$'), '');
   }
 }

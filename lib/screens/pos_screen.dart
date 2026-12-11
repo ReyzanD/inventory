@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    hide Consumer, Provider;
 import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
 import '../models/open_bill.dart';
@@ -22,6 +24,8 @@ import '../widgets/pos/manual_expense_dialog.dart';
 import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/settings_provider.dart';
+import '../widgets/pos/start_shift_dialog.dart';
 import 'pos_transaction_list_screen.dart';
 import '../config/app_flavor_config.dart';
 import 'barcode_scanner_screen.dart';
@@ -35,14 +39,14 @@ import '../widgets/pos/product_addon_dialog.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 
-class POSScreen extends StatefulWidget {
+class POSScreen extends ConsumerStatefulWidget {
   const POSScreen({super.key});
 
   @override
-  State<POSScreen> createState() => _POSScreenState();
+  ConsumerState<POSScreen> createState() => _POSScreenState();
 }
 
-class _POSScreenState extends State<POSScreen> {
+class _POSScreenState extends ConsumerState<POSScreen> {
   List<PosTransactionItem> _cart = [];
   double _taxRate = 0.0;
   double _discount = 0.0;
@@ -447,6 +451,30 @@ class _POSScreenState extends State<POSScreen> {
         customMessage: 'Gagal mencatat pengeluaran',
       );
     }
+  }
+
+  Future<void> _startShift() async {
+    final openingCash = await StartShiftDialog.show(context);
+    if (openingCash == null || !mounted) return;
+
+    final success = await ref
+        .read(settingsProvider.notifier)
+        .startShift(openingCash: openingCash);
+    if (!mounted) return;
+    if (!success) {
+      ErrorHandler.showErrorSnackBar(
+        context,
+        Exception('Gagal memulai shift'),
+        customMessage: 'Gagal memulai shift',
+      );
+      return;
+    }
+
+    ErrorHandler.showSuccessSnackBar(
+      context,
+      'Shift dimulai dengan modal awal '
+      '${CurrencyUtils.formatRupiah(openingCash)}.',
+    );
   }
 
   Future<void> _processTransaction() async {
@@ -1287,6 +1315,8 @@ class _POSScreenState extends State<POSScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final hasScanner = AppFlavorConfig.hasBarcodeScanner;
+    final shiftActive = ref.watch(settingsProvider).shiftStartedAtMillis > 0;
+    final showShiftLabel = MediaQuery.sizeOf(context).width >= 800;
 
     // Debug: Log the scanner availability
     debugPrint('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
@@ -1297,6 +1327,27 @@ class _POSScreenState extends State<POSScreen> {
         subtitle:
             'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.',
         actions: [
+          if (!shiftActive)
+            showShiftLabel
+                ? FilledButton.icon(
+                    key: const Key('pos-start-shift-button'),
+                    onPressed: _startShift,
+                    icon: const Icon(Icons.lock_open, size: 18),
+                    label: const Text('Mulai Shift'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                  )
+                : IconButton.filled(
+                    key: const Key('pos-start-shift-button'),
+                    onPressed: _startShift,
+                    icon: const Icon(Icons.lock_open),
+                    tooltip: 'Mulai Shift',
+                  ),
           // Only show scanner button in PRO flavor
           if (hasScanner) ...[
             IconButton(

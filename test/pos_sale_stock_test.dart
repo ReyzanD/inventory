@@ -1,20 +1,33 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    hide ChangeNotifierProvider, Consumer, Provider;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:inventory/l10n/generated/app_localizations.dart';
+import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/inventory_transaction.dart';
 import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/providers/pos_product_provider.dart';
+import 'package:inventory/providers/settings_provider.dart';
 import 'package:inventory/screens/pos_screen.dart';
 import 'package:inventory/services/inventory_service.dart';
 import 'package:inventory/services/local_database_service.dart';
+import 'package:inventory/services/settings_service.dart';
+
+class _StubSettingsService extends SettingsService {
+  @override
+  Future<AppSettings> loadSettings() async => AppSettings();
+
+  @override
+  Future<bool> saveSettings(AppSettings newSettings) async => true;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,16 +107,23 @@ void main() {
     await tester.runAsync(() => posProvider.loadImportedProducts());
 
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: inventoryProvider),
-          ChangeNotifierProvider.value(value: posProvider),
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            (ref) => SettingsNotifier(_StubSettingsService()),
+          ),
         ],
-        child: MaterialApp(
-          locale: const Locale('id'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const POSScreen(),
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: inventoryProvider),
+            ChangeNotifierProvider.value(value: posProvider),
+          ],
+          child: MaterialApp(
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const POSScreen(),
+          ),
         ),
       ),
     );

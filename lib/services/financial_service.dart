@@ -276,6 +276,7 @@ class FinancialService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final transactions = await _loadTransactions(startDate, endDate);
     final revenue = await getTotalRevenue(
       startDate: startDate,
       endDate: endDate,
@@ -308,6 +309,7 @@ class FinancialService {
       'profit': profit,
       'netProfit': profit,
       'profitMargin': profitMargin,
+      'transactionCount': transactions.length,
       'revenueByPaymentMethod': revenueByMethod,
       'expensesByCategory': expensesByCategory,
     };

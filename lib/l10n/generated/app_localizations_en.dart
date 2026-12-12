@@ -2356,4 +2356,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String productErrorLabel(Object name) {
     return 'Error: $name';
   }
+
+  @override
+  String get shiftNotStartedBannerTitle => 'Shift not started';
+
+  @override
+  String get shiftNotStartedBannerBody =>
+      'Start a shift so sales are recorded in the cashier report.';
+
+  @override
+  String get startShiftNowAction => 'Start Now';
+
+  @override
+  String get startShiftPromptTitle => 'Start Shift First?';
+
+  @override
+  String get startShiftPromptBody =>
+      'No shift is currently active. Start a shift now to continue this transaction?';
+
+  @override
+  String get manualSaleTooltip => 'Manual / custom item';
+
+  @override
+  String get manualSaleDialogTitle => 'Add Manual Item';
+
+  @override
+  String get manualSaleDialogBody =>
+      'Add a custom or manual sale item to the cart without changing inventory stock.';
+
+  @override
+  String get manualSaleNameLabel => 'Item name';
+
+  @override
+  String get manualSaleNameHint => 'e.g. Packaging fee or custom product';
+
+  @override
+  String get manualSaleNameRequired => 'Item name is required';
+
+  @override
+  String get manualSalePriceLabel => 'Unit price';
+
+  @override
+  String get manualSalePricePositive => 'Price must be greater than 0';
+
+  @override
+  String get manualSaleQuantityLabel => 'Quantity';
+
+  @override
+  String get manualSaleQuantityInvalid => 'Quantity must be at least 1';
+
+  @override
+  String get manualSaleAddButton => 'Add to Cart';
+
+  @override
+  String get manualSaleBadge => 'Manual';
+
+  @override
+  String financialTransactionCount(int count) {
+    return '$count transactions';
+  }
+
+  @override
+  String get financialActivePeriodSummary => 'Active period';
 }

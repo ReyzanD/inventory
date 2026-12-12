@@ -34,6 +34,13 @@ class POSCart extends StatefulWidget {
   /// ke rekap kasir.
   final bool checkoutEnabled;
 
+  /// Dipanggil saat kasir menekan tombol bayar tetapi shift belum dimulai.
+  /// Bila null, tombol bayar tetap nonaktif saat [checkoutEnabled] false.
+  final VoidCallback? onShiftRequired;
+
+  /// Membuka dialog input item penjualan manual/kustom.
+  final VoidCallback? onAddManualItem;
+
   const POSCart({
     super.key,
     required this.cart,
@@ -48,6 +55,8 @@ class POSCart extends StatefulWidget {
     this.openBillCount = 0,
     this.width = 400,
     this.checkoutEnabled = true,
+    this.onShiftRequired,
+    this.onAddManualItem,
   });
 
   @override
@@ -150,6 +159,17 @@ class _POSCartState extends State<POSCart> {
               ],
             ),
           ),
+          if (widget.onAddManualItem != null)
+            Tooltip(
+              message: l10n?.manualSaleTooltip ?? 'Item manual / kustom',
+              child: IconButton(
+                key: const Key('pos-cart-manual-sale-button'),
+                onPressed: widget.onAddManualItem,
+                icon: const Icon(Icons.add_circle_outline, size: 19),
+                color: theme.colorScheme.primary,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
           if (count > 0)
             Tooltip(
               message: l10n?.cartCleared ?? 'Kosongkan keranjang',
@@ -280,9 +300,11 @@ class _POSCartState extends State<POSCart> {
           SizedBox(
             height: 52,
             child: FilledButton.icon(
-              onPressed: isEmpty || !widget.checkoutEnabled
+              onPressed: isEmpty
                   ? null
-                  : widget.onProcessTransaction,
+                  : (widget.checkoutEnabled
+                        ? widget.onProcessTransaction
+                        : widget.onShiftRequired),
               icon: Icon(AppIcons.processTransaction, size: 20),
               label: Text(
                 l10n?.processTransactionButton ?? 'PROCESS TRANSACTION',
@@ -550,15 +572,43 @@ class _POSCartState extends State<POSCart> {
                   size: 20,
                 ),
               ),
-              title: Text(
-                item.productName,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.productName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (item.productId.startsWith('manual_')) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)?.manualSaleBadge ??
+                            'Manual',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 2),

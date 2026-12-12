@@ -2372,4 +2372,66 @@ class AppLocalizationsId extends AppLocalizations {
   String productErrorLabel(Object name) {
     return 'Error: $name';
   }
+
+  @override
+  String get shiftNotStartedBannerTitle => 'Shift belum dimulai';
+
+  @override
+  String get shiftNotStartedBannerBody =>
+      'Mulai shift agar penjualan tercatat pada rekap kasir.';
+
+  @override
+  String get startShiftNowAction => 'Mulai Sekarang';
+
+  @override
+  String get startShiftPromptTitle => 'Mulai Shift Dulu?';
+
+  @override
+  String get startShiftPromptBody =>
+      'Shift belum aktif. Mulai shift sekarang untuk melanjutkan transaksi ini?';
+
+  @override
+  String get manualSaleTooltip => 'Item manual / kustom';
+
+  @override
+  String get manualSaleDialogTitle => 'Tambah Item Manual';
+
+  @override
+  String get manualSaleDialogBody =>
+      'Tambahkan penjualan kustom atau manual ke keranjang tanpa mengubah stok inventori.';
+
+  @override
+  String get manualSaleNameLabel => 'Nama item';
+
+  @override
+  String get manualSaleNameHint => 'mis. Jasa bungkus atau produk kustom';
+
+  @override
+  String get manualSaleNameRequired => 'Nama item wajib diisi';
+
+  @override
+  String get manualSalePriceLabel => 'Harga satuan';
+
+  @override
+  String get manualSalePricePositive => 'Harga harus lebih dari 0';
+
+  @override
+  String get manualSaleQuantityLabel => 'Jumlah';
+
+  @override
+  String get manualSaleQuantityInvalid => 'Jumlah minimal 1';
+
+  @override
+  String get manualSaleAddButton => 'Tambah ke Keranjang';
+
+  @override
+  String get manualSaleBadge => 'Manual';
+
+  @override
+  String financialTransactionCount(int count) {
+    return '$count transaksi';
+  }
+
+  @override
+  String get financialActivePeriodSummary => 'Periode aktif';
 }

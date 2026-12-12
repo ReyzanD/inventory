@@ -20,6 +20,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
 import '../widgets/pos/manual_expense_dialog.dart';
+import '../widgets/pos/manual_sale_item_dialog.dart';
 import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
@@ -434,6 +435,25 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     }
   }
 
+  /// Tambah item penjualan manual/kustom ke keranjang tanpa menyentuh stok.
+  Future<void> _addManualSaleItem() async {
+    final input = await ManualSaleItemDialog.show(context);
+    if (input == null || !mounted) return;
+
+    final item = PosTransactionItem(
+      productId: 'manual_${DateTime.now().microsecondsSinceEpoch}',
+      productName: input.name,
+      quantity: input.quantity,
+      unitPrice: input.unitPrice,
+      totalItemPrice: input.totalPrice,
+      unitCogs: 0.0,
+    );
+
+    setState(() {
+      _cart.add(item);
+    });
+  }
+
   /// Catat uang kas yang keluar untuk pembelian mendadak saat melayani POS.
   ///
   /// Berbeda dari restock di menu Supplier, ini tidak menyentuh stok: hanya
@@ -480,28 +500,59 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     }
   }
 
-  Future<void> _startShift() async {
+  Future<bool> _startShift() async {
     final l10n = AppLocalizations.of(context)!;
     final openingCash = await StartShiftDialog.show(context);
-    if (openingCash == null || !mounted) return;
+    if (openingCash == null || !mounted) return false;
 
     final success = await ref
         .read(settingsProvider.notifier)
         .startShift(openingCash: openingCash);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (!success) {
       ErrorHandler.showErrorSnackBar(
         context,
         Exception(l10n.shiftStartFailed),
         customMessage: l10n.shiftStartFailed,
       );
-      return;
+      return false;
     }
 
     ErrorHandler.showSuccessSnackBar(
       context,
       l10n.shiftStartSuccess(CurrencyUtils.formatRupiah(openingCash)),
     );
+    return true;
+  }
+
+  Future<bool> _promptStartShift() async {
+    final l10n = AppLocalizations.of(context)!;
+    final shouldStart = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('pos-start-shift-prompt-dialog'),
+        icon: Icon(
+          Icons.lock_clock_outlined,
+          color: Theme.of(dialogContext).colorScheme.primary,
+        ),
+        title: Text(l10n.startShiftPromptTitle),
+        content: Text(l10n.startShiftPromptBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton.icon(
+            key: const Key('pos-prompt-start-shift-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.lock_open, size: 18),
+            label: Text(l10n.startShiftNowAction),
+          ),
+        ],
+      ),
+    );
+    if (shouldStart != true || !mounted) return false;
+    return await _startShift();
   }
 
   /// Buka layar rekap shift tempat kasir bisa menutup shift dan melihat uang
@@ -517,11 +568,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
 
     // Shift harus dimulai lebih dulu supaya penjualan masuk ke rekap kasir.
     if (ref.read(settingsProvider).shiftStartedAtMillis <= 0) {
-      ErrorHandler.showWarningToast(
-        context,
-        AppLocalizations.of(context)!.shiftRequiredBeforeSale,
-      );
-      return;
+      final started = await _promptStartShift();
+      if (!started || !mounted) return;
+      if (ref.read(settingsProvider).shiftStartedAtMillis <= 0) return;
     }
 
     // Show payment method selection dialog
@@ -544,11 +593,13 @@ class _POSScreenState extends ConsumerState<POSScreen> {
 
     final items = _cart.map((cartItem) {
       return cartItem.copyWith(
-        unitCogs: inventoryProvider?.calculateProductCogsForItem(
-          cartItem.productId,
-          variantId: cartItem.variantId,
-          addOnIds: cartItem.addOnIds,
-        ),
+        unitCogs:
+            cartItem.unitCogs ??
+            inventoryProvider?.calculateProductCogsForItem(
+              cartItem.productId,
+              variantId: cartItem.variantId,
+              addOnIds: cartItem.addOnIds,
+            ),
       );
     }).toList();
 
@@ -1458,6 +1509,12 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             ),
           ],
           IconButton(
+            key: const Key('pos-manual-sale-button'),
+            icon: const Icon(Icons.add_shopping_cart_outlined),
+            onPressed: _addManualSaleItem,
+            tooltip: localizations.manualSaleTooltip,
+          ),
+          IconButton(
             key: const Key('pos-manual-expense-button'),
             icon: const Icon(Icons.price_change_outlined),
             onPressed: _addManualExpense,
@@ -1616,26 +1673,41 @@ class _POSScreenState extends ConsumerState<POSScreen> {
           final isCompact = constraints.maxWidth < 760;
           return Consumer<PosProductProvider>(
             builder: (context, posProvider, child) {
+              final shiftBanner = shiftActive
+                  ? null
+                  : _buildShiftNotStartedBanner(context);
+
               if (!isCompact) {
-                return Row(
+                return Column(
                   children: [
-                    // Product selection section (left side)
+                    if (shiftBanner != null) shiftBanner,
                     Expanded(
-                      flex: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: POSProductGrid(onProductTap: _addToCart),
+                      child: Row(
+                        children: [
+                          // Product selection section (left side)
+                          Expanded(
+                            flex: 2,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: POSProductGrid(onProductTap: _addToCart),
+                            ),
+                          ),
+                          // Cart section (right side) — fixed width so totals and
+                          // the pay button stay put on wide desktop windows.
+                          _buildCartPanel(
+                            width: 384,
+                            checkoutEnabled: shiftActive,
+                          ),
+                        ],
                       ),
                     ),
-                    // Cart section (right side) — fixed width so totals and
-                    // the pay button stay put on wide desktop windows.
-                    _buildCartPanel(width: 384, checkoutEnabled: shiftActive),
                   ],
                 );
               }
 
               return Column(
                 children: [
+                  if (shiftBanner != null) shiftBanner,
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -1652,6 +1724,71 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     );
   }
 
+  Widget _buildShiftNotStartedBanner(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final background = isDark
+        ? const Color(0xFF3B2F12)
+        : const Color(0xFFFFF8E1);
+    final borderColor = isDark
+        ? const Color(0xFF8C6D1F)
+        : const Color(0xFFFFD54F);
+    final foreground = isDark
+        ? const Color(0xFFFFE082)
+        : const Color(0xFF795500);
+
+    return Container(
+      key: const Key('pos-shift-not-started-banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border(bottom: BorderSide(color: borderColor)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, size: 20, color: foreground),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 2,
+              children: [
+                Text(
+                  l10n.shiftNotStartedBannerTitle,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  l10n.shiftNotStartedBannerBody,
+                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.tonalIcon(
+            key: const Key('pos-banner-start-shift-button'),
+            onPressed: _startShift,
+            icon: const Icon(Icons.lock_open, size: 16),
+            label: Text(l10n.startShiftNowAction),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              backgroundColor: isDark
+                  ? const Color(0xFF5C4716)
+                  : const Color(0xFFFFECB3),
+              foregroundColor: foreground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCartPanel({
     required bool checkoutEnabled,
     double? width,
@@ -1663,6 +1800,11 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     return POSCart(
       width: width,
       checkoutEnabled: checkoutEnabled,
+      onShiftRequired: onCheckout ?? _processTransaction,
+      onAddManualItem: () async {
+        await _addManualSaleItem();
+        refreshSheet();
+      },
       cart: _cart,
       taxRate: _taxRate,
       discount: _discount,

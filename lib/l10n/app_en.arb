@@ -817,5 +817,31 @@
   "manualExpenseRecorded": "Expense {amount} recorded.",
   "manualExpenseFailed": "Failed to record expense",
   "invalidLayoutConstraints": "Invalid layout constraints",
-  "productErrorLabel": "Error: {name}"
+  "productErrorLabel": "Error: {name}",
+  "shiftNotStartedBannerTitle": "Shift not started",
+  "shiftNotStartedBannerBody": "Start a shift so sales are recorded in the cashier report.",
+  "startShiftNowAction": "Start Now",
+  "startShiftPromptTitle": "Start Shift First?",
+  "startShiftPromptBody": "No shift is currently active. Start a shift now to continue this transaction?",
+  "manualSaleTooltip": "Manual / custom item",
+  "manualSaleDialogTitle": "Add Manual Item",
+  "manualSaleDialogBody": "Add a custom or manual sale item to the cart without changing inventory stock.",
+  "manualSaleNameLabel": "Item name",
+  "manualSaleNameHint": "e.g. Packaging fee or custom product",
+  "manualSaleNameRequired": "Item name is required",
+  "manualSalePriceLabel": "Unit price",
+  "manualSalePricePositive": "Price must be greater than 0",
+  "manualSaleQuantityLabel": "Quantity",
+  "manualSaleQuantityInvalid": "Quantity must be at least 1",
+  "manualSaleAddButton": "Add to Cart",
+  "manualSaleBadge": "Manual",
+  "financialTransactionCount": "{count} transactions",
+  "@financialTransactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financialActivePeriodSummary": "Active period"
 }

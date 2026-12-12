@@ -4459,6 +4459,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error: {name}'**
   String productErrorLabel(Object name);
+
+  /// No description provided for @shiftNotStartedBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift not started'**
+  String get shiftNotStartedBannerTitle;
+
+  /// No description provided for @shiftNotStartedBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shift so sales are recorded in the cashier report.'**
+  String get shiftNotStartedBannerBody;
+
+  /// No description provided for @startShiftNowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Now'**
+  String get startShiftNowAction;
+
+  /// No description provided for @startShiftPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Shift First?'**
+  String get startShiftPromptTitle;
+
+  /// No description provided for @startShiftPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is currently active. Start a shift now to continue this transaction?'**
+  String get startShiftPromptBody;
+
+  /// No description provided for @manualSaleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual / custom item'**
+  String get manualSaleTooltip;
+
+  /// No description provided for @manualSaleDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Manual Item'**
+  String get manualSaleDialogTitle;
+
+  /// No description provided for @manualSaleDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a custom or manual sale item to the cart without changing inventory stock.'**
+  String get manualSaleDialogBody;
+
+  /// No description provided for @manualSaleNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get manualSaleNameLabel;
+
+  /// No description provided for @manualSaleNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Packaging fee or custom product'**
+  String get manualSaleNameHint;
+
+  /// No description provided for @manualSaleNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name is required'**
+  String get manualSaleNameRequired;
+
+  /// No description provided for @manualSalePriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get manualSalePriceLabel;
+
+  /// No description provided for @manualSalePricePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Price must be greater than 0'**
+  String get manualSalePricePositive;
+
+  /// No description provided for @manualSaleQuantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get manualSaleQuantityLabel;
+
+  /// No description provided for @manualSaleQuantityInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity must be at least 1'**
+  String get manualSaleQuantityInvalid;
+
+  /// No description provided for @manualSaleAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Cart'**
+  String get manualSaleAddButton;
+
+  /// No description provided for @manualSaleBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get manualSaleBadge;
+
+  /// No description provided for @financialTransactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transactions'**
+  String financialTransactionCount(int count);
+
+  /// No description provided for @financialActivePeriodSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Active period'**
+  String get financialActivePeriodSummary;
 }
 
 class _AppLocalizationsDelegate

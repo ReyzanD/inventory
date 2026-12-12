@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
@@ -617,6 +618,94 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
     );
   }
 
+  String _formatDateRangeLabel(AppLocalizations? l10n) {
+    final start = _startDate;
+    final end = _endDate;
+    if (start == null || end == null) {
+      return l10n?.periodAllTime ?? 'Semua Waktu';
+    }
+    final locale = Localizations.maybeLocaleOf(context)?.toLanguageTag();
+    final formatter = DateFormat('d MMM yyyy', locale);
+    final sameDay =
+        start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day;
+    if (sameDay) {
+      return formatter.format(start);
+    }
+    return '${formatter.format(start)} – ${formatter.format(end)}';
+  }
+
+  Widget _buildPeriodSummaryBar(BuildContext context, int transactionCount) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final rangeLabel = _formatDateRangeLabel(l10n);
+    final txCountLabel =
+        l10n?.financialTransactionCount(transactionCount) ??
+        '$transactionCount transaksi';
+
+    return Container(
+      key: const Key('financial-active-period-bar'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.date_range_outlined,
+                size: 16,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${l10n?.financialActivePeriodSummary ?? 'Periode aktif'}: $_periodLabel',
+                key: const Key('financial-active-period-label'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          Text(
+            rangeLabel,
+            key: const Key('financial-active-period-range'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              txCountLabel,
+              key: const Key('financial-transaction-count'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -624,25 +713,41 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
 
     final summary = _financialSummary;
     if (summary == null) {
-      return Center(
+      return Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.donut_large_outlined,
-              size: 48,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              AppLocalizations.of(context)?.noFinancialDataInPeriod ??
-                  'Tidak ada data keuangan pada periode ini',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            _buildPeriodSummaryBar(context, 0),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.donut_large_outlined,
+                      size: 48,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      AppLocalizations.of(context)?.noFinancialDataInPeriod ??
+                          'Tidak ada data keuangan pada periode ini',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       );
     }
+
+    final transactionCount = (summary['transactionCount'] as num?)?.toInt() ?? 0;
 
     return RefreshIndicator(
       onRefresh: _loadFinancialData,
@@ -655,6 +760,8 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildPeriodSummaryBar(context, transactionCount),
+                const SizedBox(height: 14),
                 FinancialSummaryCards(
                   revenue: summary['revenue'] as double,
                   cogs: (summary['cogs'] as num?)?.toDouble() ?? 0,

@@ -763,5 +763,31 @@
   "manualExpenseRecorded": "Pengeluaran {amount} dicatat.",
   "manualExpenseFailed": "Gagal mencatat pengeluaran",
   "invalidLayoutConstraints": "Batasan tata letak tidak valid",
-  "productErrorLabel": "Error: {name}"
+  "productErrorLabel": "Error: {name}",
+  "shiftNotStartedBannerTitle": "Shift belum dimulai",
+  "shiftNotStartedBannerBody": "Mulai shift agar penjualan tercatat pada rekap kasir.",
+  "startShiftNowAction": "Mulai Sekarang",
+  "startShiftPromptTitle": "Mulai Shift Dulu?",
+  "startShiftPromptBody": "Shift belum aktif. Mulai shift sekarang untuk melanjutkan transaksi ini?",
+  "manualSaleTooltip": "Item manual / kustom",
+  "manualSaleDialogTitle": "Tambah Item Manual",
+  "manualSaleDialogBody": "Tambahkan penjualan kustom atau manual ke keranjang tanpa mengubah stok inventori.",
+  "manualSaleNameLabel": "Nama item",
+  "manualSaleNameHint": "mis. Jasa bungkus atau produk kustom",
+  "manualSaleNameRequired": "Nama item wajib diisi",
+  "manualSalePriceLabel": "Harga satuan",
+  "manualSalePricePositive": "Harga harus lebih dari 0",
+  "manualSaleQuantityLabel": "Jumlah",
+  "manualSaleQuantityInvalid": "Jumlah minimal 1",
+  "manualSaleAddButton": "Tambah ke Keranjang",
+  "manualSaleBadge": "Manual",
+  "financialTransactionCount": "{count} transaksi",
+  "@financialTransactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financialActivePeriodSummary": "Periode aktif"
 }

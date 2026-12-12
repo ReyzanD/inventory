@@ -1,3 +1,4 @@
+import '../l10n/generated/app_localizations.dart';
 import '../models/inventory_transaction.dart';
 
 /// A single audit row in the stock history table.
@@ -104,20 +105,27 @@ String formatSignedQuantity(
 }
 
 /// Short label used inside a type badge.
-String transactionTypeLabel(TransactionType type) {
+String transactionTypeLabel(
+  TransactionType type, [
+  AppLocalizations? l10n,
+]) {
   return switch (type) {
-    TransactionType.addition => 'Penambahan',
-    TransactionType.deduction => 'Pengurangan',
-    TransactionType.transfer => 'Transfer',
+    TransactionType.addition => l10n?.typeAdditionShort ?? 'Penambahan',
+    TransactionType.deduction => l10n?.typeDeductionShort ?? 'Pengurangan',
+    TransactionType.transfer => l10n?.typeTransferLabel ?? 'Transfer',
   };
 }
 
 /// Longer label used by the type filter.
-String transactionTypeFilterLabel(TransactionType type) {
+String transactionTypeFilterLabel(
+  TransactionType type, [
+  AppLocalizations? l10n,
+]) {
   return switch (type) {
-    TransactionType.addition => 'Penambahan Stok',
-    TransactionType.deduction => 'Pengurangan / Penjualan',
-    TransactionType.transfer => 'Transfer',
+    TransactionType.addition => l10n?.typeAddition ?? 'Penambahan Stok',
+    TransactionType.deduction =>
+      l10n?.typeDeductionSale ?? 'Pengurangan / Penjualan',
+    TransactionType.transfer => l10n?.typeTransferLabel ?? 'Transfer',
   };
 }
 

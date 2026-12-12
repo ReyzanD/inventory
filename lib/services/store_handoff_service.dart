@@ -47,15 +47,32 @@ class ShiftPayload {
   final DateTime closedAt;
   final List<PosTransaction> transactions;
 
+  /// Angka kas yang dilaporkan kasir. Opsional supaya file laporan lama yang
+  /// belum memuat rekap kas tetap bisa dibaca.
+  final double openingCash;
+  final double expectedCash;
+  final double countedCash;
+  final double cashSales;
+  final double drawerExpenses;
+
   const ShiftPayload({
     required this.storeName,
     required this.cashierName,
     required this.shiftStartedAt,
     required this.closedAt,
     required this.transactions,
+    this.openingCash = 0,
+    this.expectedCash = 0,
+    this.countedCash = 0,
+    this.cashSales = 0,
+    this.drawerExpenses = 0,
   });
 
   double get total => transactions.fold(0.0, (sum, t) => sum + t.total);
+
+  bool get hasCashReconciliation => openingCash != 0 || expectedCash != 0;
+
+  double get cashVariance => countedCash - expectedCash;
 }
 
 /// Membuat dan membaca file pertukaran data antara pemilik dan kasir.
@@ -189,6 +206,11 @@ class StoreHandoffService {
     required String cashierName,
     required DateTime? shiftStartedAt,
     required List<PosTransaction> transactions,
+    double openingCash = 0,
+    double expectedCash = 0,
+    double countedCash = 0,
+    double cashSales = 0,
+    double drawerExpenses = 0,
   }) {
     return jsonEncode({
       'type': shiftType,
@@ -199,6 +221,11 @@ class StoreHandoffService {
       'closedAt': DateTime.now().millisecondsSinceEpoch,
       'transactionCount': transactions.length,
       'total': transactions.fold(0.0, (sum, t) => sum + t.total),
+      'openingCash': openingCash,
+      'expectedCash': expectedCash,
+      'countedCash': countedCash,
+      'cashSales': cashSales,
+      'drawerExpenses': drawerExpenses,
       'transactions': transactions.map(transactionToMap).toList(),
     });
   }
@@ -227,6 +254,11 @@ class StoreHandoffService {
               DateTime.now().millisecondsSinceEpoch,
         ),
         transactions: transactions,
+        openingCash: (decoded['openingCash'] as num?)?.toDouble() ?? 0,
+        expectedCash: (decoded['expectedCash'] as num?)?.toDouble() ?? 0,
+        countedCash: (decoded['countedCash'] as num?)?.toDouble() ?? 0,
+        cashSales: (decoded['cashSales'] as num?)?.toDouble() ?? 0,
+        drawerExpenses: (decoded['drawerExpenses'] as num?)?.toDouble() ?? 0,
       );
     } catch (e) {
       LoggingService.warning('Laporan shift tidak bisa dibaca: $e');

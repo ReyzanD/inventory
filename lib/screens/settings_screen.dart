@@ -15,7 +15,10 @@ import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  /// Saat true, halaman langsung bergulir ke bagian Target Keuntungan.
+  final bool focusProfitTarget;
+
+  const SettingsScreen({super.key, this.focusProfitTarget = false});
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -24,6 +27,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late AppSettings _tempSettings;
   bool _hasChanges = false;
+  final GlobalKey _profitTargetSectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -32,6 +36,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _tempSettings = ref.read(settingsProvider);
       setState(() {});
+      if (widget.focusProfitTarget) _scrollToProfitTarget();
+    });
+  }
+
+  void _scrollToProfitTarget() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final sectionContext = _profitTargetSectionKey.currentContext;
+      if (sectionContext == null) return;
+      Scrollable.ensureVisible(
+        sectionContext,
+        alignment: 0.05,
+        duration: const Duration(milliseconds: 300),
+      );
     });
   }
 
@@ -203,10 +220,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SizedBox(height: 16),
 
           // Profit target Section
-          _buildSectionHeader('Target Keuntungan'),
-          TargetSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
+          KeyedSubtree(
+            key: _profitTargetSectionKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSectionHeader('Target Keuntungan'),
+                TargetSettingsSection(
+                  settings: _tempSettings,
+                  onSettingsChanged: _updateTempSettings,
+                ),
+              ],
+            ),
           ),
 
           SizedBox(height: 16),

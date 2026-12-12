@@ -12,6 +12,7 @@ import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/providers/pos_product_provider.dart';
 import 'package:inventory/providers/settings_provider.dart';
+import 'package:inventory/screens/cashier_closing_screen.dart';
 import 'package:inventory/screens/pos_screen.dart';
 import 'package:inventory/services/inventory_service.dart';
 import 'package:inventory/services/local_database_service.dart';
@@ -173,6 +174,30 @@ void main() {
     await pumpPos(tester, settingsService);
 
     expect(find.byKey(const Key('pos-start-shift-button')), findsNothing);
+
+    await settleAndUnmount(tester);
+  });
+
+  testWidgets('shift aktif menampilkan tombol Tutup Shift dan rekapnya', (
+    tester,
+  ) async {
+    final settingsService = _StubSettingsService(
+      AppSettings(
+        shiftStartedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        shiftOpeningCash: 100000,
+      ),
+    );
+    await pumpPos(tester, settingsService);
+
+    final closeButton = find.byKey(const Key('pos-close-shift-button'));
+    expect(closeButton, findsOneWidget);
+    expect(find.text('Tutup Shift'), findsOneWidget);
+
+    await tester.tap(closeButton);
+    await pumpAsync(tester);
+
+    expect(find.byType(CashierClosingScreen), findsOneWidget);
+    expect(find.byKey(const Key('shift-end-button')), findsOneWidget);
 
     await settleAndUnmount(tester);
   });

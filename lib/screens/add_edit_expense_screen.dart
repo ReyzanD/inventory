@@ -1,4 +1,10 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/expense.dart';
 import '../services/local_database_service.dart';
 import '../utils/app_icons.dart';
@@ -6,6 +12,7 @@ import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../utils/rupiah_input_formatter.dart';
 import '../utils/validation_utils.dart';
+import '../widgets/financial/expenses_category_chart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
 
@@ -27,6 +34,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   ExpenseCategory _selectedCategory = ExpenseCategory.other;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
+  String? _receiptPath;
+  bool _isRecurring = false;
+  int _recurringIntervalDays = 30;
 
   @override
   void initState() {
@@ -45,6 +55,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       );
       _selectedCategory = widget.expense!.category;
       _selectedDate = widget.expense!.expenseDate;
+      _receiptPath = widget.expense!.receiptPath;
+      _isRecurring = widget.expense!.isRecurring;
+      _recurringIntervalDays = widget.expense!.recurringIntervalDays;
     } else {
       // Adding new expense
       _descriptionController = TextEditingController();
@@ -76,6 +89,37 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     }
   }
 
+  Future<void> _pickReceipt() async {
+    try {
+      final picked = await FilePicker.pickFiles(type: FileType.image);
+      if (picked.isEmpty || picked.single.path == null) return;
+
+      final source = File(picked.single.path!);
+      final documents = await getApplicationDocumentsDirectory();
+      final receipts = Directory('${documents.path}/receipts');
+      await receipts.create(recursive: true);
+      final destination = File(
+        p.join(
+          receipts.path,
+          '${const Uuid().v4()}${p.extension(source.path)}',
+        ),
+      );
+      await source.copy(destination.path);
+
+      if (!mounted) return;
+      setState(() => _receiptPath = destination.path);
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage:
+            AppLocalizations.of(context)?.attachReceiptFailed ??
+            'Gagal melampirkan struk',
+      );
+    }
+  }
+
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -98,6 +142,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             category: _selectedCategory,
             expenseDate: _selectedDate,
             notes: notes.isEmpty ? null : notes,
+            receiptPath: _receiptPath,
+            isRecurring: _isRecurring,
+            recurringIntervalDays: _recurringIntervalDays,
           ) ??
           Expense(
             id: const Uuid().v4(),
@@ -107,6 +154,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             expenseDate: _selectedDate,
             notes: notes.isEmpty ? null : notes,
             dateCreated: DateTime.now(),
+            receiptPath: _receiptPath,
+            isRecurring: _isRecurring,
+            recurringIntervalDays: _recurringIntervalDays,
           );
 
       if (widget.expense != null) {
@@ -121,8 +171,10 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
           SnackBar(
             content: Text(
               widget.expense != null
-                  ? 'Pengeluaran berhasil diperbarui'
-                  : 'Pengeluaran berhasil ditambahkan',
+                  ? (AppLocalizations.of(context)?.expenseUpdated ??
+                        'Pengeluaran berhasil diperbarui')
+                  : (AppLocalizations.of(context)?.expenseAdded ??
+                        'Pengeluaran berhasil ditambahkan'),
             ),
             backgroundColor: Colors.green,
           ),
@@ -133,7 +185,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to save expense',
+        customMessage:
+            AppLocalizations.of(context)?.expenseSaveFailed ??
+            'Gagal menyimpan pengeluaran',
       );
     } finally {
       if (mounted) {
@@ -167,10 +221,13 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.expense != null ? 'Edit Pengeluaran' : 'Tambah Pengeluaran',
+          widget.expense != null
+              ? l10n?.editExpense ?? 'Edit Pengeluaran'
+              : l10n?.addExpenseTitle ?? 'Tambah Pengeluaran',
         ),
       ),
       body: SingleChildScrollView(
@@ -183,11 +240,13 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               // Description field
               TextFormField(
                 controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Deskripsi',
-                  hintText: 'Masukkan deskripsi pengeluaran',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.description),
+                decoration: InputDecoration(
+                  labelText: l10n?.descriptionLabel ?? 'Deskripsi',
+                  hintText:
+                      l10n?.expenseDescriptionHint ??
+                      'Masukkan deskripsi pengeluaran',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.description),
                 ),
                 validator: ValidationUtils.validateName,
                 maxLines: 2,
@@ -198,21 +257,22 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               TextFormField(
                 key: const Key('expense-amount-field'),
                 controller: _amountController,
-                decoration: const InputDecoration(
-                  labelText: 'Jumlah',
+                decoration: InputDecoration(
+                  labelText: l10n?.amountLabel ?? 'Jumlah',
                   hintText: '0',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.attach_money),
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.attach_money),
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: const [RupiahInputFormatter()],
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Jumlah harus diisi';
+                    return l10n?.amountRequired ?? 'Jumlah harus diisi';
                   }
                   final amount = CurrencyUtils.tryParseRupiah(value);
                   if (amount == null || amount <= 0) {
-                    return 'Jumlah harus lebih dari 0';
+                    return l10n?.amountMustBePositive ??
+                        'Jumlah harus lebih dari 0';
                   }
                   return null;
                 },
@@ -222,20 +282,12 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               // Category dropdown
               DropdownButtonFormField<ExpenseCategory>(
                 initialValue: _selectedCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Kategori',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category),
+                decoration: InputDecoration(
+                  labelText: l10n?.categoryLabel ?? 'Kategori',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.category),
                 ),
                 items: ExpenseCategory.values.map((category) {
-                  final expense = Expense(
-                    id: '',
-                    description: '',
-                    amount: 0,
-                    category: category,
-                    expenseDate: DateTime.now(),
-                    dateCreated: DateTime.now(),
-                  );
                   return DropdownMenuItem(
                     value: category,
                     child: Row(
@@ -249,7 +301,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(expense.categoryName),
+                        Text(expenseCategoryLabel(category, l10n)),
                       ],
                     ),
                   );
@@ -266,7 +318,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
               // Date picker
               ListTile(
-                title: const Text('Tanggal Pengeluaran'),
+                title: Text(l10n?.expenseDateTitle ?? 'Tanggal Pengeluaran'),
                 subtitle: Text(
                   DateFormat('dd MMMM yyyy', 'id_ID').format(_selectedDate),
                   style: const TextStyle(fontSize: 16),
@@ -284,14 +336,99 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               // Notes field
               TextFormField(
                 controller: _notesController,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan (Opsional)',
-                  hintText: 'Tambahkan catatan jika diperlukan',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.note),
+                decoration: InputDecoration(
+                  labelText: l10n?.notesOptional ?? 'Catatan (Opsional)',
+                  hintText:
+                      l10n?.expenseNotesHint ??
+                      'Tambahkan catatan jika diperlukan',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.note),
                 ),
                 maxLines: 3,
               ),
+              const SizedBox(height: 16),
+
+              // Receipt attachment
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  key: const Key('expense-receipt-field'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  leading: Icon(
+                    _receiptPath == null
+                        ? Icons.receipt_long_outlined
+                        : Icons.attachment,
+                  ),
+                  title: Text(l10n?.receiptTitle ?? 'Struk / Bukti'),
+                  subtitle: Text(
+                    _receiptPath == null
+                        ? l10n?.noAttachment ?? 'Belum ada lampiran'
+                        : p.basename(_receiptPath!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: _receiptPath == null
+                      ? TextButton(
+                          onPressed: _pickReceipt,
+                          child: Text(l10n?.attachReceipt ?? 'Lampirkan'),
+                        )
+                      : IconButton(
+                          tooltip:
+                              l10n?.removeAttachment ?? 'Hapus lampiran',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => setState(() => _receiptPath = null),
+                        ),
+                  onTap: _receiptPath == null ? _pickReceipt : null,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Recurring expense
+              SwitchListTile(
+                key: const Key('expense-recurring-field'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n?.recurringExpensesTitle ?? 'Pengeluaran Berulang',
+                ),
+                subtitle: Text(
+                  l10n?.recurringHint ??
+                      'Catat otomatis setiap periode selama biaya ini berjalan.',
+                ),
+                value: _isRecurring,
+                onChanged: (value) => setState(() => _isRecurring = value),
+              ),
+              if (_isRecurring)
+                DropdownButtonFormField<int>(
+                  initialValue: _recurringIntervalDays,
+                  decoration: InputDecoration(
+                    labelText: l10n?.repeatEvery ?? 'Ulangi Setiap',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.event_repeat),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 7,
+                      child: Text(l10n?.weekly7Days ?? 'Mingguan (7 hari)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 30,
+                      child: Text(l10n?.monthly30Days ?? 'Bulanan (30 hari)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 90,
+                      child: Text(l10n?.quarterly90Days ?? 'Triwulan (90 hari)'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _recurringIntervalDays = value);
+                    }
+                  },
+                ),
               const SizedBox(height: 24),
 
               // Save button
@@ -306,7 +443,10 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Simpan', style: TextStyle(fontSize: 16)),
+                    : Text(
+                        l10n?.save ?? 'Simpan',
+                        style: const TextStyle(fontSize: 16),
+                      ),
               ),
             ],
           ),

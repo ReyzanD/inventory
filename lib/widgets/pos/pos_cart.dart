@@ -30,6 +30,10 @@ class POSCart extends StatefulWidget {
   /// lebarnya null (mengikuti parent).
   final double? width;
 
+  /// Checkout hanya aktif setelah shift dibuka, supaya penjualan selalu masuk
+  /// ke rekap kasir.
+  final bool checkoutEnabled;
+
   const POSCart({
     super.key,
     required this.cart,
@@ -43,6 +47,7 @@ class POSCart extends StatefulWidget {
     this.onOpenBills,
     this.openBillCount = 0,
     this.width = 400,
+    this.checkoutEnabled = true,
   });
 
   @override
@@ -275,7 +280,9 @@ class _POSCartState extends State<POSCart> {
           SizedBox(
             height: 52,
             child: FilledButton.icon(
-              onPressed: isEmpty ? null : widget.onProcessTransaction,
+              onPressed: isEmpty || !widget.checkoutEnabled
+                  ? null
+                  : widget.onProcessTransaction,
               icon: Icon(AppIcons.processTransaction, size: 20),
               label: Text(
                 l10n?.processTransactionButton ?? 'PROCESS TRANSACTION',
@@ -294,6 +301,18 @@ class _POSCartState extends State<POSCart> {
               ),
             ),
           ),
+          if (!widget.checkoutEnabled) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n?.shiftRequiredBeforeSale ??
+                  'Start a shift before completing a transaction.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -277,7 +277,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                             'POSProductGrid: Invalid constraints - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
                           );
                           return Center(
-                            child: Text('Invalid layout constraints'),
+                            child: Text(
+                              AppLocalizations.of(context)
+                                      ?.invalidLayoutConstraints ??
+                                  'Invalid layout constraints',
+                            ),
                           );
                         }
 
@@ -337,7 +341,13 @@ class _POSProductGridState extends State<POSProductGrid> {
                                   return Container(
                                     color: Colors.red.withValues(alpha: 0.3),
                                     child: Center(
-                                      child: Text('Error: ${product.name}'),
+                                      child: Text(
+                                        AppLocalizations.of(context)
+                                                ?.productErrorLabel(
+                                                  product.name,
+                                                ) ??
+                                            'Error: ${product.name}',
+                                      ),
                                     ),
                                   );
                                 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/transaction_history_utils.dart';
 import 'transaction_type_badge.dart';
 
@@ -63,6 +64,7 @@ class TransactionHistoryTable extends StatelessWidget {
               child: Column(
                 children: [
                   _buildHeaderRow(
+                    context: context,
                     headerBg: headerBg,
                     borderColor: borderColor,
                     isDark: isDark,
@@ -98,10 +100,12 @@ class TransactionHistoryTable extends StatelessWidget {
   }
 
   Widget _buildHeaderRow({
+    required BuildContext context,
     required Color headerBg,
     required Color borderColor,
     required bool isDark,
   }) {
+    final l10n = AppLocalizations.of(context);
     final style = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
@@ -130,13 +134,31 @@ class TransactionHistoryTable extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),
-          SizedBox(width: 176, child: Text('Waktu', style: style)),
-          SizedBox(width: 136, child: Text('Tipe', style: style)),
-          Expanded(child: Text('Detail Item', style: style)),
-          SizedBox(width: 168, child: Text('ID Transaksi', style: style)),
+          SizedBox(
+            width: 176,
+            child: Text(l10n?.timeColumn ?? 'Waktu', style: style),
+          ),
+          SizedBox(
+            width: 136,
+            child: Text(l10n?.typeColumn ?? 'Tipe', style: style),
+          ),
+          Expanded(
+            child: Text(l10n?.itemDetailColumn ?? 'Detail Item', style: style),
+          ),
+          SizedBox(
+            width: 168,
+            child: Text(
+              l10n?.transactionIdColumn ?? 'ID Transaksi',
+              style: style,
+            ),
+          ),
           SizedBox(
             width: 112,
-            child: Text('Aksi', style: style, textAlign: TextAlign.end),
+            child: Text(
+              l10n?.actionsColumn ?? 'Aksi',
+              style: style,
+              textAlign: TextAlign.end,
+            ),
           ),
         ],
       ),
@@ -149,6 +171,7 @@ class TransactionHistoryTable extends StatelessWidget {
     required bool isDark,
     required Color borderColor,
   }) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isSelected = selectedReferences.contains(entry.referenceId);
     final rowColor = isSelected
@@ -161,9 +184,11 @@ class TransactionHistoryTable extends StatelessWidget {
     if (entry.additionalItemsLabel != null) {
       secondaryLabel = entry.additionalItemsLabel;
     } else if (entry.productName != null) {
-      secondaryLabel = 'Produk: ${entry.productName}';
+      secondaryLabel =
+          l10n?.productLabel(entry.productName!) ??
+          'Produk: ${entry.productName}';
     } else if (entry.productId != null) {
-      secondaryLabel = 'Produk terkait';
+      secondaryLabel = l10n?.relatedProduct ?? 'Produk terkait';
     }
 
     return Material(
@@ -214,7 +239,7 @@ class TransactionHistoryTable extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: TransactionTypeBadge(
                     type: entry.type,
-                    label: transactionTypeLabel(entry.type),
+                    label: transactionTypeLabel(entry.type, l10n),
                   ),
                 ),
               ),
@@ -265,7 +290,8 @@ class TransactionHistoryTable extends StatelessWidget {
                     IconButton(
                       key: Key('transaction-copy-${entry.referenceId}'),
                       onPressed: () => onCopy(entry),
-                      tooltip: 'Salin ID transaksi',
+                      tooltip:
+                          l10n?.copyTransactionId ?? 'Salin ID transaksi',
                       icon: const Icon(Icons.copy, size: 15),
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
@@ -290,10 +316,13 @@ class TransactionHistoryTable extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(0, 32),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Detail', style: TextStyle(fontSize: 12)),
+                        Text(
+                          l10n?.detailAction ?? 'Detail',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                         Icon(Icons.chevron_right, size: 16),
                       ],
                     ),

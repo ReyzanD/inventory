@@ -465,7 +465,10 @@ class InventoryItemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            inventoryCategoryLabel(category),
+            inventoryCategoryLabel(
+              category,
+              AppLocalizations.of(context),
+            ),
             style: TextStyle(
               fontSize: isWideScreen
                   ? 11
@@ -669,7 +672,7 @@ class InventoryItemCard extends StatelessWidget {
                           ),
                           SizedBox(width: 8),
                           Text(
-                            'Tambah Stok',
+                            localizations?.addStockTooltip ?? 'Tambah Stok',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),
@@ -689,7 +692,8 @@ class InventoryItemCard extends StatelessWidget {
                           ),
                           SizedBox(width: 8),
                           Text(
-                            'Kurangi Stok',
+                            localizations?.deductStockTooltip ??
+                                'Kurangi Stok',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),

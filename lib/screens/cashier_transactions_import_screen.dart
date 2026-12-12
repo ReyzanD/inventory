@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../models/pos_transaction.dart';
 import '../providers/inventory_provider.dart';
 import '../services/local_database_service.dart';
@@ -12,6 +13,8 @@ import '../services/pos_import_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../utils/shift_reconciliation.dart';
+import '../widgets/financial/revenue_payment_chart.dart';
 import 'pos_transaction_import_preview_screen.dart';
 import '../widgets/shell/shell_models.dart';
 
@@ -32,14 +35,22 @@ class _CashierTransactionsImportScreenState
   bool _isBusy = false;
   String? _lastResult;
   ShiftPayload? _lastShift;
+  int _lastSaved = 0;
+  int _lastSkipped = 0;
+  int _lastFailed = 0;
+  double _lastImportedTotal = 0;
+  double _lastDuplicateTotal = 0;
+  ShiftReconciliation? _lastReconciliation;
 
   Future<void> _pickAndImport() async {
     setState(() => _isBusy = true);
     try {
+      final l10n = AppLocalizations.of(context);
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['json', 'csv'],
-        dialogTitle: 'Pilih file laporan shift dari kasir',
+        dialogTitle:
+            l10n?.pickShiftFile ?? 'Pilih file laporan shift dari kasir',
       );
       if (picked.isEmpty || picked.single.path == null) {
         return;
@@ -61,22 +72,29 @@ class _CashierTransactionsImportScreenState
       } else if (name.endsWith('.json')) {
         // File transaksi lama (tanpa data shift) tetap bisa diimpor.
         if (!_importService.validateJson(content)) {
-          throw const FormatException(
-            'File bukan laporan shift kasir yang valid.',
+          throw FormatException(
+            l10n?.invalidShiftFile ??
+                'File bukan laporan shift kasir yang valid.',
           );
         }
         transactions = _importService.importTransactionsFromJson(content);
       } else if (name.endsWith('.csv')) {
         if (!_importService.validateCsv(content)) {
-          throw const FormatException('Format CSV tidak valid.');
+          throw FormatException(
+            l10n?.invalidCsvFormat ?? 'Format CSV tidak valid.',
+          );
         }
         transactions = _importService.importTransactionsFromCsv(content);
       } else {
-        throw const FormatException('Gunakan file JSON atau CSV.');
+        throw FormatException(
+          l10n?.useJsonOrCsv ?? 'Gunakan file JSON atau CSV.',
+        );
       }
 
       if (transactions.isEmpty) {
-        throw const FormatException('Tidak ada transaksi di dalam file.');
+        throw FormatException(
+          l10n?.noTransactionsInFile ?? 'Tidak ada transaksi di dalam file.',
+        );
       }
 
       if (!mounted) return;
@@ -93,22 +111,21 @@ class _CashierTransactionsImportScreenState
       final total = edited.fold(0.0, (sum, t) => sum + t.total);
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Konfirmasi Impor'),
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n?.confirmImport ?? 'Konfirmasi Impor'),
           content: Text(
-            '${shift != null ? 'Shift dari ${shift.cashierName.isEmpty ? 'kasir' : shift.cashierName}.\n\n' : ''}'
-            '${edited.length} transaksi • ${CurrencyUtils.formatRupiah(total)}\n\n'
-            'Transaksi disimpan dan stok bahan dikurangi sesuai penjualan. '
-            'Transaksi yang sudah pernah diimpor akan dilewati.',
+            '${shift != null ? '${l10n?.shiftFromCashier(shift.cashierName.isEmpty ? (l10n.cashierFallback) : shift.cashierName) ?? 'Shift dari ${shift.cashierName.isEmpty ? 'kasir' : shift.cashierName}.'}\n\n' : ''}'
+            '${edited.length} ${l10n?.transactions ?? 'transaksi'} • ${CurrencyUtils.formatRupiah(total)}\n\n'
+            '${l10n?.duplicateNote ?? 'Transaksi yang sudah pernah diimpor akan dilewati.'}',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n?.cancel ?? 'Batal'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Impor'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n?.importAction ?? 'Impor'),
             ),
           ],
         ),
@@ -123,10 +140,15 @@ class _CashierTransactionsImportScreenState
       var saved = 0;
       var skipped = 0;
       var failed = 0;
+      var importedTotal = 0.0;
+      var duplicateTotal = 0.0;
+      final matchedTransactions = <PosTransaction>[];
       for (final transaction in edited) {
         final exists = await posService.transactionExists(transaction.id);
         if (exists) {
           skipped++;
+          duplicateTotal += transaction.total;
+          matchedTransactions.add(transaction);
           continue;
         }
 
@@ -146,6 +168,8 @@ class _CashierTransactionsImportScreenState
 
           await posService.insertPosTransaction(transaction);
           saved++;
+          importedTotal += transaction.total;
+          matchedTransactions.add(transaction);
         } catch (e) {
           for (final item in deductedItems) {
             try {
@@ -169,8 +193,20 @@ class _CashierTransactionsImportScreenState
       await provider.loadInventoryItems(forceRefresh: true);
 
       if (!mounted) return;
+      final reconciliation = shift == null
+          ? null
+          : ShiftReconciliation.build(
+              reported: shift.transactions,
+              imported: matchedTransactions,
+            );
       setState(() {
         _lastShift = shift;
+        _lastSaved = saved;
+        _lastSkipped = skipped;
+        _lastFailed = failed;
+        _lastImportedTotal = importedTotal;
+        _lastDuplicateTotal = duplicateTotal;
+        _lastReconciliation = reconciliation;
         _lastResult =
             '$saved transaksi diimpor'
             '${skipped > 0 ? ', $skipped dilewati (sudah ada)' : ''}'
@@ -190,19 +226,98 @@ class _CashierTransactionsImportScreenState
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal mengimpor transaksi kasir',
+        customMessage:
+            AppLocalizations.of(context)?.shiftImportFailed ??
+            'Gagal mengimpor transaksi kasir',
       );
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
   }
 
+  /// Rekonsiliasi lebih dalam: total laporan kasir dibandingkan dengan total
+  /// transaksi yang benar-benar cocok, dipecah per metode pembayaran.
+  Widget _buildReconciliationCard(AppLocalizations? l10n) {
+    final reconciliation = _lastReconciliation;
+    if (reconciliation == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final emerald = const Color(0xFF059669);
+    final rose = const Color(0xFFDC2626);
+    final methods = reconciliation.paymentMethods
+        .where((method) => method.isVisible)
+        .toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        Text(
+          l10n?.paymentMethodBreakdown ?? 'Rincian per Metode Pembayaran',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n?.reportedVsImported ?? 'Laporan vs diimpor',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final method in methods)
+          _reconRow(
+            paymentMethodLabel(method.method, l10n),
+            '${CurrencyUtils.formatRupiah(method.imported)} / '
+                '${CurrencyUtils.formatRupiah(method.reported)}',
+            method.isMatched ? emerald : rose,
+          ),
+        if (methods.isEmpty)
+          _reconRow(
+            l10n?.paymentMethodBreakdown ?? 'Rincian per Metode Pembayaran',
+            '-',
+            null,
+          ),
+        if (reconciliation.missingTransactionIds.isNotEmpty)
+          _reconRow(
+            l10n?.missingTransactions ?? 'Belum masuk',
+            '${reconciliation.missingTransactionIds.length}',
+            rose,
+          ),
+      ],
+    );
+  }
+
+  Widget _reconRow(String label, String value, Color? valueColor) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: const PageHeader(
-        title: 'Impor Transaksi Kasir',
+      appBar: PageHeader(
+        title: l10n?.importTransactionsTitle ?? 'Impor Transaksi Kasir',
         subtitle:
+            l10n?.importTransactionsSubtitle ??
             'Terima file shift dari kasir agar penjualan masuk ke laporan.',
       ),
       body: ListView(
@@ -222,7 +337,7 @@ class _CashierTransactionsImportScreenState
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Laporan dari kasir',
+                        l10n?.cashierReport ?? 'Laporan dari kasir',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
@@ -230,9 +345,10 @@ class _CashierTransactionsImportScreenState
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Saat tutup toko, kasir membagikan file laporan shift. Buka '
-                    'file itu di sini; transaksi masuk ke riwayat POS dan stok '
-                    'bahan berkurang otomatis.',
+                    l10n?.cashierReportHint ??
+                        'Saat tutup toko, kasir membagikan file laporan shift. '
+                            'Buka file itu di sini; transaksi masuk ke riwayat POS '
+                            'dan stok bahan berkurang otomatis.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),
@@ -250,7 +366,9 @@ class _CashierTransactionsImportScreenState
                               ),
                             )
                           : const Icon(Icons.folder_open_outlined),
-                      label: const Text('Pilih File Laporan Shift'),
+                      label: Text(
+                        l10n?.pickShiftFile ?? 'Pilih File Laporan Shift',
+                      ),
                     ),
                   ),
                 ],
@@ -267,7 +385,7 @@ class _CashierTransactionsImportScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Impor terakhir',
+                      l10n?.lastImport ?? 'Impor terakhir',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     const SizedBox(height: 4),
@@ -275,12 +393,63 @@ class _CashierTransactionsImportScreenState
                     if (_lastShift != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Kasir: ${_lastShift!.cashierName.isEmpty ? '-' : _lastShift!.cashierName}\n'
-                        'Toko: ${_lastShift!.storeName.isEmpty ? '-' : _lastShift!.storeName}\n'
-                        'Total laporan: ${CurrencyUtils.formatRupiah(_lastShift!.total)}',
+                        '${l10n?.cashierLabel ?? 'Kasir'}: ${_lastShift!.cashierName.isEmpty ? '-' : _lastShift!.cashierName}\n'
+                        '${l10n?.storeLabel ?? 'Toko'}: ${_lastShift!.storeName.isEmpty ? '-' : _lastShift!.storeName}\n'
+                        '${l10n?.reportTotal ?? 'Total laporan'}: ${CurrencyUtils.formatRupiah(_lastShift!.total)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
+                    const Divider(height: 24),
+                    Text(
+                      l10n?.reconciliation ?? 'Rekonsiliasi',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _reconRow(
+                      l10n?.newTransactions ?? 'Transaksi baru',
+                      '$_lastSaved · ${CurrencyUtils.formatRupiah(_lastImportedTotal)}',
+                      const Color(0xFF059669),
+                    ),
+                    _reconRow(
+                      l10n?.alreadyPresent ?? 'Sudah ada (cocok)',
+                      '$_lastSkipped · ${CurrencyUtils.formatRupiah(_lastDuplicateTotal)}',
+                      Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    if (_lastFailed > 0)
+                      _reconRow(
+                        l10n?.failedDueToStock ?? 'Gagal karena stok',
+                        '$_lastFailed transaksi',
+                        const Color(0xFFDC2626),
+                      ),
+                    if (_lastShift != null &&
+                        _lastShift!.hasCashReconciliation) ...[
+                      const SizedBox(height: 6),
+                      _reconRow(
+                        l10n?.expectedCash ?? 'Kas seharusnya',
+                        CurrencyUtils.formatRupiah(_lastShift!.expectedCash),
+                        null,
+                      ),
+                      if (_lastShift!.countedCash > 0)
+                        _reconRow(
+                          l10n?.countedCash ?? 'Kas dihitung kasir',
+                          '${CurrencyUtils.formatRupiah(_lastShift!.countedCash)} '
+                              '(${_lastShift!.cashVariance >= 0 ? '+' : ''}'
+                              '${CurrencyUtils.formatRupiah(_lastShift!.cashVariance)})',
+                          _lastShift!.cashVariance.abs() < 0.5
+                              ? const Color(0xFF059669)
+                              : const Color(0xFFDC2626),
+                        ),
+                    ],
+                    _buildReconciliationCard(l10n),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n?.duplicateNote ??
+                          'Transaksi yang sudah pernah diimpor dianggap cocok '
+                              'dan tidak ditambahkan dua kali.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),

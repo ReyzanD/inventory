@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/models/expense.dart';
+import 'package:inventory/models/financial_breakdown.dart';
 import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/pos_transaction.dart';
 import 'package:inventory/models/product.dart';
@@ -68,6 +69,21 @@ class _FakeDashboardFinancialService implements FinancialService {
   @override
   Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async {
     return 0;
+  }
+
+  @override
+  Future<FinancialBreakdown> getFinancialBreakdown({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return FinancialBreakdown(
+      transactions: const [],
+      cogsLines: const [],
+      expenses: const [],
+      revenue: revenue,
+      cogs: cogs,
+      totalExpenses: 0,
+    );
   }
 
   @override

@@ -111,7 +111,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv'],
-        dialogTitle: 'Pilih File CSV Inventori',
+        dialogTitle:
+            AppLocalizations.of(context)?.inventoryCsvDialogTitle ??
+            'Pilih File CSV Inventori',
       );
 
       if (files.isEmpty || files.single.path == null) {
@@ -137,7 +139,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
         if (mounted) {
           ErrorHandler.showWarningToast(
             context,
-            'Tidak ada bahan valid yang ditemukan dalam file',
+            AppLocalizations.of(context)?.noValidItemsInFile ??
+                'Tidak ada bahan valid yang ditemukan dalam file',
           );
         }
         return;
@@ -148,24 +151,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
       // Show confirmation dialog
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Impor Data Inventori'),
-          content: Text(
-            'Ditemukan ${importedItems.length} bahan dalam file.\n\n'
-            'Bahan dengan ID yang sudah ada akan diperbarui, dan bahan baru akan ditambahkan.\n\n'
-            'Lanjutkan?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
+        builder: (dialogContext) {
+          final l10n = AppLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(l10n?.importInventoryTitle ?? 'Impor Data Inventori'),
+            content: Text(
+              l10n?.importInventoryBody(importedItems.length.toString()) ??
+                  'Ditemukan ${importedItems.length} bahan dalam file.\n\n'
+                      'Bahan dengan ID yang sudah ada akan diperbarui, dan bahan baru akan ditambahkan.\n\n'
+                      'Lanjutkan?',
             ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Impor'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n?.cancel ?? 'Batal'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n?.importLabel ?? 'Impor'),
+              ),
+            ],
+          );
+        },
       );
 
       if (confirmed != true) {
@@ -184,7 +191,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          'Berhasil mengimpor ${importedItems.length} bahan',
+          AppLocalizations.of(
+                context,
+              )?.importedItemsSuccess(importedItems.length.toString()) ??
+              'Berhasil mengimpor ${importedItems.length} bahan',
         );
       }
     } catch (e) {
@@ -192,7 +202,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ErrorHandler.showErrorSnackBar(
           context,
           e,
-          customMessage: 'Gagal mengimpor data inventori',
+          customMessage:
+              AppLocalizations.of(context)?.importInventoryFailed ??
+              'Gagal mengimpor data inventori',
         );
       }
     } finally {
@@ -269,6 +281,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     );
 
     if (result == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
 
     try {
       final quantityToAdd = result['quantity'] as double;
@@ -286,11 +299,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
           final expenseService = await databaseService.expenseService;
           final expense = Expense(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
-            description: 'Penambahan Stok: ${item.name}',
+            description:
+                l10n?.stockAdditionExpense(item.name) ??
+                'Penambahan Stok: ${item.name}',
             amount: quantityToAdd * item.costPerUnit,
             category: ExpenseCategory.supplies,
             expenseDate: DateTime.now(),
-            notes: 'Restok $quantityToAdd ${item.unit}',
+            notes:
+                l10n?.stockRestockNote(
+                  quantityToAdd.toString(),
+                  item.unit,
+                ) ??
+                'Restok $quantityToAdd ${item.unit}',
             dateCreated: DateTime.now(),
           );
           await expenseService.insertExpense(expense);
@@ -302,7 +322,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
+          AppLocalizations.of(context)?.stockAdded(
+                quantityToAdd.toStringAsFixed(2),
+                item.unit,
+              ) ??
+              'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
         );
       }
     } catch (e) {
@@ -323,6 +347,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     );
 
     if (result == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
 
     try {
       final quantityToDeduct = result['quantity'] as double;
@@ -340,11 +365,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
           final expenseService = await databaseService.expenseService;
           final expense = Expense(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
-            description: 'Pengurangan Stok ($reason): ${item.name}',
+            description:
+                l10n?.stockDeductionExpense(item.name, reason) ??
+                'Pengurangan Stok ($reason): ${item.name}',
             amount: quantityToDeduct * item.costPerUnit,
             category: ExpenseCategory.supplies,
             expenseDate: DateTime.now(),
-            notes: 'Pengurangan $quantityToDeduct ${item.unit}: $reason',
+            notes:
+                l10n?.stockDeductionNote(
+                  quantityToDeduct.toString(),
+                  reason,
+                  item.unit,
+                ) ??
+                'Pengurangan $quantityToDeduct ${item.unit}: $reason',
             dateCreated: DateTime.now(),
           );
           await expenseService.insertExpense(expense);
@@ -356,7 +389,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          'Stok berhasil dikurangi: -${quantityToDeduct.toStringAsFixed(2)} ${item.unit} ($reason)',
+          AppLocalizations.of(context)?.stockDeducted(
+                quantityToDeduct.toStringAsFixed(2),
+                reason,
+                item.unit,
+              ) ??
+              'Stok berhasil dikurangi: -${quantityToDeduct.toStringAsFixed(2)} ${item.unit} ($reason)',
         );
       }
     } catch (e) {
@@ -398,7 +436,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       SnackBar(
                         content: Text(localizations.itemDeleted),
                         action: SnackBarAction(
-                          label: 'BATAL',
+                          label:
+                              AppLocalizations.of(
+                                context,
+                              )?.undoAction ??
+                              'Urungkan',
                           onPressed: () async {
                             await Provider.of<InventoryProvider>(
                               context,
@@ -415,14 +457,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   ErrorHandler.showErrorSnackBar(
                     context,
                     e,
-                    customMessage: 'Gagal menghapus bahan',
+                    customMessage:
+                        AppLocalizations.of(context)?.deleteItemFailed ??
+                        'Gagal menghapus bahan',
                     onRetry: () async {
                       try {
                         await provider.deleteInventoryItem(item.id);
                         if (!mounted) return;
                         ErrorHandler.showSuccessSnackBar(
                           context,
-                          'Bahan berhasil dihapus',
+                          AppLocalizations.of(context)?.itemDeletedSuccess ??
+                              'Bahan berhasil dihapus',
                         );
                       } catch (retryError) {
                         if (!mounted) return;
@@ -458,7 +503,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: localizations!.inventory,
-        subtitle: 'Bahan baku, harga modal, dan stok tersisa.',
+        subtitle: localizations.inventorySubtitle,
         actions: [
           OutlinedButton.icon(
             key: const Key('inventory-import-button'),
@@ -470,7 +515,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(AppIcons.import, size: 18),
-            label: const Text('Impor'),
+            label: Text(localizations.importLabel),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -482,7 +527,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             key: const Key('inventory-add-button'),
             onPressed: () => _openAddOrEditItem(),
             icon: Icon(AppIcons.add, size: 18),
-            label: const Text('Tambah Bahan'),
+            label: Text(localizations.addMaterial),
             style: ElevatedButton.styleFrom(
               backgroundColor: InventoryTheme.primaryGreen,
               foregroundColor: Colors.white,
@@ -665,7 +710,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Hanya menampilkan bahan dengan stok menipis',
+                          localizations.lowStockFilterActive,
                           style: TextStyle(
                             fontSize: 12,
                             color:

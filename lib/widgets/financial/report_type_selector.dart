@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
 
 class ReportTypeSelector extends StatelessWidget {
@@ -13,6 +14,7 @@ class ReportTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -30,7 +32,7 @@ class ReportTypeSelector extends StatelessWidget {
           Expanded(
             child: _buildReportTypeButton(
               context,
-              'Laba Rugi',
+              l10n?.profitLoss ?? 'Laba Rugi',
               'pl',
               AppIcons.profit,
             ),
@@ -39,7 +41,7 @@ class ReportTypeSelector extends StatelessWidget {
           Expanded(
             child: _buildReportTypeButton(
               context,
-              'Arus Kas',
+              l10n?.cashFlow ?? 'Arus Kas',
               'cashflow',
               AppIcons.money,
             ),

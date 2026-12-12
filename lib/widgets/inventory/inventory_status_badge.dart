@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
 
 /// Unified stock status levels for inventory items.
@@ -24,19 +25,22 @@ InventoryStockStatus resolveInventoryStockStatus(
 }
 
 /// Returns the Bahasa Indonesia display label for a stock [status].
-String inventoryStockStatusLabel(InventoryStockStatus status) {
+String inventoryStockStatusLabel(
+  InventoryStockStatus status, [
+  AppLocalizations? l10n,
+]) {
   switch (status) {
     case InventoryStockStatus.normal:
-      return 'Aman';
+      return l10n?.statusSafe ?? 'Aman';
     case InventoryStockStatus.low:
-      return 'Stok Menipis';
+      return l10n?.statusLowStock ?? 'Stok Menipis';
     case InventoryStockStatus.outOfStock:
-      return 'Habis';
+      return l10n?.statusOutOfStock ?? 'Habis';
   }
 }
 
-/// Maps common English/Indonesian category names to Bahasa Indonesia labels.
-String inventoryCategoryLabel(String value) {
+/// Maps common English/Indonesian category names to display labels.
+String inventoryCategoryLabel(String value, [AppLocalizations? l10n]) {
   const labels = {
     'food': 'Makanan',
     'beverage': 'Minuman',
@@ -51,8 +55,31 @@ String inventoryCategoryLabel(String value) {
     'bahan baku': 'Bahan Baku',
   };
   final trimmed = value.trim();
-  if (trimmed.isEmpty) return 'Umum';
-  return labels[trimmed.toLowerCase()] ?? trimmed;
+  final normalized = trimmed.toLowerCase();
+  if (l10n != null) {
+    switch (normalized) {
+      case 'food':
+        return l10n.categoryFood;
+      case 'beverage':
+      case 'beverages':
+      case 'drink':
+      case 'drinks':
+        return l10n.categoryBeverage;
+      case 'general':
+        return l10n.categoryGeneral;
+      case 'electronics':
+        return l10n.categoryElectronics;
+      case 'clothing':
+        return l10n.categoryClothing;
+      case 'other':
+        return l10n.categoryOther;
+      case 'raw material':
+      case 'bahan baku':
+        return l10n.categoryRawMaterial;
+    }
+  }
+  if (trimmed.isEmpty) return l10n?.categoryGeneral ?? 'Umum';
+  return labels[normalized] ?? trimmed;
 }
 
 /// Formats a [DateTime] as `DD/MM/YYYY`.
@@ -143,7 +170,10 @@ class InventoryStatusBadge extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final status = resolveInventoryStockStatus(quantity, lowStockThreshold);
     final colors = InventoryStatusColors.of(status, isDark: isDark);
-    final label = inventoryStockStatusLabel(status);
+    final label = inventoryStockStatusLabel(
+      status,
+      AppLocalizations.of(context),
+    );
 
     return Container(
       padding: padding,

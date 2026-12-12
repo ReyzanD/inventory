@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../themes/app_theme.dart';
 import 'inventory_status_badge.dart';
 
@@ -123,14 +124,20 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
 
   bool get _hasDateFilter => widget.startDate != null && widget.endDate != null;
 
-  String _sortLabelForKey(String key) {
-    for (final option in kInventorySortOptions) {
-      if (option.key == key) return option.label;
-    }
-    return 'Nama A-Z';
+  String _sortLabelForKey(String key, AppLocalizations? l10n) {
+    return switch (key) {
+      'Name Z-A' => l10n?.sortNameDesc ?? 'Nama Z-A',
+      'Quantity High-Low' => l10n?.sortQuantityHighLow ?? 'Stok Tertinggi',
+      'Quantity Low-High' => l10n?.sortQuantityLowHigh ?? 'Stok Terendah',
+      'Date Added (Newest)' =>
+        l10n?.sortDateNewest ?? 'Terbaru Ditambahkan',
+      'Price High-Low' => l10n?.sortPriceHighLow ?? 'Harga Tertinggi',
+      _ => l10n?.sortNameAsc ?? 'Nama A-Z',
+    };
   }
 
   Future<void> _pickDateRange() async {
+    final l10n = AppLocalizations.of(context);
     final result = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
@@ -138,12 +145,12 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       initialDateRange: _hasDateFilter
           ? DateTimeRange(start: widget.startDate!, end: widget.endDate!)
           : null,
-      helpText: 'Pilih Rentang Tanggal',
-      cancelText: 'Batal',
-      confirmText: 'Terapkan',
-      saveText: 'Simpan',
-      fieldStartLabelText: 'Tanggal Mulai',
-      fieldEndLabelText: 'Tanggal Akhir',
+      helpText: l10n?.pickDateRange ?? 'Pilih Rentang Tanggal',
+      cancelText: l10n?.cancel ?? 'Batal',
+      confirmText: l10n?.applyFilter ?? 'Terapkan',
+      saveText: l10n?.save ?? 'Simpan',
+      fieldStartLabelText: l10n?.startDate ?? 'Tanggal Mulai',
+      fieldEndLabelText: l10n?.endDate ?? 'Tanggal Akhir',
     );
     if (result != null) {
       widget.onDateRangeChanged(result.start, result.end);
@@ -268,6 +275,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   }
 
   Widget _buildSearchField(bool isDark, Color surfaceColor, Color borderColor) {
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 44,
       child: TextField(
@@ -279,7 +287,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
           color: isDark ? Colors.white : Colors.black87,
         ),
         decoration: InputDecoration(
-          hintText: 'Cari bahan baku...',
+          hintText: l10n?.searchMaterialsHint ?? 'Cari bahan baku...',
           hintStyle: TextStyle(
             fontSize: 13.5,
             color: isDark ? Colors.white54 : Colors.grey[600],
@@ -296,7 +304,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                     size: 16,
                     color: isDark ? Colors.white60 : Colors.grey[600],
                   ),
-                  tooltip: 'Hapus pencarian',
+                  tooltip: l10n?.clearSearch ?? 'Hapus pencarian',
                   onPressed: () {
                     _searchController.clear();
                     widget.onSearchChanged('');
@@ -359,10 +367,11 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final isActive = widget.selectedCategory.isNotEmpty;
     final label = isActive
-        ? inventoryCategoryLabel(widget.selectedCategory)
-        : 'Kategori';
+        ? inventoryCategoryLabel(widget.selectedCategory, l10n)
+        : (l10n?.categoryLabel ?? 'Kategori');
     final textColor = isDark ? Colors.white : Colors.black87;
 
     return _buildFilterChipShell(
@@ -372,14 +381,14 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       isActive: isActive,
       child: PopupMenuButton<String>(
         key: const Key('inventory-category-filter'),
-        tooltip: 'Filter Kategori',
+        tooltip: l10n?.categoryFilterTooltip ?? 'Filter Kategori',
         color: isDark ? const Color(0xFF1A2E2B) : Colors.white,
         onSelected: widget.onCategoryChanged,
         itemBuilder: (context) => [
           PopupMenuItem<String>(
             value: '',
             child: Text(
-              'Semua Kategori',
+              l10n?.allCategoriesLabel ?? 'Semua Kategori',
               style: TextStyle(
                 fontWeight: widget.selectedCategory.isEmpty
                     ? FontWeight.w600
@@ -392,7 +401,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
             PopupMenuItem<String>(
               value: category,
               child: Text(
-                inventoryCategoryLabel(category),
+                inventoryCategoryLabel(category, l10n),
                 style: TextStyle(
                   fontWeight: widget.selectedCategory == category
                       ? FontWeight.w600
@@ -433,10 +442,15 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final textColor = isDark ? Colors.white : Colors.black87;
     final label = _hasStockFilter
-        ? 'Stok: ${_effectiveMinStock.toInt()}–${_effectiveMaxStock.toInt()}'
-        : 'Stok: Semua';
+        ? (l10n?.stockFilterRange(
+                _effectiveMaxStock.toInt().toString(),
+                _effectiveMinStock.toInt().toString(),
+              ) ??
+              'Stok: ${_effectiveMinStock.toInt()}–${_effectiveMaxStock.toInt()}')
+        : (l10n?.stockFilterAll ?? 'Stok: Semua');
 
     return MenuAnchor(
       controller: _stockMenuController,
@@ -467,7 +481,8 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Rentang Stok (0 - 10.000)',
+                          l10n?.stockRangeTitle ??
+                              'Rentang Stok (0 - 10.000)',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -489,9 +504,9 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                           minimumSize: const Size(0, 28),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
-                          'Reset',
-                          style: TextStyle(fontSize: 12),
+                        child: Text(
+                          l10n?.reset ?? 'Reset',
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ),
                     ],
@@ -503,7 +518,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                       _buildStockNumberField(
                         key: const Key('inventory-stock-min-input'),
                         controller: _minStockController,
-                        label: 'Min',
+                        label: l10n?.minLabel ?? 'Min',
                         isDark: isDark,
                         borderColor: borderColor,
                         onChanged: (val) {
@@ -546,7 +561,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                       _buildStockNumberField(
                         key: const Key('inventory-stock-max-input'),
                         controller: _maxStockController,
-                        label: 'Max',
+                        label: l10n?.maxLabel ?? 'Max',
                         isDark: isDark,
                         borderColor: borderColor,
                         onChanged: (val) {
@@ -653,10 +668,11 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final textColor = isDark ? Colors.white : Colors.black87;
     final label = _hasDateFilter
         ? '${formatInventoryDate(widget.startDate!)} - ${formatInventoryDate(widget.endDate!)}'
-        : 'Rentang Tanggal';
+        : (l10n?.dateRange ?? 'Rentang Tanggal');
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -709,8 +725,9 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final textColor = isDark ? Colors.white : Colors.black87;
-    final currentLabel = _sortLabelForKey(widget.selectedSort);
+    final currentLabel = _sortLabelForKey(widget.selectedSort, l10n);
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -719,7 +736,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       isActive: false,
       child: PopupMenuButton<String>(
         key: const Key('inventory-sort-filter'),
-        tooltip: 'Urutkan',
+        tooltip: l10n?.sortTooltip ?? 'Urutkan',
         color: isDark ? const Color(0xFF1A2E2B) : Colors.white,
         onSelected: widget.onSortChanged,
         itemBuilder: (context) => [
@@ -727,7 +744,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
             PopupMenuItem<String>(
               value: option.key,
               child: Text(
-                option.label,
+                _sortLabelForKey(option.key, l10n),
                 style: TextStyle(
                   fontWeight: widget.selectedSort == option.key
                       ? FontWeight.w600
@@ -743,7 +760,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Urutkan: $currentLabel',
+                l10n?.sortByLabel(currentLabel) ?? 'Urutkan: $currentLabel',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -764,6 +781,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   }
 
   Widget _buildViewToggle(bool isDark, Color surfaceColor, Color borderColor) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -777,7 +795,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
           _buildToggleSegment(
             key: const Key('inventory-view-table-btn'),
             icon: Icons.table_rows_outlined,
-            tooltip: 'Tampilan Tabel',
+            tooltip: l10n?.tableViewTooltip ?? 'Tampilan Tabel',
             selected: widget.isTableView,
             isDark: isDark,
             borderRadius: const BorderRadius.horizontal(
@@ -789,7 +807,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
           _buildToggleSegment(
             key: const Key('inventory-view-grid-btn'),
             icon: Icons.grid_view_rounded,
-            tooltip: 'Tampilan Grid',
+            tooltip: l10n?.gridViewTooltip ?? 'Tampilan Grid',
             selected: !widget.isTableView,
             isDark: isDark,
             borderRadius: const BorderRadius.horizontal(

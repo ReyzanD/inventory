@@ -1,3 +1,5 @@
+import '../l10n/generated/app_localizations.dart';
+
 /// Reporting periods offered by the financial dashboard header.
 enum FinancialPeriod {
   today,
@@ -69,14 +71,29 @@ FinancialPeriodRange financialPeriodRange(
   }
 }
 
-String financialPeriodLabel(FinancialPeriod period) {
+/// Rentang sebanding tepat sebelum [start]-[end], untuk perbandingan periode.
+///
+/// Mengembalikan null bila rentang tidak lengkap (mis. "Semua Waktu"), karena
+/// tidak ada periode sebelumnya yang bisa dibandingkan.
+FinancialPeriodRange? previousPeriodRange({DateTime? start, DateTime? end}) {
+  if (start == null || end == null || !end.isAfter(start)) return null;
+  final duration = end.difference(start);
+  final previousEnd = start.subtract(const Duration(milliseconds: 1));
+  final previousStart = previousEnd.subtract(duration);
+  return FinancialPeriodRange(start: previousStart, end: previousEnd);
+}
+
+String financialPeriodLabel(
+  FinancialPeriod period, [
+  AppLocalizations? l10n,
+]) {
   return switch (period) {
-    FinancialPeriod.today => 'Hari Ini',
-    FinancialPeriod.thisWeek => 'Minggu Ini',
-    FinancialPeriod.thisMonth => 'Bulan Ini',
-    FinancialPeriod.lastMonth => 'Bulan Lalu',
-    FinancialPeriod.thisYear => 'Tahun Ini',
-    FinancialPeriod.allTime => 'Semua Waktu',
-    FinancialPeriod.custom => 'Rentang Tanggal',
+    FinancialPeriod.today => l10n?.periodToday ?? 'Hari Ini',
+    FinancialPeriod.thisWeek => l10n?.periodThisWeek ?? 'Minggu Ini',
+    FinancialPeriod.thisMonth => l10n?.periodThisMonth ?? 'Bulan Ini',
+    FinancialPeriod.lastMonth => l10n?.periodLastMonth ?? 'Bulan Lalu',
+    FinancialPeriod.thisYear => l10n?.periodThisYear ?? 'Tahun Ini',
+    FinancialPeriod.allTime => l10n?.periodAllTime ?? 'Semua Waktu',
+    FinancialPeriod.custom => l10n?.dateRange ?? 'Rentang Tanggal',
   };
 }

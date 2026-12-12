@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_transaction.dart';
 import '../../providers/inventory_provider.dart';
 import '../../utils/currency_utils.dart';
@@ -36,7 +37,11 @@ class TransactionDetailDialog extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Consumer<InventoryProvider>(
             builder: (context, inventoryProvider, _) {
-              final relatedProduct = _resolveProductName(inventoryProvider);
+              final l10n = AppLocalizations.of(context);
+              final relatedProduct = _resolveProductName(
+                inventoryProvider,
+                l10n,
+              );
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
@@ -52,7 +57,7 @@ class TransactionDetailDialog extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Detail Transaksi',
+                              l10n?.detailDialogTitle ?? 'Detail Transaksi',
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -61,21 +66,21 @@ class TransactionDetailDialog extends StatelessWidget {
                             const SizedBox(height: 6),
                             TransactionTypeBadge(
                               type: entry.type,
-                              label: transactionTypeLabel(entry.type),
+                              label: transactionTypeLabel(entry.type, l10n),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
-                        tooltip: 'Tutup',
+                        tooltip: l10n?.closeAction ?? 'Tutup',
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
                   _DetailRow(
-                    label: 'ID Transaksi',
+                    label: l10n?.transactionIdColumn ?? 'ID Transaksi',
                     child: Row(
                       children: [
                         Flexible(
@@ -91,7 +96,8 @@ class TransactionDetailDialog extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Salin ID transaksi',
+                          tooltip:
+                              l10n?.copyTransactionId ?? 'Salin ID transaksi',
                           icon: const Icon(Icons.copy, size: 16),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _copyReference(context),
@@ -100,7 +106,7 @@ class TransactionDetailDialog extends StatelessWidget {
                     ),
                   ),
                   _DetailRow(
-                    label: 'Waktu',
+                    label: l10n?.timeColumn ?? 'Waktu',
                     child: Text(
                       formatTransactionTimestamp(entry.timestamp),
                       style: const TextStyle(
@@ -110,9 +116,10 @@ class TransactionDetailDialog extends StatelessWidget {
                     ),
                   ),
                   _DetailRow(
-                    label: 'Jumlah Item',
+                    label: l10n?.itemCountLabel ?? 'Jumlah Item',
                     child: Text(
-                      '${entry.itemCount} item inventory',
+                      l10n?.inventoryItemsCount(entry.itemCount.toString()) ??
+                          '${entry.itemCount} item inventory',
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -123,7 +130,7 @@ class TransactionDetailDialog extends StatelessWidget {
                     const SizedBox(height: 8),
                     _Panel(
                       icon: Icons.shopping_cart_outlined,
-                      title: 'Produk Terkait',
+                      title: l10n?.relatedProducts ?? 'Produk Terkait',
                       color: isDark
                           ? const Color(0xFF1D3330)
                           : const Color(0xFFEFF6FF),
@@ -146,7 +153,9 @@ class TransactionDetailDialog extends StatelessWidget {
                   const SizedBox(height: 12),
                   _Panel(
                     icon: Icons.inventory_2_outlined,
-                    title: 'Item Inventory yang Digunakan',
+                    title:
+                        l10n?.inventoryItemsUsed ??
+                        'Item Inventory yang Digunakan',
                     color: theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: isDark ? 0.35 : 0.5,
                     ),
@@ -169,7 +178,7 @@ class TransactionDetailDialog extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Tutup'),
+                      child: Text(l10n?.closeAction ?? 'Tutup'),
                     ),
                   ),
                 ],
@@ -181,7 +190,10 @@ class TransactionDetailDialog extends StatelessWidget {
     );
   }
 
-  String? _resolveProductName(InventoryProvider provider) {
+  String? _resolveProductName(
+    InventoryProvider provider,
+    AppLocalizations? l10n,
+  ) {
     if (entry.productName != null) return entry.productName;
     if (entry.productId == null) return null;
     try {
@@ -189,16 +201,21 @@ class TransactionDetailDialog extends StatelessWidget {
           .firstWhere((product) => product.id == entry.productId)
           .name;
     } catch (_) {
-      return 'Produk terkait';
+      return l10n?.relatedProduct ?? 'Produk terkait';
     }
   }
 
   Future<void> _copyReference(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: entry.referenceId));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('ID transaksi disalin')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)?.transactionIdCopied ??
+              'ID transaksi disalin',
+        ),
+      ),
+    );
   }
 }
 
@@ -358,9 +375,15 @@ class _TransactionItemRow extends StatelessWidget {
                 ),
                 if (inventoryItem != null)
                   Text(
-                    'Saat ini: '
-                    '${CurrencyUtils.formatQuantity(inventoryItem.quantity)} '
-                    '${inventoryItem.unit}',
+                    AppLocalizations.of(context)?.currentQuantity(
+                          CurrencyUtils.formatQuantity(
+                            inventoryItem.quantity,
+                          ),
+                          inventoryItem.unit,
+                        ) ??
+                        'Saat ini: '
+                        '${CurrencyUtils.formatQuantity(inventoryItem.quantity)} '
+                        '${inventoryItem.unit}',
                     style: TextStyle(
                       fontSize: 11,
                       color: theme.colorScheme.onSurfaceVariant,

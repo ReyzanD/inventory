@@ -25,6 +25,7 @@ import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/pos/start_shift_dialog.dart';
+import 'cashier_closing_screen.dart';
 import 'pos_transaction_list_screen.dart';
 import '../config/app_flavor_config.dart';
 import 'barcode_scanner_screen.dart';
@@ -91,30 +92,31 @@ class _POSScreenState extends ConsumerState<POSScreen> {
 
   Future<String?> _askBillLabel(int nextNumber) async {
     final controller = TextEditingController(text: 'Bill #$nextNumber');
+    final l10n = AppLocalizations.of(context);
     final label = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Tahan Bill'),
+        title: Text(l10n?.holdBillTitle ?? 'Tahan Bill'),
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Nama bill',
-            hintText: 'Mis. Meja 3',
+          decoration: InputDecoration(
+            labelText: l10n?.billNameLabel ?? 'Nama bill',
+            hintText: l10n?.billNameHint ?? 'Mis. Meja 3',
           ),
           onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
+            child: Text(l10n?.cancel ?? 'Batal'),
           ),
           FilledButton(
             key: const Key('pos-hold-bill-confirm'),
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Simpan'),
+            child: Text(l10n?.save ?? 'Simpan'),
           ),
         ],
       ),
@@ -157,36 +159,44 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       if (!mounted) return;
       ErrorHandler.showSuccessSnackBar(
         context,
-        'Bill "$label" ditahan. Buka lagi dari tombol Bill Terbuka.',
+        AppLocalizations.of(context)?.billHeldMessage(label) ??
+            'Bill "$label" ditahan. Buka lagi dari tombol Bill Terbuka.',
       );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal menyimpan bill',
+        customMessage:
+            AppLocalizations.of(context)?.billHoldFailed ??
+            'Gagal menyimpan bill',
       );
     }
   }
 
   Future<void> _resumeOpenBill(OpenBill bill) async {
     if (_cart.isNotEmpty) {
+      final l10n = AppLocalizations.of(context);
       final replace = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Ganti keranjang?'),
+          title: Text(l10n?.replaceCartTitle ?? 'Ganti keranjang?'),
           content: Text(
-            'Keranjang saat ini berisi ${_cart.length} item. '
-            'Membuka "${bill.label}" akan menggantinya.',
+            l10n?.replaceCartBody(
+                  _cart.length.toString(),
+                  bill.label,
+                ) ??
+                'Keranjang saat ini berisi ${_cart.length} item. '
+                    'Membuka "${bill.label}" akan menggantinya.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
+              child: Text(l10n?.cancel ?? 'Batal'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Ganti'),
+              child: Text(l10n?.replaceAction ?? 'Ganti'),
             ),
           ],
         ),
@@ -206,13 +216,19 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       });
       await _refreshOpenBills();
       if (!mounted) return;
-      ErrorHandler.showInfoToast(context, 'Bill "${bill.label}" dibuka');
+      ErrorHandler.showInfoToast(
+        context,
+        AppLocalizations.of(context)?.billOpenedMessage(bill.label) ??
+            'Bill "${bill.label}" dibuka',
+      );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal membuka bill',
+        customMessage:
+            AppLocalizations.of(context)?.billOpenFailed ??
+            'Gagal membuka bill',
       );
     }
   }
@@ -227,16 +243,21 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         final bills = List<OpenBill>.from(_openBills);
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final l10n = AppLocalizations.of(context);
             return AlertDialog(
-              title: Text('Bill Terbuka (${bills.length})'),
+              title: Text(
+                l10n?.openBillsTitle(bills.length.toString()) ??
+                    'Bill Terbuka (${bills.length})',
+              ),
               content: SizedBox(
                 width: 420,
                 child: bills.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          'Belum ada bill yang ditahan. Keranjang yang ditahan '
-                          'akan muncul di sini.',
+                          l10n?.openBillsEmpty ??
+                              'Belum ada bill yang ditahan. Keranjang yang '
+                                  'ditahan akan muncul di sini.',
                         ),
                       )
                     : ListView.separated(
@@ -253,11 +274,11 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             subtitle: Text(
-                              '${bill.unitCount} item • '
+                              '${l10n?.posItemsCount(bill.unitCount.toString()) ?? '${bill.unitCount} item'} • '
                               '${CurrencyUtils.formatRupiah(bill.total)}',
                             ),
                             trailing: IconButton(
-                              tooltip: 'Hapus bill',
+                              tooltip: l10n?.deleteBillTooltip ?? 'Hapus bill',
                               icon: const Icon(Icons.delete_outline, size: 20),
                               onPressed: () async {
                                 final service =
@@ -276,7 +297,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Tutup'),
+                  child: Text(l10n?.closeAction ?? 'Tutup'),
                 ),
               ],
             );
@@ -428,7 +449,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         amount: input.amount,
         category: input.category,
         expenseDate: DateTime.now(),
-        notes: 'Dicatat dari POS',
+        notes:
+            AppLocalizations.of(context)?.manualExpenseNotes ??
+            'Dicatat dari POS',
         dateCreated: DateTime.now(),
         // Uangnya keluar dari kasir, jadi rekap shift menguranginya.
         paidFromDrawer: true,
@@ -440,14 +463,19 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       if (!mounted) return;
       ErrorHandler.showSuccessSnackBar(
         context,
-        'Pengeluaran ${CurrencyUtils.formatRupiah(expense.amount)} dicatat.',
+        AppLocalizations.of(context)?.manualExpenseRecorded(
+              CurrencyUtils.formatRupiah(expense.amount),
+            ) ??
+            'Pengeluaran ${CurrencyUtils.formatRupiah(expense.amount)} dicatat.',
       );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal mencatat pengeluaran',
+        customMessage:
+            AppLocalizations.of(context)?.manualExpenseFailed ??
+            'Gagal mencatat pengeluaran',
       );
     }
   }
@@ -476,8 +504,25 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     );
   }
 
+  /// Buka layar rekap shift tempat kasir bisa menutup shift dan melihat uang
+  /// kas seharusnya, tanpa harus kembali ke menu Shift di sidebar.
+  Future<void> _openCloseShift() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const CashierClosingScreen()));
+  }
+
   Future<void> _processTransaction() async {
     if (_cart.isEmpty) return;
+
+    // Shift harus dimulai lebih dulu supaya penjualan masuk ke rekap kasir.
+    if (ref.read(settingsProvider).shiftStartedAtMillis <= 0) {
+      ErrorHandler.showWarningToast(
+        context,
+        AppLocalizations.of(context)!.shiftRequiredBeforeSale,
+      );
+      return;
+    }
 
     // Show payment method selection dialog
     final paymentMethod = await _showPaymentMethodDialog();
@@ -1360,8 +1405,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: localizations.posSystem,
-        subtitle:
-            'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.',
+        subtitle: localizations.posSubtitle,
         actions: [
           if (!shiftActive)
             showShiftLabel
@@ -1384,6 +1428,27 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                     icon: const Icon(Icons.lock_open),
                     tooltip: localizations.startShiftTitle,
                   ),
+          if (shiftActive)
+            showShiftLabel
+                ? OutlinedButton.icon(
+                    key: const Key('pos-close-shift-button'),
+                    onPressed: _openCloseShift,
+                    icon: const Icon(Icons.lock_outline, size: 18),
+                    label: Text(localizations.shiftClose),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                  )
+                : IconButton.outlined(
+                    key: const Key('pos-close-shift-button'),
+                    onPressed: _openCloseShift,
+                    icon: const Icon(Icons.lock_outline),
+                    tooltip: localizations.shiftClose,
+                  ),
           // Only show scanner button in PRO flavor
           if (hasScanner) ...[
             IconButton(
@@ -1396,7 +1461,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             key: const Key('pos-manual-expense-button'),
             icon: const Icon(Icons.price_change_outlined),
             onPressed: _addManualExpense,
-            tooltip: 'Pengeluaran manual',
+            tooltip: localizations.manualExpenseTooltip,
           ),
           IconButton(
             icon: Icon(Icons.receipt_long),
@@ -1564,7 +1629,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                     ),
                     // Cart section (right side) — fixed width so totals and
                     // the pay button stay put on wide desktop windows.
-                    _buildCartPanel(width: 384),
+                    _buildCartPanel(width: 384, checkoutEnabled: shiftActive),
                   ],
                 );
               }
@@ -1588,6 +1653,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   }
 
   Widget _buildCartPanel({
+    required bool checkoutEnabled,
     double? width,
     VoidCallback? onCheckout,
     StateSetter? setSheetState,
@@ -1596,6 +1662,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
 
     return POSCart(
       width: width,
+      checkoutEnabled: checkoutEnabled,
       cart: _cart,
       taxRate: _taxRate,
       discount: _discount,
@@ -1631,6 +1698,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   }
 
   Widget _buildMobileCartBar(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     final subtotal = _cart.fold(0.0, (sum, item) => sum + item.totalItemPrice);
     final total = subtotal + subtotal * (_taxRate / 100) - _discount;
 
@@ -1661,7 +1729,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${_cart.length} item',
+                    localizations.posItemsCount(_cart.length.toString()),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   Text(
@@ -1677,8 +1745,10 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             IconButton(
               key: const Key('pos-mobile-open-bills'),
               tooltip: _openBills.isEmpty
-                  ? 'Bill Terbuka'
-                  : '${_openBills.length} bill terbuka',
+                  ? localizations.openBillsLabel
+                  : localizations.billsOpenCount(
+                      _openBills.length.toString(),
+                    ),
               onPressed: _showOpenBills,
               icon: Badge(
                 isLabelVisible: _openBills.isNotEmpty,
@@ -1690,7 +1760,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             FilledButton.icon(
               onPressed: _showCartSheet,
               icon: Icon(AppIcons.cart),
-              label: const Text('Keranjang'),
+              label: Text(localizations.cart),
             ),
           ],
         ),
@@ -1699,6 +1769,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   }
 
   void _showCartSheet() {
+    final checkoutEnabled = ref.read(settingsProvider).shiftStartedAtMillis > 0;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1714,6 +1785,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                   top: Radius.circular(20),
                 ),
                 child: _buildCartPanel(
+                  checkoutEnabled: checkoutEnabled,
                   width: double.infinity,
                   setSheetState: setSheetState,
                   onCheckout: () {

@@ -23,8 +23,18 @@ import 'package:inventory/services/local_database_service.dart';
 import 'package:inventory/services/settings_service.dart';
 
 class _StubSettingsService extends SettingsService {
+  final AppSettings settings;
+
+  _StubSettingsService([AppSettings? settings])
+    : settings =
+          settings ??
+          AppSettings(
+            shiftStartedAtMillis: DateTime(2026, 1, 1).millisecondsSinceEpoch,
+            shiftOpeningCash: 100000,
+          );
+
   @override
-  Future<AppSettings> loadSettings() async => AppSettings();
+  Future<AppSettings> loadSettings() async => settings;
 
   @override
   Future<bool> saveSettings(AppSettings newSettings) async => true;
@@ -309,5 +319,65 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     inventoryProvider.dispose();
     posProvider.dispose();
+  });
+
+  testWidgets('transaksi tidak bisa diselesaikan sebelum shift dimulai', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final inventoryProvider = InventoryProvider.forTesting(InventoryService());
+    await tester.runAsync(() => inventoryProvider.init());
+    final posProvider = PosProductProvider();
+    await tester.runAsync(() => posProvider.loadImportedProducts());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            (ref) => SettingsNotifier(_StubSettingsService(AppSettings())),
+          ),
+        ],
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: inventoryProvider),
+            ChangeNotifierProvider.value(value: posProvider),
+          ],
+          child: MaterialApp(
+            locale: const Locale('id'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const POSScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await pumpUntil(
+      tester,
+      () async => find.text('Kopi').evaluate().isNotEmpty,
+    );
+
+    await tester.tap(find.text('Kopi'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('PROSES TRANSAKSI'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      find.text('Mulai shift terlebih dahulu sebelum menyelesaikan transaksi.'),
+      findsOneWidget,
+    );
+    expect(find.text('Tunai'), findsNothing);
+
+    final transactions = await tester.runAsync(() async {
+      final service = await database.posTransactionService;
+      return service.getAllPosTransactions();
+    });
+    expect(transactions, isEmpty);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

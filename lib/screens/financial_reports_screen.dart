@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../services/financial_service.dart';
+import '../services/financial_csv_export_service.dart';
 import '../services/financial_pdf_service.dart';
+import '../services/pos_export_service.dart';
+import '../utils/app_icons.dart';
+import '../utils/currency_utils.dart';
+import '../utils/financial_period.dart';
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
 import '../utils/error_handler.dart';
@@ -25,6 +31,8 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
   bool _isLoading = true;
   bool _isGeneratingPdf = false;
+  bool _isExportingCsv = false;
+  Map<String, dynamic>? _previousSummary;
   DateTime? _startDate;
   DateTime? _endDate;
   String _selectedReport = 'pl'; // 'pl' or 'cashflow'
@@ -87,7 +95,24 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
         endDate: _endDate,
       );
 
+      Map<String, dynamic>? previous;
+      final previousRange = previousPeriodRange(
+        start: _startDate,
+        end: _endDate,
+      );
+      if (previousRange != null) {
+        try {
+          previous = await _financialService!.getFinancialSummary(
+            startDate: previousRange.start,
+            endDate: previousRange.end,
+          );
+        } catch (_) {
+          previous = null;
+        }
+      }
+
       setState(() {
+        _previousSummary = previous;
         _revenue = summary['revenue'] as double;
         _cogs = (summary['cogs'] as num?)?.toDouble() ?? 0.0;
         _expenses = summary['expenses'] as double;
@@ -113,7 +138,9 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to load financial data',
+        customMessage:
+            AppLocalizations.of(context)?.loadFinancialFailed ??
+            'Gagal memuat data keuangan',
       );
       setState(() {
         _isLoading = false;
@@ -136,6 +163,42 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
 
   void _clearDateFilter() {
     _onDateRangeSelected(null);
+  }
+
+  Future<void> _exportCsv() async {
+    if (_isExportingCsv || _financialService == null) return;
+    setState(() => _isExportingCsv = true);
+    try {
+      final csv = FinancialCsvExportService().buildStatementCsv(
+        revenue: _revenue,
+        cogs: _cogs,
+        expenses: _expenses,
+        profit: _profit,
+        profitMargin: _profitMargin,
+        previous: _previousSummary,
+        startDate: _startDate,
+        endDate: _endDate,
+      );
+      final stamp = DateTime.now();
+      final filename =
+          'laporan_${_selectedReport}_${stamp.year}'
+          '${stamp.month.toString().padLeft(2, '0')}'
+          '${stamp.day.toString().padLeft(2, '0')}.csv';
+      final exporter = PosExportService();
+      final file = await exporter.saveExportFile(csv, filename);
+      await exporter.shareExportFile(file, text: 'Laporan keuangan (CSV)');
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage:
+            AppLocalizations.of(context)?.csvExportFailed ??
+            'Gagal mengekspor CSV',
+      );
+    } finally {
+      if (mounted) setState(() => _isExportingCsv = false);
+    }
   }
 
   Future<void> _generatePdfReport() async {
@@ -173,7 +236,9 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Failed to generate PDF report',
+        customMessage:
+            AppLocalizations.of(context)?.reportExportFailed ??
+            'Gagal mengekspor laporan',
       );
     } finally {
       if (mounted) {
@@ -184,11 +249,138 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
     }
   }
 
+  Widget _buildComparison(BuildContext context, {required bool cashFlow}) {
+    final previous = _previousSummary;
+    if (previous == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final isDark = theme.brightness == Brightness.dark;
+    final emerald = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+    final rose = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+
+    final previousRevenue = (previous['revenue'] as num).toDouble();
+    final previousExpenses = (previous['expenses'] as num).toDouble();
+    final previousProfit = (previous['profit'] as num).toDouble();
+    final previousCogs = (previous['cogs'] as num?)?.toDouble() ?? 0;
+
+    final rows = <(String, double, double, bool)>[
+      (l10n?.revenue ?? 'Pendapatan', _revenue, previousRevenue, true),
+      if (!cashFlow) (l10n?.cogsShort ?? 'HPP', _cogs, previousCogs, false),
+      (l10n?.expenses ?? 'Pengeluaran', _expenses, previousExpenses, false),
+      if (cashFlow)
+        (
+          l10n?.netCashFlow ?? 'Arus kas bersih',
+          _netCashFlow,
+          previousRevenue - previousExpenses,
+          true,
+        )
+      else
+        (l10n?.netProfitLower ?? 'Laba bersih', _profit, previousProfit, true),
+    ];
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n?.comparisonTitle ?? 'Perbandingan dengan periode sebelumnya',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final row in rows) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      row.$1,
+                      style: TextStyle(fontSize: 12.5, color: muted),
+                    ),
+                  ),
+                  Text(
+                    CurrencyUtils.formatRupiah(row.$2),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 72,
+                    child: _deltaText(
+                      row.$2,
+                      row.$3,
+                      row.$4,
+                      emerald,
+                      rose,
+                      muted,
+                      l10n,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+            Text(
+              l10n?.comparisonHint ??
+                  'Persentase dihitung dari nilai periode sebelumnya.',
+              style: TextStyle(fontSize: 10.5, color: muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _deltaText(
+    double current,
+    double previous,
+    bool upIsGood,
+    Color emerald,
+    Color rose,
+    Color muted,
+    AppLocalizations? l10n,
+  ) {
+    if (previous == 0) {
+      return Text(
+        current == 0 ? '-' : (l10n?.newValue ?? 'Baru'),
+        textAlign: TextAlign.end,
+        style: TextStyle(fontSize: 11, color: muted),
+      );
+    }
+    final change = (current - previous) / previous.abs() * 100;
+    if (change.abs() < 0.05) {
+      return Text(
+        l10n?.sameValue ?? 'Sama',
+        textAlign: TextAlign.end,
+        style: TextStyle(fontSize: 11, color: muted),
+      );
+    }
+    final isGood = (change > 0) == upIsGood;
+    return Text(
+      '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}%',
+      textAlign: TextAlign.end,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: isGood ? emerald : rose,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Laporan Keuangan'),
+        title: Text(l10n?.financialReportsTitle ?? 'Laporan Keuangan'),
         // Tombol di AppBar duduk di atas hijau tua, sedangkan gaya bawaan
         // OutlinedButton/ElevatedButton memakai warna primary dan outline abu
         // dari color scheme terang — teksnya jadi hijau di atas hijau. Di sini
@@ -229,6 +421,22 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IconButton(
+                  key: const Key('financial-reports-csv-button'),
+                  onPressed: _isExportingCsv || _isLoading ? null : _exportCsv,
+                  color: Colors.white,
+                  tooltip: l10n?.exportCsv ?? 'Ekspor CSV',
+                  icon: _isExportingCsv
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(AppIcons.csv),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: DateRangeSelector(
@@ -267,28 +475,47 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
-                    child: _selectedReport == 'pl'
-                        ? PLReportWidget(
-                            revenue: _revenue,
-                            expenses: _expenses,
-                            cogs: _cogs,
-                            profit: _profit,
-                            profitMargin: _profitMargin,
-                            revenueByMethod: _revenueByMethod,
-                            expensesByCategory: _expensesByCategory,
-                            startDate: _startDate,
-                            endDate: _endDate,
-                          )
-                        : CashFlowReportWidget(
-                            revenue: _revenue,
-                            expenses: _expenses,
-                            operatingCashFlow: _operatingCashFlow,
-                            investingCashFlow: _investingCashFlow,
-                            financingCashFlow: _financingCashFlow,
-                            netCashFlow: _netCashFlow,
-                            startDate: _startDate,
-                            endDate: _endDate,
-                          ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_previousSummary != null &&
+                            _selectedReport == 'pl') ...[
+                          _buildComparison(context, cashFlow: false),
+                          const SizedBox(height: 16),
+                        ],
+                        _selectedReport == 'pl'
+                            ? PLReportWidget(
+                                revenue: _revenue,
+                                expenses: _expenses,
+                                cogs: _cogs,
+                                profit: _profit,
+                                profitMargin: _profitMargin,
+                                revenueByMethod: _revenueByMethod,
+                                expensesByCategory: _expensesByCategory,
+                                startDate: _startDate,
+                                endDate: _endDate,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_previousSummary != null) ...[
+                                    _buildComparison(context, cashFlow: true),
+                                    const SizedBox(height: 16),
+                                  ],
+                                  CashFlowReportWidget(
+                                    revenue: _revenue,
+                                    expenses: _expenses,
+                                    operatingCashFlow: _operatingCashFlow,
+                                    investingCashFlow: _investingCashFlow,
+                                    financingCashFlow: _financingCashFlow,
+                                    netCashFlow: _netCashFlow,
+                                    startDate: _startDate,
+                                    endDate: _endDate,
+                                  ),
+                                ],
+                              ),
+                      ],
+                    ),
                   ),
                 ),
               ],

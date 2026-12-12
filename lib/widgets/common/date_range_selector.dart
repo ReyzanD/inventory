@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
+import '../../utils/date_range_utils.dart';
 
 class DateRangeSelector extends StatelessWidget {
   final DateTime? startDate;
@@ -24,6 +26,7 @@ class DateRangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // Sengaja tanpa Expanded: selector ini juga dipakai di AppBar.actions, di
     // mana lebar anak tidak dibatasi (unbounded), dan Expanded di sana membuat
     // layout gagal total.
@@ -38,7 +41,7 @@ class DateRangeSelector extends StatelessWidget {
             child: Text(
               startDate != null && endDate != null
                   ? '${DateFormat('dd/MM/yyyy').format(startDate!)} - ${DateFormat('dd/MM/yyyy').format(endDate!)}'
-                  : label ?? 'Pilih tanggal',
+                  : label ?? l10n?.selectDatePlaceholder ?? 'Pilih tanggal',
               style: const TextStyle(fontSize: 12),
               overflow: TextOverflow.ellipsis,
             ),
@@ -49,7 +52,7 @@ class DateRangeSelector extends StatelessWidget {
           IconButton(
             icon: Icon(AppIcons.cancel, size: 20),
             onPressed: onClear,
-            tooltip: 'Clear Filter',
+            tooltip: l10n?.clearFilter ?? 'Hapus Filter',
           ),
         ],
       ],
@@ -57,17 +60,22 @@ class DateRangeSelector extends StatelessWidget {
   }
 
   Future<void> _selectDateRange(BuildContext context) async {
+    final first = firstDate ?? DateTime(2020);
+    final last = lastDate ?? DateTime.now();
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
-      firstDate: firstDate ?? DateTime(2020),
-      lastDate: lastDate ?? DateTime.now(),
-      initialDateRange: startDate != null && endDate != null
-          ? DateTimeRange(start: startDate!, end: endDate!)
-          : null,
+      firstDate: first,
+      lastDate: last,
+      initialDateRange: initialPickerDateRange(
+        start: startDate,
+        end: endDate,
+        firstDate: first,
+        lastDate: last,
+      ),
     );
 
     if (picked != null) {
-      onDateRangeSelected(picked);
+      onDateRangeSelected(inclusiveDateRange(picked.start, picked.end));
     } else {
       onDateRangeSelected(null);
     }

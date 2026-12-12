@@ -397,7 +397,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Format JSON tidak valid. Diharapkan array produk.';
 
   @override
-  String get invalidCsvFormat => 'Format CSV tidak valid';
+  String get invalidCsvFormat => 'Format CSV tidak valid.';
 
   @override
   String get unsupportedFileFormat =>
@@ -544,10 +544,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get tryAgain => 'Coba Lagi';
 
   @override
-  String get selectDateRange => 'Pilih Rentang Tanggal';
+  String get selectDateRange => 'Pilih Rentang Tanggal...';
 
   @override
-  String get allCategories => 'Semua Kategori';
+  String get allCategories => 'Semua';
 
   @override
   String get addComponent => 'Tambah Komponen';
@@ -1122,6 +1122,76 @@ class AppLocalizationsId extends AppLocalizations {
   String get shiftExpectedCashLabel => 'Uang kas seharusnya';
 
   @override
+  String get shiftCountedCashLabel => 'Uang fisik dihitung (Rp)';
+
+  @override
+  String get shiftVarianceLabel => 'Selisih kas';
+
+  @override
+  String get shiftCountedCashInvalid =>
+      'Masukkan uang fisik yang valid (0 atau lebih).';
+
+  @override
+  String get shiftReportSaveFailed => 'Gagal menyimpan rekap shift';
+
+  @override
+  String get shiftHistoryTitle => 'Riwayat Shift';
+
+  @override
+  String get shiftHistorySubtitle =>
+      'Shift yang sudah ditutup beserta selisih kasnya.';
+
+  @override
+  String get shiftHistoryEmpty => 'Belum ada shift yang ditutup';
+
+  @override
+  String get shiftHistoryEmptyHint =>
+      'Shift muncul di sini setelah kasir menutupnya.';
+
+  @override
+  String get actionQueueTitle => 'Perlu tindakan';
+
+  @override
+  String get actionQueueSubtitle =>
+      'Bahan stok menipis dan mendekati kedaluwarsa, diurutkan dari yang paling mendesak.';
+
+  @override
+  String get actionQueueEmpty => 'Stok dan tanggal kedaluwarsa aman.';
+
+  @override
+  String actionQueueLowStock(int count) {
+    return '$count bahan stok menipis';
+  }
+
+  @override
+  String actionQueueExpiry(int count) {
+    return '$count bahan mendekati/lewat kedaluwarsa';
+  }
+
+  @override
+  String get actionQueueView => 'Lihat';
+
+  @override
+  String get actionQueueRestock => 'Saran restock';
+
+  @override
+  String get restockSuggestionsTitle => 'Saran Restock';
+
+  @override
+  String get restockSuggestionsSubtitle =>
+      'Perkiraan belanja dari penjualan 30 hari terakhir.';
+
+  @override
+  String get restockSuggestionsEmpty => 'Stok cukup untuk 30 hari ke depan';
+
+  @override
+  String get restockSuggestionsEmptyHint =>
+      'Tidak ada bahan yang perlu dibeli berdasarkan penjualan terakhir.';
+
+  @override
+  String get restockOpenInventory => 'Buka Inventori';
+
+  @override
   String get shiftShareReport => 'Bagikan Laporan Shift';
 
   @override
@@ -1137,6 +1207,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shiftStartFailed => 'Gagal memulai shift';
+
+  @override
+  String get shiftRequiredBeforeSale =>
+      'Mulai shift terlebih dahulu sebelum menyelesaikan transaksi.';
 
   @override
   String shiftStartSuccess(String amount) {
@@ -1263,4 +1337,1039 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shiftContinue => 'Lanjutkan';
+
+  @override
+  String get financialDashboardTitle => 'Dashboard Keuangan';
+
+  @override
+  String get financialDashboardSubtitle =>
+      'Pendapatan, pengeluaran, dan profit pada periode ini.';
+
+  @override
+  String get financialReportsTitle => 'Laporan Keuangan';
+
+  @override
+  String get revenue => 'Pendapatan';
+
+  @override
+  String get expenses => 'Pengeluaran';
+
+  @override
+  String get expenseSingle => 'Pengeluaran';
+
+  @override
+  String get cogsShort => 'HPP';
+
+  @override
+  String get cogsFull => 'Harga Pokok Penjualan (HPP)';
+
+  @override
+  String get grossProfit => 'Laba Kotor';
+
+  @override
+  String get netProfit => 'Laba Bersih';
+
+  @override
+  String get netProfitLower => 'Laba bersih';
+
+  @override
+  String get grossProfitFormula => 'Pendapatan − HPP';
+
+  @override
+  String get netProfitFormula => 'Laba Kotor − Pengeluaran';
+
+  @override
+  String get totalRevenue => 'Total Pendapatan';
+
+  @override
+  String get totalExpenses => 'Total Pengeluaran';
+
+  @override
+  String get totalCogs => 'Total HPP';
+
+  @override
+  String get newValue => 'Baru';
+
+  @override
+  String get sameValue => 'Sama';
+
+  @override
+  String get exportCsv => 'Ekspor CSV';
+
+  @override
+  String get exportReport => 'Ekspor Laporan';
+
+  @override
+  String get selectSingleDate => 'Pilih Satu Tanggal...';
+
+  @override
+  String get dateRange => 'Rentang Tanggal';
+
+  @override
+  String get startDate => 'Tanggal Mulai';
+
+  @override
+  String get endDate => 'Tanggal Akhir';
+
+  @override
+  String get allPeriods => 'Semua Periode';
+
+  @override
+  String get selectReportPeriod => 'Pilih Periode Laporan';
+
+  @override
+  String get applyFilter => 'Terapkan';
+
+  @override
+  String periodLabel(Object range) {
+    return 'Periode: $range';
+  }
+
+  @override
+  String get revenueByPaymentMethod => 'Pendapatan per Metode Pembayaran';
+
+  @override
+  String get expensesByCategory => 'Pengeluaran per Kategori';
+
+  @override
+  String get salesTransactions => 'Transaksi Penjualan';
+
+  @override
+  String get noRevenueInPeriod => 'Belum ada pendapatan pada periode ini.';
+
+  @override
+  String get noExpensesInPeriod => 'Belum ada pengeluaran pada periode ini.';
+
+  @override
+  String get noTransactionsInPeriod => 'Belum ada transaksi pada periode ini.';
+
+  @override
+  String get noItemsSoldInPeriod => 'Belum ada item terjual pada periode ini.';
+
+  @override
+  String get noSoldProductsInPeriod =>
+      'Belum ada produk terjual pada periode ini.';
+
+  @override
+  String get noFinancialData => 'Tidak ada data';
+
+  @override
+  String get noFinancialDataInPeriod =>
+      'Tidak ada data keuangan pada periode ini';
+
+  @override
+  String get openPosAction => '+ Buka POS';
+
+  @override
+  String get recordExpenseAction => '+ Catat Pengeluaran';
+
+  @override
+  String get loadFinancialFailed => 'Gagal memuat data keuangan';
+
+  @override
+  String get loadDetailsFailed => 'Gagal memuat rincian';
+
+  @override
+  String get csvExportFailed => 'Gagal mengekspor CSV';
+
+  @override
+  String get reportExportFailed => 'Gagal mengekspor laporan';
+
+  @override
+  String get profitLoss => 'Laba Rugi';
+
+  @override
+  String get cashFlow => 'Arus Kas';
+
+  @override
+  String get netCashFlow => 'Arus Kas Bersih';
+
+  @override
+  String get cashFlowOperating => 'Arus Kas dari Operasi';
+
+  @override
+  String get cashFlowInvesting => 'Arus Kas dari Investasi';
+
+  @override
+  String get cashFlowFinancing => 'Arus Kas dari Pendanaan';
+
+  @override
+  String get cashFlowChange => 'Kenaikan / Penurunan Kas Bersih';
+
+  @override
+  String get profitLossReportTitle => 'LAPORAN LABA RUGI';
+
+  @override
+  String get cashFlowReportTitle => 'LAPORAN ARUS KAS';
+
+  @override
+  String get grossProfitUpper => 'LABA KOTOR';
+
+  @override
+  String get netProfitUpper => 'LABA / RUGI BERSIH';
+
+  @override
+  String get comparisonTitle => 'Perbandingan dengan periode sebelumnya';
+
+  @override
+  String get comparisonHint =>
+      'Persentase dihitung dari nilai periode sebelumnya.';
+
+  @override
+  String get revenueTooltip =>
+      'Total penjualan periode ini, belum dikurangi HPP dan biaya operasional.';
+
+  @override
+  String get expensesTooltip =>
+      'Biaya operasional periode ini, seperti sewa, gaji, listrik, dan perlengkapan.';
+
+  @override
+  String get cogsTooltip =>
+      'Harga Pokok Penjualan: nilai bahan yang terpakai untuk produk terjual (resep × harga bahan).';
+
+  @override
+  String get grossProfitTooltip =>
+      'Pendapatan − HPP. Untung dari penjualan sebelum biaya operasional.';
+
+  @override
+  String get netProfitTooltip =>
+      'Laba kotor − pengeluaran. Untung akhir setelah semua biaya.';
+
+  @override
+  String get profitMarginTooltip => 'Laba bersih ÷ pendapatan × 100%.';
+
+  @override
+  String get topProfitableProducts => 'Produk Paling Menguntungkan';
+
+  @override
+  String get cogsDetailTitle => 'HPP Item Terjual';
+
+  @override
+  String get cogsDetailSubtitle =>
+      'HPP per item yang terjual pada periode ini.';
+
+  @override
+  String get grossProfitCalcTitle => 'Perhitungan Laba Kotor';
+
+  @override
+  String get netProfitCalcTitle => 'Perhitungan Laba Bersih';
+
+  @override
+  String get marginCalcTitle => 'Perhitungan Margin';
+
+  @override
+  String get revenueCalcHint =>
+      'Pendapatan dikurangi HPP, sebelum biaya operasional.';
+
+  @override
+  String get expensesCalcHint => 'Pengeluaran operasional pada periode ini.';
+
+  @override
+  String get grossProfitCalcHint =>
+      'Laba kotor dikurangi pengeluaran pada periode ini.';
+
+  @override
+  String get netProfitCalcHint => 'Pendapatan − HPP − pengeluaran.';
+
+  @override
+  String get marginCalcHint => 'Perbandingan laba bersih terhadap pendapatan.';
+
+  @override
+  String get profitTarget => 'Target Keuntungan';
+
+  @override
+  String get noProfitTarget => 'Belum ada target keuntungan.';
+
+  @override
+  String get setTarget => 'Atur Target →';
+
+  @override
+  String get targetReached =>
+      'Target tercapai — laba periode ini sudah melewati target.';
+
+  @override
+  String targetRemaining(Object amount) {
+    return 'Kurang $amount lagi untuk mencapai target.';
+  }
+
+  @override
+  String targetEstimatedUnits(Object avgProfit, Object units) {
+    return 'Perkiraan ≈ $units unit lagi perlu terjual ($avgProfit/unit periode ini).';
+  }
+
+  @override
+  String get paymentCash => 'Tunai';
+
+  @override
+  String get paymentCard => 'Kartu';
+
+  @override
+  String get paymentTransfer => 'Transfer';
+
+  @override
+  String get paymentEWallet => 'E-Wallet';
+
+  @override
+  String get paymentOther => 'Lain-lain';
+
+  @override
+  String get expenseCategoryRent => 'Sewa';
+
+  @override
+  String get expenseCategoryUtilities => 'Utilitas';
+
+  @override
+  String get expenseCategorySalary => 'Gaji';
+
+  @override
+  String get expenseCategorySupplies => 'Perlengkapan';
+
+  @override
+  String get expenseCategoryMarketing => 'Pemasaran';
+
+  @override
+  String get expenseCategoryMaintenance => 'Pemeliharaan';
+
+  @override
+  String get expenseCategoryTransportation => 'Transportasi';
+
+  @override
+  String get expenseCategoryOther => 'Lain-lain';
+
+  @override
+  String get expenseManagement => 'Manajemen Pengeluaran';
+
+  @override
+  String get addExpense => 'Catat Pengeluaran';
+
+  @override
+  String get editExpense => 'Edit Pengeluaran';
+
+  @override
+  String get descriptionLabel => 'Deskripsi';
+
+  @override
+  String get categoryLabel => 'Kategori';
+
+  @override
+  String get amountLabel => 'Jumlah';
+
+  @override
+  String get dateLabel => 'Tanggal';
+
+  @override
+  String get notesOptional => 'Catatan (Opsional)';
+
+  @override
+  String get attachReceipt => 'Lampirkan';
+
+  @override
+  String get noAttachment => 'Belum ada lampiran';
+
+  @override
+  String get removeAttachment => 'Hapus lampiran';
+
+  @override
+  String get attachReceiptFailed => 'Gagal melampirkan struk';
+
+  @override
+  String get receiptFileMissing => 'File struk tidak ditemukan';
+
+  @override
+  String get deleteExpense => 'Hapus Pengeluaran';
+
+  @override
+  String deleteExpenseConfirm(Object description) {
+    return 'Apakah Anda yakin ingin menghapus pengeluaran \"$description\"?';
+  }
+
+  @override
+  String get expenseSaved => 'Pengeluaran disimpan';
+
+  @override
+  String get expenseSaveFailed => 'Gagal menyimpan pengeluaran';
+
+  @override
+  String get expenseLoadFailed => 'Gagal memuat pengeluaran';
+
+  @override
+  String get expenseDeleteFailed => 'Gagal menghapus pengeluaran';
+
+  @override
+  String get descriptionRequired => 'Keterangan wajib diisi';
+
+  @override
+  String get amountRequired => 'Jumlah harus diisi';
+
+  @override
+  String get amountMustBePositive => 'Jumlah harus lebih dari 0';
+
+  @override
+  String get recurringExpense => 'Berulang';
+
+  @override
+  String recurringEveryDays(Object days) {
+    return 'Berulang tiap $days hari';
+  }
+
+  @override
+  String get recurringHint =>
+      'Catat otomatis setiap periode selama biaya ini berjalan.';
+
+  @override
+  String get monthly30Days => 'Bulanan (30 hari)';
+
+  @override
+  String autoGeneratedExpenses(Object count) {
+    return '$count pengeluaran berulang dicatat otomatis';
+  }
+
+  @override
+  String get filterExpenses => 'Filter Pengeluaran';
+
+  @override
+  String get clearFilter => 'Hapus Filter';
+
+  @override
+  String get importTransactionsTitle => 'Impor Transaksi Kasir';
+
+  @override
+  String get importTransactionsSubtitle =>
+      'Terima file shift dari kasir agar penjualan masuk ke laporan.';
+
+  @override
+  String get cashierReport => 'Laporan dari kasir';
+
+  @override
+  String get cashierReportHint =>
+      'Saat tutup toko, kasir membagikan file laporan shift. Buka file itu di sini; transaksi masuk ke riwayat POS dan stok bahan berkurang otomatis.';
+
+  @override
+  String get pickShiftFile => 'Pilih File Laporan Shift';
+
+  @override
+  String get lastImport => 'Impor terakhir';
+
+  @override
+  String get reconciliation => 'Rekonsiliasi';
+
+  @override
+  String get newTransactions => 'Transaksi baru';
+
+  @override
+  String get alreadyPresent => 'Sudah ada (cocok)';
+
+  @override
+  String get failedDueToStock => 'Gagal karena stok';
+
+  @override
+  String get expectedCash => 'Kas seharusnya';
+
+  @override
+  String get countedCash => 'Kas dihitung kasir';
+
+  @override
+  String get duplicateNote =>
+      'Transaksi yang sudah pernah diimpor dianggap cocok dan tidak ditambahkan dua kali.';
+
+  @override
+  String get shiftImportFailed => 'Gagal mengimpor transaksi kasir';
+
+  @override
+  String get invalidShiftFile => 'File bukan laporan shift kasir yang valid.';
+
+  @override
+  String get useJsonOrCsv => 'Gunakan file JSON atau CSV.';
+
+  @override
+  String get noTransactionsInFile => 'Tidak ada transaksi di dalam file.';
+
+  @override
+  String get confirmImport => 'Konfirmasi Impor';
+
+  @override
+  String get importAction => 'Impor';
+
+  @override
+  String shiftFromCashier(Object name) {
+    return 'Shift dari $name.';
+  }
+
+  @override
+  String get cashierFallback => 'kasir';
+
+  @override
+  String get paymentMethodBreakdown => 'Rincian per Metode Pembayaran';
+
+  @override
+  String get reportedVsImported => 'Laporan vs diimpor';
+
+  @override
+  String get missingTransactions => 'Belum masuk';
+
+  @override
+  String get reconciledTotal => 'Total cocok';
+
+  @override
+  String get storeLabel => 'Toko';
+
+  @override
+  String get reportTotal => 'Total laporan';
+
+  @override
+  String get cashierLabel => 'Kasir';
+
+  @override
+  String get vsPreviousPeriod => 'vs periode lalu';
+
+  @override
+  String get periodToday => 'Hari Ini';
+
+  @override
+  String get periodThisWeek => 'Minggu Ini';
+
+  @override
+  String get periodThisMonth => 'Bulan Ini';
+
+  @override
+  String get periodThisYear => 'Tahun Ini';
+
+  @override
+  String get periodLastMonth => 'Bulan Lalu';
+
+  @override
+  String get periodAllTime => 'Semua Waktu';
+
+  @override
+  String get selectDatePlaceholder => 'Pilih tanggal';
+
+  @override
+  String get perUnit => 'per unit';
+
+  @override
+  String get soldLabel => 'terjual';
+
+  @override
+  String get transactionSingle => 'Transaksi';
+
+  @override
+  String get emptyInPeriod => 'Tidak ada data pada periode ini.';
+
+  @override
+  String get addExpenseTitle => 'Tambah Pengeluaran';
+
+  @override
+  String get expenseUpdated => 'Pengeluaran berhasil diperbarui';
+
+  @override
+  String get expenseAdded => 'Pengeluaran berhasil ditambahkan';
+
+  @override
+  String get expenseDeleted => 'Pengeluaran berhasil dihapus';
+
+  @override
+  String get expenseDescriptionHint => 'Masukkan deskripsi pengeluaran';
+
+  @override
+  String get expenseDateTitle => 'Tanggal Pengeluaran';
+
+  @override
+  String get expenseNotesHint => 'Tambahkan catatan jika diperlukan';
+
+  @override
+  String get receiptTitle => 'Struk / Bukti';
+
+  @override
+  String get repeatEvery => 'Ulangi Setiap';
+
+  @override
+  String get weekly7Days => 'Mingguan (7 hari)';
+
+  @override
+  String get quarterly90Days => 'Triwulan (90 hari)';
+
+  @override
+  String get autoLabel => 'Otomatis';
+
+  @override
+  String get receiptLabel => 'Struk';
+
+  @override
+  String get filterCategories => 'Kategori:';
+
+  @override
+  String get filterDateRange => 'Rentang Tanggal:';
+
+  @override
+  String get pickDateRange => 'Pilih Rentang Tanggal';
+
+  @override
+  String get closeAction => 'Tutup';
+
+  @override
+  String get noExpenses => 'Tidak ada pengeluaran';
+
+  @override
+  String get recurringExpensesTitle => 'Pengeluaran Berulang';
+
+  @override
+  String get expenseSubtitle =>
+      'Biaya operasional toko per kategori dan periode.';
+
+  @override
+  String get quickExpenseHint =>
+      'Catat uang kas yang keluar untuk pembelian mendadak. ';
+
+  @override
+  String linkedStockExpense(Object name) {
+    return 'Pengeluaran untuk pembelian stok \"$name\"';
+  }
+
+  @override
+  String get deletedInventoryItem => 'Item inventori terkait sudah dihapus';
+
+  @override
+  String get deletedMaterial => 'bahan dihapus';
+
+  @override
+  String get profitMarginKpi => 'Margin Laba';
+
+  @override
+  String get revenueDetailDescription =>
+      'Daftar transaksi penjualan pada periode ini.';
+
+  @override
+  String get expensesDetailTitle => 'Pengeluaran Operasional';
+
+  @override
+  String get historySubtitle =>
+      'Semua perubahan stok: penambahan, pengurangan, dan transfer.';
+
+  @override
+  String get transactionIdCopied => 'ID transaksi disalin';
+
+  @override
+  String get historyDeleted => 'Riwayat dihapus';
+
+  @override
+  String get historyDeleteFailed => 'Gagal menghapus riwayat';
+
+  @override
+  String get historyLoadFailed => 'Gagal memuat riwayat transaksi';
+
+  @override
+  String get noMatchingHistory => 'Tidak ada riwayat yang cocok';
+
+  @override
+  String get noHistoryYet => 'Belum ada riwayat transaksi';
+
+  @override
+  String get noHistoryMatchHint =>
+      'Coba ubah kata kunci, tipe, atau rentang tanggal.';
+
+  @override
+  String get historyEmptyHint => 'Semua perubahan stok akan muncul di sini.';
+
+  @override
+  String get txnSearchHint => 'Cari ID transaksi, nama bahan, atau produk...';
+
+  @override
+  String get clearSearch => 'Hapus pencarian';
+
+  @override
+  String get typeFilterTooltip => 'Filter tipe transaksi';
+
+  @override
+  String get allTypes => 'Semua Tipe';
+
+  @override
+  String get typeAddition => 'Penambahan Stok';
+
+  @override
+  String get typeDeductionSale => 'Pengurangan / Penjualan';
+
+  @override
+  String get typeTransferLabel => 'Transfer';
+
+  @override
+  String get timeColumn => 'Waktu';
+
+  @override
+  String get typeColumn => 'Tipe';
+
+  @override
+  String get itemDetailColumn => 'Detail Item';
+
+  @override
+  String get transactionIdColumn => 'ID Transaksi';
+
+  @override
+  String get actionsColumn => 'Aksi';
+
+  @override
+  String productLabel(Object name) {
+    return 'Produk: $name';
+  }
+
+  @override
+  String get relatedProduct => 'Produk terkait';
+
+  @override
+  String get copyTransactionId => 'Salin ID transaksi';
+
+  @override
+  String get detailAction => 'Detail';
+
+  @override
+  String get detailDialogTitle => 'Detail Transaksi';
+
+  @override
+  String get itemCountLabel => 'Jumlah Item';
+
+  @override
+  String inventoryItemsCount(Object count) {
+    return '$count item inventory';
+  }
+
+  @override
+  String get relatedProducts => 'Produk Terkait';
+
+  @override
+  String get inventoryItemsUsed => 'Item Inventory yang Digunakan';
+
+  @override
+  String currentQuantity(Object quantity, Object unit) {
+    return 'Saat ini: $quantity $unit';
+  }
+
+  @override
+  String selectedCount(Object count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String get deleteSelected => 'Hapus terpilih';
+
+  @override
+  String get deleteHistoryTitle => 'Konfirmasi Hapus Riwayat';
+
+  @override
+  String deleteHistoryBody(Object count) {
+    return 'Hapus $count entri riwayat? Tindakan ini tidak dapat dibatalkan dan tidak mengubah stok saat ini.';
+  }
+
+  @override
+  String get clearDateRange => 'Hapus rentang tanggal';
+
+  @override
+  String get typeAdditionShort => 'Penambahan';
+
+  @override
+  String get typeDeductionShort => 'Pengurangan';
+
+  @override
+  String get inventorySubtitle => 'Bahan baku, harga modal, dan stok tersisa.';
+
+  @override
+  String get inventoryCsvDialogTitle => 'Pilih File CSV Inventori';
+
+  @override
+  String get noValidItemsInFile =>
+      'Tidak ada bahan valid yang ditemukan dalam file';
+
+  @override
+  String get importInventoryTitle => 'Impor Data Inventori';
+
+  @override
+  String importInventoryBody(Object count) {
+    return 'Ditemukan $count bahan dalam file.\n\nBahan dengan ID yang sudah ada akan diperbarui, dan bahan baru akan ditambahkan.\n\nLanjutkan?';
+  }
+
+  @override
+  String importedItemsSuccess(Object count) {
+    return 'Berhasil mengimpor $count bahan';
+  }
+
+  @override
+  String get importInventoryFailed => 'Gagal mengimpor data inventori';
+
+  @override
+  String stockAdditionExpense(Object name) {
+    return 'Penambahan Stok: $name';
+  }
+
+  @override
+  String stockRestockNote(Object quantity, Object unit) {
+    return 'Restok $quantity $unit';
+  }
+
+  @override
+  String stockDeductionExpense(Object name, Object reason) {
+    return 'Pengurangan Stok ($reason): $name';
+  }
+
+  @override
+  String stockDeductionNote(Object quantity, Object reason, Object unit) {
+    return 'Pengurangan $quantity $unit: $reason';
+  }
+
+  @override
+  String stockAdded(Object quantity, Object unit) {
+    return 'Stok berhasil ditambahkan: +$quantity $unit';
+  }
+
+  @override
+  String stockDeducted(Object quantity, Object reason, Object unit) {
+    return 'Stok berhasil dikurangi: -$quantity $unit ($reason)';
+  }
+
+  @override
+  String get lowStockFilterActive =>
+      'Hanya menampilkan bahan dengan stok menipis';
+
+  @override
+  String get deleteItemFailed => 'Gagal menghapus bahan';
+
+  @override
+  String get itemDeletedSuccess => 'Bahan berhasil dihapus';
+
+  @override
+  String get undoAction => 'Urungkan';
+
+  @override
+  String get addMaterial => 'Tambah Bahan';
+
+  @override
+  String get importLabel => 'Impor';
+
+  @override
+  String get searchMaterialsHint => 'Cari bahan baku...';
+
+  @override
+  String get allCategoriesLabel => 'Semua Kategori';
+
+  @override
+  String get categoryFilterTooltip => 'Filter Kategori';
+
+  @override
+  String get stockFilterAll => 'Stok: Semua';
+
+  @override
+  String stockFilterRange(Object max, Object min) {
+    return 'Stok: $min–$max';
+  }
+
+  @override
+  String get stockRangeTitle => 'Rentang Stok (0 - 10.000)';
+
+  @override
+  String get minLabel => 'Min';
+
+  @override
+  String get maxLabel => 'Max';
+
+  @override
+  String get sortTooltip => 'Urutkan';
+
+  @override
+  String sortByLabel(Object label) {
+    return 'Urutkan: $label';
+  }
+
+  @override
+  String get tableViewTooltip => 'Tampilan Tabel';
+
+  @override
+  String get gridViewTooltip => 'Tampilan Grid';
+
+  @override
+  String get materialNameColumn => 'Nama Bahan';
+
+  @override
+  String get remainingStockColumn => 'Stok Tersisa';
+
+  @override
+  String get costPriceColumn => 'Harga Modal';
+
+  @override
+  String get sellPriceMarginColumn => 'Harga Jual & Margin';
+
+  @override
+  String get addedColumn => 'Ditambahkan';
+
+  @override
+  String supplierLabel(Object name) {
+    return 'Supplier: $name';
+  }
+
+  @override
+  String get unknownSupplier => 'tidak dikenal';
+
+  @override
+  String sellLabel(Object price, Object unit) {
+    return 'Jual: $price/$unit';
+  }
+
+  @override
+  String get addStockTooltip => 'Tambah Stok';
+
+  @override
+  String get deductStockTooltip => 'Kurangi Stok';
+
+  @override
+  String get statusSafe => 'Aman';
+
+  @override
+  String get statusLowStock => 'Stok Menipis';
+
+  @override
+  String get statusOutOfStock => 'Habis';
+
+  @override
+  String get categoryFood => 'Makanan';
+
+  @override
+  String get categoryBeverage => 'Minuman';
+
+  @override
+  String get categoryGeneral => 'Umum';
+
+  @override
+  String get categoryElectronics => 'Elektronik';
+
+  @override
+  String get categoryClothing => 'Pakaian';
+
+  @override
+  String get categoryOther => 'Lainnya';
+
+  @override
+  String get categoryRawMaterial => 'Bahan Baku';
+
+  @override
+  String get sortNameAsc => 'Nama A-Z';
+
+  @override
+  String get sortNameDesc => 'Nama Z-A';
+
+  @override
+  String get sortQuantityHighLow => 'Stok Tertinggi';
+
+  @override
+  String get sortQuantityLowHigh => 'Stok Terendah';
+
+  @override
+  String get sortDateNewest => 'Terbaru Ditambahkan';
+
+  @override
+  String get sortPriceHighLow => 'Harga Tertinggi';
+
+  @override
+  String get posSubtitle =>
+      'Pilih produk untuk menambah ke keranjang, lalu selesaikan pembayaran.';
+
+  @override
+  String get manualExpenseTooltip => 'Pengeluaran manual';
+
+  @override
+  String get holdBillTitle => 'Tahan Bill';
+
+  @override
+  String get billNameLabel => 'Nama bill';
+
+  @override
+  String get billNameHint => 'Mis. Meja 3';
+
+  @override
+  String billHeldMessage(Object label) {
+    return 'Bill \"$label\" ditahan. Buka lagi dari tombol Bill Terbuka.';
+  }
+
+  @override
+  String get billHoldFailed => 'Gagal menyimpan bill';
+
+  @override
+  String get replaceCartTitle => 'Ganti keranjang?';
+
+  @override
+  String replaceCartBody(Object count, Object label) {
+    return 'Keranjang saat ini berisi $count item. Membuka \"$label\" akan menggantinya.';
+  }
+
+  @override
+  String get replaceAction => 'Ganti';
+
+  @override
+  String billOpenedMessage(Object label) {
+    return 'Bill \"$label\" dibuka';
+  }
+
+  @override
+  String get billOpenFailed => 'Gagal membuka bill';
+
+  @override
+  String openBillsTitle(Object count) {
+    return 'Bill Terbuka ($count)';
+  }
+
+  @override
+  String get openBillsLabel => 'Bill Terbuka';
+
+  @override
+  String get openBillsEmpty =>
+      'Belum ada bill yang ditahan. Keranjang yang ditahan akan muncul di sini.';
+
+  @override
+  String get deleteBillTooltip => 'Hapus bill';
+
+  @override
+  String billsOpenCount(Object count) {
+    return '$count bill terbuka';
+  }
+
+  @override
+  String posItemsCount(Object count) {
+    return '$count item';
+  }
+
+  @override
+  String get manualExpenseDialogTitle => 'Pengeluaran Manual';
+
+  @override
+  String get manualExpenseDialogBody =>
+      'Catat uang kas yang keluar untuk pembelian mendadak. Pengeluaran ini masuk ke laporan keuangan.';
+
+  @override
+  String get expenseNotesLabel => 'Keterangan';
+
+  @override
+  String get expenseNotesRequired => 'Keterangan wajib diisi';
+
+  @override
+  String get expenseNominalLabel => 'Nominal';
+
+  @override
+  String get expenseAmountPositive => 'Nominal harus lebih dari 0';
+
+  @override
+  String get saveExpenseButton => 'Simpan Pengeluaran';
+
+  @override
+  String get manualExpenseNotes => 'Dicatat dari POS';
+
+  @override
+  String manualExpenseRecorded(Object amount) {
+    return 'Pengeluaran $amount dicatat.';
+  }
+
+  @override
+  String get manualExpenseFailed => 'Gagal mencatat pengeluaran';
+
+  @override
+  String get invalidLayoutConstraints => 'Batasan tata letak tidak valid';
+
+  @override
+  String productErrorLabel(Object name) {
+    return 'Error: $name';
+  }
 }

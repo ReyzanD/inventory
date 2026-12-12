@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// No description provided for @invalidCsvFormat.
   ///
   /// In en, this message translates to:
-  /// **'Invalid CSV format'**
+  /// **'Invalid CSV format.'**
   String get invalidCsvFormat;
 
   /// No description provided for @unsupportedFileFormat.
@@ -1139,13 +1139,13 @@ abstract class AppLocalizations {
   /// No description provided for @selectDateRange.
   ///
   /// In en, this message translates to:
-  /// **'Select Date Range'**
+  /// **'Select a Date Range...'**
   String get selectDateRange;
 
   /// No description provided for @allCategories.
   ///
   /// In en, this message translates to:
-  /// **'All Categories'**
+  /// **'All'**
   String get allCategories;
 
   /// No description provided for @addComponent.
@@ -2186,6 +2186,126 @@ abstract class AppLocalizations {
   /// **'Expected cash'**
   String get shiftExpectedCashLabel;
 
+  /// No description provided for @shiftCountedCashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted cash in drawer (Rp)'**
+  String get shiftCountedCashLabel;
+
+  /// No description provided for @shiftVarianceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash difference'**
+  String get shiftVarianceLabel;
+
+  /// No description provided for @shiftCountedCashInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid counted cash amount (0 or more).'**
+  String get shiftCountedCashInvalid;
+
+  /// No description provided for @shiftReportSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save shift recap'**
+  String get shiftReportSaveFailed;
+
+  /// No description provided for @shiftHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift History'**
+  String get shiftHistoryTitle;
+
+  /// No description provided for @shiftHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed shifts and their cash differences.'**
+  String get shiftHistorySubtitle;
+
+  /// No description provided for @shiftHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed shifts yet'**
+  String get shiftHistoryEmpty;
+
+  /// No description provided for @shiftHistoryEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A shift appears here after the cashier closes it.'**
+  String get shiftHistoryEmptyHint;
+
+  /// No description provided for @actionQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get actionQueueTitle;
+
+  /// No description provided for @actionQueueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock and near-expiry ingredients, ordered by urgency.'**
+  String get actionQueueSubtitle;
+
+  /// No description provided for @actionQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock and expiry dates are healthy.'**
+  String get actionQueueEmpty;
+
+  /// No description provided for @actionQueueLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients low on stock'**
+  String actionQueueLowStock(int count);
+
+  /// No description provided for @actionQueueExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ingredients near or past expiry'**
+  String actionQueueExpiry(int count);
+
+  /// No description provided for @actionQueueView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get actionQueueView;
+
+  /// No description provided for @actionQueueRestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Restock ideas'**
+  String get actionQueueRestock;
+
+  /// No description provided for @restockSuggestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restock Suggestions'**
+  String get restockSuggestionsTitle;
+
+  /// No description provided for @restockSuggestionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated purchases from the last 30 days of sales.'**
+  String get restockSuggestionsSubtitle;
+
+  /// No description provided for @restockSuggestionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock covers the next 30 days'**
+  String get restockSuggestionsEmpty;
+
+  /// No description provided for @restockSuggestionsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredient needs restocking based on recent sales.'**
+  String get restockSuggestionsEmptyHint;
+
+  /// No description provided for @restockOpenInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Inventory'**
+  String get restockOpenInventory;
+
   /// No description provided for @shiftShareReport.
   ///
   /// In en, this message translates to:
@@ -2215,6 +2335,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to start shift'**
   String get shiftStartFailed;
+
+  /// No description provided for @shiftRequiredBeforeSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shift before completing a transaction.'**
+  String get shiftRequiredBeforeSale;
 
   /// No description provided for @shiftStartSuccess.
   ///
@@ -2449,6 +2575,1890 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get shiftContinue;
+
+  /// No description provided for @financialDashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Dashboard'**
+  String get financialDashboardTitle;
+
+  /// No description provided for @financialDashboardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue, expenses, and profit for this period.'**
+  String get financialDashboardSubtitle;
+
+  /// No description provided for @financialReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Reports'**
+  String get financialReportsTitle;
+
+  /// No description provided for @revenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get revenue;
+
+  /// No description provided for @expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expenses;
+
+  /// No description provided for @expenseSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get expenseSingle;
+
+  /// No description provided for @cogsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS'**
+  String get cogsShort;
+
+  /// No description provided for @cogsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of Goods Sold (COGS)'**
+  String get cogsFull;
+
+  /// No description provided for @grossProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross Profit'**
+  String get grossProfit;
+
+  /// No description provided for @netProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Profit'**
+  String get netProfit;
+
+  /// No description provided for @netProfitLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit'**
+  String get netProfitLower;
+
+  /// No description provided for @grossProfitFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue − COGS'**
+  String get grossProfitFormula;
+
+  /// No description provided for @netProfitFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross Profit − Expenses'**
+  String get netProfitFormula;
+
+  /// No description provided for @totalRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Revenue'**
+  String get totalRevenue;
+
+  /// No description provided for @totalExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Expenses'**
+  String get totalExpenses;
+
+  /// No description provided for @totalCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Total COGS'**
+  String get totalCogs;
+
+  /// No description provided for @newValue.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newValue;
+
+  /// No description provided for @sameValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Same'**
+  String get sameValue;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @exportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Report'**
+  String get exportReport;
+
+  /// No description provided for @selectSingleDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a Single Date...'**
+  String get selectSingleDate;
+
+  /// No description provided for @dateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date Range'**
+  String get dateRange;
+
+  /// No description provided for @startDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date'**
+  String get startDate;
+
+  /// No description provided for @endDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End Date'**
+  String get endDate;
+
+  /// No description provided for @allPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'All Periods'**
+  String get allPeriods;
+
+  /// No description provided for @selectReportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Report Period'**
+  String get selectReportPeriod;
+
+  /// No description provided for @applyFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get applyFilter;
+
+  /// No description provided for @periodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: {range}'**
+  String periodLabel(Object range);
+
+  /// No description provided for @revenueByPaymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by Payment Method'**
+  String get revenueByPaymentMethod;
+
+  /// No description provided for @expensesByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses by Category'**
+  String get expensesByCategory;
+
+  /// No description provided for @salesTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Transactions'**
+  String get salesTransactions;
+
+  /// No description provided for @noRevenueInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No revenue in this period.'**
+  String get noRevenueInPeriod;
+
+  /// No description provided for @noExpensesInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this period.'**
+  String get noExpensesInPeriod;
+
+  /// No description provided for @noTransactionsInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions in this period.'**
+  String get noTransactionsInPeriod;
+
+  /// No description provided for @noItemsSoldInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No items sold in this period.'**
+  String get noItemsSoldInPeriod;
+
+  /// No description provided for @noSoldProductsInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No products sold in this period.'**
+  String get noSoldProductsInPeriod;
+
+  /// No description provided for @noFinancialData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get noFinancialData;
+
+  /// No description provided for @noFinancialDataInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No financial data in this period'**
+  String get noFinancialDataInPeriod;
+
+  /// No description provided for @openPosAction.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Open POS'**
+  String get openPosAction;
+
+  /// No description provided for @recordExpenseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Record Expense'**
+  String get recordExpenseAction;
+
+  /// No description provided for @loadFinancialFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load financial data'**
+  String get loadFinancialFailed;
+
+  /// No description provided for @loadDetailsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load details'**
+  String get loadDetailsFailed;
+
+  /// No description provided for @csvExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to export CSV'**
+  String get csvExportFailed;
+
+  /// No description provided for @reportExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to export report'**
+  String get reportExportFailed;
+
+  /// No description provided for @profitLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit & Loss'**
+  String get profitLoss;
+
+  /// No description provided for @cashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow'**
+  String get cashFlow;
+
+  /// No description provided for @netCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Cash Flow'**
+  String get netCashFlow;
+
+  /// No description provided for @cashFlowOperating.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow from Operations'**
+  String get cashFlowOperating;
+
+  /// No description provided for @cashFlowInvesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow from Investing'**
+  String get cashFlowInvesting;
+
+  /// No description provided for @cashFlowFinancing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow from Financing'**
+  String get cashFlowFinancing;
+
+  /// No description provided for @cashFlowChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase / Decrease in Net Cash'**
+  String get cashFlowChange;
+
+  /// No description provided for @profitLossReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PROFIT & LOSS REPORT'**
+  String get profitLossReportTitle;
+
+  /// No description provided for @cashFlowReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CASH FLOW REPORT'**
+  String get cashFlowReportTitle;
+
+  /// No description provided for @grossProfitUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'GROSS PROFIT'**
+  String get grossProfitUpper;
+
+  /// No description provided for @netProfitUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'NET PROFIT / LOSS'**
+  String get netProfitUpper;
+
+  /// No description provided for @comparisonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison with previous period'**
+  String get comparisonTitle;
+
+  /// No description provided for @comparisonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentages are calculated from the previous period\'s value.'**
+  String get comparisonHint;
+
+  /// No description provided for @revenueTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Total sales for this period before COGS and operating costs.'**
+  String get revenueTooltip;
+
+  /// No description provided for @expensesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating costs for this period such as rent, salaries, utilities, and supplies.'**
+  String get expensesTooltip;
+
+  /// No description provided for @cogsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods sold: the value of ingredients used for products sold (recipe × ingredient price).'**
+  String get cogsTooltip;
+
+  /// No description provided for @grossProfitTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue − COGS. Profit from sales before operating costs.'**
+  String get grossProfitTooltip;
+
+  /// No description provided for @netProfitTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit − expenses. Final profit after all costs.'**
+  String get netProfitTooltip;
+
+  /// No description provided for @profitMarginTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit ÷ revenue × 100%.'**
+  String get profitMarginTooltip;
+
+  /// No description provided for @topProfitableProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Profitable Products'**
+  String get topProfitableProducts;
+
+  /// No description provided for @cogsDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS of Sold Items'**
+  String get cogsDetailTitle;
+
+  /// No description provided for @cogsDetailSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS per item sold in this period.'**
+  String get cogsDetailSubtitle;
+
+  /// No description provided for @grossProfitCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross Profit Calculation'**
+  String get grossProfitCalcTitle;
+
+  /// No description provided for @netProfitCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Profit Calculation'**
+  String get netProfitCalcTitle;
+
+  /// No description provided for @marginCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin Calculation'**
+  String get marginCalcTitle;
+
+  /// No description provided for @revenueCalcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue − COGS, before operating costs.'**
+  String get revenueCalcHint;
+
+  /// No description provided for @expensesCalcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating expenses in this period.'**
+  String get expensesCalcHint;
+
+  /// No description provided for @grossProfitCalcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit minus expenses in this period.'**
+  String get grossProfitCalcHint;
+
+  /// No description provided for @netProfitCalcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue minus COGS minus expenses.'**
+  String get netProfitCalcHint;
+
+  /// No description provided for @marginCalcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit compared to revenue.'**
+  String get marginCalcHint;
+
+  /// No description provided for @profitTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit Target'**
+  String get profitTarget;
+
+  /// No description provided for @noProfitTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No profit target yet.'**
+  String get noProfitTarget;
+
+  /// No description provided for @setTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Target →'**
+  String get setTarget;
+
+  /// No description provided for @targetReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Target reached — this period\'s profit has passed the target.'**
+  String get targetReached;
+
+  /// No description provided for @targetRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} to reach the target.'**
+  String targetRemaining(Object amount);
+
+  /// No description provided for @targetEstimatedUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {units} more units need to be sold ({avgProfit}/unit this period).'**
+  String targetEstimatedUnits(Object avgProfit, Object units);
+
+  /// No description provided for @paymentCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get paymentCash;
+
+  /// No description provided for @paymentCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get paymentCard;
+
+  /// No description provided for @paymentTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get paymentTransfer;
+
+  /// No description provided for @paymentEWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'E-Wallet'**
+  String get paymentEWallet;
+
+  /// No description provided for @paymentOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get paymentOther;
+
+  /// No description provided for @expenseCategoryRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get expenseCategoryRent;
+
+  /// No description provided for @expenseCategoryUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get expenseCategoryUtilities;
+
+  /// No description provided for @expenseCategorySalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get expenseCategorySalary;
+
+  /// No description provided for @expenseCategorySupplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplies'**
+  String get expenseCategorySupplies;
+
+  /// No description provided for @expenseCategoryMarketing.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketing'**
+  String get expenseCategoryMarketing;
+
+  /// No description provided for @expenseCategoryMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get expenseCategoryMaintenance;
+
+  /// No description provided for @expenseCategoryTransportation.
+  ///
+  /// In en, this message translates to:
+  /// **'Transportation'**
+  String get expenseCategoryTransportation;
+
+  /// No description provided for @expenseCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get expenseCategoryOther;
+
+  /// No description provided for @expenseManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Management'**
+  String get expenseManagement;
+
+  /// No description provided for @addExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Expense'**
+  String get addExpense;
+
+  /// No description provided for @editExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Expense'**
+  String get editExpense;
+
+  /// No description provided for @descriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get descriptionLabel;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryLabel;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountLabel;
+
+  /// No description provided for @dateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get dateLabel;
+
+  /// No description provided for @notesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (Optional)'**
+  String get notesOptional;
+
+  /// No description provided for @attachReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get attachReceipt;
+
+  /// No description provided for @noAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'No attachment yet'**
+  String get noAttachment;
+
+  /// No description provided for @removeAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get removeAttachment;
+
+  /// No description provided for @attachReceiptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to attach receipt'**
+  String get attachReceiptFailed;
+
+  /// No description provided for @receiptFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt file not found'**
+  String get receiptFileMissing;
+
+  /// No description provided for @deleteExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Expense'**
+  String get deleteExpense;
+
+  /// No description provided for @deleteExpenseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete expense \"{description}\"?'**
+  String deleteExpenseConfirm(Object description);
+
+  /// No description provided for @expenseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense saved'**
+  String get expenseSaved;
+
+  /// No description provided for @expenseSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save expense'**
+  String get expenseSaveFailed;
+
+  /// No description provided for @expenseLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load expenses'**
+  String get expenseLoadFailed;
+
+  /// No description provided for @expenseDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete expense'**
+  String get expenseDeleteFailed;
+
+  /// No description provided for @descriptionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Description is required'**
+  String get descriptionRequired;
+
+  /// No description provided for @amountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount is required'**
+  String get amountRequired;
+
+  /// No description provided for @amountMustBePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be greater than 0'**
+  String get amountMustBePositive;
+
+  /// No description provided for @recurringExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get recurringExpense;
+
+  /// No description provided for @recurringEveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every {days} days'**
+  String recurringEveryDays(Object days);
+
+  /// No description provided for @recurringHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record automatically each period while this cost continues.'**
+  String get recurringHint;
+
+  /// No description provided for @monthly30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly (30 days)'**
+  String get monthly30Days;
+
+  /// No description provided for @autoGeneratedExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} recurring expenses recorded automatically'**
+  String autoGeneratedExpenses(Object count);
+
+  /// No description provided for @filterExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter Expenses'**
+  String get filterExpenses;
+
+  /// No description provided for @clearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Filter'**
+  String get clearFilter;
+
+  /// No description provided for @importTransactionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Cashier Transactions'**
+  String get importTransactionsTitle;
+
+  /// No description provided for @importTransactionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive the shift file from the cashier so sales reach the reports.'**
+  String get importTransactionsSubtitle;
+
+  /// No description provided for @cashierReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report from cashier'**
+  String get cashierReport;
+
+  /// No description provided for @cashierReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At closing time the cashier shares a shift report file. Open it here; the transactions go into POS history and ingredient stock decreases automatically.'**
+  String get cashierReportHint;
+
+  /// No description provided for @pickShiftFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Shift Report File'**
+  String get pickShiftFile;
+
+  /// No description provided for @lastImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last import'**
+  String get lastImport;
+
+  /// No description provided for @reconciliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation'**
+  String get reconciliation;
+
+  /// No description provided for @newTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'New transactions'**
+  String get newTransactions;
+
+  /// No description provided for @alreadyPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Already present (matched)'**
+  String get alreadyPresent;
+
+  /// No description provided for @failedDueToStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed due to stock'**
+  String get failedDueToStock;
+
+  /// No description provided for @expectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected cash'**
+  String get expectedCash;
+
+  /// No description provided for @countedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash counted by cashier'**
+  String get countedCash;
+
+  /// No description provided for @duplicateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions that were imported before count as matched and are not added twice.'**
+  String get duplicateNote;
+
+  /// No description provided for @shiftImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to import cashier transactions'**
+  String get shiftImportFailed;
+
+  /// No description provided for @invalidShiftFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a valid cashier shift report.'**
+  String get invalidShiftFile;
+
+  /// No description provided for @useJsonOrCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a JSON or CSV file.'**
+  String get useJsonOrCsv;
+
+  /// No description provided for @noTransactionsInFile.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions in this file.'**
+  String get noTransactionsInFile;
+
+  /// No description provided for @confirmImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Import'**
+  String get confirmImport;
+
+  /// No description provided for @importAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importAction;
+
+  /// No description provided for @shiftFromCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift from {name}.'**
+  String shiftFromCashier(Object name);
+
+  /// No description provided for @cashierFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'cashier'**
+  String get cashierFallback;
+
+  /// No description provided for @paymentMethodBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Method Breakdown'**
+  String get paymentMethodBreakdown;
+
+  /// No description provided for @reportedVsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Report vs imported'**
+  String get reportedVsImported;
+
+  /// No description provided for @missingTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Not imported'**
+  String get missingTransactions;
+
+  /// No description provided for @reconciledTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total matched'**
+  String get reconciledTotal;
+
+  /// No description provided for @storeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get storeLabel;
+
+  /// No description provided for @reportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Report total'**
+  String get reportTotal;
+
+  /// No description provided for @cashierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get cashierLabel;
+
+  /// No description provided for @vsPreviousPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'vs previous period'**
+  String get vsPreviousPeriod;
+
+  /// No description provided for @periodToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get periodToday;
+
+  /// No description provided for @periodThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This Week'**
+  String get periodThisWeek;
+
+  /// No description provided for @periodThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This Month'**
+  String get periodThisMonth;
+
+  /// No description provided for @periodThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This Year'**
+  String get periodThisYear;
+
+  /// No description provided for @periodLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Month'**
+  String get periodLastMonth;
+
+  /// No description provided for @periodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All Time'**
+  String get periodAllTime;
+
+  /// No description provided for @selectDatePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get selectDatePlaceholder;
+
+  /// No description provided for @perUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'per unit'**
+  String get perUnit;
+
+  /// No description provided for @soldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'sold'**
+  String get soldLabel;
+
+  /// No description provided for @transactionSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get transactionSingle;
+
+  /// No description provided for @emptyInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No data in this period.'**
+  String get emptyInPeriod;
+
+  /// No description provided for @addExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Expense'**
+  String get addExpenseTitle;
+
+  /// No description provided for @expenseUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense updated successfully'**
+  String get expenseUpdated;
+
+  /// No description provided for @expenseAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense added successfully'**
+  String get expenseAdded;
+
+  /// No description provided for @expenseDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted successfully'**
+  String get expenseDeleted;
+
+  /// No description provided for @expenseDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the expense description'**
+  String get expenseDescriptionHint;
+
+  /// No description provided for @expenseDateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Date'**
+  String get expenseDateTitle;
+
+  /// No description provided for @expenseNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note if needed'**
+  String get expenseNotesHint;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt / Proof'**
+  String get receiptTitle;
+
+  /// No description provided for @repeatEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat Every'**
+  String get repeatEvery;
+
+  /// No description provided for @weekly7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly (7 days)'**
+  String get weekly7Days;
+
+  /// No description provided for @quarterly90Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly (90 days)'**
+  String get quarterly90Days;
+
+  /// No description provided for @autoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get autoLabel;
+
+  /// No description provided for @receiptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receiptLabel;
+
+  /// No description provided for @filterCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories:'**
+  String get filterCategories;
+
+  /// No description provided for @filterDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date Range:'**
+  String get filterDateRange;
+
+  /// No description provided for @pickDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a Date Range'**
+  String get pickDateRange;
+
+  /// No description provided for @closeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeAction;
+
+  /// No description provided for @noExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses'**
+  String get noExpenses;
+
+  /// No description provided for @recurringExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Expenses'**
+  String get recurringExpensesTitle;
+
+  /// No description provided for @expenseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Store operating costs by category and period.'**
+  String get expenseSubtitle;
+
+  /// No description provided for @quickExpenseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record cash spent on unexpected purchases. '**
+  String get quickExpenseHint;
+
+  /// No description provided for @linkedStockExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense for stock purchase \"{name}\"'**
+  String linkedStockExpense(Object name);
+
+  /// No description provided for @deletedInventoryItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Related inventory item was deleted'**
+  String get deletedInventoryItem;
+
+  /// No description provided for @deletedMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted material'**
+  String get deletedMaterial;
+
+  /// No description provided for @profitMarginKpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit Margin'**
+  String get profitMarginKpi;
+
+  /// No description provided for @revenueDetailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales transactions in this period.'**
+  String get revenueDetailDescription;
+
+  /// No description provided for @expensesDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating Expenses'**
+  String get expensesDetailTitle;
+
+  /// No description provided for @historySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All stock changes: additions, deductions, and transfers.'**
+  String get historySubtitle;
+
+  /// No description provided for @transactionIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID copied'**
+  String get transactionIdCopied;
+
+  /// No description provided for @historyDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'History deleted'**
+  String get historyDeleted;
+
+  /// No description provided for @historyDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete history'**
+  String get historyDeleteFailed;
+
+  /// No description provided for @historyLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load transaction history'**
+  String get historyLoadFailed;
+
+  /// No description provided for @noMatchingHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching history'**
+  String get noMatchingHistory;
+
+  /// No description provided for @noHistoryYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No transaction history yet'**
+  String get noHistoryYet;
+
+  /// No description provided for @noHistoryMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try changing the keyword, type, or date range.'**
+  String get noHistoryMatchHint;
+
+  /// No description provided for @historyEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All stock changes will appear here.'**
+  String get historyEmptyHint;
+
+  /// No description provided for @txnSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transaction ID, material, or product...'**
+  String get txnSearchHint;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @typeFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter transaction type'**
+  String get typeFilterTooltip;
+
+  /// No description provided for @allTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All Types'**
+  String get allTypes;
+
+  /// No description provided for @typeAddition.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Addition'**
+  String get typeAddition;
+
+  /// No description provided for @typeDeductionSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Deduction / Sale'**
+  String get typeDeductionSale;
+
+  /// No description provided for @typeTransferLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get typeTransferLabel;
+
+  /// No description provided for @timeColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get timeColumn;
+
+  /// No description provided for @typeColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get typeColumn;
+
+  /// No description provided for @itemDetailColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Detail'**
+  String get itemDetailColumn;
+
+  /// No description provided for @transactionIdColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID'**
+  String get transactionIdColumn;
+
+  /// No description provided for @actionsColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get actionsColumn;
+
+  /// No description provided for @productLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Product: {name}'**
+  String productLabel(Object name);
+
+  /// No description provided for @relatedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Related product'**
+  String get relatedProduct;
+
+  /// No description provided for @copyTransactionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy transaction ID'**
+  String get copyTransactionId;
+
+  /// No description provided for @detailAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get detailAction;
+
+  /// No description provided for @detailDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Detail'**
+  String get detailDialogTitle;
+
+  /// No description provided for @itemCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item count'**
+  String get itemCountLabel;
+
+  /// No description provided for @inventoryItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} inventory items'**
+  String inventoryItemsCount(Object count);
+
+  /// No description provided for @relatedProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Related Products'**
+  String get relatedProducts;
+
+  /// No description provided for @inventoryItemsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory Items Used'**
+  String get inventoryItemsUsed;
+
+  /// No description provided for @currentQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: {quantity} {unit}'**
+  String currentQuantity(Object quantity, Object unit);
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(Object count);
+
+  /// No description provided for @deleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get deleteSelected;
+
+  /// No description provided for @deleteHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Delete History'**
+  String get deleteHistoryTitle;
+
+  /// No description provided for @deleteHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} history entries? This cannot be undone and does not change current stock.'**
+  String deleteHistoryBody(Object count);
+
+  /// No description provided for @clearDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date range'**
+  String get clearDateRange;
+
+  /// No description provided for @typeAdditionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Addition'**
+  String get typeAdditionShort;
+
+  /// No description provided for @typeDeductionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Deduction'**
+  String get typeDeductionShort;
+
+  /// No description provided for @inventorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw materials, cost price, and remaining stock.'**
+  String get inventorySubtitle;
+
+  /// No description provided for @inventoryCsvDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Inventory CSV File'**
+  String get inventoryCsvDialogTitle;
+
+  /// No description provided for @noValidItemsInFile.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid materials found in the file'**
+  String get noValidItemsInFile;
+
+  /// No description provided for @importInventoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Inventory Data'**
+  String get importInventoryTitle;
+
+  /// No description provided for @importInventoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} materials in the file.\n\nMaterials with existing IDs will be updated, and new materials will be added.\n\nContinue?'**
+  String importInventoryBody(Object count);
+
+  /// No description provided for @importedItemsSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} materials'**
+  String importedItemsSuccess(Object count);
+
+  /// No description provided for @importInventoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to import inventory data'**
+  String get importInventoryFailed;
+
+  /// No description provided for @stockAdditionExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Addition: {name}'**
+  String stockAdditionExpense(Object name);
+
+  /// No description provided for @stockRestockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restock {quantity} {unit}'**
+  String stockRestockNote(Object quantity, Object unit);
+
+  /// No description provided for @stockDeductionExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Deduction ({reason}): {name}'**
+  String stockDeductionExpense(Object name, Object reason);
+
+  /// No description provided for @stockDeductionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducted {quantity} {unit}: {reason}'**
+  String stockDeductionNote(Object quantity, Object reason, Object unit);
+
+  /// No description provided for @stockAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock added: +{quantity} {unit}'**
+  String stockAdded(Object quantity, Object unit);
+
+  /// No description provided for @stockDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock deducted: -{quantity} {unit} ({reason})'**
+  String stockDeducted(Object quantity, Object reason, Object unit);
+
+  /// No description provided for @lowStockFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Only showing materials with low stock'**
+  String get lowStockFilterActive;
+
+  /// No description provided for @deleteItemFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete material'**
+  String get deleteItemFailed;
+
+  /// No description provided for @itemDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Material deleted'**
+  String get itemDeletedSuccess;
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @addMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Material'**
+  String get addMaterial;
+
+  /// No description provided for @importLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importLabel;
+
+  /// No description provided for @searchMaterialsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search raw materials...'**
+  String get searchMaterialsHint;
+
+  /// No description provided for @allCategoriesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All Categories'**
+  String get allCategoriesLabel;
+
+  /// No description provided for @categoryFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter Category'**
+  String get categoryFilterTooltip;
+
+  /// No description provided for @stockFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock: All'**
+  String get stockFilterAll;
+
+  /// No description provided for @stockFilterRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock: {min}–{max}'**
+  String stockFilterRange(Object max, Object min);
+
+  /// No description provided for @stockRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Range (0 - 10,000)'**
+  String get stockRangeTitle;
+
+  /// No description provided for @minLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get minLabel;
+
+  /// No description provided for @maxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get maxLabel;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortTooltip;
+
+  /// No description provided for @sortByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {label}'**
+  String sortByLabel(Object label);
+
+  /// No description provided for @tableViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Table View'**
+  String get tableViewTooltip;
+
+  /// No description provided for @gridViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid View'**
+  String get gridViewTooltip;
+
+  /// No description provided for @materialNameColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Material Name'**
+  String get materialNameColumn;
+
+  /// No description provided for @remainingStockColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining Stock'**
+  String get remainingStockColumn;
+
+  /// No description provided for @costPriceColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost Price'**
+  String get costPriceColumn;
+
+  /// No description provided for @sellPriceMarginColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell Price & Margin'**
+  String get sellPriceMarginColumn;
+
+  /// No description provided for @addedColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get addedColumn;
+
+  /// No description provided for @supplierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier: {name}'**
+  String supplierLabel(Object name);
+
+  /// No description provided for @unknownSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get unknownSupplier;
+
+  /// No description provided for @sellLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell: {price}/{unit}'**
+  String sellLabel(Object price, Object unit);
+
+  /// No description provided for @addStockTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Stock'**
+  String get addStockTooltip;
+
+  /// No description provided for @deductStockTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Deduct Stock'**
+  String get deductStockTooltip;
+
+  /// No description provided for @statusSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe'**
+  String get statusSafe;
+
+  /// No description provided for @statusLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Stock'**
+  String get statusLowStock;
+
+  /// No description provided for @statusOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of Stock'**
+  String get statusOutOfStock;
+
+  /// No description provided for @categoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// No description provided for @categoryBeverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Beverage'**
+  String get categoryBeverage;
+
+  /// No description provided for @categoryGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get categoryGeneral;
+
+  /// No description provided for @categoryElectronics.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronics'**
+  String get categoryElectronics;
+
+  /// No description provided for @categoryClothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothing'**
+  String get categoryClothing;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get categoryOther;
+
+  /// No description provided for @categoryRawMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw Material'**
+  String get categoryRawMaterial;
+
+  /// No description provided for @sortNameAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name A-Z'**
+  String get sortNameAsc;
+
+  /// No description provided for @sortNameDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name Z-A'**
+  String get sortNameDesc;
+
+  /// No description provided for @sortQuantityHighLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity High-Low'**
+  String get sortQuantityHighLow;
+
+  /// No description provided for @sortQuantityLowHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity Low-High'**
+  String get sortQuantityLowHigh;
+
+  /// No description provided for @sortDateNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Date Added (Newest)'**
+  String get sortDateNewest;
+
+  /// No description provided for @sortPriceHighLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Price High-Low'**
+  String get sortPriceHighLow;
+
+  /// No description provided for @posSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick products to add to the cart, then complete payment.'**
+  String get posSubtitle;
+
+  /// No description provided for @manualExpenseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual expense'**
+  String get manualExpenseTooltip;
+
+  /// No description provided for @holdBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold Bill'**
+  String get holdBillTitle;
+
+  /// No description provided for @billNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill name'**
+  String get billNameLabel;
+
+  /// No description provided for @billNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. Table 3'**
+  String get billNameHint;
+
+  /// No description provided for @billHeldMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill \"{label}\" held. Reopen it from the Open Bills button.'**
+  String billHeldMessage(Object label);
+
+  /// No description provided for @billHoldFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save bill'**
+  String get billHoldFailed;
+
+  /// No description provided for @replaceCartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace cart?'**
+  String get replaceCartTitle;
+
+  /// No description provided for @replaceCartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The current cart has {count} items. Opening \"{label}\" will replace it.'**
+  String replaceCartBody(Object count, Object label);
+
+  /// No description provided for @replaceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replaceAction;
+
+  /// No description provided for @billOpenedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill \"{label}\" opened'**
+  String billOpenedMessage(Object label);
+
+  /// No description provided for @billOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to open bill'**
+  String get billOpenFailed;
+
+  /// No description provided for @openBillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Bills ({count})'**
+  String openBillsTitle(Object count);
+
+  /// No description provided for @openBillsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Bills'**
+  String get openBillsLabel;
+
+  /// No description provided for @openBillsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No held bills yet. Held carts will appear here.'**
+  String get openBillsEmpty;
+
+  /// No description provided for @deleteBillTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bill'**
+  String get deleteBillTooltip;
+
+  /// No description provided for @billsOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open bills'**
+  String billsOpenCount(Object count);
+
+  /// No description provided for @posItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} item'**
+  String posItemsCount(Object count);
+
+  /// No description provided for @manualExpenseDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Expense'**
+  String get manualExpenseDialogTitle;
+
+  /// No description provided for @manualExpenseDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Record cash spent on unexpected purchases. This expense goes into the financial reports.'**
+  String get manualExpenseDialogBody;
+
+  /// No description provided for @expenseNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get expenseNotesLabel;
+
+  /// No description provided for @expenseNotesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes are required'**
+  String get expenseNotesRequired;
+
+  /// No description provided for @expenseNominalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get expenseNominalLabel;
+
+  /// No description provided for @expenseAmountPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be greater than 0'**
+  String get expenseAmountPositive;
+
+  /// No description provided for @saveExpenseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Expense'**
+  String get saveExpenseButton;
+
+  /// No description provided for @manualExpenseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded from POS'**
+  String get manualExpenseNotes;
+
+  /// No description provided for @manualExpenseRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense {amount} recorded.'**
+  String manualExpenseRecorded(Object amount);
+
+  /// No description provided for @manualExpenseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to record expense'**
+  String get manualExpenseFailed;
+
+  /// No description provided for @invalidLayoutConstraints.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid layout constraints'**
+  String get invalidLayoutConstraints;
+
+  /// No description provided for @productErrorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {name}'**
+  String productErrorLabel(Object name);
 }
 
 class _AppLocalizationsDelegate

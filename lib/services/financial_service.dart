@@ -1,5 +1,6 @@
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
+import '../models/financial_breakdown.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
 import 'pos_transaction_database_service.dart';
@@ -81,20 +82,15 @@ class FinancialService {
     return units;
   }
 
-  /// Calculate cost of goods sold (HPP) for the sold items in the period.
-  ///
-  /// HPP dihitung dari resep produk (termasuk komponen varian dan add-on) dan
-  /// harga pokok inventori saat ini. Produk tanpa resep menghasilkan HPP 0.
-  Future<double> getCostOfGoodsSold({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
+  /// Baris HPP per item terjual. Dipakai langsung oleh [getCostOfGoodsSold]
+  /// dan layar detail KPI.
+  Future<List<CogsBreakdownLine>> _cogsLinesFor(
+    List<PosTransaction> transactions,
+  ) async {
     final productLoader = _productLoader;
     final inventoryLoader = _inventoryLoader;
-    if (productLoader == null || inventoryLoader == null) return 0.0;
-
-    final transactions = await _loadTransactions(startDate, endDate);
-    if (transactions.isEmpty) return 0.0;
+    if (productLoader == null || inventoryLoader == null) return const [];
+    if (transactions.isEmpty) return const [];
 
     final products = await productLoader();
     final inventoryItems = await inventoryLoader();
@@ -106,7 +102,7 @@ class FinancialService {
       for (final item in inventoryItems) item.id: item,
     };
 
-    var cogs = 0.0;
+    final lines = <CogsBreakdownLine>[];
     for (final transaction in transactions) {
       for (final item in transaction.items) {
         // Transaksi baru membawa HPP saat penjualan terjadi. Transaksi lama
@@ -119,10 +115,64 @@ class FinancialService {
               addOnIds: item.addOnIds,
             ) ??
             0.0;
-        cogs += unitCogs * item.quantity;
+        lines.add(
+          CogsBreakdownLine(
+            productId: item.productId,
+            productName: item.productName,
+            variantName: item.variantName,
+            quantity: item.quantity,
+            unitCogs: unitCogs,
+          ),
+        );
       }
     }
-    return cogs;
+    return lines;
+  }
+
+  /// Calculate cost of goods sold (HPP) for the sold items in the period.
+  ///
+  /// HPP dihitung dari resep produk (termasuk komponen varian dan add-on) dan
+  /// harga pokok inventori saat ini. Produk tanpa resep menghasilkan HPP 0.
+  Future<double> getCostOfGoodsSold({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final transactions = await _loadTransactions(startDate, endDate);
+    final lines = await _cogsLinesFor(transactions);
+    return lines.fold<double>(0, (sum, line) => sum + line.totalCogs);
+  }
+
+  /// Rincian transaksi, HPP per item, dan pengeluaran untuk satu periode.
+  /// Dipakai layar detail agar semua kartu KPI memakai sumber data yang sama
+  /// dengan angka pada ringkasan.
+  Future<FinancialBreakdown> getFinancialBreakdown({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final transactions = await _loadTransactions(startDate, endDate);
+    final cogsLines = await _cogsLinesFor(transactions);
+    final expenses = startDate != null && endDate != null
+        ? await _expenseService.getExpensesByDateRange(startDate, endDate)
+        : await _expenseService.getAllExpenses();
+
+    final revenue = transactions.fold<double>(
+      0,
+      (sum, transaction) => sum + transaction.total,
+    );
+    final cogs = cogsLines.fold<double>(0, (sum, line) => sum + line.totalCogs);
+    final totalExpenses = expenses.fold<double>(
+      0,
+      (sum, expense) => sum + expense.amount,
+    );
+
+    return FinancialBreakdown(
+      transactions: transactions,
+      cogsLines: cogsLines,
+      expenses: expenses,
+      revenue: revenue,
+      cogs: cogs,
+      totalExpenses: totalExpenses,
+    );
   }
 
   /// Gross profit (revenue - HPP), yaitu laba sebelum biaya operasional.

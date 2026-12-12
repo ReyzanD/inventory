@@ -12,6 +12,7 @@ import 'pos_screen.dart';
 import 'pos_transaction_list_screen.dart';
 import 'dashboard_screen.dart';
 import 'notification_screen.dart';
+import 'shift_history_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'transaction_history_screen.dart';
 import 'settings_screen.dart';
@@ -217,6 +218,12 @@ class _ResponsiveDashboardScreenState
             label: 'Impor Transaksi Kasir',
             description: 'Terima laporan shift dari kasir',
             screen: const CashierTransactionsImportScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.history_toggle_off,
+            label: 'Riwayat Shift',
+            description: 'Rekap shift dan selisih kas',
+            screen: const ShiftHistoryScreen(),
           ),
         ],
       ),

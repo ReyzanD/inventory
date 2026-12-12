@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
 
 /// Progres laba bersih periode berjalan terhadap target dari Pengaturan.
@@ -15,16 +16,21 @@ class ProfitTargetCard extends StatelessWidget {
   final int soldUnits;
   final String periodLabel;
 
+  /// Membuka bagian Target Keuntungan di Pengaturan.
+  final VoidCallback? onConfigureTarget;
+
   const ProfitTargetCard({
     super.key,
     required this.target,
     required this.achieved,
     required this.periodLabel,
     this.soldUnits = 0,
+    this.onConfigureTarget,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -66,8 +72,8 @@ class ProfitTargetCard extends StatelessWidget {
             children: [
               Icon(Icons.flag_outlined, size: 18, color: accent),
               const SizedBox(width: 8),
-              const Text(
-                'Target Keuntungan',
+              Text(
+                l10n?.profitTarget ?? 'Target Keuntungan',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
@@ -76,9 +82,25 @@ class ProfitTargetCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (!hasTarget)
-            Text(
-              'Belum ada target. Atur di Pengaturan → Target Keuntungan.',
-              style: TextStyle(fontSize: 13, color: muted),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n?.noProfitTarget ?? 'Belum ada target keuntungan.',
+                    style: TextStyle(fontSize: 13, color: muted),
+                  ),
+                ),
+                if (onConfigureTarget != null)
+                  TextButton(
+                    key: const Key('profit-target-configure'),
+                    onPressed: onConfigureTarget,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: Text(l10n?.setTarget ?? 'Atur Target →'),
+                  ),
+              ],
             )
           else ...[
             Row(
@@ -126,17 +148,25 @@ class ProfitTargetCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               reached
-                  ? 'Target tercapai — laba periode ini sudah melewati target.'
-                  : 'Kurang ${CurrencyUtils.formatRupiah(remaining)} lagi '
-                        'untuk mencapai target.',
+                  ? (l10n?.targetReached ??
+                        'Target tercapai — laba periode ini sudah melewati target.')
+                  : (l10n?.targetRemaining(
+                        CurrencyUtils.formatRupiah(remaining),
+                      ) ??
+                        'Kurang ${CurrencyUtils.formatRupiah(remaining)} lagi '
+                            'untuk mencapai target.'),
               style: TextStyle(fontSize: 12, color: muted),
             ),
             if (unitsNeeded != null) ...[
               const SizedBox(height: 4),
               Text(
-                'Perkiraan ≈ $unitsNeeded unit lagi perlu terjual '
-                '(rata-rata laba '
-                '${CurrencyUtils.formatRupiah(avgProfitPerUnit)}/unit periode ini).',
+                l10n?.targetEstimatedUnits(
+                      CurrencyUtils.formatRupiah(avgProfitPerUnit),
+                      unitsNeeded.toString(),
+                    ) ??
+                    'Perkiraan ≈ $unitsNeeded unit lagi perlu terjual '
+                        '(rata-rata laba '
+                        '${CurrencyUtils.formatRupiah(avgProfitPerUnit)}/unit periode ini).',
                 key: const Key('profit-target-units'),
                 style: TextStyle(fontSize: 12, color: muted),
               ),

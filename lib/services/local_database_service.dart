@@ -12,11 +12,12 @@ import 'pos_product_database_service.dart';
 import 'open_bill_database_service.dart';
 import 'expense_database_service.dart';
 import 'supplier_database_service.dart';
+import 'shift_report_service.dart';
 import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 18;
+  static const int databaseVersion = 20;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -28,6 +29,7 @@ class LocalDatabaseService {
   static const String tableExpenses = "expenses";
   static const String tablePosOpenBills = "pos_open_bills";
   static const String tableSuppliers = "suppliers";
+  static const String tableShiftReports = "shift_reports";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -37,6 +39,7 @@ class LocalDatabaseService {
   late PosProductDatabaseService _posProductService;
   late OpenBillDatabaseService _openBillService;
   late SupplierDatabaseService _supplierService;
+  late ShiftReportService _shiftReportService;
   late ExpenseDatabaseService _expenseService;
   late CategoryService _categoryService;
 
@@ -50,6 +53,7 @@ class LocalDatabaseService {
     _posProductService = PosProductDatabaseService(_database!);
     _openBillService = OpenBillDatabaseService(_database!);
     _supplierService = SupplierDatabaseService(_database!);
+    _shiftReportService = ShiftReportService(_database!);
     _expenseService = ExpenseDatabaseService(_database!);
     _categoryService = CategoryService(_database!);
     return _database!;
@@ -88,6 +92,11 @@ class LocalDatabaseService {
   Future<SupplierDatabaseService> get supplierService async {
     await database; // Ensure database and services are initialized
     return _supplierService;
+  }
+
+  Future<ShiftReportService> get shiftReportService async {
+    await database; // Ensure database and services are initialized
+    return _shiftReportService;
   }
 
   Future<Database> _initDatabase() async {
@@ -357,8 +366,36 @@ class LocalDatabaseService {
         dateCreated INTEGER NOT NULL,
         inventoryItemId TEXT,
         supplierId TEXT,
-        paidFromDrawer INTEGER NOT NULL DEFAULT 0
+        paidFromDrawer INTEGER NOT NULL DEFAULT 0,
+        receiptPath TEXT,
+        isRecurring INTEGER NOT NULL DEFAULT 0,
+        recurringIntervalDays INTEGER NOT NULL DEFAULT 30,
+        recurringSourceId TEXT
       )
+    ''');
+
+    // Create shift reports table (closed shifts with cash reconciliation)
+    await db.execute('''
+      CREATE TABLE $tableShiftReports (
+        id TEXT PRIMARY KEY,
+        startedAt INTEGER NOT NULL,
+        closedAt INTEGER NOT NULL,
+        cashierName TEXT,
+        storeName TEXT,
+        transactionCount INTEGER NOT NULL DEFAULT 0,
+        totalSales REAL NOT NULL DEFAULT 0,
+        cashSales REAL NOT NULL DEFAULT 0,
+        drawerExpenses REAL NOT NULL DEFAULT 0,
+        openingCash REAL NOT NULL DEFAULT 0,
+        expectedCash REAL NOT NULL DEFAULT 0,
+        countedCash REAL NOT NULL DEFAULT 0,
+        cogs REAL NOT NULL DEFAULT 0,
+        grossProfit REAL NOT NULL DEFAULT 0,
+        paymentBreakdown TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_shift_reports_closedAt ON $tableShiftReports(closedAt)
     ''');
 
     // Create indexes for expenses
@@ -829,6 +866,51 @@ class LocalDatabaseService {
         );
       }
     }
+    if (oldVersion < 19) {
+      // Rekap shift yang sudah ditutup, termasuk uang fisik yang dihitung.
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableShiftReports (
+          id TEXT PRIMARY KEY,
+          startedAt INTEGER NOT NULL,
+          closedAt INTEGER NOT NULL,
+          cashierName TEXT,
+          storeName TEXT,
+          transactionCount INTEGER NOT NULL DEFAULT 0,
+          totalSales REAL NOT NULL DEFAULT 0,
+          cashSales REAL NOT NULL DEFAULT 0,
+          drawerExpenses REAL NOT NULL DEFAULT 0,
+          openingCash REAL NOT NULL DEFAULT 0,
+          expectedCash REAL NOT NULL DEFAULT 0,
+          countedCash REAL NOT NULL DEFAULT 0,
+          cogs REAL NOT NULL DEFAULT 0,
+          grossProfit REAL NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_shift_reports_closedAt
+        ON $tableShiftReports(closedAt)
+      ''');
+
+      // Lampiran struk dan pengeluaran berulang.
+      final expenseTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableExpenses],
+      );
+      if (expenseTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableExpenses ADD COLUMN receiptPath TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tableExpenses ADD COLUMN isRecurring INTEGER NOT NULL DEFAULT 0',
+        );
+        await db.execute(
+          'ALTER TABLE $tableExpenses ADD COLUMN recurringIntervalDays INTEGER NOT NULL DEFAULT 30',
+        );
+        await db.execute(
+          'ALTER TABLE $tableExpenses ADD COLUMN recurringSourceId TEXT',
+        );
+      }
+    }
     if (oldVersion < 18) {
       // Simpan HPP per unit pada saat transaksi, bukan menghitungnya ulang
       // dengan harga bahan hari ini ketika laporan dibuka.
@@ -839,6 +921,18 @@ class LocalDatabaseService {
       if (posItemTables.isNotEmpty) {
         await db.execute(
           'ALTER TABLE $tablePosTransactionItems ADD COLUMN unitCogs REAL',
+        );
+      }
+    }
+    if (oldVersion < 20) {
+      // Rincian penjualan per metode pembayaran pada rekap shift.
+      final shiftTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableShiftReports],
+      );
+      if (shiftTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableShiftReports ADD COLUMN paymentBreakdown TEXT',
         );
       }
     }

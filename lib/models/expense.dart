@@ -37,6 +37,18 @@ class Expense {
   /// saat tutup shift.
   final bool paidFromDrawer;
 
+  /// Path file struk/bukti pembayaran yang disalin ke folder aplikasi.
+  final String? receiptPath;
+
+  /// True bila pengeluaran ini adalah template yang dicatat berulang.
+  final bool isRecurring;
+
+  /// Jarak pengulangan dalam hari (mis. 30 untuk bulanan).
+  final int recurringIntervalDays;
+
+  /// ID template untuk baris yang dihasilkan otomatis. Null pada template.
+  final String? recurringSourceId;
+
   Expense({
     required this.id,
     required this.description,
@@ -48,6 +60,10 @@ class Expense {
     this.inventoryItemId,
     this.supplierId,
     this.paidFromDrawer = false,
+    this.receiptPath,
+    this.isRecurring = false,
+    this.recurringIntervalDays = 30,
+    this.recurringSourceId,
   });
 
   String get categoryName {
@@ -87,6 +103,10 @@ class Expense {
       'inventoryItemId': inventoryItemId,
       'supplierId': supplierId,
       'paidFromDrawer': paidFromDrawer ? 1 : 0,
+      'receiptPath': receiptPath,
+      'isRecurring': isRecurring ? 1 : 0,
+      'recurringIntervalDays': recurringIntervalDays,
+      'recurringSourceId': recurringSourceId,
     };
   }
 
@@ -107,6 +127,18 @@ class Expense {
       supplierId: map['supplierId'] as String?,
       paidFromDrawer:
           map['paidFromDrawer'] == 1 || map['paidFromDrawer'] == true,
+      receiptPath:
+          map['receiptPath'] != null && map['receiptPath'].toString().isNotEmpty
+          ? map['receiptPath'].toString()
+          : null,
+      isRecurring: map['isRecurring'] == 1 || map['isRecurring'] == true,
+      recurringIntervalDays:
+          (map['recurringIntervalDays'] as num?)?.toInt() ?? 30,
+      recurringSourceId:
+          map['recurringSourceId'] != null &&
+              map['recurringSourceId'].toString().isNotEmpty
+          ? map['recurringSourceId'].toString()
+          : null,
     );
   }
 
@@ -121,6 +153,10 @@ class Expense {
     String? inventoryItemId,
     String? supplierId,
     bool? paidFromDrawer,
+    Object? receiptPath = _unset,
+    bool? isRecurring,
+    int? recurringIntervalDays,
+    Object? recurringSourceId = _unset,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -133,6 +169,15 @@ class Expense {
       inventoryItemId: inventoryItemId ?? this.inventoryItemId,
       supplierId: supplierId ?? this.supplierId,
       paidFromDrawer: paidFromDrawer ?? this.paidFromDrawer,
+      receiptPath: identical(receiptPath, _unset)
+          ? this.receiptPath
+          : receiptPath as String?,
+      isRecurring: isRecurring ?? this.isRecurring,
+      recurringIntervalDays:
+          recurringIntervalDays ?? this.recurringIntervalDays,
+      recurringSourceId: identical(recurringSourceId, _unset)
+          ? this.recurringSourceId
+          : recurringSourceId as String?,
     );
   }
 

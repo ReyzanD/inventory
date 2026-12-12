@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/models/expense.dart';
+import 'package:inventory/models/financial_breakdown.dart';
 import 'package:inventory/models/pos_transaction.dart';
 import 'package:inventory/services/financial_service.dart';
 import 'package:inventory/services/profit_target_service.dart';
@@ -37,6 +38,19 @@ class _FakeFinancialService implements FinancialService {
     DateTime? startDate,
     DateTime? endDate,
   }) async => soldUnits;
+
+  @override
+  Future<FinancialBreakdown> getFinancialBreakdown({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async => FinancialBreakdown(
+    transactions: const [],
+    cogsLines: const [],
+    expenses: const [],
+    revenue: profit * 2,
+    cogs: 0,
+    totalExpenses: profit,
+  );
 
   @override
   Future<double> getTotalRevenue({

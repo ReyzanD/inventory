@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_transaction.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/transaction_history_utils.dart';
@@ -68,17 +69,18 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
   }
 
   Future<void> _pickDateRange() async {
+    final l10n = AppLocalizations.of(context);
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       initialDateRange: widget.dateRange,
-      helpText: 'Pilih Rentang Tanggal',
-      cancelText: 'Batal',
-      confirmText: 'Terapkan',
-      saveText: 'Simpan',
-      fieldStartLabelText: 'Tanggal Mulai',
-      fieldEndLabelText: 'Tanggal Akhir',
+      helpText: l10n?.pickDateRange ?? 'Pilih Rentang Tanggal',
+      cancelText: l10n?.cancel ?? 'Batal',
+      confirmText: l10n?.applyFilter ?? 'Terapkan',
+      saveText: l10n?.save ?? 'Simpan',
+      fieldStartLabelText: l10n?.startDate ?? 'Tanggal Mulai',
+      fieldEndLabelText: l10n?.endDate ?? 'Tanggal Akhir',
     );
     if (picked != null) {
       widget.onDateRangeChanged(picked);
@@ -87,6 +89,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final borderColor = isDark
@@ -137,7 +140,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                       key: const Key('transaction-reset-filters'),
                       onPressed: _resetFilters,
                       icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Reset'),
+                      label: Text(l10n?.reset ?? 'Reset'),
                       style: TextButton.styleFrom(
                         foregroundColor: textColor,
                         visualDensity: VisualDensity.compact,
@@ -191,7 +194,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                                 key: const Key('transaction-reset-filters'),
                                 onPressed: _resetFilters,
                                 icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Reset'),
+                                label: Text(l10n?.reset ?? 'Reset'),
                                 style: TextButton.styleFrom(
                                   foregroundColor: textColor,
                                   visualDensity: VisualDensity.compact,
@@ -218,6 +221,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
     required Color borderColor,
     required Color textColor,
   }) {
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 44,
       child: TextField(
@@ -226,7 +230,9 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
         onChanged: widget.onSearchChanged,
         style: TextStyle(fontSize: 13.5, color: textColor),
         decoration: InputDecoration(
-          hintText: 'Cari ID transaksi, nama bahan, atau produk...',
+          hintText:
+              l10n?.txnSearchHint ??
+              'Cari ID transaksi, nama bahan, atau produk...',
           hintStyle: TextStyle(
             fontSize: 13.5,
             color: isDark ? Colors.white54 : Colors.grey[600],
@@ -243,7 +249,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                     size: 16,
                     color: isDark ? Colors.white60 : Colors.grey[600],
                   ),
-                  tooltip: 'Hapus pencarian',
+                  tooltip: l10n?.clearSearch ?? 'Hapus pencarian',
                   onPressed: () {
                     _searchController.clear();
                     widget.onSearchChanged('');
@@ -284,13 +290,14 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
     required Color borderColor,
     required Color textColor,
   }) {
+    final l10n = AppLocalizations.of(context);
     final selected = widget.selectedType;
     final label = selected == null
-        ? 'Semua Tipe'
-        : transactionTypeFilterLabel(selected);
+        ? (l10n?.allTypes ?? 'Semua Tipe')
+        : transactionTypeFilterLabel(selected, l10n);
 
     return PopupMenuButton<String>(
-      tooltip: 'Filter tipe transaksi',
+      tooltip: l10n?.typeFilterTooltip ?? 'Filter tipe transaksi',
       color: isDark ? const Color(0xFF233B38) : Colors.white,
       onSelected: (value) {
         widget.onTypeChanged(
@@ -298,11 +305,14 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
         );
       },
       itemBuilder: (context) => [
-        PopupMenuItem<String>(value: 'all', child: const Text('Semua Tipe')),
+        PopupMenuItem<String>(
+          value: 'all',
+          child: Text(l10n?.allTypes ?? 'Semua Tipe'),
+        ),
         for (final type in TransactionType.values)
           PopupMenuItem<String>(
             value: type.name,
-            child: Text(transactionTypeFilterLabel(type)),
+            child: Text(transactionTypeFilterLabel(type, l10n)),
           ),
       ],
       child: _chipShell(
@@ -350,9 +360,10 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
     required Color borderColor,
     required Color textColor,
   }) {
+    final l10n = AppLocalizations.of(context);
     final range = widget.dateRange;
     final label = range == null
-        ? 'Rentang Tanggal'
+        ? (l10n?.dateRange ?? 'Rentang Tanggal')
         : '${_formatDate(range.start)} - ${_formatDate(range.end)}';
 
     return InkWell(
@@ -392,7 +403,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                 icon: const Icon(Icons.close, size: 14),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                tooltip: 'Hapus rentang tanggal',
+                tooltip: l10n?.clearDateRange ?? 'Hapus rentang tanggal',
                 onPressed: () => widget.onDateRangeChanged(null),
               ),
           ],

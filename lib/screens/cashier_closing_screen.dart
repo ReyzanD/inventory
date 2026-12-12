@@ -10,9 +10,11 @@ import '../models/product.dart';
 import '../providers/settings_provider.dart';
 import '../services/local_database_service.dart';
 import '../services/pos_export_service.dart';
+import '../models/shift_report.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import 'shift_history_screen.dart';
 import '../utils/list_extensions.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 import '../widgets/shell/shell_models.dart';
@@ -122,6 +124,19 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       .where((t) => t.paymentMethod == PaymentMethod.cash)
       .fold(0.0, (sum, t) => sum + t.total);
 
+  /// Total penjualan shift ini dikelompokkan per metode pembayaran.
+  Map<String, double> get _paymentBreakdown {
+    final totals = <String, double>{};
+    for (final transaction in _transactions) {
+      totals.update(
+        transaction.paymentMethod.name,
+        (value) => value + transaction.total,
+        ifAbsent: () => transaction.total,
+      );
+    }
+    return totals;
+  }
+
   /// Uang tunai yang keluar dari kasir untuk pengeluaran selama shift.
   double get _drawerExpenseTotal =>
       _drawerExpenses.fold(0.0, (sum, expense) => sum + expense.amount);
@@ -185,52 +200,177 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     );
   }
 
-  Future<void> _endShift() async {
+  /// Minta kasir menghitung uang fisik sebelum shift ditutup.
+  ///
+  /// Mengembalikan null bila dialog dibatalkan, sehingga shift tetap terbuka
+  /// dan kasir bisa menghitung ulang.
+  Future<double?> _askCountedCash() async {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.read(settingsProvider);
     final expectedCash = _expectedCash;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.shiftRecapTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _recapRow(
-                l10n.startShiftOpeningCashLabel,
-                settings.shiftOpeningCash,
-              ),
-              _recapRow(l10n.shiftRevenueLabel, _total),
-              _recapRow(l10n.shiftCogsLabel, _cogs),
-              _recapRow(l10n.shiftGrossProfitLabel, _grossProfit, bold: true),
-              const Divider(height: 20),
-              _recapRow(l10n.shiftCashSalesLabel, _cashSales),
-              if (_drawerExpenseTotal > 0)
-                _recapRow(l10n.shiftDrawerExpensesLabel, -_drawerExpenseTotal),
-              _recapRow(l10n.shiftExpectedCashLabel, expectedCash, bold: true),
-              const SizedBox(height: 12),
-              Text(
-                l10n.shiftRecapHint,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.shiftClose),
-          ),
-        ],
-      ),
+    final controller = TextEditingController(
+      text: expectedCash.toStringAsFixed(0),
     );
-    if (confirmed != true || !mounted) return;
+
+    final result = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) {
+        var counted = expectedCash;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final variance = counted - expectedCash;
+            final varianceColor = variance.abs() < 0.5
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : (variance > 0
+                      ? const Color(0xFF059669)
+                      : const Color(0xFFDC2626));
+
+            return AlertDialog(
+              title: Text(l10n.shiftRecapTitle),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _recapRow(
+                      l10n.startShiftOpeningCashLabel,
+                      settings.shiftOpeningCash,
+                    ),
+                    _recapRow(l10n.shiftRevenueLabel, _total),
+                    _recapRow(l10n.shiftCogsLabel, _cogs),
+                    _recapRow(
+                      l10n.shiftGrossProfitLabel,
+                      _grossProfit,
+                      bold: true,
+                    ),
+                    const Divider(height: 20),
+                    _recapRow(l10n.shiftCashSalesLabel, _cashSales),
+                    if (_drawerExpenseTotal > 0)
+                      _recapRow(
+                        l10n.shiftDrawerExpensesLabel,
+                        -_drawerExpenseTotal,
+                      ),
+                    _recapRow(
+                      l10n.shiftExpectedCashLabel,
+                      expectedCash,
+                      bold: true,
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('shift-counted-cash-field'),
+                      controller: controller,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.shiftCountedCashLabel,
+                        prefixIcon: const Icon(Icons.payments_outlined),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        final parsed = CurrencyUtils.tryParseRupiah(value) ?? 0;
+                        setDialogState(() => counted = parsed);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.shiftVarianceLabel,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          CurrencyUtils.formatRupiah(variance),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: varianceColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.shiftRecapHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final parsed = CurrencyUtils.tryParseRupiah(
+                      controller.text,
+                    );
+                    if (parsed == null || parsed < 0) {
+                      ErrorHandler.showWarningToast(
+                        dialogContext,
+                        l10n.shiftCountedCashInvalid,
+                      );
+                      return;
+                    }
+                    Navigator.pop(dialogContext, parsed);
+                  },
+                  child: Text(l10n.shiftClose),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    controller.dispose();
+    return result;
+  }
+
+  /// Simpan rekap shift beserta selisih kas sebelum pengaturan shift direset.
+  Future<bool> _saveShiftReport(double countedCash) async {
+    try {
+      final settings = ref.read(settingsProvider);
+      final service = await LocalDatabaseService().shiftReportService;
+      await service.insertShiftReport(
+        ShiftReport(
+          id: 'shift_${DateTime.now().millisecondsSinceEpoch}',
+          startedAt: _shiftStart(),
+          closedAt: DateTime.now(),
+          cashierName: settings.cashierName,
+          storeName: settings.storeName,
+          transactionCount: _transactions.length,
+          totalSales: _total,
+          cashSales: _cashSales,
+          drawerExpenses: _drawerExpenseTotal,
+          openingCash: settings.shiftOpeningCash,
+          expectedCash: _expectedCash,
+          countedCash: countedCash,
+          cogs: _cogs,
+          grossProfit: _grossProfit,
+          paymentBreakdown: _paymentBreakdown,
+        ),
+      );
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: AppLocalizations.of(context)!.shiftReportSaveFailed,
+      );
+      return false;
+    }
+  }
+
+  Future<void> _endShift() async {
+    final l10n = AppLocalizations.of(context)!;
+    final countedCash = await _askCountedCash();
+    if (countedCash == null || !mounted) return;
+
+    if (!await _saveShiftReport(countedCash) || !mounted) return;
 
     final success = await ref.read(settingsProvider.notifier).endShift();
     if (!mounted) return;
@@ -246,6 +386,12 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     await _loadTransactions();
     if (!mounted) return;
     ErrorHandler.showSuccessSnackBar(context, l10n.shiftEndSuccess);
+  }
+
+  Future<void> _openShiftHistory() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ShiftHistoryScreen()));
   }
 
   Widget _recapRow(String label, double value, {bool bold = false}) {
@@ -282,6 +428,10 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         cashierName: settings.cashierName,
         shiftStartedAt: _shiftStart(),
         transactions: _transactions,
+        openingCash: settings.shiftOpeningCash,
+        expectedCash: _expectedCash,
+        cashSales: _cashSales,
+        drawerExpenses: _drawerExpenseTotal,
       );
       final stamp = DateTime.now();
       final filename =
@@ -316,6 +466,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       );
 
       if (closeShift == true) {
+        final countedCash = await _askCountedCash();
+        if (countedCash == null || !mounted) return;
+        if (!await _saveShiftReport(countedCash) || !mounted) return;
         await ref.read(settingsProvider.notifier).endShift();
         if (!mounted) return;
         await _loadTransactions();
@@ -567,6 +720,13 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         onPressed: _isLoading ? null : _endShift,
         icon: const Icon(Icons.lock_clock_outlined),
         label: Text(l10n.shiftEndAndRecap),
+      ),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        key: const Key('shift-history-button'),
+        onPressed: _openShiftHistory,
+        icon: const Icon(Icons.history, size: 18),
+        label: Text(l10n.shiftHistoryTitle),
       ),
       const SizedBox(height: 8),
       Text(

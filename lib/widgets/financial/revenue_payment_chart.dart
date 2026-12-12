@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/pos_transaction.dart';
 import 'chart_legend.dart';
 import 'financial_chart_empty_state.dart';
@@ -18,29 +19,40 @@ Color revenuePaymentMethodColor(PaymentMethod method) {
   };
 }
 
-String paymentMethodLabel(PaymentMethod method) {
+String paymentMethodLabel(PaymentMethod method, [AppLocalizations? l10n]) {
   return switch (method) {
-    PaymentMethod.cash => 'Tunai',
-    PaymentMethod.card => 'Kartu',
-    PaymentMethod.transfer => 'Transfer',
-    PaymentMethod.eWallet => 'E-Wallet',
-    PaymentMethod.other => 'Lain-lain',
+    PaymentMethod.cash => l10n?.paymentCash ?? 'Tunai',
+    PaymentMethod.card => l10n?.paymentCard ?? 'Kartu',
+    PaymentMethod.transfer => l10n?.paymentTransfer ?? 'Transfer',
+    PaymentMethod.eWallet => l10n?.paymentEWallet ?? 'E-Wallet',
+    PaymentMethod.other => l10n?.paymentOther ?? 'Lain-lain',
   };
 }
 
 class RevenuePaymentChart extends StatelessWidget {
   final Map<PaymentMethod, double> revenueByMethod;
 
-  const RevenuePaymentChart({super.key, required this.revenueByMethod});
+  /// Membuka POS agar kasir bisa mencatat penjualan pertama pada periode ini.
+  final VoidCallback? onOpenPos;
+
+  const RevenuePaymentChart({
+    super.key,
+    required this.revenueByMethod,
+    this.onOpenPos,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (revenueByMethod.isEmpty) {
-      return const FinancialChartEmptyState(
-        key: Key('financial-revenue-empty-state'),
+      return FinancialChartEmptyState(
+        key: const Key('financial-revenue-empty-state'),
         icon: Icons.donut_large_outlined,
-        title: 'Tidak ada data',
-        message: 'Belum ada pendapatan pada periode ini.',
+        title: l10n?.noFinancialData ?? 'Tidak ada data',
+        message: l10n?.noRevenueInPeriod ?? 'Belum ada pendapatan pada periode ini.',
+        actionLabel: l10n?.openPosAction ?? '+ Buka POS',
+        actionKey: const Key('financial-revenue-empty-action'),
+        onAction: onOpenPos,
       );
     }
 
@@ -69,7 +81,7 @@ class RevenuePaymentChart extends StatelessWidget {
       entries: [
         for (final entry in entries)
           ChartLegendEntry(
-            label: paymentMethodLabel(entry.key),
+            label: paymentMethodLabel(entry.key, l10n),
             value: entry.value,
             color: revenuePaymentMethodColor(entry.key),
             dotKey: Key('revenue-legend-dot-${entry.key.name}'),

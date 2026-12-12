@@ -3,21 +3,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/models/expense.dart';
+import 'package:inventory/models/financial_breakdown.dart';
 import 'package:inventory/models/pos_transaction.dart';
 import 'package:inventory/screens/add_edit_expense_screen.dart';
 import 'package:inventory/screens/financial_dashboard_screen.dart';
+import 'package:inventory/screens/financial_kpi_detail_screen.dart';
 import 'package:inventory/services/financial_service.dart';
 import 'package:inventory/themes/app_theme.dart';
 import 'package:inventory/utils/currency_utils.dart';
 import 'package:inventory/utils/financial_period.dart';
 import 'package:inventory/widgets/financial/expenses_category_chart.dart';
 import 'package:inventory/widgets/financial/financial_summary_cards.dart';
+import 'package:inventory/widgets/financial/profit_target_card.dart';
 import 'package:inventory/widgets/financial/revenue_payment_chart.dart';
 
 class _FakeFinancialService implements FinancialService {
   Map<String, dynamic> summary;
   DateTime? lastStart;
   DateTime? lastEnd;
+  final List<(DateTime?, DateTime?)> ranges = [];
   int calls = 0;
   int soldUnits = 0;
 
@@ -31,12 +35,28 @@ class _FakeFinancialService implements FinancialService {
     calls++;
     lastStart = startDate;
     lastEnd = endDate;
+    ranges.add((startDate, endDate));
     return summary;
   }
 
   @override
   Future<int> getSoldUnitCount({DateTime? startDate, DateTime? endDate}) async {
     return soldUnits;
+  }
+
+  @override
+  Future<FinancialBreakdown> getFinancialBreakdown({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    return FinancialBreakdown(
+      transactions: const [],
+      cogsLines: const [],
+      expenses: const [],
+      revenue: summary['revenue'] as double,
+      cogs: (summary['cogs'] as num?)?.toDouble() ?? 0,
+      totalExpenses: summary['expenses'] as double,
+    );
   }
 
   @override
@@ -107,7 +127,9 @@ Map<String, dynamic> _summary({
 }) {
   return {
     'revenue': 12500000.0,
-    'expenses': 5000000.0,
+    'cogs': 2000000.0,
+    'grossProfit': 10500000.0,
+    'expenses': 3000000.0,
     'profit': 7500000.0,
     'profitMargin': 60.0,
     'revenueByPaymentMethod': <PaymentMethod, double>{
@@ -117,8 +139,8 @@ Map<String, dynamic> _summary({
     'expensesByCategory':
         expensesByCategory ??
         <ExpenseCategory, double>{
-          ExpenseCategory.rent: 3000000.0,
-          ExpenseCategory.supplies: 2000000.0,
+          ExpenseCategory.rent: 2000000.0,
+          ExpenseCategory.supplies: 1000000.0,
         },
   };
 }
@@ -188,7 +210,7 @@ void main() {
   });
 
   testWidgets(
-    'five KPI cards share one row on desktop with margin as the 5th',
+    'six KPI cards form a 3x2 grid on desktop including HPP and margin',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -200,8 +222,9 @@ void main() {
               padding: EdgeInsets.all(16),
               child: FinancialSummaryCards(
                 revenue: 12500000,
-                expenses: 5000000,
-                grossProfit: 9000000,
+                cogs: 2000000,
+                expenses: 3000000,
+                grossProfit: 10500000,
                 profit: 7500000,
                 profitMargin: 60,
               ),
@@ -211,43 +234,65 @@ void main() {
       );
 
       final revenue = find.byKey(const Key('financial-kpi-revenue'));
+      final cogs = find.byKey(const Key('financial-kpi-cogs'));
       final expenses = find.byKey(const Key('financial-kpi-expenses'));
       final grossProfit = find.byKey(const Key('financial-kpi-gross-profit'));
       final profit = find.byKey(const Key('financial-kpi-profit'));
       final margin = find.byKey(const Key('financial-kpi-margin'));
 
       expect(revenue, findsOneWidget);
+      expect(cogs, findsOneWidget);
       expect(expenses, findsOneWidget);
       expect(grossProfit, findsOneWidget);
       expect(profit, findsOneWidget);
       expect(margin, findsOneWidget);
 
       final revenueRect = tester.getRect(revenue);
+      final cogsRect = tester.getRect(cogs);
       final expensesRect = tester.getRect(expenses);
       final grossProfitRect = tester.getRect(grossProfit);
       final profitRect = tester.getRect(profit);
       final marginRect = tester.getRect(margin);
 
-      expect(revenueRect.top, expensesRect.top);
+      // Baris pertama: pendapatan, HPP, laba kotor.
+      expect(revenueRect.top, cogsRect.top);
       expect(revenueRect.top, grossProfitRect.top);
-      expect(revenueRect.top, profitRect.top);
-      expect(revenueRect.top, marginRect.top);
-      expect(revenueRect.right, lessThan(expensesRect.left));
-      expect(expensesRect.right, lessThan(grossProfitRect.left));
-      expect(grossProfitRect.right, lessThan(profitRect.left));
+      expect(revenueRect.right, lessThan(cogsRect.left));
+      expect(cogsRect.right, lessThan(grossProfitRect.left));
+
+      // Baris kedua: pengeluaran, laba bersih, margin.
+      expect(expensesRect.top, profitRect.top);
+      expect(expensesRect.top, marginRect.top);
+      expect(expensesRect.top, greaterThan(revenueRect.bottom));
+      expect(expensesRect.right, lessThan(profitRect.left));
       expect(profitRect.right, lessThan(marginRect.left));
 
+      // Kolom sejajar antara kedua baris.
+      expect(expensesRect.left, revenueRect.left);
+      expect(profitRect.left, cogsRect.left);
+      expect(marginRect.left, grossProfitRect.left);
+
       expect(find.text('Pendapatan'), findsOneWidget);
+      expect(find.text('HPP'), findsOneWidget);
       expect(find.text('Pengeluaran'), findsOneWidget);
       expect(find.text('Laba Kotor'), findsOneWidget);
       expect(find.text('Laba Bersih'), findsOneWidget);
       expect(find.text('Margin Laba'), findsOneWidget);
+      expect(find.text('Pendapatan − HPP'), findsOneWidget);
+      expect(find.text('Laba Kotor − Pengeluaran'), findsOneWidget);
       expect(find.text('60.00%'), findsOneWidget);
       expect(find.text(CurrencyUtils.formatRupiah(12500000)), findsOneWidget);
+      expect(
+        find.descendant(
+          of: cogs,
+          matching: find.text(CurrencyUtils.formatRupiah(2000000)),
+        ),
+        findsOneWidget,
+      );
     },
   );
 
-  testWidgets('KPI grid falls back to two columns on a medium window', (
+  testWidgets('KPI grid wraps into two columns on a medium window', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(700, 900));
@@ -260,7 +305,9 @@ void main() {
             padding: EdgeInsets.all(16),
             child: FinancialSummaryCards(
               revenue: 12500000,
-              expenses: 5000000,
+              cogs: 2000000,
+              expenses: 3000000,
+              grossProfit: 10500000,
               profit: 7500000,
               profitMargin: 60,
             ),
@@ -273,16 +320,21 @@ void main() {
     final revenueRect = tester.getRect(
       find.byKey(const Key('financial-kpi-revenue')),
     );
-    final expensesRect = tester.getRect(
-      find.byKey(const Key('financial-kpi-expenses')),
+    final cogsRect = tester.getRect(
+      find.byKey(const Key('financial-kpi-cogs')),
+    );
+    final grossProfitRect = tester.getRect(
+      find.byKey(const Key('financial-kpi-gross-profit')),
     );
     final profitRect = tester.getRect(
       find.byKey(const Key('financial-kpi-profit')),
     );
 
-    expect(revenueRect.top, expensesRect.top);
-    expect(profitRect.top, greaterThan(revenueRect.bottom));
+    expect(revenueRect.top, cogsRect.top);
+    expect(grossProfitRect.top, greaterThan(revenueRect.bottom));
+    expect(grossProfitRect.left, revenueRect.left);
     expect(profitRect.left, revenueRect.left);
+    expect(profitRect.top, greaterThan(grossProfitRect.bottom));
   });
 
   testWidgets('payment legend dots reuse the exact donut section colors', (
@@ -383,10 +435,12 @@ void main() {
       expect(find.text('Ekspor Laporan'), findsOneWidget);
 
       final today = DateTime.now();
-      expect(fake.lastStart, DateTime(today.year, today.month, today.day));
       expect(
-        fake.lastEnd,
-        DateTime(today.year, today.month, today.day, 23, 59, 59, 999),
+        fake.ranges,
+        contains((
+          DateTime(today.year, today.month, today.day),
+          DateTime(today.year, today.month, today.day, 23, 59, 59, 999),
+        )),
       );
 
       final revenueChart = find.byKey(
@@ -405,6 +459,8 @@ void main() {
 
       for (final key in const [
         'financial-kpi-revenue',
+        'financial-kpi-cogs',
+        'financial-kpi-gross-profit',
         'financial-kpi-expenses',
         'financial-kpi-profit',
         'financial-kpi-margin',
@@ -412,6 +468,17 @@ void main() {
         expect(find.byKey(Key(key)), findsOneWidget);
       }
       expect(find.text('60.00%'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('financial-kpi-cogs')),
+          matching: find.text(CurrencyUtils.formatRupiah(2000000)),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('financial-revenue-empty-action')),
+        findsNothing,
+      );
 
       await tester.tap(find.byKey(const Key('financial-period-selector')));
       await tester.pumpAndSettle();
@@ -420,8 +487,13 @@ void main() {
 
       expect(find.text('Periode: Bulan Lalu'), findsOneWidget);
       final now = DateTime.now();
-      expect(fake.lastStart, DateTime(now.year, now.month - 1, 1));
-      expect(fake.lastEnd, DateTime(now.year, now.month, 0, 23, 59, 59, 999));
+      expect(
+        fake.ranges,
+        contains((
+          DateTime(now.year, now.month - 1, 1),
+          DateTime(now.year, now.month, 0, 23, 59, 59, 999),
+        )),
+      );
 
       await tester.tap(find.byKey(const Key('financial-period-selector')));
       await tester.pumpAndSettle();
@@ -435,10 +507,12 @@ void main() {
         now.day,
       ).subtract(Duration(days: now.weekday - 1));
       final sunday = monday.add(const Duration(days: 6));
-      expect(fake.lastStart, monday);
       expect(
-        fake.lastEnd,
-        DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59, 999),
+        fake.ranges,
+        contains((
+          monday,
+          DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59, 999),
+        )),
       );
     },
   );
@@ -464,8 +538,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(fake.lastStart, start);
-    expect(fake.lastEnd, end);
+    expect(fake.ranges, contains((start, end)));
     expect(find.text('Periode: Rentang Tanggal'), findsOneWidget);
   });
 
@@ -488,5 +561,80 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AddEditExpenseScreen), findsOneWidget);
+  });
+
+  testWidgets('revenue empty state offers a direct POS action', (tester) async {
+    var openedPos = false;
+
+    await tester.pumpWidget(
+      _wrapApp(
+        Scaffold(
+          body: SizedBox(
+            width: 700,
+            height: 300,
+            child: RevenuePaymentChart(
+              revenueByMethod: const {},
+              onOpenPos: () => openedPos = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Belum ada pendapatan pada periode ini.'), findsOneWidget);
+    final action = find.byKey(const Key('financial-revenue-empty-action'));
+    expect(action, findsOneWidget);
+
+    await tester.tap(action);
+    expect(openedPos, isTrue);
+  });
+
+  testWidgets('KPI cards open the shared detail screen', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final fake = _FakeFinancialService(_summary());
+
+    await tester.pumpWidget(
+      _wrapApp(FinancialDashboardScreen(financialService: fake)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('financial-kpi-revenue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FinancialKpiDetailScreen), findsOneWidget);
+    expect(find.text('Transaksi Penjualan'), findsOneWidget);
+    expect(find.text('Total Pendapatan'), findsOneWidget);
+    expect(find.text('Belum ada transaksi pada periode ini.'), findsOneWidget);
+  });
+
+  testWidgets('profit target banner links to the target settings section', (
+    tester,
+  ) async {
+    var openedSettings = false;
+
+    await tester.pumpWidget(
+      _wrapApp(
+        Scaffold(
+          body: SizedBox(
+            width: 700,
+            child: ProfitTargetCard(
+              target: 0,
+              achieved: 0,
+              periodLabel: 'Bulan Ini',
+              onConfigureTarget: () => openedSettings = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Belum ada target keuntungan.'), findsOneWidget);
+    final action = find.byKey(const Key('profit-target-configure'));
+    expect(action, findsOneWidget);
+
+    await tester.tap(action);
+    expect(openedSettings, isTrue);
   });
 }

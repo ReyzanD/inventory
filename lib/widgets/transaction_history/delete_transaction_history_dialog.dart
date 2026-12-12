@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Shows the destructive confirmation required before removing stock history.
 /// Returns `true` only when the user explicitly confirms.
 Future<bool> showDeleteTransactionHistoryDialog(
@@ -22,6 +24,7 @@ class DeleteTransactionHistoryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final destructive = isDark
@@ -33,12 +36,15 @@ class DeleteTransactionHistoryDialog extends StatelessWidget {
 
     return AlertDialog(
       icon: Icon(Icons.warning_amber_rounded, color: destructive, size: 32),
-      title: const Text('Konfirmasi Hapus Riwayat'),
+      title: Text(
+        l10n?.deleteHistoryTitle ?? 'Konfirmasi Hapus Riwayat',
+      ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Text(
-          'Hapus $entryCount entri riwayat? Tindakan ini tidak dapat '
-          'dibatalkan dan tidak mengubah stok saat ini.',
+          l10n?.deleteHistoryBody(entryCount.toString()) ??
+              'Hapus $entryCount entri riwayat? Tindakan ini tidak dapat '
+                  'dibatalkan dan tidak mengubah stok saat ini.',
           style: TextStyle(
             fontSize: 14,
             color: theme.colorScheme.onSurfaceVariant,
@@ -49,13 +55,13 @@ class DeleteTransactionHistoryDialog extends StatelessWidget {
         TextButton(
           key: const Key('cancel-delete-history'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
         OutlinedButton.icon(
           key: const Key('confirm-delete-history'),
           onPressed: () => Navigator.of(context).pop(true),
           icon: const Icon(Icons.delete_outline, size: 16),
-          label: const Text('Hapus'),
+          label: Text(l10n?.delete ?? 'Hapus'),
           style: OutlinedButton.styleFrom(
             foregroundColor: destructive,
             side: BorderSide(color: destructiveBorder),

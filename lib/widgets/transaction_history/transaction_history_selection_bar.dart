@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Contextual bulk-action bar that only appears while rows are selected.
 class TransactionHistorySelectionBar extends StatelessWidget {
   final int selectedCount;
@@ -15,6 +17,7 @@ class TransactionHistorySelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final border = isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA);
@@ -40,7 +43,8 @@ class TransactionHistorySelectionBar extends StatelessWidget {
           Icon(Icons.check_circle_outline, size: 18, color: foreground),
           const SizedBox(width: 8),
           Text(
-            '$selectedCount dipilih',
+            l10n?.selectedCount(selectedCount.toString()) ??
+                '$selectedCount dipilih',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -52,7 +56,7 @@ class TransactionHistorySelectionBar extends StatelessWidget {
             key: const Key('transaction-bulk-delete-button'),
             onPressed: onDelete,
             icon: const Icon(Icons.delete_outline, size: 16),
-            label: const Text('Hapus terpilih'),
+            label: Text(l10n?.deleteSelected ?? 'Hapus terpilih'),
             style: OutlinedButton.styleFrom(
               foregroundColor: foreground,
               side: BorderSide(color: border),
@@ -71,7 +75,7 @@ class TransactionHistorySelectionBar extends StatelessWidget {
               foregroundColor: theme.colorScheme.onSurfaceVariant,
               visualDensity: VisualDensity.compact,
             ),
-            child: const Text('Batal'),
+            child: Text(l10n?.cancel ?? 'Batal'),
           ),
         ],
       ),

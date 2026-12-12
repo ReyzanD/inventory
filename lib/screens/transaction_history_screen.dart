@@ -130,9 +130,14 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   Future<void> _copyReference(TransactionHistoryEntry entry) async {
     await Clipboard.setData(ClipboardData(text: entry.referenceId));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('ID transaksi disalin')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)?.transactionIdCopied ??
+              'ID transaksi disalin',
+        ),
+      ),
+    );
   }
 
   Future<void> _deleteSelected(List<TransactionHistoryEntry> entries) async {
@@ -166,15 +171,21 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       await _loadTransactions();
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Riwayat dihapus')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.historyDeleted ?? 'Riwayat dihapus',
+          ),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         error,
-        customMessage: 'Gagal menghapus riwayat',
+        customMessage:
+            AppLocalizations.of(context)?.historyDeleteFailed ??
+            'Gagal menghapus riwayat',
       );
     }
   }
@@ -186,14 +197,16 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: localizations.transactionHistory,
-        subtitle:
-            'Semua perubahan stok: penambahan, pengurangan, dan transfer.',
+        subtitle: localizations.historySubtitle,
       ),
-      body: _buildBody(context),
+      body: _buildBody(context, localizations),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -207,8 +220,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
             children: [
               const Icon(Icons.error_outline, size: 54, color: Colors.red),
               const SizedBox(height: 16),
-              const Text(
-                'Gagal memuat riwayat transaksi',
+              Text(
+                AppLocalizations.of(context)?.historyLoadFailed ??
+                    'Gagal memuat riwayat transaksi',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
@@ -222,7 +236,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _loadTransactions,
-                child: const Text('Coba Lagi'),
+                child: Text(
+                  AppLocalizations.of(context)?.retry ?? 'Coba Lagi',
+                ),
               ),
             ],
           ),
@@ -255,11 +271,11 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
               ? EmptyStateWidget(
                   icon: Icons.history,
                   title: hasFilters
-                      ? 'Tidak ada riwayat yang cocok'
-                      : 'Belum ada riwayat transaksi',
+                      ? localizations.noMatchingHistory
+                      : localizations.noHistoryYet,
                   subtitle: hasFilters
-                      ? 'Coba ubah kata kunci, tipe, atau rentang tanggal.'
-                      : 'Semua perubahan stok akan muncul di sini.',
+                      ? localizations.noHistoryMatchHint
+                      : localizations.historyEmptyHint,
                 )
               : TransactionHistoryTable(
                   entries: entries,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_item.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
@@ -65,7 +66,7 @@ class InventoryTableView extends StatelessWidget {
               height: constraints.maxHeight,
               child: Column(
                 children: [
-                  _buildHeaderRow(headerBg, borderColor, isDark),
+                  _buildHeaderRow(context, headerBg, borderColor, isDark),
                   Expanded(
                     child: ListView.separated(
                       itemCount: items.length,
@@ -92,7 +93,13 @@ class InventoryTableView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderRow(Color headerBg, Color borderColor, bool isDark) {
+  Widget _buildHeaderRow(
+    BuildContext context,
+    Color headerBg,
+    Color borderColor,
+    bool isDark,
+  ) {
+    final l10n = AppLocalizations.of(context);
     final headerStyle = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
@@ -109,20 +116,50 @@ class InventoryTableView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(flex: 24, child: Text('Nama Bahan', style: headerStyle)),
-          Expanded(flex: 12, child: Text('Kategori', style: headerStyle)),
-          Expanded(flex: 18, child: Text('Stok Tersisa', style: headerStyle)),
-          Expanded(flex: 14, child: Text('Harga Modal', style: headerStyle)),
+          Expanded(
+            flex: 24,
+            child: Text(
+              l10n?.materialNameColumn ?? 'Nama Bahan',
+              style: headerStyle,
+            ),
+          ),
+          Expanded(
+            flex: 12,
+            child: Text(l10n?.categoryLabel ?? 'Kategori', style: headerStyle),
+          ),
           Expanded(
             flex: 18,
-            child: Text('Harga Jual & Margin', style: headerStyle),
+            child: Text(
+              l10n?.remainingStockColumn ?? 'Stok Tersisa',
+              style: headerStyle,
+            ),
           ),
-          Expanded(flex: 11, child: Text('Ditambahkan', style: headerStyle)),
+          Expanded(
+            flex: 14,
+            child: Text(
+              l10n?.costPriceColumn ?? 'Harga Modal',
+              style: headerStyle,
+            ),
+          ),
+          Expanded(
+            flex: 18,
+            child: Text(
+              l10n?.sellPriceMarginColumn ?? 'Harga Jual & Margin',
+              style: headerStyle,
+            ),
+          ),
+          Expanded(
+            flex: 11,
+            child: Text(l10n?.addedColumn ?? 'Ditambahkan', style: headerStyle),
+          ),
           SizedBox(
             width: 164,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text('Aksi', style: headerStyle),
+              child: Text(
+                l10n?.actionsColumn ?? 'Aksi',
+                style: headerStyle,
+              ),
             ),
           ),
         ],
@@ -131,6 +168,7 @@ class InventoryTableView extends StatelessWidget {
   }
 
   Widget _buildDataRow(BuildContext context, InventoryItem item, bool isDark) {
+    final l10n = AppLocalizations.of(context);
     final primaryText = isDark ? Colors.white : Colors.grey[900]!;
     final secondaryText = isDark ? Colors.white70 : Colors.grey[600]!;
     final sellPrice = item.sellingPricePerUnit;
@@ -176,7 +214,11 @@ class InventoryTableView extends StatelessWidget {
                     if (item.supplierId != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        'Supplier: ${supplierNames[item.supplierId] ?? 'tidak dikenal'}',
+                        l10n?.supplierLabel(
+                              supplierNames[item.supplierId] ??
+                                  (l10n.unknownSupplier),
+                            ) ??
+                            'Supplier: ${supplierNames[item.supplierId] ?? 'tidak dikenal'}',
                         key: Key('inventory-supplier-${item.id}'),
                         style: TextStyle(
                           fontSize: 11,
@@ -210,7 +252,7 @@ class InventoryTableView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      inventoryCategoryLabel(item.category),
+                      inventoryCategoryLabel(item.category, l10n),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: isDark ? Colors.white70 : Colors.grey[700],
@@ -285,7 +327,11 @@ class InventoryTableView extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Jual: ${CurrencyUtils.formatRupiah(sellPrice)}/${item.unit}',
+                            l10n?.sellLabel(
+                                  CurrencyUtils.formatRupiah(sellPrice),
+                                  item.unit,
+                                ) ??
+                                'Jual: ${CurrencyUtils.formatRupiah(sellPrice)}/${item.unit}',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -350,7 +396,7 @@ class InventoryTableView extends StatelessWidget {
                 children: [
                   _ActionIconButton(
                     icon: AppIcons.addStock,
-                    tooltip: 'Tambah Stok',
+                    tooltip: l10n?.addStockTooltip ?? 'Tambah Stok',
                     color: isDark
                         ? const Color(0xFF6EE7B7)
                         : Colors.green[700]!,
@@ -360,7 +406,8 @@ class InventoryTableView extends StatelessWidget {
                     const SizedBox(width: 2),
                     _ActionIconButton(
                       icon: AppIcons.removeStock,
-                      tooltip: 'Kurangi Stok',
+                      tooltip:
+                          l10n?.deductStockTooltip ?? 'Kurangi Stok',
                       color: isDark ? Colors.orange[300]! : Colors.orange[700]!,
                       onPressed: () => onDeductStock!(item),
                     ),
@@ -368,14 +415,14 @@ class InventoryTableView extends StatelessWidget {
                   const SizedBox(width: 2),
                   _ActionIconButton(
                     icon: AppIcons.edit,
-                    tooltip: 'Edit',
+                    tooltip: l10n?.edit ?? 'Edit',
                     color: isDark ? Colors.lightBlue[300]! : Colors.blue[700]!,
                     onPressed: () => onEdit(item),
                   ),
                   const SizedBox(width: 2),
                   _ActionIconButton(
                     icon: AppIcons.delete,
-                    tooltip: 'Hapus',
+                    tooltip: l10n?.delete ?? 'Hapus',
                     color: isDark ? Colors.red[300]! : Colors.red[600]!,
                     onPressed: () => onDelete(item),
                   ),

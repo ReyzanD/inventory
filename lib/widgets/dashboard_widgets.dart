@@ -592,7 +592,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             title: 'HPP Penjualan Hari Ini',
             value: cogs!,
             color: Colors.red,
-            tooltip: FinancialTooltips.cogs,
+            tooltip: FinancialTooltips.cogs(AppLocalizations.of(context)),
           ),
         ],
         if (grossProfit != null) ...[
@@ -601,7 +601,9 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             title: 'Laba Kotor Hari Ini',
             value: grossProfit!,
             color: grossProfit! >= 0 ? Colors.green : Colors.red,
-            tooltip: FinancialTooltips.grossProfit,
+            tooltip: FinancialTooltips.grossProfit(
+              AppLocalizations.of(context),
+            ),
           ),
         ],
         const Divider(height: 22),

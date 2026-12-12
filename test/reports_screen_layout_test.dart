@@ -99,6 +99,7 @@ void main() {
             ),
           ],
           child: const MaterialApp(
+            locale: Locale('id'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: ResponsiveDashboardScreen(),

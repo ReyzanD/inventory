@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/expense.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
@@ -68,33 +69,34 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
     );
   }
 
-  String _categoryLabel(ExpenseCategory category) {
+  String _categoryLabel(ExpenseCategory category, AppLocalizations? l10n) {
     switch (category) {
       case ExpenseCategory.supplies:
-        return 'Bahan baku';
+        return l10n?.categoryRawMaterial ?? 'Bahan baku';
       case ExpenseCategory.other:
-        return 'Lain-lain';
+        return l10n?.expenseCategoryOther ?? 'Lain-lain';
       case ExpenseCategory.transportation:
-        return 'Transportasi';
+        return l10n?.expenseCategoryTransportation ?? 'Transportasi';
       case ExpenseCategory.maintenance:
-        return 'Perawatan';
+        return l10n?.expenseCategoryMaintenance ?? 'Perawatan';
       case ExpenseCategory.rent:
-        return 'Sewa';
+        return l10n?.expenseCategoryRent ?? 'Sewa';
       case ExpenseCategory.utilities:
-        return 'Listrik & air';
+        return l10n?.expenseCategoryUtilities ?? 'Listrik & air';
       case ExpenseCategory.salary:
-        return 'Gaji';
+        return l10n?.expenseCategorySalary ?? 'Gaji';
       case ExpenseCategory.marketing:
-        return 'Marketing';
+        return l10n?.expenseCategoryMarketing ?? 'Marketing';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
     return AlertDialog(
-      title: const Text('Pengeluaran Manual'),
+      title: Text(l10n?.manualExpenseDialogTitle ?? 'Pengeluaran Manual'),
       content: SizedBox(
         width: 440,
         child: Form(
@@ -104,8 +106,9 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Catat uang kas yang keluar untuk pembelian mendadak. '
-                  'Pengeluaran ini masuk ke laporan keuangan.',
+                  l10n?.manualExpenseDialogBody ??
+                      'Catat uang kas yang keluar untuk pembelian mendadak. '
+                          'Pengeluaran ini masuk ke laporan keuangan.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -113,15 +116,16 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   key: const Key('manual-expense-description-field'),
                   controller: _descriptionController,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Keterangan',
+                  decoration: InputDecoration(
+                    labelText: l10n?.expenseNotesLabel ?? 'Keterangan',
                     hintText: 'mis. Beli es batu',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Keterangan wajib diisi';
+                      return l10n?.expenseNotesRequired ??
+                          'Keterangan wajib diisi';
                     }
                     return null;
                   },
@@ -130,10 +134,10 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                 TextFormField(
                   key: const Key('manual-expense-amount-field'),
                   controller: _amountController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal',
+                  decoration: InputDecoration(
+                    labelText: l10n?.expenseNominalLabel ?? 'Nominal',
                     prefixText: 'Rp ',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
                   inputFormatters: const [RupiahInputFormatter()],
@@ -142,7 +146,8 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   validator: (value) {
                     final parsed = CurrencyUtils.tryParseRupiah(value);
                     if (parsed == null || parsed <= 0) {
-                      return 'Nominal harus lebih dari 0';
+                      return l10n?.expenseAmountPositive ??
+                          'Nominal harus lebih dari 0';
                     }
                     return null;
                   },
@@ -152,15 +157,15 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   key: const Key('manual-expense-category-field'),
                   initialValue: _category,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Kategori',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n?.categoryLabel ?? 'Kategori',
+                    border: const OutlineInputBorder(),
                   ),
                   items: _categories
                       .map(
                         (category) => DropdownMenuItem(
                           value: category,
-                          child: Text(_categoryLabel(category)),
+                          child: Text(_categoryLabel(category, l10n)),
                         ),
                       )
                       .toList(),
@@ -177,12 +182,12 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           key: const Key('manual-expense-submit'),
           onPressed: _submit,
-          child: const Text('Simpan Pengeluaran'),
+          child: Text(l10n?.saveExpenseButton ?? 'Simpan Pengeluaran'),
         ),
       ],
     );

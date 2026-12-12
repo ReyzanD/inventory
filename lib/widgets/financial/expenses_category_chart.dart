@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/expense.dart';
 import 'chart_legend.dart';
 import 'financial_chart_empty_state.dart';
@@ -17,16 +18,22 @@ Color expenseCategoryColor(ExpenseCategory category) {
   };
 }
 
-String expenseCategoryLabel(ExpenseCategory category) {
+String expenseCategoryLabel(
+  ExpenseCategory category, [
+  AppLocalizations? l10n,
+]) {
   return switch (category) {
-    ExpenseCategory.rent => 'Sewa',
-    ExpenseCategory.utilities => 'Utilitas',
-    ExpenseCategory.salary => 'Gaji',
-    ExpenseCategory.supplies => 'Perlengkapan',
-    ExpenseCategory.marketing => 'Pemasaran',
-    ExpenseCategory.maintenance => 'Pemeliharaan',
-    ExpenseCategory.transportation => 'Transportasi',
-    ExpenseCategory.other => 'Lain-lain',
+    ExpenseCategory.rent => l10n?.expenseCategoryRent ?? 'Sewa',
+    ExpenseCategory.utilities => l10n?.expenseCategoryUtilities ?? 'Utilitas',
+    ExpenseCategory.salary => l10n?.expenseCategorySalary ?? 'Gaji',
+    ExpenseCategory.supplies => l10n?.expenseCategorySupplies ?? 'Perlengkapan',
+    ExpenseCategory.marketing =>
+      l10n?.expenseCategoryMarketing ?? 'Pemasaran',
+    ExpenseCategory.maintenance =>
+      l10n?.expenseCategoryMaintenance ?? 'Pemeliharaan',
+    ExpenseCategory.transportation =>
+      l10n?.expenseCategoryTransportation ?? 'Transportasi',
+    ExpenseCategory.other => l10n?.expenseCategoryOther ?? 'Lain-lain',
   };
 }
 
@@ -42,13 +49,14 @@ class ExpensesCategoryChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (expensesByCategory.isEmpty) {
       return FinancialChartEmptyState(
         key: const Key('financial-expenses-empty-state'),
         icon: Icons.receipt_long_outlined,
-        title: 'Tidak ada data',
-        message: 'Belum ada pengeluaran pada periode ini.',
-        actionLabel: '+ Catat Pengeluaran',
+        title: l10n?.noFinancialData ?? 'Tidak ada data',
+        message: l10n?.noExpensesInPeriod ?? 'Belum ada pengeluaran pada periode ini.',
+        actionLabel: l10n?.recordExpenseAction ?? '+ Catat Pengeluaran',
         actionKey: const Key('financial-expenses-empty-action'),
         onAction: onAddExpense,
       );
@@ -79,7 +87,7 @@ class ExpensesCategoryChart extends StatelessWidget {
       entries: [
         for (final entry in entries)
           ChartLegendEntry(
-            label: expenseCategoryLabel(entry.key),
+            label: expenseCategoryLabel(entry.key, l10n),
             value: entry.value,
             color: expenseCategoryColor(entry.key),
             dotKey: Key('expense-legend-dot-${entry.key.name}'),

@@ -398,7 +398,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invalid JSON format. Expected an array of products.';
 
   @override
-  String get invalidCsvFormat => 'Invalid CSV format';
+  String get invalidCsvFormat => 'Invalid CSV format.';
 
   @override
   String get unsupportedFileFormat =>
@@ -542,10 +542,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try Again';
 
   @override
-  String get selectDateRange => 'Select Date Range';
+  String get selectDateRange => 'Select a Date Range...';
 
   @override
-  String get allCategories => 'All Categories';
+  String get allCategories => 'All';
 
   @override
   String get addComponent => 'Add Component';
@@ -1114,6 +1114,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shiftExpectedCashLabel => 'Expected cash';
 
   @override
+  String get shiftCountedCashLabel => 'Counted cash in drawer (Rp)';
+
+  @override
+  String get shiftVarianceLabel => 'Cash difference';
+
+  @override
+  String get shiftCountedCashInvalid =>
+      'Enter a valid counted cash amount (0 or more).';
+
+  @override
+  String get shiftReportSaveFailed => 'Failed to save shift recap';
+
+  @override
+  String get shiftHistoryTitle => 'Shift History';
+
+  @override
+  String get shiftHistorySubtitle =>
+      'Closed shifts and their cash differences.';
+
+  @override
+  String get shiftHistoryEmpty => 'No closed shifts yet';
+
+  @override
+  String get shiftHistoryEmptyHint =>
+      'A shift appears here after the cashier closes it.';
+
+  @override
+  String get actionQueueTitle => 'Needs attention';
+
+  @override
+  String get actionQueueSubtitle =>
+      'Low stock and near-expiry ingredients, ordered by urgency.';
+
+  @override
+  String get actionQueueEmpty => 'Stock and expiry dates are healthy.';
+
+  @override
+  String actionQueueLowStock(int count) {
+    return '$count ingredients low on stock';
+  }
+
+  @override
+  String actionQueueExpiry(int count) {
+    return '$count ingredients near or past expiry';
+  }
+
+  @override
+  String get actionQueueView => 'View';
+
+  @override
+  String get actionQueueRestock => 'Restock ideas';
+
+  @override
+  String get restockSuggestionsTitle => 'Restock Suggestions';
+
+  @override
+  String get restockSuggestionsSubtitle =>
+      'Estimated purchases from the last 30 days of sales.';
+
+  @override
+  String get restockSuggestionsEmpty => 'Stock covers the next 30 days';
+
+  @override
+  String get restockSuggestionsEmptyHint =>
+      'No ingredient needs restocking based on recent sales.';
+
+  @override
+  String get restockOpenInventory => 'Open Inventory';
+
+  @override
   String get shiftShareReport => 'Share Shift Report';
 
   @override
@@ -1129,6 +1199,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shiftStartFailed => 'Failed to start shift';
+
+  @override
+  String get shiftRequiredBeforeSale =>
+      'Start a shift before completing a transaction.';
 
   @override
   String shiftStartSuccess(String amount) {
@@ -1255,4 +1329,1031 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shiftContinue => 'Continue';
+
+  @override
+  String get financialDashboardTitle => 'Financial Dashboard';
+
+  @override
+  String get financialDashboardSubtitle =>
+      'Revenue, expenses, and profit for this period.';
+
+  @override
+  String get financialReportsTitle => 'Financial Reports';
+
+  @override
+  String get revenue => 'Revenue';
+
+  @override
+  String get expenses => 'Expenses';
+
+  @override
+  String get expenseSingle => 'Expense';
+
+  @override
+  String get cogsShort => 'COGS';
+
+  @override
+  String get cogsFull => 'Cost of Goods Sold (COGS)';
+
+  @override
+  String get grossProfit => 'Gross Profit';
+
+  @override
+  String get netProfit => 'Net Profit';
+
+  @override
+  String get netProfitLower => 'Net profit';
+
+  @override
+  String get grossProfitFormula => 'Revenue − COGS';
+
+  @override
+  String get netProfitFormula => 'Gross Profit − Expenses';
+
+  @override
+  String get totalRevenue => 'Total Revenue';
+
+  @override
+  String get totalExpenses => 'Total Expenses';
+
+  @override
+  String get totalCogs => 'Total COGS';
+
+  @override
+  String get newValue => 'New';
+
+  @override
+  String get sameValue => 'Same';
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get exportReport => 'Export Report';
+
+  @override
+  String get selectSingleDate => 'Select a Single Date...';
+
+  @override
+  String get dateRange => 'Date Range';
+
+  @override
+  String get startDate => 'Start Date';
+
+  @override
+  String get endDate => 'End Date';
+
+  @override
+  String get allPeriods => 'All Periods';
+
+  @override
+  String get selectReportPeriod => 'Choose Report Period';
+
+  @override
+  String get applyFilter => 'Apply';
+
+  @override
+  String periodLabel(Object range) {
+    return 'Period: $range';
+  }
+
+  @override
+  String get revenueByPaymentMethod => 'Revenue by Payment Method';
+
+  @override
+  String get expensesByCategory => 'Expenses by Category';
+
+  @override
+  String get salesTransactions => 'Sales Transactions';
+
+  @override
+  String get noRevenueInPeriod => 'No revenue in this period.';
+
+  @override
+  String get noExpensesInPeriod => 'No expenses in this period.';
+
+  @override
+  String get noTransactionsInPeriod => 'No transactions in this period.';
+
+  @override
+  String get noItemsSoldInPeriod => 'No items sold in this period.';
+
+  @override
+  String get noSoldProductsInPeriod => 'No products sold in this period.';
+
+  @override
+  String get noFinancialData => 'No data';
+
+  @override
+  String get noFinancialDataInPeriod => 'No financial data in this period';
+
+  @override
+  String get openPosAction => '+ Open POS';
+
+  @override
+  String get recordExpenseAction => '+ Record Expense';
+
+  @override
+  String get loadFinancialFailed => 'Failed to load financial data';
+
+  @override
+  String get loadDetailsFailed => 'Failed to load details';
+
+  @override
+  String get csvExportFailed => 'Failed to export CSV';
+
+  @override
+  String get reportExportFailed => 'Failed to export report';
+
+  @override
+  String get profitLoss => 'Profit & Loss';
+
+  @override
+  String get cashFlow => 'Cash Flow';
+
+  @override
+  String get netCashFlow => 'Net Cash Flow';
+
+  @override
+  String get cashFlowOperating => 'Cash Flow from Operations';
+
+  @override
+  String get cashFlowInvesting => 'Cash Flow from Investing';
+
+  @override
+  String get cashFlowFinancing => 'Cash Flow from Financing';
+
+  @override
+  String get cashFlowChange => 'Increase / Decrease in Net Cash';
+
+  @override
+  String get profitLossReportTitle => 'PROFIT & LOSS REPORT';
+
+  @override
+  String get cashFlowReportTitle => 'CASH FLOW REPORT';
+
+  @override
+  String get grossProfitUpper => 'GROSS PROFIT';
+
+  @override
+  String get netProfitUpper => 'NET PROFIT / LOSS';
+
+  @override
+  String get comparisonTitle => 'Comparison with previous period';
+
+  @override
+  String get comparisonHint =>
+      'Percentages are calculated from the previous period\'s value.';
+
+  @override
+  String get revenueTooltip =>
+      'Total sales for this period before COGS and operating costs.';
+
+  @override
+  String get expensesTooltip =>
+      'Operating costs for this period such as rent, salaries, utilities, and supplies.';
+
+  @override
+  String get cogsTooltip =>
+      'Cost of goods sold: the value of ingredients used for products sold (recipe × ingredient price).';
+
+  @override
+  String get grossProfitTooltip =>
+      'Revenue − COGS. Profit from sales before operating costs.';
+
+  @override
+  String get netProfitTooltip =>
+      'Gross profit − expenses. Final profit after all costs.';
+
+  @override
+  String get profitMarginTooltip => 'Net profit ÷ revenue × 100%.';
+
+  @override
+  String get topProfitableProducts => 'Most Profitable Products';
+
+  @override
+  String get cogsDetailTitle => 'COGS of Sold Items';
+
+  @override
+  String get cogsDetailSubtitle => 'COGS per item sold in this period.';
+
+  @override
+  String get grossProfitCalcTitle => 'Gross Profit Calculation';
+
+  @override
+  String get netProfitCalcTitle => 'Net Profit Calculation';
+
+  @override
+  String get marginCalcTitle => 'Margin Calculation';
+
+  @override
+  String get revenueCalcHint => 'Revenue − COGS, before operating costs.';
+
+  @override
+  String get expensesCalcHint => 'Operating expenses in this period.';
+
+  @override
+  String get grossProfitCalcHint =>
+      'Gross profit minus expenses in this period.';
+
+  @override
+  String get netProfitCalcHint => 'Revenue minus COGS minus expenses.';
+
+  @override
+  String get marginCalcHint => 'Net profit compared to revenue.';
+
+  @override
+  String get profitTarget => 'Profit Target';
+
+  @override
+  String get noProfitTarget => 'No profit target yet.';
+
+  @override
+  String get setTarget => 'Set Target →';
+
+  @override
+  String get targetReached =>
+      'Target reached — this period\'s profit has passed the target.';
+
+  @override
+  String targetRemaining(Object amount) {
+    return 'Remaining $amount to reach the target.';
+  }
+
+  @override
+  String targetEstimatedUnits(Object avgProfit, Object units) {
+    return '≈ $units more units need to be sold ($avgProfit/unit this period).';
+  }
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentCard => 'Card';
+
+  @override
+  String get paymentTransfer => 'Transfer';
+
+  @override
+  String get paymentEWallet => 'E-Wallet';
+
+  @override
+  String get paymentOther => 'Others';
+
+  @override
+  String get expenseCategoryRent => 'Rent';
+
+  @override
+  String get expenseCategoryUtilities => 'Utilities';
+
+  @override
+  String get expenseCategorySalary => 'Salary';
+
+  @override
+  String get expenseCategorySupplies => 'Supplies';
+
+  @override
+  String get expenseCategoryMarketing => 'Marketing';
+
+  @override
+  String get expenseCategoryMaintenance => 'Maintenance';
+
+  @override
+  String get expenseCategoryTransportation => 'Transportation';
+
+  @override
+  String get expenseCategoryOther => 'Others';
+
+  @override
+  String get expenseManagement => 'Expense Management';
+
+  @override
+  String get addExpense => 'Add Expense';
+
+  @override
+  String get editExpense => 'Edit Expense';
+
+  @override
+  String get descriptionLabel => 'Description';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String get dateLabel => 'Date';
+
+  @override
+  String get notesOptional => 'Notes (Optional)';
+
+  @override
+  String get attachReceipt => 'Attach';
+
+  @override
+  String get noAttachment => 'No attachment yet';
+
+  @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
+  String get attachReceiptFailed => 'Failed to attach receipt';
+
+  @override
+  String get receiptFileMissing => 'Receipt file not found';
+
+  @override
+  String get deleteExpense => 'Delete Expense';
+
+  @override
+  String deleteExpenseConfirm(Object description) {
+    return 'Delete expense \"$description\"?';
+  }
+
+  @override
+  String get expenseSaved => 'Expense saved';
+
+  @override
+  String get expenseSaveFailed => 'Failed to save expense';
+
+  @override
+  String get expenseLoadFailed => 'Failed to load expenses';
+
+  @override
+  String get expenseDeleteFailed => 'Failed to delete expense';
+
+  @override
+  String get descriptionRequired => 'Description is required';
+
+  @override
+  String get amountRequired => 'Amount is required';
+
+  @override
+  String get amountMustBePositive => 'Amount must be greater than 0';
+
+  @override
+  String get recurringExpense => 'Recurring';
+
+  @override
+  String recurringEveryDays(Object days) {
+    return 'Repeats every $days days';
+  }
+
+  @override
+  String get recurringHint =>
+      'Record automatically each period while this cost continues.';
+
+  @override
+  String get monthly30Days => 'Monthly (30 days)';
+
+  @override
+  String autoGeneratedExpenses(Object count) {
+    return '$count recurring expenses recorded automatically';
+  }
+
+  @override
+  String get filterExpenses => 'Filter Expenses';
+
+  @override
+  String get clearFilter => 'Clear Filter';
+
+  @override
+  String get importTransactionsTitle => 'Import Cashier Transactions';
+
+  @override
+  String get importTransactionsSubtitle =>
+      'Receive the shift file from the cashier so sales reach the reports.';
+
+  @override
+  String get cashierReport => 'Report from cashier';
+
+  @override
+  String get cashierReportHint =>
+      'At closing time the cashier shares a shift report file. Open it here; the transactions go into POS history and ingredient stock decreases automatically.';
+
+  @override
+  String get pickShiftFile => 'Choose Shift Report File';
+
+  @override
+  String get lastImport => 'Last import';
+
+  @override
+  String get reconciliation => 'Reconciliation';
+
+  @override
+  String get newTransactions => 'New transactions';
+
+  @override
+  String get alreadyPresent => 'Already present (matched)';
+
+  @override
+  String get failedDueToStock => 'Failed due to stock';
+
+  @override
+  String get expectedCash => 'Expected cash';
+
+  @override
+  String get countedCash => 'Cash counted by cashier';
+
+  @override
+  String get duplicateNote =>
+      'Transactions that were imported before count as matched and are not added twice.';
+
+  @override
+  String get shiftImportFailed => 'Failed to import cashier transactions';
+
+  @override
+  String get invalidShiftFile => 'This is not a valid cashier shift report.';
+
+  @override
+  String get useJsonOrCsv => 'Use a JSON or CSV file.';
+
+  @override
+  String get noTransactionsInFile => 'No transactions in this file.';
+
+  @override
+  String get confirmImport => 'Confirm Import';
+
+  @override
+  String get importAction => 'Import';
+
+  @override
+  String shiftFromCashier(Object name) {
+    return 'Shift from $name.';
+  }
+
+  @override
+  String get cashierFallback => 'cashier';
+
+  @override
+  String get paymentMethodBreakdown => 'Payment Method Breakdown';
+
+  @override
+  String get reportedVsImported => 'Report vs imported';
+
+  @override
+  String get missingTransactions => 'Not imported';
+
+  @override
+  String get reconciledTotal => 'Total matched';
+
+  @override
+  String get storeLabel => 'Store';
+
+  @override
+  String get reportTotal => 'Report total';
+
+  @override
+  String get cashierLabel => 'Cashier';
+
+  @override
+  String get vsPreviousPeriod => 'vs previous period';
+
+  @override
+  String get periodToday => 'Today';
+
+  @override
+  String get periodThisWeek => 'This Week';
+
+  @override
+  String get periodThisMonth => 'This Month';
+
+  @override
+  String get periodThisYear => 'This Year';
+
+  @override
+  String get periodLastMonth => 'Last Month';
+
+  @override
+  String get periodAllTime => 'All Time';
+
+  @override
+  String get selectDatePlaceholder => 'Pick a date';
+
+  @override
+  String get perUnit => 'per unit';
+
+  @override
+  String get soldLabel => 'sold';
+
+  @override
+  String get transactionSingle => 'Transaction';
+
+  @override
+  String get emptyInPeriod => 'No data in this period.';
+
+  @override
+  String get addExpenseTitle => 'Add Expense';
+
+  @override
+  String get expenseUpdated => 'Expense updated successfully';
+
+  @override
+  String get expenseAdded => 'Expense added successfully';
+
+  @override
+  String get expenseDeleted => 'Expense deleted successfully';
+
+  @override
+  String get expenseDescriptionHint => 'Enter the expense description';
+
+  @override
+  String get expenseDateTitle => 'Expense Date';
+
+  @override
+  String get expenseNotesHint => 'Add a note if needed';
+
+  @override
+  String get receiptTitle => 'Receipt / Proof';
+
+  @override
+  String get repeatEvery => 'Repeat Every';
+
+  @override
+  String get weekly7Days => 'Weekly (7 days)';
+
+  @override
+  String get quarterly90Days => 'Quarterly (90 days)';
+
+  @override
+  String get autoLabel => 'Automatic';
+
+  @override
+  String get receiptLabel => 'Receipt';
+
+  @override
+  String get filterCategories => 'Categories:';
+
+  @override
+  String get filterDateRange => 'Date Range:';
+
+  @override
+  String get pickDateRange => 'Pick a Date Range';
+
+  @override
+  String get closeAction => 'Close';
+
+  @override
+  String get noExpenses => 'No expenses';
+
+  @override
+  String get recurringExpensesTitle => 'Recurring Expenses';
+
+  @override
+  String get expenseSubtitle => 'Store operating costs by category and period.';
+
+  @override
+  String get quickExpenseHint => 'Record cash spent on unexpected purchases. ';
+
+  @override
+  String linkedStockExpense(Object name) {
+    return 'Expense for stock purchase \"$name\"';
+  }
+
+  @override
+  String get deletedInventoryItem => 'Related inventory item was deleted';
+
+  @override
+  String get deletedMaterial => 'deleted material';
+
+  @override
+  String get profitMarginKpi => 'Profit Margin';
+
+  @override
+  String get revenueDetailDescription => 'Sales transactions in this period.';
+
+  @override
+  String get expensesDetailTitle => 'Operating Expenses';
+
+  @override
+  String get historySubtitle =>
+      'All stock changes: additions, deductions, and transfers.';
+
+  @override
+  String get transactionIdCopied => 'Transaction ID copied';
+
+  @override
+  String get historyDeleted => 'History deleted';
+
+  @override
+  String get historyDeleteFailed => 'Failed to delete history';
+
+  @override
+  String get historyLoadFailed => 'Failed to load transaction history';
+
+  @override
+  String get noMatchingHistory => 'No matching history';
+
+  @override
+  String get noHistoryYet => 'No transaction history yet';
+
+  @override
+  String get noHistoryMatchHint =>
+      'Try changing the keyword, type, or date range.';
+
+  @override
+  String get historyEmptyHint => 'All stock changes will appear here.';
+
+  @override
+  String get txnSearchHint => 'Search transaction ID, material, or product...';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get typeFilterTooltip => 'Filter transaction type';
+
+  @override
+  String get allTypes => 'All Types';
+
+  @override
+  String get typeAddition => 'Stock Addition';
+
+  @override
+  String get typeDeductionSale => 'Deduction / Sale';
+
+  @override
+  String get typeTransferLabel => 'Transfer';
+
+  @override
+  String get timeColumn => 'Time';
+
+  @override
+  String get typeColumn => 'Type';
+
+  @override
+  String get itemDetailColumn => 'Item Detail';
+
+  @override
+  String get transactionIdColumn => 'Transaction ID';
+
+  @override
+  String get actionsColumn => 'Actions';
+
+  @override
+  String productLabel(Object name) {
+    return 'Product: $name';
+  }
+
+  @override
+  String get relatedProduct => 'Related product';
+
+  @override
+  String get copyTransactionId => 'Copy transaction ID';
+
+  @override
+  String get detailAction => 'Detail';
+
+  @override
+  String get detailDialogTitle => 'Transaction Detail';
+
+  @override
+  String get itemCountLabel => 'Item count';
+
+  @override
+  String inventoryItemsCount(Object count) {
+    return '$count inventory items';
+  }
+
+  @override
+  String get relatedProducts => 'Related Products';
+
+  @override
+  String get inventoryItemsUsed => 'Inventory Items Used';
+
+  @override
+  String currentQuantity(Object quantity, Object unit) {
+    return 'Current: $quantity $unit';
+  }
+
+  @override
+  String selectedCount(Object count) {
+    return '$count selected';
+  }
+
+  @override
+  String get deleteSelected => 'Delete selected';
+
+  @override
+  String get deleteHistoryTitle => 'Confirm Delete History';
+
+  @override
+  String deleteHistoryBody(Object count) {
+    return 'Delete $count history entries? This cannot be undone and does not change current stock.';
+  }
+
+  @override
+  String get clearDateRange => 'Clear date range';
+
+  @override
+  String get typeAdditionShort => 'Addition';
+
+  @override
+  String get typeDeductionShort => 'Deduction';
+
+  @override
+  String get inventorySubtitle =>
+      'Raw materials, cost price, and remaining stock.';
+
+  @override
+  String get inventoryCsvDialogTitle => 'Choose Inventory CSV File';
+
+  @override
+  String get noValidItemsInFile => 'No valid materials found in the file';
+
+  @override
+  String get importInventoryTitle => 'Import Inventory Data';
+
+  @override
+  String importInventoryBody(Object count) {
+    return 'Found $count materials in the file.\n\nMaterials with existing IDs will be updated, and new materials will be added.\n\nContinue?';
+  }
+
+  @override
+  String importedItemsSuccess(Object count) {
+    return 'Imported $count materials';
+  }
+
+  @override
+  String get importInventoryFailed => 'Failed to import inventory data';
+
+  @override
+  String stockAdditionExpense(Object name) {
+    return 'Stock Addition: $name';
+  }
+
+  @override
+  String stockRestockNote(Object quantity, Object unit) {
+    return 'Restock $quantity $unit';
+  }
+
+  @override
+  String stockDeductionExpense(Object name, Object reason) {
+    return 'Stock Deduction ($reason): $name';
+  }
+
+  @override
+  String stockDeductionNote(Object quantity, Object reason, Object unit) {
+    return 'Deducted $quantity $unit: $reason';
+  }
+
+  @override
+  String stockAdded(Object quantity, Object unit) {
+    return 'Stock added: +$quantity $unit';
+  }
+
+  @override
+  String stockDeducted(Object quantity, Object reason, Object unit) {
+    return 'Stock deducted: -$quantity $unit ($reason)';
+  }
+
+  @override
+  String get lowStockFilterActive => 'Only showing materials with low stock';
+
+  @override
+  String get deleteItemFailed => 'Failed to delete material';
+
+  @override
+  String get itemDeletedSuccess => 'Material deleted';
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get addMaterial => 'Add Material';
+
+  @override
+  String get importLabel => 'Import';
+
+  @override
+  String get searchMaterialsHint => 'Search raw materials...';
+
+  @override
+  String get allCategoriesLabel => 'All Categories';
+
+  @override
+  String get categoryFilterTooltip => 'Filter Category';
+
+  @override
+  String get stockFilterAll => 'Stock: All';
+
+  @override
+  String stockFilterRange(Object max, Object min) {
+    return 'Stock: $min–$max';
+  }
+
+  @override
+  String get stockRangeTitle => 'Stock Range (0 - 10,000)';
+
+  @override
+  String get minLabel => 'Min';
+
+  @override
+  String get maxLabel => 'Max';
+
+  @override
+  String get sortTooltip => 'Sort';
+
+  @override
+  String sortByLabel(Object label) {
+    return 'Sort: $label';
+  }
+
+  @override
+  String get tableViewTooltip => 'Table View';
+
+  @override
+  String get gridViewTooltip => 'Grid View';
+
+  @override
+  String get materialNameColumn => 'Material Name';
+
+  @override
+  String get remainingStockColumn => 'Remaining Stock';
+
+  @override
+  String get costPriceColumn => 'Cost Price';
+
+  @override
+  String get sellPriceMarginColumn => 'Sell Price & Margin';
+
+  @override
+  String get addedColumn => 'Added';
+
+  @override
+  String supplierLabel(Object name) {
+    return 'Supplier: $name';
+  }
+
+  @override
+  String get unknownSupplier => 'unknown';
+
+  @override
+  String sellLabel(Object price, Object unit) {
+    return 'Sell: $price/$unit';
+  }
+
+  @override
+  String get addStockTooltip => 'Add Stock';
+
+  @override
+  String get deductStockTooltip => 'Deduct Stock';
+
+  @override
+  String get statusSafe => 'Safe';
+
+  @override
+  String get statusLowStock => 'Low Stock';
+
+  @override
+  String get statusOutOfStock => 'Out of Stock';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryBeverage => 'Beverage';
+
+  @override
+  String get categoryGeneral => 'General';
+
+  @override
+  String get categoryElectronics => 'Electronics';
+
+  @override
+  String get categoryClothing => 'Clothing';
+
+  @override
+  String get categoryOther => 'Others';
+
+  @override
+  String get categoryRawMaterial => 'Raw Material';
+
+  @override
+  String get sortNameAsc => 'Name A-Z';
+
+  @override
+  String get sortNameDesc => 'Name Z-A';
+
+  @override
+  String get sortQuantityHighLow => 'Quantity High-Low';
+
+  @override
+  String get sortQuantityLowHigh => 'Quantity Low-High';
+
+  @override
+  String get sortDateNewest => 'Date Added (Newest)';
+
+  @override
+  String get sortPriceHighLow => 'Price High-Low';
+
+  @override
+  String get posSubtitle =>
+      'Pick products to add to the cart, then complete payment.';
+
+  @override
+  String get manualExpenseTooltip => 'Manual expense';
+
+  @override
+  String get holdBillTitle => 'Hold Bill';
+
+  @override
+  String get billNameLabel => 'Bill name';
+
+  @override
+  String get billNameHint => 'E.g. Table 3';
+
+  @override
+  String billHeldMessage(Object label) {
+    return 'Bill \"$label\" held. Reopen it from the Open Bills button.';
+  }
+
+  @override
+  String get billHoldFailed => 'Failed to save bill';
+
+  @override
+  String get replaceCartTitle => 'Replace cart?';
+
+  @override
+  String replaceCartBody(Object count, Object label) {
+    return 'The current cart has $count items. Opening \"$label\" will replace it.';
+  }
+
+  @override
+  String get replaceAction => 'Replace';
+
+  @override
+  String billOpenedMessage(Object label) {
+    return 'Bill \"$label\" opened';
+  }
+
+  @override
+  String get billOpenFailed => 'Failed to open bill';
+
+  @override
+  String openBillsTitle(Object count) {
+    return 'Open Bills ($count)';
+  }
+
+  @override
+  String get openBillsLabel => 'Open Bills';
+
+  @override
+  String get openBillsEmpty =>
+      'No held bills yet. Held carts will appear here.';
+
+  @override
+  String get deleteBillTooltip => 'Delete bill';
+
+  @override
+  String billsOpenCount(Object count) {
+    return '$count open bills';
+  }
+
+  @override
+  String posItemsCount(Object count) {
+    return '$count item';
+  }
+
+  @override
+  String get manualExpenseDialogTitle => 'Manual Expense';
+
+  @override
+  String get manualExpenseDialogBody =>
+      'Record cash spent on unexpected purchases. This expense goes into the financial reports.';
+
+  @override
+  String get expenseNotesLabel => 'Notes';
+
+  @override
+  String get expenseNotesRequired => 'Notes are required';
+
+  @override
+  String get expenseNominalLabel => 'Amount';
+
+  @override
+  String get expenseAmountPositive => 'Amount must be greater than 0';
+
+  @override
+  String get saveExpenseButton => 'Save Expense';
+
+  @override
+  String get manualExpenseNotes => 'Recorded from POS';
+
+  @override
+  String manualExpenseRecorded(Object amount) {
+    return 'Expense $amount recorded.';
+  }
+
+  @override
+  String get manualExpenseFailed => 'Failed to record expense';
+
+  @override
+  String get invalidLayoutConstraints => 'Invalid layout constraints';
+
+  @override
+  String productErrorLabel(Object name) {
+    return 'Error: $name';
+  }
 }

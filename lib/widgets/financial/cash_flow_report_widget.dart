@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
 import 'package:intl/intl.dart';
 
@@ -26,6 +27,8 @@ class CashFlowReportWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final allPeriods = l10n?.allPeriods ?? 'Semua Periode';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -34,14 +37,17 @@ class CashFlowReportWidget extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'LAPORAN ARUS KAS',
+                l10n?.cashFlowReportTitle ?? 'LAPORAN ARUS KAS',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 startDate != null && endDate != null
-                    ? 'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
-                    : 'Semua Periode',
+                    ? l10n?.periodLabel(
+                            '${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}',
+                          ) ??
+                          'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
+                    : allPeriods,
                 style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
             ],
@@ -55,25 +61,32 @@ class CashFlowReportWidget extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                _buildCashFlowSection('Arus Kas dari Operasi', [
-                  _CashFlowItem('Pendapatan', revenue),
-                  _CashFlowItem('Pengeluaran Operasional', -expenses),
-                ], operatingCashFlow),
+                _buildCashFlowSection(
+                  l10n?.cashFlowOperating ?? 'Arus Kas dari Operasi',
+                  [
+                    _CashFlowItem(l10n?.revenue ?? 'Pendapatan', revenue),
+                    _CashFlowItem(
+                      l10n?.totalExpenses ?? 'Pengeluaran Operasional',
+                      -expenses,
+                    ),
+                  ],
+                  operatingCashFlow,
+                ),
                 const SizedBox(height: 24),
                 _buildCashFlowSection(
-                  'Arus Kas dari Investasi',
+                  l10n?.cashFlowInvesting ?? 'Arus Kas dari Investasi',
                   [],
                   investingCashFlow,
                 ),
                 const SizedBox(height: 24),
                 _buildCashFlowSection(
-                  'Arus Kas dari Pendanaan',
+                  l10n?.cashFlowFinancing ?? 'Arus Kas dari Pendanaan',
                   [],
                   financingCashFlow,
                 ),
                 const Divider(height: 32),
                 _buildCashFlowRow(
-                  'Kenaikan / Penurunan Kas Bersih',
+                  l10n?.cashFlowChange ?? 'Kenaikan / Penurunan Kas Bersih',
                   netCashFlow,
                   isTotal: true,
                 ),

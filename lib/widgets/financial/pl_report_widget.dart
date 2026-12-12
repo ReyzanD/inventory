@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../models/pos_transaction.dart';
 import '../../models/expense.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
+import 'expenses_category_chart.dart';
 import 'financial_tooltips.dart';
+import 'revenue_payment_chart.dart';
 import 'package:intl/intl.dart';
 
 class PLReportWidget extends StatelessWidget {
@@ -36,6 +39,8 @@ class PLReportWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final allPeriods = l10n?.allPeriods ?? 'Semua Periode';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -44,14 +49,17 @@ class PLReportWidget extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'LAPORAN LABA RUGI',
+                l10n?.profitLossReportTitle ?? 'LAPORAN LABA RUGI',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 startDate != null && endDate != null
-                    ? 'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
-                    : 'Semua Periode',
+                    ? l10n?.periodLabel(
+                            '${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}',
+                          ) ??
+                          'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
+                    : allPeriods,
                 style: TextStyle(fontSize: 14, color: Colors.grey[600]),
               ),
             ],
@@ -66,39 +74,39 @@ class PLReportWidget extends StatelessWidget {
             child: Column(
               children: [
                 _buildPLRow(
-                  'Pendapatan',
+                  l10n?.revenue ?? 'Pendapatan',
                   revenue,
                   isHeader: true,
-                  tooltip: FinancialTooltips.revenue,
+                  tooltip: FinancialTooltips.revenue(l10n),
                 ),
                 const Divider(),
                 _buildPLRow(
-                  'Harga Pokok Penjualan (HPP)',
+                  l10n?.cogsFull ?? 'Harga Pokok Penjualan (HPP)',
                   cogs,
-                  tooltip: FinancialTooltips.cogs,
+                  tooltip: FinancialTooltips.cogs(l10n),
                 ),
                 _buildPLRow(
-                  'LABA KOTOR',
+                  l10n?.grossProfitUpper ?? 'LABA KOTOR',
                   revenue - cogs,
                   isSubtotal: true,
-                  tooltip: FinancialTooltips.grossProfit,
+                  tooltip: FinancialTooltips.grossProfit(l10n),
                 ),
                 _buildPLRow(
-                  'Pengeluaran',
+                  l10n?.expenses ?? 'Pengeluaran',
                   expenses,
-                  tooltip: FinancialTooltips.expenses,
+                  tooltip: FinancialTooltips.expenses(l10n),
                 ),
                 const Divider(height: 2),
                 _buildPLRow(
-                  'LABA / RUGI BERSIH',
+                  l10n?.netProfitUpper ?? 'LABA / RUGI BERSIH',
                   profit,
                   isTotal: true,
                   isPositive: profit >= 0,
-                  tooltip: FinancialTooltips.netProfit,
+                  tooltip: FinancialTooltips.netProfit(l10n),
                 ),
                 const SizedBox(height: 16),
                 Tooltip(
-                  message: FinancialTooltips.profitMargin,
+                  message: FinancialTooltips.profitMargin(l10n),
                   waitDuration: FinancialTooltips.waitDuration,
                   child: Container(
                     padding: const EdgeInsets.all(12),
@@ -110,7 +118,7 @@ class PLReportWidget extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Profit Margin',
+                          l10n?.profitMarginLabel ?? 'Profit Margin',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -138,26 +146,16 @@ class PLReportWidget extends StatelessWidget {
         // Revenue Breakdown
         if (revenueByMethod.isNotEmpty) ...[
           Text(
-            'Pendapatan per Metode Pembayaran',
+            l10n?.revenueByPaymentMethod ?? 'Pendapatan per Metode Pembayaran',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           Card(
             child: Column(
               children: revenueByMethod.entries.map((entry) {
-                final transaction = PosTransaction(
-                  id: '',
-                  items: [],
-                  subtotal: 0,
-                  tax: 0,
-                  discount: 0,
-                  total: 0,
-                  paymentMethod: entry.key,
-                  transactionDate: DateTime.now(),
-                );
                 return ListTile(
                   leading: Icon(AppIcons.payment),
-                  title: Text(transaction.paymentMethodName),
+                  title: Text(paymentMethodLabel(entry.key, l10n)),
                   trailing: Text(
                     CurrencyUtils.formatRupiah(entry.value),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -171,24 +169,16 @@ class PLReportWidget extends StatelessWidget {
         // Expenses Breakdown
         if (expensesByCategory.isNotEmpty) ...[
           Text(
-            'Pengeluaran per Kategori',
+            l10n?.expensesByCategory ?? 'Pengeluaran per Kategori',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           Card(
             child: Column(
               children: expensesByCategory.entries.map((entry) {
-                final expense = Expense(
-                  id: '',
-                  description: '',
-                  amount: 0,
-                  category: entry.key,
-                  expenseDate: DateTime.now(),
-                  dateCreated: DateTime.now(),
-                );
                 return ListTile(
                   leading: Icon(AppIcons.money),
-                  title: Text(expense.categoryName),
+                  title: Text(expenseCategoryLabel(entry.key, l10n)),
                   trailing: Text(
                     CurrencyUtils.formatRupiah(entry.value),
                     style: TextStyle(

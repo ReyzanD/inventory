@@ -4,6 +4,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../models/pos_transaction.dart';
 import '../../services/receipt_output_service.dart';
 import '../../utils/error_handler.dart';
+import 'bluetooth_printer_dialog.dart';
 
 /// Tombol cetak dan bagikan struk. Kegagalan printer hanya memunculkan pesan;
 /// penjualan yang sudah tersimpan tidak terpengaruh.
@@ -36,11 +37,26 @@ class _ReceiptActionsState extends State<ReceiptActions> {
     }
   }
 
+  Future<void> _printBluetooth() async {
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (_) => BluetoothPrinterDialog(transaction: widget.transaction),
+    );
+    if (!mounted || sent != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.bluetoothPrintSuccess),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    // Wrap, bukan Row: pada dialog sempit tiga tombol tidak muat sebaris.
+    return Wrap(
+      alignment: WrapAlignment.end,
+      spacing: 4,
       children: [
         TextButton.icon(
           key: const Key('receipt-print-button'),
@@ -55,6 +71,12 @@ class _ReceiptActionsState extends State<ReceiptActions> {
                 )
               : const Icon(Icons.print_outlined, size: 17),
           label: Text(l10n.receiptPrint),
+        ),
+        TextButton.icon(
+          key: const Key('receipt-bluetooth-button'),
+          onPressed: _busy ? null : _printBluetooth,
+          icon: const Icon(Icons.bluetooth, size: 17),
+          label: Text(l10n.receiptBluetooth),
         ),
         TextButton.icon(
           key: const Key('receipt-share-button'),

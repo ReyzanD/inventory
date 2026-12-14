@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/discount_preset.dart';
+import 'bluetooth_printer_settings_tile.dart';
 
 /// Pengaturan struk, QRIS, dan preset diskon.
 class ReceiptSettingsSection extends StatelessWidget {
@@ -219,6 +220,7 @@ class ReceiptSettingsSection extends StatelessWidget {
                 ),
               ],
             ),
+            const BluetoothPrinterSettingsTile(),
             const Divider(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,

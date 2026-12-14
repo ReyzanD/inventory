@@ -5102,6 +5102,90 @@ abstract class AppLocalizations {
   /// **'Could not print the receipt. The sale is still saved.'**
   String get printFailed;
 
+  /// No description provided for @receiptBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth print'**
+  String get receiptBluetooth;
+
+  /// No description provided for @bluetoothPrinterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth printer'**
+  String get bluetoothPrinterTitle;
+
+  /// No description provided for @bluetoothNoDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'No printer is paired. Pair the printer in the phone Bluetooth settings, then open this dialog again.'**
+  String get bluetoothNoDevices;
+
+  /// No description provided for @bluetoothNoSavedPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a printer first.'**
+  String get bluetoothNoSavedPrinter;
+
+  /// No description provided for @bluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off. Turn Bluetooth on, then try again.'**
+  String get bluetoothOff;
+
+  /// No description provided for @bluetoothPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth permission was denied. Allow \"Nearby devices\" for BonInv in Android Settings.'**
+  String get bluetoothPermissionDenied;
+
+  /// No description provided for @bluetoothConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the printer. Check that it is on and close to the phone.'**
+  String get bluetoothConnectFailed;
+
+  /// No description provided for @bluetoothPrintFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The printer did not accept the data. Try again or print a PDF.'**
+  String get bluetoothPrintFailed;
+
+  /// No description provided for @bluetoothPrintEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The receipt is empty, nothing was printed.'**
+  String get bluetoothPrintEmpty;
+
+  /// No description provided for @bluetoothPrintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get bluetoothPrintAction;
+
+  /// No description provided for @bluetoothClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get bluetoothClose;
+
+  /// No description provided for @bluetoothPrintSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt sent to the printer.'**
+  String get bluetoothPrintSuccess;
+
+  /// No description provided for @bluetoothForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get bluetoothForget;
+
+  /// No description provided for @bluetoothForgetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer forgotten. Bluetooth print will ask for a printer again.'**
+  String get bluetoothForgetDone;
+
   /// No description provided for @paymentReferenceLabel.
   ///
   /// In en, this message translates to:

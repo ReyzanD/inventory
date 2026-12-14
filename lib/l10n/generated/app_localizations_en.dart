@@ -2695,6 +2695,55 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not print the receipt. The sale is still saved.';
 
   @override
+  String get receiptBluetooth => 'Bluetooth print';
+
+  @override
+  String get bluetoothPrinterTitle => 'Bluetooth printer';
+
+  @override
+  String get bluetoothNoDevices =>
+      'No printer is paired. Pair the printer in the phone Bluetooth settings, then open this dialog again.';
+
+  @override
+  String get bluetoothNoSavedPrinter => 'Choose a printer first.';
+
+  @override
+  String get bluetoothOff =>
+      'Bluetooth is off. Turn Bluetooth on, then try again.';
+
+  @override
+  String get bluetoothPermissionDenied =>
+      'Bluetooth permission was denied. Allow \"Nearby devices\" for BonInv in Android Settings.';
+
+  @override
+  String get bluetoothConnectFailed =>
+      'Cannot reach the printer. Check that it is on and close to the phone.';
+
+  @override
+  String get bluetoothPrintFailed =>
+      'The printer did not accept the data. Try again or print a PDF.';
+
+  @override
+  String get bluetoothPrintEmpty =>
+      'The receipt is empty, nothing was printed.';
+
+  @override
+  String get bluetoothPrintAction => 'Print';
+
+  @override
+  String get bluetoothClose => 'Close';
+
+  @override
+  String get bluetoothPrintSuccess => 'Receipt sent to the printer.';
+
+  @override
+  String get bluetoothForget => 'Forget';
+
+  @override
+  String get bluetoothForgetDone =>
+      'Printer forgotten. Bluetooth print will ask for a printer again.';
+
+  @override
   String get paymentReferenceLabel => 'Reference number (optional)';
 
   @override

@@ -207,10 +207,12 @@ kali di HP pemilik.
 
 ### Mencetak atau membagikan struk
 
-Setelah transaksi selesai, dialog struk punya dua tombol:
+Setelah transaksi selesai, dialog struk punya tiga tombol:
 
 - **Cetak struk** — membuka dialog cetak sistem (USB, printer jaringan, atau
   simpan sebagai PDF).
+- **Cetak Bluetooth** — mengirim struk langsung ke printer thermal 58/80 mm
+  yang sudah dipasangkan dengan HP. Lihat bagian berikut.
 - **Bagikan struk** — mengirim struk PDF lewat WhatsApp, email, atau aplikasi
   lain.
 
@@ -218,8 +220,28 @@ Header dan footer struk diatur pemilik di **Pengaturan → Struk dan Printer**,
 begitu juga lebar kertas (58 mm atau 80 mm). Kalau printer gagal, penjualan
 tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
 
-> Cetak langsung ke printer Bluetooth belum disertakan di versi ini. Pakai
-> dialog cetak sistem atau bagikan PDF dulu.
+### Cetak ke printer Bluetooth
+
+1. Pasangkan printer thermal di pengaturan Bluetooth HP lebih dulu (sekali
+   saja). Aplikasi hanya menampilkan printer yang sudah dipasangkan.
+2. Nyalakan printer dan dekatkan ke HP.
+3. Di dialog struk, tekan **Cetak Bluetooth**.
+4. Pilih printer, lalu tekan **Cetak**. Pilihan printer disimpan, jadi cetak
+   berikutnya tidak perlu memilih lagi.
+
+Di Android 12 ke atas, aplikasi meminta izin **Perangkat di sekitar**. Izinkan,
+kalau tidak printer tidak akan terlihat.
+
+Printer yang sudah disimpan bisa dilupakan di **Pengaturan → Struk dan
+Printer**. Pesan kesalahan yang muncul:
+
+| Pesan | Arti |
+|---|---|
+| Bluetooth mati | Nyalakan Bluetooth HP |
+| Izin Bluetooth ditolak | Izinkan "Perangkat di sekitar" untuk BonInv |
+| Tidak bisa terhubung ke printer | Printer mati, jauh, atau sedang dipakai HP lain |
+| Printer tidak menerima data | Coba lagi, atau pakai PDF |
+| Belum ada printer yang dipasangkan | Pasangkan printer di pengaturan HP |
 
 ### Nomor referensi dan QRIS
 

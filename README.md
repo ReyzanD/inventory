@@ -12,8 +12,18 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.0.md](docs/RILIS_1.7.0.md)**). This README is for
+(current: **[docs/RILIS_1.7.1.md](docs/RILIS_1.7.1.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.1
+
+- **Bluetooth receipt printing**: the receipt dialog has a **Cetak Bluetooth**
+  button that sends the ESC/POS receipt straight to a paired thermal printer
+  (`print_bluetooth_thermal`). The chosen printer is remembered; Android 12+
+  asks for the *Nearby devices* permission. The package prints text only through
+  our own byte builder, so no image or QR rendering is needed.
+
+Details: `docs/RILIS_1.7.1.md`.
 
 ## What is in 1.7.0
 
@@ -52,7 +62,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.0` (`version: 1.7.0+10` in `pubspec.yaml`) |
+| Version | `1.7.1` (`version: 1.7.1+11` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the
@@ -169,8 +179,10 @@ docs/               user guide and historical fix notes
   in the shift recap) but does not add stock; use Supplier → Tambah Stok for that.
   Suppliers are not part of the owner → cashier handoff file; only the database
   backup carries them.
-- Direct Bluetooth receipt printing is not included. Receipts use the system
-  print dialog or a shared PDF; see `docs/RILIS_1.7.0.md`.
+- Bluetooth printing uses the printers already paired in the phone settings.
+  The app cannot pair a printer for you, and there is no printer discovery
+  screen. Printers that only speak USB or network are reached through the
+  system print dialog.
 - Product photos are not included; products have names and categories only.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).
 - Two Android devices are needed to exercise the cashier flow end to end.

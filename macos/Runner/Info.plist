@@ -28,5 +28,9 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>BonInv memakai Bluetooth untuk mencetak struk ke printer thermal.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>BonInv memakai Bluetooth untuk terhubung ke printer struk.</string>
 </dict>
 </plist>

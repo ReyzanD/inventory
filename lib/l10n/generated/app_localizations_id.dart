@@ -2709,6 +2709,54 @@ class AppLocalizationsId extends AppLocalizations {
   String get printFailed => 'Gagal mencetak struk. Penjualan tetap tersimpan.';
 
   @override
+  String get receiptBluetooth => 'Cetak Bluetooth';
+
+  @override
+  String get bluetoothPrinterTitle => 'Printer Bluetooth';
+
+  @override
+  String get bluetoothNoDevices =>
+      'Belum ada printer yang dipasangkan. Pasangkan printer di pengaturan Bluetooth HP, lalu buka dialog ini lagi.';
+
+  @override
+  String get bluetoothNoSavedPrinter => 'Pilih printer lebih dulu.';
+
+  @override
+  String get bluetoothOff =>
+      'Bluetooth mati. Nyalakan Bluetooth, lalu coba lagi.';
+
+  @override
+  String get bluetoothPermissionDenied =>
+      'Izin Bluetooth ditolak. Izinkan \"Perangkat di sekitar\" untuk BonInv di Pengaturan Android.';
+
+  @override
+  String get bluetoothConnectFailed =>
+      'Tidak bisa terhubung ke printer. Pastikan printer menyala dan dekat HP.';
+
+  @override
+  String get bluetoothPrintFailed =>
+      'Printer tidak menerima data. Coba lagi atau cetak lewat PDF.';
+
+  @override
+  String get bluetoothPrintEmpty => 'Struk kosong, tidak ada yang dicetak.';
+
+  @override
+  String get bluetoothPrintAction => 'Cetak';
+
+  @override
+  String get bluetoothClose => 'Tutup';
+
+  @override
+  String get bluetoothPrintSuccess => 'Struk terkirim ke printer.';
+
+  @override
+  String get bluetoothForget => 'Lupakan';
+
+  @override
+  String get bluetoothForgetDone =>
+      'Printer dilupakan. Cetak Bluetooth akan menanyakan printer lagi.';
+
+  @override
   String get paymentReferenceLabel => 'Nomor referensi (opsional)';
 
   @override

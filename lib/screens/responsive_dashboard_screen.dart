@@ -27,7 +27,6 @@ import 'cashier_transactions_import_screen.dart';
 import '../models/app_settings.dart';
 import '../providers/app_info_provider.dart';
 import '../providers/inventory_provider.dart';
-import '../providers/riverpod_inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/profit_target_service.dart';
 import '../widgets/responsive_layout.dart';
@@ -55,11 +54,6 @@ class _ResponsiveDashboardScreenState
   bool _sidebarCollapsed = false;
   final FocusNode _shellFocus = FocusNode(debugLabel: 'shell');
 
-  /// Provider inventori operasional (package provider). Perubahannya memicu
-  /// notifikasi Riverpod dimuat ulang dari database.
-  InventoryProvider? _inventoryProvider;
-  Timer? _notificationSyncTimer;
-
   /// Progres target keuntungan untuk chip di top bar.
   ProfitTargetProgress? _targetProgress;
 
@@ -81,42 +75,7 @@ class _ResponsiveDashboardScreenState
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _attachInventoryProvider();
-  }
-
-  /// Sambungkan perubahan stok dari provider operasional ke notifier
-  /// notifikasi. Notifier itu menyimpan salinannya sendiri, jadi harus dimuat
-  /// ulang dari database agar tidak basi setelah penjualan atau stock opname.
-  void _attachInventoryProvider() {
-    try {
-      final inventory = provider.Provider.of<InventoryProvider>(
-        context,
-        listen: false,
-      );
-      if (identical(inventory, _inventoryProvider)) return;
-      _inventoryProvider?.removeListener(_scheduleNotificationSync);
-      _inventoryProvider = inventory;
-      inventory.addListener(_scheduleNotificationSync);
-      _scheduleNotificationSync();
-    } catch (_) {
-      // Sebagian halaman uji memasang layar ini tanpa provider inventori.
-    }
-  }
-
-  void _scheduleNotificationSync() {
-    _notificationSyncTimer?.cancel();
-    _notificationSyncTimer = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted) return;
-      ref.read(inventoryProvider.notifier).refreshNotificationsFromDatabase();
-    });
-  }
-
-  @override
   void dispose() {
-    _notificationSyncTimer?.cancel();
-    _inventoryProvider?.removeListener(_scheduleNotificationSync);
     _shellFocus.dispose();
     super.dispose();
   }
@@ -415,11 +374,10 @@ class _ResponsiveDashboardScreenState
     if (_selectedIndex >= flat.length) _selectedIndex = 0;
     final current = flat[_selectedIndex];
 
-    final notificationCount = ref.watch(
-      inventoryProvider.select(
-        (state) => state.notifications.where((n) => !n.isRead).length,
-      ),
-    );
+    final notificationCount = provider.Provider.of<InventoryProvider>(context)
+        .notifications
+        .where((n) => !n.isRead)
+        .length;
     final roleLabel = isCashier ? 'Kasir' : 'Pemilik';
     final settingsIndex = flat.indexWhere((d) => d.screen is SettingsScreen);
     final financialIndex = flat.indexWhere(

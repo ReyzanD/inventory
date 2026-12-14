@@ -89,22 +89,18 @@ class ExpiryDateTrackerChart extends StatelessWidget {
                       getTitlesWidget: (value, meta) {
                         int index = value.toInt();
                         if (index >= 0 && index < xAxisLabels.length) {
+                          // Rotasi ditangani SideTitleWidget supaya tidak
+                          // memutar di dalam LayoutBuilder (sumber error layout).
                           return SideTitleWidget(
                             axisSide: meta.axisSide,
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                return Transform.rotate(
-                                  angle: -0.5,
-                                  child: SizedBox(
-                                    width: constraints.maxWidth,
-                                    child: Text(
-                                      xAxisLabels[index],
-                                      style: TextStyle(fontSize: 9),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                );
-                              },
+                            angle: -0.5,
+                            child: SizedBox(
+                              width: 84,
+                              child: Text(
+                                xAxisLabels[index],
+                                style: const TextStyle(fontSize: 9),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           );
                         }

@@ -188,6 +188,8 @@ void main() {
     );
     await provider.init();
     await provider.loadProducts();
+    // init() tidak menunggu preferensi notifikasi; hitung ulang secara eksplisit.
+    await provider.checkNotifications();
 
     final marginAlerts = provider.notifications
         .where((n) => n.type == NotificationType.margin)

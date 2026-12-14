@@ -169,9 +169,6 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
-        // Prevent rebuilds during layout
-        if (!mounted) return SizedBox.shrink();
-
         // Hitung ulang setiap build. Provider bisa memuat data secara
         // bertahap, jadi cache berbasis identitas list bisa tertinggal di 0.
         final analyticsData = AnalyticsService.calculateDashboardData(

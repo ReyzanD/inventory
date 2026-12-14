@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
 import 'providers/inventory_provider.dart';
-import 'providers/riverpod_inventory_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/pos_product_provider.dart';
 import 'providers/app_info_provider.dart';
@@ -17,7 +16,6 @@ import 'themes/app_theme.dart';
 import 'services/logging_service.dart';
 import 'services/backup_service.dart';
 import 'services/service_locator.dart';
-import 'services/connectivity_service.dart';
 import 'services/settings_service.dart';
 import 'l10n/generated/app_localizations.dart';
 
@@ -55,37 +53,26 @@ void main() async {
   // Initialize dependency injection
   setupDependencies();
 
-  // Initialize connectivity service with error handling
-  try {
-    final connectivityService = locator<ConnectivityService>();
-    await connectivityService.initialize();
-    LoggingService.info('Connectivity service initialized successfully');
-  } catch (e) {
-    // If connectivity service fails to initialize, app can still run
-    // The service will default to online mode
-    LoggingService.warning('Connectivity service initialization failed: $e');
-    LoggingService.info(
-      'App will continue with default connectivity status (online)',
-    );
-  }
-
-  // Pre-load settings to avoid accessibility bridge errors
-  try {
-    final settingsService = locator<SettingsService>();
-    await settingsService.loadSettings();
-    LoggingService.info('Settings pre-loaded successfully');
-  } catch (e) {
-    LoggingService.warning('Settings pre-load failed: $e');
-  }
-
-  // Read the build version once so the UI (sidebar footer) shows the real
-  // version instead of a hardcoded string.
+  // Aplikasi bekerja offline, jadi cek koneksi tidak perlu menahan startup.
+  // Muat pengaturan dan versi aplikasi bersamaan karena keduanya independen.
   String appVersion = '';
-  try {
-    appVersion = (await PackageInfo.fromPlatform()).version;
-  } catch (e) {
-    LoggingService.warning('Failed to read app version: $e');
-  }
+  await Future.wait([
+    () async {
+      try {
+        await locator<SettingsService>().loadSettings();
+        LoggingService.info('Settings pre-loaded successfully');
+      } catch (e) {
+        LoggingService.warning('Settings pre-load failed: $e');
+      }
+    }(),
+    () async {
+      try {
+        appVersion = (await PackageInfo.fromPlatform()).version;
+      } catch (e) {
+        LoggingService.warning('Failed to read app version: $e');
+      }
+    }(),
+  ]);
 
   runApp(
     ProviderScope(
@@ -116,7 +103,6 @@ class _MyAppState extends ConsumerState<MyApp> {
     // Initialize previous locale from current settings
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(inventoryProvider.notifier).init();
         // Initialize previous locale
         final currentSettings = ref.read(settingsProvider);
         _previousLocale = _getLocale(currentSettings);

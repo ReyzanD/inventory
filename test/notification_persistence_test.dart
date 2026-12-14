@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'
-    hide ChangeNotifierProvider;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -9,10 +7,8 @@ import 'package:inventory/models/app_settings.dart';
 import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
-import 'package:inventory/providers/riverpod_inventory_provider.dart';
 import 'package:inventory/screens/inventory_screen.dart';
 import 'package:inventory/screens/notification_screen.dart';
-import 'package:inventory/services/audit_service.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
 import 'package:inventory/services/notification_preference_service.dart';
 import 'package:inventory/themes/app_theme.dart';
@@ -107,19 +103,18 @@ InventoryItem _item({double quantity = 2}) => InventoryItem(
   category: 'Minuman',
 );
 
-Future<InventoryNotifier> _buildNotifier(
+Future<InventoryProvider> _buildNotifier(
   _FakeNotificationPreferences preferences, {
   double quantity = 2,
 }) async {
-  final notifier = InventoryNotifier(
+  final provider = InventoryProvider.forTesting(
     _FakeInventoryService(items: [_item(quantity: quantity)]),
-    AuditService(),
     notificationPreferences: preferences,
   );
-  await notifier.loadInventoryItems();
-  await notifier.loadProducts();
-  await notifier.checkNotifications();
-  return notifier;
+  await provider.loadInventoryItems(forceRefresh: true);
+  await provider.loadProducts(forceRefresh: true);
+  await provider.checkNotifications();
+  return provider;
 }
 
 void main() {
@@ -128,37 +123,37 @@ void main() {
       final prefs = _FakeNotificationPreferences();
       final notifier = await _buildNotifier(prefs);
 
-      final firstId = notifier.state.notifications.single.id;
+      final firstId = notifier.notifications.single.id;
       expect(firstId, 'low_stock_i1');
 
       await notifier.checkNotifications();
-      expect(notifier.state.notifications.single.id, firstId);
+      expect(notifier.notifications.single.id, firstId);
     });
 
     test('status dibaca bertahan pada instance berikutnya', () async {
       final prefs = _FakeNotificationPreferences();
       final notifier = await _buildNotifier(prefs);
-      final id = notifier.state.notifications.single.id;
+      final id = notifier.notifications.single.id;
 
       await notifier.markNotificationRead(id);
-      expect(notifier.state.notifications.single.isRead, isTrue);
+      expect(notifier.notifications.single.isRead, isTrue);
       expect(prefs.readIds, contains(id));
 
       final reloaded = await _buildNotifier(prefs);
-      expect(reloaded.state.notifications.single.isRead, isTrue);
+      expect(reloaded.notifications.single.isRead, isTrue);
     });
 
     test('notifikasi yang di-dismiss tidak muncul lagi', () async {
       final prefs = _FakeNotificationPreferences();
       final notifier = await _buildNotifier(prefs);
-      final id = notifier.state.notifications.single.id;
+      final id = notifier.notifications.single.id;
 
       await notifier.dismissNotification(id);
-      expect(notifier.state.notifications, isEmpty);
+      expect(notifier.notifications, isEmpty);
       expect(prefs.dismissedIds, contains(id));
 
       final reloaded = await _buildNotifier(prefs);
-      expect(reloaded.state.notifications, isEmpty);
+      expect(reloaded.notifications, isEmpty);
     });
 
     test(
@@ -166,18 +161,18 @@ void main() {
       () async {
         final prefs = _FakeNotificationPreferences();
         final lowNotifier = await _buildNotifier(prefs);
-        final id = lowNotifier.state.notifications.single.id;
+        final id = lowNotifier.notifications.single.id;
         await lowNotifier.dismissNotification(id);
 
         // Stok diisi ulang: peringatan hilang dan ID dismiss lama dibuang.
         final recovered = await _buildNotifier(prefs, quantity: 10);
-        expect(recovered.state.notifications, isEmpty);
+        expect(recovered.notifications, isEmpty);
         expect(prefs.dismissedIds, isEmpty);
 
         // Stok menipis lagi: peringatan yang sama muncul kembali.
         final lowAgain = await _buildNotifier(prefs);
-        expect(lowAgain.state.notifications.single.id, id);
-        expect(lowAgain.state.notifications.single.isRead, isFalse);
+        expect(lowAgain.notifications.single.id, id);
+        expect(lowAgain.notifications.single.isRead, isFalse);
       },
     );
 
@@ -185,7 +180,7 @@ void main() {
       final prefs = _FakeNotificationPreferences();
       final notifier = await _buildNotifier(prefs, quantity: 5);
 
-      expect(notifier.state.notifications, isEmpty);
+      expect(notifier.notifications, isEmpty);
     });
 
     test('tandai semua dibaca menyimpan seluruh ID', () async {
@@ -193,7 +188,7 @@ void main() {
       final notifier = await _buildNotifier(prefs);
 
       await notifier.markAllNotificationsRead();
-      expect(notifier.state.notifications.every((n) => n.isRead), isTrue);
+      expect(notifier.notifications.every((n) => n.isRead), isTrue);
       expect(prefs.readIds, contains('low_stock_i1'));
     });
   });
@@ -202,30 +197,23 @@ void main() {
     tester,
   ) async {
     final service = _FakeInventoryService(items: [_item(quantity: 2)]);
-    final notifier = InventoryNotifier(
+    final inventoryChangeNotifier = InventoryProvider.forTesting(
       service,
-      AuditService(),
       notificationPreferences: _FakeNotificationPreferences(),
     );
-    await notifier.loadInventoryItems();
-    await notifier.loadProducts();
-    await notifier.checkNotifications();
-
-    final inventoryChangeNotifier = InventoryProvider.forTesting(service);
     await inventoryChangeNotifier.loadInventoryItems();
+    await inventoryChangeNotifier.loadProducts();
+    await inventoryChangeNotifier.checkNotifications();
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [inventoryProvider.overrideWith((ref) => notifier)],
-        child: ChangeNotifierProvider<InventoryProvider>.value(
-          value: inventoryChangeNotifier,
-          child: MaterialApp(
-            locale: const Locale('id'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: InventoryTheme.theme,
-            home: const NotificationScreen(),
-          ),
+      ChangeNotifierProvider<InventoryProvider>.value(
+        value: inventoryChangeNotifier,
+        child: MaterialApp(
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: InventoryTheme.theme,
+          home: const NotificationScreen(),
         ),
       ),
     );

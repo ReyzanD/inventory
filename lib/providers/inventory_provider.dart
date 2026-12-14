@@ -10,6 +10,7 @@ import '../services/inventory_service.dart';
 import '../services/logging_service.dart';
 import '../services/audit_service.dart';
 import '../services/inventory_service_interface.dart';
+import '../services/notification_preference_service.dart';
 import '../services/cache_service.dart';
 import '../services/service_locator.dart';
 import '../services/local_database_service.dart';
@@ -23,16 +24,28 @@ class InventoryProvider extends ChangeNotifier {
   final AuditService _auditService = AuditService();
   final CacheService _cacheService;
   final LocalDatabaseService _localService = LocalDatabaseService();
+  final NotificationPreferenceService _notificationPreferences;
+
+  /// Status baca/dismiss notifikasi; hanya ID yang disimpan di preferensi.
+  Set<String> _readNotificationIds = <String>{};
+  Set<String> _dismissedNotificationIds = <String>{};
+  bool _isRefreshingNotifications = false;
 
   // Public constructor for normal use
-  InventoryProvider()
+  InventoryProvider({NotificationPreferenceService? notificationPreferences})
     : _inventoryService = InventoryService(),
+      _notificationPreferences =
+          notificationPreferences ?? NotificationPreferenceService(),
       _cacheService = locator<CacheService>();
 
   // Named constructor for testing purposes to inject mock services
-  InventoryProvider.forTesting(IInventoryService inventoryService)
-    : _inventoryService = inventoryService,
-      _cacheService = CacheService();
+  InventoryProvider.forTesting(
+    IInventoryService inventoryService, {
+    NotificationPreferenceService? notificationPreferences,
+  }) : _inventoryService = inventoryService,
+       _notificationPreferences =
+           notificationPreferences ?? NotificationPreferenceService(),
+       _cacheService = CacheService();
   List<InventoryItem> _inventoryItems = [];
   List<Product> _products = [];
   List<Product> _archivedProducts = [];
@@ -64,7 +77,9 @@ class InventoryProvider extends ChangeNotifier {
     await _inventoryService.init();
     await loadInventoryItems();
     await loadProducts();
-    await checkNotifications();
+    // Status baca notifikasi disimpan di preferensi. Jangan tahan startup
+    // menunggunya; daftar diperbarui sendiri setelah preferensi selesai dibaca.
+    unawaited(checkNotifications());
   }
 
   // Track operations that are in progress to avoid conflicts with mouse tracker
@@ -76,12 +91,8 @@ class InventoryProvider extends ChangeNotifier {
   // sehingga produk baru tidak muncul sampai aplikasi dibuka ulang.
   bool _pendingInventoryRefresh = false;
   bool _pendingProductsRefresh = false;
-  bool _isLoadingNotificationsOperation = false;
 
-  // Debouncing variables to prevent multiple rapid notifications
-  Timer? _inventoryNotificationTimer;
-  Timer? _productsNotificationTimer;
-  Timer? _notificationsNotificationTimer;
+
 
   /// Mengirim notifikasi saat frame tidak sedang sibuk. Jika dipanggil di
   /// tengah frame, coba lagi setelah frame selesai — versi lama membuang
@@ -128,89 +139,115 @@ class InventoryProvider extends ChangeNotifier {
     _notifyListenersSafely();
   }
 
-  // Safe notification method to debounce UI updates and prevent mouse tracking conflicts
+  /// Kirim notifikasi segera. Bila dipanggil di tengah frame (build/layout),
+  /// tunggu satu frame selesai supaya widget tidak dibangun ulang saat sibuk.
+  /// Tidak ada timer atau jeda buatan: layar menerima data pada frame berikutnya.
   void _safeNotifyListeners(String operation) {
-    final binding = _schedulerBinding;
-    if (binding == null) {
-      // Tanpa frame (unit test murni) tidak ada post-frame callback yang akan
-      // dijalankan, jadi notifikasi dikirim langsung daripada dibuang.
-      _notifyListenersSafely();
-      return;
-    }
-    // Schedule notification after current frame to avoid conflicts with mouse tracking
-    binding.addPostFrameCallback((_) {
-      _scheduleNotification(operation);
-    });
-    // Tanpa permintaan frame, callback di atas tidak pernah dijalankan saat
-    // layar diam dan UI tidak pernah menerima data yang baru dimuat.
-    binding.ensureVisualUpdate();
+    _dispatchNotification();
   }
 
-  // Schedule notification with debouncing
-  void _scheduleNotification(String operation) {
-    switch (operation) {
-      case 'inventory':
-        _inventoryNotificationTimer?.cancel();
-        _inventoryNotificationTimer = Timer(Duration(milliseconds: 250), () {
-          // Timer berjalan di antara frame, jadi aman untuk langsung
-          // memberi tahu listener tanpa menunggu frame berikutnya.
-          _dispatchNotification();
-          _inventoryNotificationTimer = null;
-        });
-        break;
-      case 'products':
-        _productsNotificationTimer?.cancel();
-        _productsNotificationTimer = Timer(Duration(milliseconds: 250), () {
-          _dispatchNotification();
-          _productsNotificationTimer = null;
-        });
-        break;
-      case 'notifications':
-        _notificationsNotificationTimer?.cancel();
-        _notificationsNotificationTimer = Timer(
-          Duration(milliseconds: 250),
-          () {
-            _dispatchNotification();
-            _notificationsNotificationTimer = null;
-          },
-        );
-        break;
+  /// Peringatan dari kondisi stok, kadaluarsa, dan margin saat ini.
+  List<InventoryNotification> _generateNotifications() => [
+    ..._checkProductMargins(),
+    ..._checkLowStockItems(),
+    ..._checkExpiryItems(),
+  ];
+
+  /// Hitung ulang peringatan memakai status baca/dismiss yang sudah di memori.
+  /// Tidak menyentuh preferensi, jadi aman dipanggil setelah muat inventori.
+  void _refreshNotificationsQuietly() {
+    try {
+      final generated = _generateNotifications();
+      final generatedIds = generated.map((n) => n.id).toSet();
+      _readNotificationIds.retainAll(generatedIds);
+      _dismissedNotificationIds.retainAll(generatedIds);
+      _notifications = generated
+          .where((n) => !_dismissedNotificationIds.contains(n.id))
+          .map((n) => n.copyWith(isRead: _readNotificationIds.contains(n.id)))
+          .toList();
+      _safeNotifyListeners('notifications');
+    } catch (e) {
+      LoggingService.severe('Error refreshing notifications: $e');
     }
   }
 
   // Check for notifications (low stock, expiry, etc.)
   Future<void> checkNotifications() async {
-    if (_isLoadingNotificationsOperation) {
-      return; // Prevent concurrent operations
-    }
-    _isLoadingNotificationsOperation = true;
-
     _isLoadingNotifications = true;
     _safeNotifyListeners('notifications');
     try {
-      // Check for low stock items
-      final lowStockNotifications = _checkLowStockItems();
+      final generated = _generateNotifications();
 
-      // Check for expiry items
-      final expiryNotifications = _checkExpiryItems();
+      // Status baca/dismiss hanya berlaku selama peringatan masih muncul.
+      // Setelah stok pulih, ID dibuang agar peringatan berikutnya tampil lagi
+      // sebagai belum dibaca.
+      final generatedIds = generated.map((n) => n.id).toSet();
+      _readNotificationIds = (await _notificationPreferences.loadReadIds())
+          .intersection(generatedIds);
+      _dismissedNotificationIds =
+          (await _notificationPreferences.loadDismissedIds()).intersection(
+            generatedIds,
+          );
+      await _notificationPreferences.saveReadIds(_readNotificationIds);
+      await _notificationPreferences.saveDismissedIds(
+        _dismissedNotificationIds,
+      );
 
-      // Produk dengan margin nol/negatif: uang yang bocor tiap penjualan.
-      final marginNotifications = _checkProductMargins();
-
-      // Combine all notifications
-      _notifications = [
-        ...marginNotifications,
-        ...lowStockNotifications,
-        ...expiryNotifications,
-      ];
+      _notifications = generated
+          .where((n) => !_dismissedNotificationIds.contains(n.id))
+          .map((n) => n.copyWith(isRead: _readNotificationIds.contains(n.id)))
+          .toList();
     } catch (e) {
       LoggingService.severe('Error checking notifications: $e');
     } finally {
       _isLoadingNotifications = false;
       // Use safe notification to avoid conflicts with mouse updates
       _safeNotifyListeners('notifications');
-      _isLoadingNotificationsOperation = false;
     }
+  }
+
+  /// Memuat ulang stok dan produk dari database lalu menghitung peringatan.
+  Future<void> refreshNotificationsFromDatabase() async {
+    if (_isRefreshingNotifications) return;
+    _isRefreshingNotifications = true;
+    try {
+      await loadInventoryItems();
+      await loadProducts();
+    } finally {
+      _isRefreshingNotifications = false;
+    }
+  }
+
+  /// Tandai satu notifikasi sudah dibaca dan simpan statusnya.
+  Future<void> markNotificationRead(String id) async {
+    _readNotificationIds.add(id);
+    _notifications = _notifications
+        .map((n) => n.id == id ? n.copyWith(isRead: true) : n)
+        .toList();
+    _safeNotifyListeners('notifications');
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
+  }
+
+  /// Sembunyikan satu notifikasi dan simpan statusnya.
+  Future<void> dismissNotification(String id) async {
+    _dismissedNotificationIds.add(id);
+    _readNotificationIds.remove(id);
+    _notifications = _notifications.where((n) => n.id != id).toList();
+    _safeNotifyListeners('notifications');
+    await _notificationPreferences.saveDismissedIds(
+      _dismissedNotificationIds,
+    );
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
+  }
+
+  /// Tandai semua notifikasi yang tampil sebagai sudah dibaca.
+  Future<void> markAllNotificationsRead() async {
+    _readNotificationIds.addAll(_notifications.map((n) => n.id));
+    _notifications = _notifications
+        .map((n) => n.copyWith(isRead: true))
+        .toList();
+    _safeNotifyListeners('notifications');
+    await _notificationPreferences.saveReadIds(_readNotificationIds);
   }
 
   /// Produk beresep yang harga jualnya sama atau di bawah HPP, jadi tidak
@@ -251,7 +288,8 @@ class InventoryProvider extends ChangeNotifier {
         // Alert if item expires within the warning period
         if (daysToExpiry >= 0 && daysToExpiry <= warningDays) {
           final notification = InventoryNotification.expiry(
-            id: 'expiry_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            // ID stabil agar status baca/dismiss bertahan antar pengecekan.
+            id: 'expiry_${item.id}',
             itemName: item.name,
             expiryDate: item.expiryDate!,
           );
@@ -259,7 +297,7 @@ class InventoryProvider extends ChangeNotifier {
         } else if (item.expiryDate!.isBefore(now)) {
           // Alert if item is already expired
           final notification = InventoryNotification.expiry(
-            id: 'expired_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+            id: 'expired_${item.id}',
             itemName: item.name,
             expiryDate: item.expiryDate!,
           );
@@ -278,8 +316,9 @@ class InventoryProvider extends ChangeNotifier {
     for (final item in _inventoryItems) {
       // Satu definisi stok rendah untuk seluruh aplikasi.
       if (item.isLowStock) {
-        final notification = InventoryNotification.lowStock(
-          id: 'low_stock_${item.id}_${DateTime.now().millisecondsSinceEpoch}',
+                  final notification = InventoryNotification.lowStock(
+            // ID stabil agar status baca/dismiss bertahan antar pengecekan.
+            id: 'low_stock_${item.id}',
           itemName: item.name,
           currentQuantity: item.quantity,
           unit: item.unit,
@@ -348,13 +387,10 @@ class InventoryProvider extends ChangeNotifier {
       _inventoryItems = await _inventoryService.getAllInventoryItems();
       // Cache the results
       _cacheService.cacheInventoryList(_inventoryItems);
-      // Schedule notifications check after frame to avoid semantics conflicts
-      // This prevents rebuild during layout when items are added (with or without expiry date)
-      _schedulerBinding?.addPostFrameCallback((_) {
-        Future.delayed(Duration(milliseconds: 150), () {
-          checkNotifications();
-        });
-      });
+      // Peringatan dihitung dari stok yang baru dimuat. Tidak perlu menunda
+      // dengan frame/timer: itu membuat layar menunggu dan bisa memicu
+      // perulangan muat ulang tanpa akhir.
+      _refreshNotificationsQuietly();
       LoggingService.info(
         'Loaded ${_inventoryItems.length} inventory items from database',
       );
@@ -1349,15 +1385,6 @@ class InventoryProvider extends ChangeNotifier {
       );
       return;
     }
-  }
-
-  @override
-  void dispose() {
-    // Cancel all timers to prevent notifications after disposal
-    _inventoryNotificationTimer?.cancel();
-    _productsNotificationTimer?.cancel();
-    _notificationsNotificationTimer?.cancel();
-    super.dispose();
   }
 
   // Removed _getConversionFactor - using InventoryReductionHelper instead

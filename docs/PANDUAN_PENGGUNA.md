@@ -104,6 +104,19 @@ produk tidak punya komponen, stok bahan tidak akan berkurang.
 
 Varian (misalnya *Panas / Dingin*) dan tambahan (*add-on*) boleh dikosongkan.
 
+### Foto produk
+
+Di form produk ada kartu **Foto produk**. Tekan **Pilih foto**, ambil gambar
+dari penyimpanan HP, lalu simpan produk. Foto tampil di daftar produk dan di
+kartu POS pada HP yang sama.
+
+- Foto diperkecil otomatis ke sisi terpanjang 800 px (sekitar 60-120 KB), jadi
+  tidak memenuhi penyimpanan.
+- Tombol hapus (ikon tempat sampah) melepas foto dari produk.
+- Foto **tidak ikut** file `data_toko`. Di HP kasir kartu produk tetap memakai
+  ikon biasa. Kalau kasir perlu foto, pasang foto di HP itu juga.
+- Menghapus atau mengarsipkan produk tidak menghapus berkas foto.
+
 ---
 
 ## 5. Mengirim Data Toko ke Kasir

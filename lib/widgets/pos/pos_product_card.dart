@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
+import '../../services/product_photo_service.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 
@@ -50,11 +53,24 @@ class POSProductCard extends StatelessWidget {
                     ).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    AppIcons.product,
-                    size: 32,
-                    color: Theme.of(context).primaryColor,
-                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ProductPhotoService.exists(product.photoPath)
+                      ? Image.file(
+                          File(product.photoPath),
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Icon(
+                            AppIcons.product,
+                            size: 32,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        )
+                      : Icon(
+                          AppIcons.product,
+                          size: 32,
+                          color: Theme.of(context).primaryColor,
+                        ),
                 ),
                 const SizedBox(height: 12),
                 Flexible(

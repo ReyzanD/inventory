@@ -12,6 +12,7 @@ import '../utils/currency_utils.dart';
 import '../models/product_variant.dart';
 import '../models/product_addon.dart';
 import '../utils/error_handler.dart';
+import '../widgets/product/product_photo_field.dart';
 import '../utils/form_save_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
@@ -52,6 +53,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
   List<String> _categories = [];
   bool _isLoadingCategories = true;
 
+  /// Path foto produk di perangkat ini; kosong berarti tanpa foto.
+  String _photoPath = '';
+
   // For product components
   late List<ProductComponent> _components;
   // For product variants
@@ -83,6 +87,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         text: widget.product!.barcode ?? '',
       );
       _selectedCategory = widget.product!.category;
+      _photoPath = widget.product!.photoPath;
       _components = List.from(widget.product!.components);
       _variants = List.from(widget.product!.variants);
       _addOns = List.from(widget.product!.addOns);
@@ -179,6 +184,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   double get _sellingPriceValue =>
       CurrencyUtils.tryParseRupiah(_sellingPriceController.text) ?? 0;
+
+
 
   @override
   void dispose() {
@@ -335,6 +342,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   border: OutlineInputBorder(),
                                   prefixIcon: Icon(Icons.qr_code),
                                 ),
+                              ),
+                              const SizedBox(height: 16),
+                              ProductPhotoField(
+                                productId: _productId,
+                                photoPath: _photoPath,
+                                onChanged: (path) =>
+                                    setState(() => _photoPath = path),
                               ),
                               const SizedBox(height: 20),
                               _buildHppCard(provider, isDark),
@@ -622,6 +636,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       barcode: _barcodeController.text.trim().isNotEmpty
           ? _barcodeController.text.trim()
           : null,
+      photoPath: _photoPath,
       variants: updatedVariants,
       addOns: updatedAddOns,
       productId: widget.product == null ? _productId : null,

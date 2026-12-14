@@ -20,7 +20,8 @@ void main() {
         dateCreated INTEGER NOT NULL,
         category TEXT,
         barcode TEXT,
-        archivedAt INTEGER
+        archivedAt INTEGER,
+        photoPath TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute('''
@@ -85,6 +86,7 @@ void main() {
     ],
     dateCreated: DateTime(2026, 1, 1),
     category: 'Minuman',
+    photoPath: '/photos/p1.jpg',
   );
 
   test('archivedAt survives a write/read cycle', () async {
@@ -104,5 +106,7 @@ void main() {
     loaded = await service.getAllProducts();
     expect(loaded.single.isArchived, isFalse);
     expect(loaded.single.components, hasLength(1));
+    // Foto ikut tersimpan dan tidak berubah karena arsip.
+    expect(loaded.single.photoPath, '/photos/p1.jpg');
   });
 }

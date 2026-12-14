@@ -130,6 +130,7 @@ class DatabaseMappers {
       archivedAt: map['archivedAt'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['archivedAt'] as int)
           : null,
+      photoPath: map['photoPath']?.toString() ?? '',
     );
   }
 

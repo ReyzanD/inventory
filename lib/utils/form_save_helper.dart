@@ -124,6 +124,7 @@ class FormSaveHelper {
     List<ProductVariant> variants = const [],
     List<ProductAddOn> addOns = const [],
     String? productId, // For new products, use this ID if provided
+    String? photoPath, // Kosong berarti produk tanpa foto
     String successMessage = 'Product saved successfully',
   }) async {
     if (!formKey.currentState!.validate()) {
@@ -154,6 +155,8 @@ class FormSaveHelper {
               barcode: productBarcode,
               variants: variants,
               addOns: addOns,
+              archivedAt: existingProduct.archivedAt,
+              photoPath: photoPath ?? existingProduct.photoPath,
             )
           : Product(
               id: newProductId,
@@ -166,6 +169,7 @@ class FormSaveHelper {
               barcode: productBarcode,
               variants: variants,
               addOns: addOns,
+              photoPath: photoPath ?? '',
             );
 
       await saveFunction(product);
@@ -196,6 +200,7 @@ class FormSaveHelper {
             variants: variants,
             addOns: addOns,
             productId: productId,
+            photoPath: photoPath,
             saveFunction: saveFunction,
             successMessage: successMessage,
           );

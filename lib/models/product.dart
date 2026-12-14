@@ -54,6 +54,12 @@ class Product {
   /// tetap tersimpan sehingga bisa dipulihkan.
   final DateTime? archivedAt;
 
+  /// Path foto di perangkat ini; kosong bila produk belum punya foto.
+  ///
+  /// Path ikut di file serah-terima, tetapi berkasnya tidak, jadi perangkat
+  /// lain cukup mengabaikannya bila berkas tidak ada.
+  final String photoPath;
+
   bool get isArchived => archivedAt != null;
 
   Product({
@@ -68,6 +74,7 @@ class Product {
     this.variants = const [],
     this.addOns = const [],
     this.archivedAt,
+    this.photoPath = '',
   });
 
   Product withArchivedAt(DateTime? value) {
@@ -83,6 +90,7 @@ class Product {
       variants: variants,
       addOns: addOns,
       archivedAt: value,
+      photoPath: photoPath,
     );
   }
 
@@ -249,6 +257,7 @@ class Product {
       'category': category,
       'barcode': barcode,
       'archivedAt': archivedAt?.millisecondsSinceEpoch,
+      'photoPath': photoPath,
       'components': components.map((comp) => comp.toMap()).toList(),
       'variants': variants.map((v) => v.toMap()).toList(),
       'addOns': addOns.map((a) => a.toMap()).toList(),
@@ -285,6 +294,7 @@ class Product {
       archivedAt: map['archivedAt'] != null
           ? TypeConverter.toDateTime(map['archivedAt'])
           : null,
+      photoPath: TypeConverter.toStringValue(map['photoPath']),
     );
   }
 }

@@ -2757,6 +2757,22 @@ class AppLocalizationsId extends AppLocalizations {
       'Printer dilupakan. Cetak Bluetooth akan menanyakan printer lagi.';
 
   @override
+  String get productPhoto => 'Foto produk';
+
+  @override
+  String get productPhotoHint =>
+      'Foto disimpan di HP ini saja, tidak ikut file data toko.';
+
+  @override
+  String get productPhotoPick => 'Pilih foto';
+
+  @override
+  String get productPhotoRemove => 'Hapus foto';
+
+  @override
+  String get productPhotoFailed => 'Foto tidak bisa dipakai. Coba gambar lain.';
+
+  @override
   String get paymentReferenceLabel => 'Nomor referensi (opsional)';
 
   @override

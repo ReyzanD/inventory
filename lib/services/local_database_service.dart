@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 25;
+  static const int databaseVersion = 26;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -155,7 +155,8 @@ class LocalDatabaseService {
         dateCreated INTEGER NOT NULL,
         category TEXT,
         barcode TEXT,
-        archivedAt INTEGER
+        archivedAt INTEGER,
+        photoPath TEXT NOT NULL DEFAULT ''
       )
     ''');
 
@@ -485,7 +486,8 @@ class LocalDatabaseService {
         dateCreated INTEGER NOT NULL,
         category TEXT,
         importedAt INTEGER NOT NULL,
-        barcode TEXT
+        barcode TEXT,
+        photoPath TEXT NOT NULL DEFAULT ''
       )
     ''');
 
@@ -1094,6 +1096,22 @@ class LocalDatabaseService {
       if (shiftTables.isNotEmpty) {
         await db.execute(
           'ALTER TABLE $tableShiftReports ADD COLUMN wasteTotal REAL NOT NULL DEFAULT 0',
+        );
+      }
+    }
+    if (oldVersion < 26) {
+      // Foto produk disimpan sebagai path lokal di perangkat ini.
+      for (final table in [tableProducts, tablePosProducts]) {
+        final exists = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+          [table],
+        );
+        if (exists.isEmpty) continue;
+        final columns = await db.rawQuery('PRAGMA table_info($table)');
+        final hasColumn = columns.any((row) => row['name'] == 'photoPath');
+        if (hasColumn) continue;
+        await db.execute(
+          "ALTER TABLE $table ADD COLUMN photoPath TEXT NOT NULL DEFAULT ''",
         );
       }
     }

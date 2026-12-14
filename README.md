@@ -12,8 +12,17 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.1.md](docs/RILIS_1.7.1.md)**). This README is for
+(current: **[docs/RILIS_1.7.2.md](docs/RILIS_1.7.2.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.2
+
+- **Product photos**: the product form can pick an image from storage. It is
+  shrunk to 800 px, saved as JPEG in the app documents folder, and shown in the
+  product list and the POS card on that device. Photos stay on the device; the
+  `data_toko` file carries only the path, so another phone shows the plain icon.
+
+Details: `docs/RILIS_1.7.2.md`.
 
 ## What is in 1.7.1
 
@@ -62,7 +71,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.1` (`version: 1.7.1+11` in `pubspec.yaml`) |
+| Version | `1.7.2` (`version: 1.7.2+12` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the
@@ -82,6 +91,8 @@ works if the `versionCode` increases and the signing key stays the same.
   reported as *dilewati*, and the owner's stock is reduced once per transaction.
 - Product IDs are preserved across the handoff, so repeated imports do not
   duplicate the catalog.
+- Product photos are **not** in the handoff file. Only the path travels, and the
+  cashier device ignores it when the file is missing.
 
 Code: `lib/services/store_handoff_service.dart` (formats + import),
 `lib/services/pos_export_service.dart` (save + share).
@@ -183,6 +194,7 @@ docs/               user guide and historical fix notes
   The app cannot pair a printer for you, and there is no printer discovery
   screen. Printers that only speak USB or network are reached through the
   system print dialog.
-- Product photos are not included; products have names and categories only.
+- Product photos are per device. They are not part of the handoff file, so the
+  cashier phone shows the plain product icon unless photos are added there too.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).
 - Two Android devices are needed to exercise the cashier flow end to end.

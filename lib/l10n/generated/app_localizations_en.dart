@@ -2744,6 +2744,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Printer forgotten. Bluetooth print will ask for a printer again.';
 
   @override
+  String get productPhoto => 'Product photo';
+
+  @override
+  String get productPhotoHint =>
+      'The photo stays on this phone and is not part of the store data file.';
+
+  @override
+  String get productPhotoPick => 'Choose photo';
+
+  @override
+  String get productPhotoRemove => 'Remove photo';
+
+  @override
+  String get productPhotoFailed =>
+      'That photo cannot be used. Try another image.';
+
+  @override
   String get paymentReferenceLabel => 'Reference number (optional)';
 
   @override

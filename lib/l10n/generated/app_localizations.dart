@@ -5186,6 +5186,36 @@ abstract class AppLocalizations {
   /// **'Printer forgotten. Bluetooth print will ask for a printer again.'**
   String get bluetoothForgetDone;
 
+  /// No description provided for @productPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Product photo'**
+  String get productPhoto;
+
+  /// No description provided for @productPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo stays on this phone and is not part of the store data file.'**
+  String get productPhotoHint;
+
+  /// No description provided for @productPhotoPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get productPhotoPick;
+
+  /// No description provided for @productPhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get productPhotoRemove;
+
+  /// No description provided for @productPhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo cannot be used. Try another image.'**
+  String get productPhotoFailed;
+
   /// No description provided for @paymentReferenceLabel.
   ///
   /// In en, this message translates to:

@@ -1,5 +1,11 @@
 # Idea daftar perbaikan
 
+> **Arsip.** Daftar kerja yang berlaku ada di [TODO.md](TODO.md). Berkas ini
+> disimpan sebagai catatan sejarah. Item yang sudah selesai di bawah ini tidak
+> perlu dikerjakan lagi: A (satu sumber inventori), D (printer thermal),
+> F (foto produk). Item B hilang bersama `auth_service.dart` karena aplikasi
+> tidak punya layar login.
+
 Catatan ide untuk iterasi berikutnya. Urut dari yang paling berdampak.
 
 Sudah dikerjakan: sumber data produk disatukan (1), cari produk di dialog

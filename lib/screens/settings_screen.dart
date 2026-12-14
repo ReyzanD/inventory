@@ -12,6 +12,7 @@ import '../widgets/settings/appearance_settings_section.dart';
 import '../widgets/settings/notification_settings_section.dart';
 import '../widgets/settings/inventory_settings_section.dart';
 import '../widgets/settings/other_settings_section.dart';
+import '../widgets/settings/receipt_settings_section.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
 
@@ -199,6 +200,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Inventory Settings Section
           _buildSectionHeader(localizations.inventory),
           InventorySettingsSection(
+            settings: _tempSettings,
+            onSettingsChanged: _updateTempSettings,
+          ),
+
+          SizedBox(height: 16),
+
+          // Receipt, QRIS and discount presets
+          ReceiptSettingsSection(
             settings: _tempSettings,
             onSettingsChanged: _updateTempSettings,
           ),

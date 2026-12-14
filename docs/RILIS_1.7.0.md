@@ -41,6 +41,23 @@ tetap bisa diimpor.
   total limbah.
 - Laba hanya disertakan bila pemilik mengaktifkan opsi tersebut.
 
+### Struk dan pembayaran
+
+- Model struk baru: header/footer toko, item, varian/add-on, diskon, pajak,
+  metode bayar, nomor referensi, kembalian, kasir, dan nomor transaksi.
+  Void/refund ditandai jelas.
+- **Cetak struk** memakai dialog cetak sistem; **Bagikan struk** mengirim PDF.
+  Lebar kertas 58/80 mm diatur di Pengaturan.
+- Penyusun ESC/POS murni dan diuji (baris dan byte). Cetak langsung Bluetooth
+  belum disertakan karena belum ada paket yang terverifikasi untuk Flutter/AGP
+  saat ini; PDF dan cetak sistem tetap tersedia.
+- Nomor referensi opsional untuk Transfer/E-Wallet/Kartu, tersimpan dan ikut di
+  file shift.
+- Gambar QRIS dari Pengaturan tampil layar penuh saat checkout E-Wallet/Transfer.
+- Preset diskon (persen/rupiah, opsi PIN) dan produk favorit di POS. Tab
+  kategori menyaring daftar produk.
+- Foto produk belum disertakan pada rilis ini.
+
 ### Serah-terima data yang lebih aman
 
 - File `data_toko` membawa perubahan stok, **perubahan harga**, edit produk, dan
@@ -78,5 +95,9 @@ tetap bisa diimpor.
 - `test/migration_v24_test.dart` — database v21 naik ke v24.
 - `test/stock_adjustment_handoff_test.dart` — perubahan harga di tengah shift,
   produk terarsip, dan file format lama.
+- `test/receipt_escpos_test.dart` — lebar 58/80 mm, tanda void/refund, byte
+  ESC/POS.
+- `test/discount_preset_test.dart` — hitungan persen/rupiah dan simpan-baca.
+- `test/void_refund_and_waste_dialog_test.dart` — alur dialog utama.
 
 `flutter analyze` bersih dan seluruh test lulus.

@@ -2683,4 +2683,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unsentShareAction => 'Share';
+
+  @override
+  String get receiptPrint => 'Print receipt';
+
+  @override
+  String get receiptShare => 'Share receipt';
+
+  @override
+  String get printFailed =>
+      'Could not print the receipt. The sale is still saved.';
+
+  @override
+  String get paymentReferenceLabel => 'Reference number (optional)';
+
+  @override
+  String get paymentReferenceHint =>
+      'Example: transfer number or transaction ID';
+
+  @override
+  String get qrisShowAction => 'Show QRIS';
+
+  @override
+  String get qrisNotSet => 'The owner has not uploaded a QRIS image yet.';
+
+  @override
+  String get settingsReceiptSection => 'Receipt and printer';
+
+  @override
+  String get settingsReceiptHeader => 'Receipt header';
+
+  @override
+  String get settingsReceiptFooter => 'Receipt footer';
+
+  @override
+  String get settingsPaperWidth => 'Paper width';
+
+  @override
+  String get settingsQrisImage => 'QRIS image';
+
+  @override
+  String get settingsQrisPick => 'Pick QRIS image';
+
+  @override
+  String get settingsQrisClear => 'Remove image';
+
+  @override
+  String get settingsCashierWaste => 'Allow cashier to log waste';
+
+  @override
+  String get settingsCashierProfit => 'Include profit in cashier summary';
+
+  @override
+  String get settingsDiscountPresets => 'Discount presets';
+
+  @override
+  String get discountPresetAdd => 'Add preset';
+
+  @override
+  String get discountPresetName => 'Preset name';
+
+  @override
+  String get discountPresetPercent => 'Percent (%)';
+
+  @override
+  String get discountPresetAmount => 'Rupiah';
+
+  @override
+  String get discountPresetPin => 'Needs owner PIN';
+
+  @override
+  String get discountPresetsTitle => 'Discount presets';
+
+  @override
+  String get discountApply => 'Use preset';
+
+  @override
+  String get discountNone => 'No preset';
+
+  @override
+  String get favoritesOnly => 'Favorites';
+
+  @override
+  String get favoriteAdd => 'Mark as favorite';
+
+  @override
+  String get favoriteRemove => 'Remove favorite';
 }

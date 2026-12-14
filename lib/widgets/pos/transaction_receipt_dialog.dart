@@ -3,6 +3,7 @@ import '../../models/pos_transaction.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
 import 'package:intl/intl.dart';
+import 'receipt_actions.dart';
 
 class TransactionReceiptDialog extends StatelessWidget {
   final PosTransaction transaction;
@@ -178,7 +179,12 @@ class TransactionReceiptDialog extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ReceiptActions(transaction: transaction),
+            ),
+            const SizedBox(height: 8),
             // Actions
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

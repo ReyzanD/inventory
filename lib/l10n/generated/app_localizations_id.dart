@@ -2698,4 +2698,88 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get unsentShareAction => 'Bagikan';
+
+  @override
+  String get receiptPrint => 'Cetak struk';
+
+  @override
+  String get receiptShare => 'Bagikan struk';
+
+  @override
+  String get printFailed => 'Gagal mencetak struk. Penjualan tetap tersimpan.';
+
+  @override
+  String get paymentReferenceLabel => 'Nomor referensi (opsional)';
+
+  @override
+  String get paymentReferenceHint => 'Contoh: nomor transfer atau ID transaksi';
+
+  @override
+  String get qrisShowAction => 'Tampilkan QRIS';
+
+  @override
+  String get qrisNotSet => 'Gambar QRIS belum diunggah pemilik.';
+
+  @override
+  String get settingsReceiptSection => 'Struk dan Printer';
+
+  @override
+  String get settingsReceiptHeader => 'Header struk';
+
+  @override
+  String get settingsReceiptFooter => 'Footer struk';
+
+  @override
+  String get settingsPaperWidth => 'Lebar kertas';
+
+  @override
+  String get settingsQrisImage => 'Gambar QRIS';
+
+  @override
+  String get settingsQrisPick => 'Pilih gambar QRIS';
+
+  @override
+  String get settingsQrisClear => 'Hapus gambar';
+
+  @override
+  String get settingsCashierWaste => 'Izinkan kasir mencatat limbah';
+
+  @override
+  String get settingsCashierProfit => 'Sertakan laba di ringkasan kasir';
+
+  @override
+  String get settingsDiscountPresets => 'Preset diskon';
+
+  @override
+  String get discountPresetAdd => 'Tambah preset';
+
+  @override
+  String get discountPresetName => 'Nama preset';
+
+  @override
+  String get discountPresetPercent => 'Persen (%)';
+
+  @override
+  String get discountPresetAmount => 'Rupiah';
+
+  @override
+  String get discountPresetPin => 'Perlu PIN pemilik';
+
+  @override
+  String get discountPresetsTitle => 'Preset diskon';
+
+  @override
+  String get discountApply => 'Pakai preset';
+
+  @override
+  String get discountNone => 'Tanpa preset';
+
+  @override
+  String get favoritesOnly => 'Favorit';
+
+  @override
+  String get favoriteAdd => 'Tandai favorit';
+
+  @override
+  String get favoriteRemove => 'Hapus favorit';
 }

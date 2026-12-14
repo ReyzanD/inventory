@@ -4,6 +4,7 @@ import '../../providers/pos_product_provider.dart';
 import '../../models/product.dart';
 import '../../utils/app_icons.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../services/settings_service.dart';
 import 'pos_product_card.dart';
 
 class POSProductGrid extends StatefulWidget {
@@ -18,6 +19,27 @@ class POSProductGrid extends StatefulWidget {
 class _POSProductGridState extends State<POSProductGrid> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String? _selectedCategory;
+  Set<String> _favoriteIds = {};
+  bool _favoritesOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final settings = await SettingsService().loadSettings();
+    if (!mounted) return;
+    setState(() {
+      _favoriteIds = settings.favoriteProductIds
+          .split(',')
+          .map((id) => id.trim())
+          .where((id) => id.isNotEmpty)
+          .toSet();
+    });
+  }
 
   @override
   void dispose() {
@@ -133,15 +155,40 @@ class _POSProductGridState extends State<POSProductGrid> {
           );
         }
 
-        final filteredProducts = _searchQuery.isEmpty
-            ? posProvider.importedProducts
-            : posProvider.importedProducts
-                  .where(
-                    (product) => product.name.toLowerCase().contains(
-                      _searchQuery.toLowerCase(),
-                    ),
-                  )
-                  .toList();
+        final categories =
+            posProvider.importedProducts
+                .map((product) => product.category)
+                .where((category) => category.trim().isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
+        final filteredProducts =
+            posProvider.importedProducts
+                .where(
+                  (product) =>
+                      _searchQuery.isEmpty ||
+                      product.name.toLowerCase().contains(
+                        _searchQuery.toLowerCase(),
+                      ),
+                )
+                .where(
+                  (product) =>
+                      _selectedCategory == null ||
+                      product.category == _selectedCategory,
+                )
+                .where(
+                  (product) =>
+                      !_favoritesOnly || _favoriteIds.contains(product.id),
+                )
+                .toList()
+              ..sort((a, b) {
+                // Favorit selalu di depan, lalu urutan nama.
+                final aFav = _favoriteIds.contains(a.id) ? 0 : 1;
+                final bFav = _favoriteIds.contains(b.id) ? 0 : 1;
+                if (aFav != bFav) return aFav.compareTo(bFav);
+                return a.name.compareTo(b.name);
+              });
 
         // Debug: Log filtered products
         debugPrint(
@@ -224,6 +271,54 @@ class _POSProductGridState extends State<POSProductGrid> {
                 );
               },
             ),
+            // Kategori dan favorit: target sentuh besar, bisa digeser.
+            if (categories.isNotEmpty || _favoriteIds.isNotEmpty)
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(
+                          AppLocalizations.of(context)?.allCategories ?? 'Semua',
+                        ),
+                        selected: _selectedCategory == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = null),
+                      ),
+                    ),
+                    if (_favoriteIds.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          label: Text(
+                            AppLocalizations.of(context)?.favoritesOnly ??
+                                'Favorit',
+                          ),
+                          selected: _favoritesOnly,
+                          onSelected: (value) =>
+                              setState(() => _favoritesOnly = value),
+                        ),
+                      ),
+                    for (final category in categories)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(category),
+                          selected: _selectedCategory == category,
+                          onSelected: (selected) => setState(
+                            () => _selectedCategory = selected
+                                ? category
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             // Products grid
             Expanded(
               child: filteredProducts.isEmpty

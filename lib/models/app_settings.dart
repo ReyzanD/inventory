@@ -86,6 +86,9 @@ class AppSettings {
   /// "value":..,"requiresPin":bool}].
   final String discountPresets;
 
+  /// ID produk favorit, dipisah koma. Favorit tampil lebih dulu di POS.
+  final String favoriteProductIds;
+
   AppSettings({
     this.languageCode = 'id',
     this.countryCode = 'ID',
@@ -124,6 +127,7 @@ class AppSettings {
     this.printerName = '',
     this.paperWidthMm = 58,
     this.discountPresets = '',
+    this.favoriteProductIds = '',
   });
 
   bool get isCashier => storeRole == 'cashier';
@@ -167,6 +171,7 @@ class AppSettings {
     String? printerName,
     int? paperWidthMm,
     String? discountPresets,
+    String? favoriteProductIds,
   }) {
     return AppSettings(
       languageCode: languageCode ?? this.languageCode,
@@ -214,6 +219,7 @@ class AppSettings {
       printerName: printerName ?? this.printerName,
       paperWidthMm: paperWidthMm ?? this.paperWidthMm,
       discountPresets: discountPresets ?? this.discountPresets,
+      favoriteProductIds: favoriteProductIds ?? this.favoriteProductIds,
     );
   }
 
@@ -257,6 +263,7 @@ class AppSettings {
       'printerName': printerName,
       'paperWidthMm': paperWidthMm,
       'discountPresets': discountPresets,
+      'favoriteProductIds': favoriteProductIds,
     };
   }
 
@@ -303,6 +310,7 @@ class AppSettings {
       printerName: map['printerName'] ?? '',
       paperWidthMm: map['paperWidthMm'] ?? 58,
       discountPresets: map['discountPresets'] ?? '',
+      favoriteProductIds: map['favoriteProductIds'] ?? '',
     );
   }
 

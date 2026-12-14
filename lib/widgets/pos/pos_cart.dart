@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/pos_transaction.dart';
+import '../../models/discount_preset.dart';
 import '../../widgets/currency_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
@@ -41,6 +42,14 @@ class POSCart extends StatefulWidget {
   /// Membuka dialog input item penjualan manual/kustom.
   final VoidCallback? onAddManualItem;
 
+  /// Preset diskon dari pengaturan pemilik.
+  final List<DiscountPreset> discountPresets;
+
+  /// Dipakai bila preset butuh PIN atau perlu dicatat. Bila null, diskon
+  /// langsung dipakai.
+  final Future<void> Function(DiscountPreset preset, double amount)?
+  onDiscountPreset;
+
   const POSCart({
     super.key,
     required this.cart,
@@ -57,6 +66,8 @@ class POSCart extends StatefulWidget {
     this.checkoutEnabled = true,
     this.onShiftRequired,
     this.onAddManualItem,
+    this.discountPresets = const [],
+    this.onDiscountPreset,
   });
 
   @override
@@ -433,7 +444,14 @@ class _POSCartState extends State<POSCart> {
 
   Widget _buildTaxDiscountFields() {
     final theme = Theme.of(context);
-    return Row(
+    final subtotal = widget.cart.fold(
+      0.0,
+      (sum, item) => sum + item.totalItemPrice,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
       children: [
         Expanded(
           child: TextField(
@@ -493,8 +511,34 @@ class _POSCartState extends State<POSCart> {
             },
           ),
         ),
+        ],
+      ),
+      if (widget.discountPresets.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final preset in widget.discountPresets)
+              ActionChip(
+                label: Text(
+                  preset.label,
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                onPressed: () async {
+                  final amount = preset.amountFor(subtotal);
+                  final handler = widget.onDiscountPreset;
+                  if (handler != null) {
+                    await handler(preset, amount);
+                  } else {
+                    widget.onDiscountChanged(amount);
+                  }
+                },
+              ),
+          ],
+        ),
       ],
-    );
+    ]);
   }
 
   Widget _buildCartItem(

@@ -5083,6 +5083,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get unsentShareAction;
+
+  /// No description provided for @receiptPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print receipt'**
+  String get receiptPrint;
+
+  /// No description provided for @receiptShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share receipt'**
+  String get receiptShare;
+
+  /// No description provided for @printFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not print the receipt. The sale is still saved.'**
+  String get printFailed;
+
+  /// No description provided for @paymentReferenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference number (optional)'**
+  String get paymentReferenceLabel;
+
+  /// No description provided for @paymentReferenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: transfer number or transaction ID'**
+  String get paymentReferenceHint;
+
+  /// No description provided for @qrisShowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QRIS'**
+  String get qrisShowAction;
+
+  /// No description provided for @qrisNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner has not uploaded a QRIS image yet.'**
+  String get qrisNotSet;
+
+  /// No description provided for @settingsReceiptSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt and printer'**
+  String get settingsReceiptSection;
+
+  /// No description provided for @settingsReceiptHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt header'**
+  String get settingsReceiptHeader;
+
+  /// No description provided for @settingsReceiptFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt footer'**
+  String get settingsReceiptFooter;
+
+  /// No description provided for @settingsPaperWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper width'**
+  String get settingsPaperWidth;
+
+  /// No description provided for @settingsQrisImage.
+  ///
+  /// In en, this message translates to:
+  /// **'QRIS image'**
+  String get settingsQrisImage;
+
+  /// No description provided for @settingsQrisPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick QRIS image'**
+  String get settingsQrisPick;
+
+  /// No description provided for @settingsQrisClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get settingsQrisClear;
+
+  /// No description provided for @settingsCashierWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow cashier to log waste'**
+  String get settingsCashierWaste;
+
+  /// No description provided for @settingsCashierProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Include profit in cashier summary'**
+  String get settingsCashierProfit;
+
+  /// No description provided for @settingsDiscountPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount presets'**
+  String get settingsDiscountPresets;
+
+  /// No description provided for @discountPresetAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add preset'**
+  String get discountPresetAdd;
+
+  /// No description provided for @discountPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get discountPresetName;
+
+  /// No description provided for @discountPresetPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent (%)'**
+  String get discountPresetPercent;
+
+  /// No description provided for @discountPresetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Rupiah'**
+  String get discountPresetAmount;
+
+  /// No description provided for @discountPresetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs owner PIN'**
+  String get discountPresetPin;
+
+  /// No description provided for @discountPresetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount presets'**
+  String get discountPresetsTitle;
+
+  /// No description provided for @discountApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Use preset'**
+  String get discountApply;
+
+  /// No description provided for @discountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No preset'**
+  String get discountNone;
+
+  /// No description provided for @favoritesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favoritesOnly;
+
+  /// No description provided for @favoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as favorite'**
+  String get favoriteAdd;
+
+  /// No description provided for @favoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove favorite'**
+  String get favoriteRemove;
 }
 
 class _AppLocalizationsDelegate

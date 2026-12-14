@@ -27,6 +27,8 @@ import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/pos/start_shift_dialog.dart';
 import '../widgets/data_sync_banner.dart';
+import '../models/discount_preset.dart';
+import '../widgets/security/owner_pin_dialog.dart';
 import 'cashier_closing_screen.dart';
 import 'pos_transaction_list_screen.dart';
 import '../config/app_flavor_config.dart';
@@ -39,7 +41,6 @@ import 'add_product_screen.dart';
 import '../widgets/pos/product_variant_dialog.dart';
 import '../widgets/pos/product_addon_dialog.dart';
 import '../widgets/shell/shell_models.dart';
-import '../widgets/security/owner_pin_dialog.dart';
 
 class POSScreen extends ConsumerStatefulWidget {
   const POSScreen({super.key});
@@ -597,6 +598,22 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     if (paymentMethod == null) return; // User cancelled
     if (!mounted) return;
 
+    // QRIS ditampilkan penuh sebelum pelanggan membayar.
+    if (paymentMethod == PaymentMethod.eWallet ||
+        paymentMethod == PaymentMethod.transfer) {
+      await _showQrisIfAvailable();
+      if (!mounted) return;
+    }
+
+    // Nomor referensi opsional untuk pembayaran non-tunai.
+    String? paymentReference;
+    if (paymentMethod != PaymentMethod.cash) {
+      final reference = await _askPaymentReference();
+      if (reference == null) return; // Dibatalkan
+      paymentReference = reference.trim().isEmpty ? null : reference.trim();
+    }
+
+    if (!mounted) return;
     // Ambil provider inventori lebih dulu: HPP per item disalin ke transaksi
     // agar laporan historis tidak berubah saat harga bahan berubah.
     InventoryProvider? inventoryProvider;
@@ -631,7 +648,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       taxRate: _taxRate / 100,
       discount: _discount,
       paymentMethod: paymentMethod,
-    );
+    ).copyWith(paymentReference: paymentReference);
 
     // Baris yang stoknya sudah terpotong, untuk dikembalikan bila penyimpanan
     // transaksi gagal di tengah jalan.
@@ -803,6 +820,70 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             'Failed to cancel transaction',
       );
     }
+  }
+
+  /// Tampilkan gambar QRIS layar penuh bila pemilik sudah mengunggahnya.
+  Future<void> _showQrisIfAvailable() async {
+    final settings = ref.read(settingsProvider);
+    if (settings.qrisImagePath.isEmpty) return;
+    final file = File(settings.qrisImagePath);
+    if (!file.existsSync()) return;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppBar(
+              automaticallyImplyLeading: false,
+              title: Text(AppLocalizations.of(dialogContext)!.qrisShowAction),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(dialogContext),
+                ),
+              ],
+            ),
+            Flexible(
+              child: InteractiveViewer(
+                child: Image.file(file, fit: BoxFit.contain),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Nomor referensi opsional. Mengembalikan null bila dialog dibatalkan.
+  Future<String?> _askPaymentReference() async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.paymentReferenceLabel),
+        content: TextField(
+          key: const Key('payment-reference-field'),
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n.paymentReferenceHint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
   }
 
   Future<PaymentMethod?> _showPaymentMethodDialog() async {
@@ -1822,8 +1903,25 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     StateSetter? setSheetState,
   }) {
     void refreshSheet() => setSheetState?.call(() {});
+    final settings = ref.read(settingsProvider);
+    final discountPresets = DiscountPreset.decode(settings.discountPresets);
 
     return POSCart(
+      discountPresets: discountPresets,
+      onDiscountPreset: (preset, amount) async {
+        if (preset.requiresPin) {
+          final approved = await confirmOwnerPin(
+            context,
+            title: AppLocalizations.of(context)!.discountPresetsTitle,
+            description: preset.label,
+          );
+          if (!approved) return;
+        }
+        setState(() {
+          _discount = amount;
+        });
+        refreshSheet();
+      },
       width: width,
       checkoutEnabled: checkoutEnabled,
       onShiftRequired: onCheckout ?? _processTransaction,

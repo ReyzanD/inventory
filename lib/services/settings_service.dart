@@ -47,6 +47,7 @@ class SettingsService {
   static const String _keyPrinterName = 'printerName';
   static const String _keyPaperWidthMm = 'paperWidthMm';
   static const String _keyDiscountPresets = 'discountPresets';
+  static const String _keyFavoriteProductIds = 'favoriteProductIds';
 
   /// Memuat settings dari SharedPreferences
   Future<AppSettings> loadSettings() async {
@@ -98,6 +99,7 @@ class SettingsService {
         printerName: prefs.getString(_keyPrinterName) ?? '',
         paperWidthMm: prefs.getInt(_keyPaperWidthMm) ?? 58,
         discountPresets: prefs.getString(_keyDiscountPresets) ?? '',
+        favoriteProductIds: prefs.getString(_keyFavoriteProductIds) ?? '',
       );
 
       if (settings.ownerPin.isNotEmpty &&
@@ -242,6 +244,10 @@ class SettingsService {
       await prefs.setString(
         _keyDiscountPresets,
         map['discountPresets'] as String,
+      );
+      await prefs.setString(
+        _keyFavoriteProductIds,
+        map['favoriteProductIds'] as String,
       );
 
       LoggingService.info('Settings saved successfully');

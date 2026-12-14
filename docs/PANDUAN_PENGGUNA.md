@@ -205,6 +205,43 @@ Di HP kasir, tombol ini hanya bisa dipakai bila pemilik mengaktifkannya di
 **Pengaturan**. Catatan limbah ikut terkirim di file shift dan diterapkan satu
 kali di HP pemilik.
 
+### Mencetak atau membagikan struk
+
+Setelah transaksi selesai, dialog struk punya dua tombol:
+
+- **Cetak struk** — membuka dialog cetak sistem (USB, printer jaringan, atau
+  simpan sebagai PDF).
+- **Bagikan struk** — mengirim struk PDF lewat WhatsApp, email, atau aplikasi
+  lain.
+
+Header dan footer struk diatur pemilik di **Pengaturan → Struk dan Printer**,
+begitu juga lebar kertas (58 mm atau 80 mm). Kalau printer gagal, penjualan
+tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
+
+> Cetak langsung ke printer Bluetooth belum disertakan di versi ini. Pakai
+> dialog cetak sistem atau bagikan PDF dulu.
+
+### Nomor referensi dan QRIS
+
+- Untuk **Transfer**, **E-Wallet**, dan **Kartu**, aplikasi menanyakan **nomor
+  referensi** (opsional). Nomor ini tersimpan di transaksi, ikut di file shift,
+  dan tercetak di struk.
+- Kalau pemilik mengunggah gambar QRIS di **Pengaturan → Struk dan Printer**,
+  gambar itu tampil layar penuh saat kasir memilih **E-Wallet** atau
+  **Transfer**, supaya pembeli bisa langsung memindai.
+- Rekap shift dan riwayat shift menampilkan total per metode pembayaran, jadi
+  pemilik bisa mencocokkan dengan mutasi bank atau e-wallet.
+
+### Diskon cepat dan favorit
+
+- Pemilik dapat membuat **preset diskon** (persen atau rupiah, dan pilihan
+  "perlu PIN pemilik") di **Pengaturan**.
+- Preset muncul sebagai tombol kecil di keranjang POS. Kasir cukup menekan
+  tombolnya, tanpa mengetik nominal.
+- Produk **favorit** tampil lebih dulu di POS. Daftar favorit disimpan di
+  pengaturan perangkat.
+- Tab **kategori** di atas daftar produk menyaring produk dengan satu ketukan.
+
 ### Mencatat pengeluaran mendadak dari kasir
 
 Kalau uang kas dipakai membeli sesuatu di luar alur restock (misalnya beli es

@@ -22,7 +22,7 @@ whoever builds and maintains the app.
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.6.0` (`version: 1.6.0+9` in `pubspec.yaml`) |
+| Version | `1.7.0` (`version: 1.7.0+10` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

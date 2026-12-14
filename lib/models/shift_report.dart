@@ -25,6 +25,9 @@ class ShiftReport {
   final double cogs;
   final double grossProfit;
 
+  /// Harga pokok limbah shift ini, dipisahkan dari HPP penjualan.
+  final double wasteTotal;
+
   /// Total penjualan per metode pembayaran, dengan nama enum sebagai kunci.
   final Map<String, double> paymentBreakdown;
 
@@ -43,6 +46,7 @@ class ShiftReport {
     required this.countedCash,
     required this.cogs,
     required this.grossProfit,
+    this.wasteTotal = 0,
     this.paymentBreakdown = const {},
   });
 
@@ -70,6 +74,7 @@ class ShiftReport {
       'countedCash': countedCash,
       'cogs': cogs,
       'grossProfit': grossProfit,
+      'wasteTotal': wasteTotal,
       'paymentBreakdown': paymentBreakdown.isEmpty
           ? null
           : jsonEncode(paymentBreakdown),
@@ -96,6 +101,7 @@ class ShiftReport {
       countedCash: TypeConverter.toDouble(map['countedCash']),
       cogs: TypeConverter.toDouble(map['cogs']),
       grossProfit: TypeConverter.toDouble(map['grossProfit']),
+      wasteTotal: TypeConverter.toDouble(map['wasteTotal']),
       paymentBreakdown: _decodeBreakdown(map['paymentBreakdown']),
     );
   }

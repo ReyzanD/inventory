@@ -35,6 +35,7 @@ import '../widgets/shell/app_top_bar.dart';
 import '../widgets/shell/global_search_dialog.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/audit_failure_banner.dart';
+import '../widgets/data_sync_banner.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../config/app_flavor_config.dart';
 import '../utils/profit_target.dart';
@@ -387,6 +388,7 @@ class _ResponsiveDashboardScreenState
     final content = Column(
       children: [
         const AuditFailureBanner(),
+        const DataSyncBanner(),
         Expanded(child: current.screen),
       ],
     );

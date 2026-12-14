@@ -1,0 +1,66 @@
+# BonInv 1.7.0 — Catatan Rilis
+
+Rilis ini menambah pembatalan penjualan yang aman (void/refund), catatan limbah,
+dan serah-terima data yang lebih kuat. Semua data lama tetap bisa dibuka.
+
+**Data lama aman.** Skema database naik dari 21 ke 24. Migrasi hanya menambah
+kolom dan tabel baru; backup, file `data_toko`, dan file `shift_*.json` lama
+tetap bisa diimpor.
+
+## Yang berubah
+
+### Void dan refund (bukan hapus)
+
+- **Void** membatalkan seluruh penjualan; **Refund** mengembalikan sebagian
+  barang. Transaksi aslinya tetap tersimpan.
+- Alasan wajib diisi (pilihan cepat atau teks bebas), beserta waktu dan pelaku.
+- Stok dikembalikan satu kali. Refund kedua untuk barang yang sama ditolak.
+- Laporan, dashboard, rekap shift, dan **uang kas seharusnya** ikut menyesuaikan:
+  void bernilai nol, refund mengurangi total, dan refund tunai mengurangi uang
+  laci.
+- Di HP kasir, void/refund meminta **PIN pemilik**. **Hapus permanen** masih ada,
+  tetapi hanya untuk pemilik dan ditampilkan sebagai pilihan kedua.
+- Void/refund ikut di file shift dan diterapkan satu kali saat pemilik mengimpor
+  ulang.
+
+### Limbah
+
+- Menu **Stok → Catat limbah**: pilih barang, jumlah, alasan (tumpah,
+  kedaluwarsa, rusak, konsumsi staf, lainnya), dan catatan.
+- Harga pokok disalin saat kejadian dicatat, jadi laporan lama tidak berubah.
+- Limbah tampil sebagai baris terpisah di **Laporan Laba Rugi** dan tidak
+  dicampur ke HPP penjualan.
+- Kasir hanya bisa mencatat limbah bila pemilik mengizinkan di Pengaturan.
+- Catatan limbah ikut di file shift dan diterapkan satu kali per catatan.
+
+### Ringkasan harian
+
+- Saat tutup shift, aplikasi menyimpan file laporan lebih dulu, lalu menawarkan
+  **Bagikan ringkasan**: teks singkat siap WhatsApp berisi tanggal, penjualan,
+  jumlah transaksi, selisih kas, tiga produk terlaris, jumlah stok menipis, dan
+  total limbah.
+- Laba hanya disertakan bila pemilik mengaktifkan opsi tersebut.
+
+### Waktu sinkron data toko
+
+- Setelah file `data_toko` diimpor, waktu impor disimpan.
+- Perangkat kasir menampilkan **Data terakhir disinkronkan** dan memberi
+  peringatan bila data lebih tua dari batas jam di Pengaturan (bawaan 24 jam).
+
+## Migrasi
+
+| Versi | Perubahan |
+|---|---|
+| 22 | Kolom status, void, refund, dan referensi pembayaran pada `pos_transactions` |
+| 23 | Tabel `waste_events` |
+| 24 | Kolom `wasteTotal` pada `shift_reports` |
+
+## Pengujian
+
+- `test/transaction_adjustment_test.dart` — void, refund sebagian, refund
+  setelah ganti hari, refund ganda ditolak, total laporan, file shift.
+- `test/waste_logging_test.dart` — harga pokok tersalin, total per periode,
+  impor ulang satu kali.
+- `test/migration_v24_test.dart` — database v21 naik ke v24.
+
+`flutter analyze` bersih dan seluruh test lulus.

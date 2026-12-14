@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../services/local_database_service.dart';
+import '../services/waste_service.dart';
 import '../services/financial_service.dart';
 import '../services/financial_csv_export_service.dart';
 import '../services/financial_pdf_service.dart';
@@ -166,6 +167,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
           expenseService: expenseService,
           productLoader: () => _databaseService.getAllProducts(),
           inventoryLoader: () => _databaseService.getAllInventoryItems(),
+          wasteLoader: () => WasteService().getAll(),
         );
       });
 

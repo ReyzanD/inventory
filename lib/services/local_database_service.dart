@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 21;
+  static const int databaseVersion = 24;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -31,6 +31,7 @@ class LocalDatabaseService {
   static const String tableSuppliers = "suppliers";
   static const String tableShiftReports = "shift_reports";
   static const String tableStockAdjustments = "stock_adjustments";
+  static const String tableWasteEvents = "waste_events";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -287,7 +288,17 @@ class LocalDatabaseService {
         discount REAL NOT NULL,
         total REAL NOT NULL,
         paymentMethod INTEGER NOT NULL DEFAULT 0,
-        transactionDate INTEGER NOT NULL
+        transactionDate INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'completed',
+        voidReason TEXT,
+        voidAt INTEGER,
+        voidBy TEXT,
+        refundLines TEXT,
+        refundReason TEXT,
+        refundAt INTEGER,
+        refundBy TEXT,
+        refundAmount REAL NOT NULL DEFAULT 0,
+        paymentReference TEXT
       )
     ''');
 
@@ -392,6 +403,7 @@ class LocalDatabaseService {
         countedCash REAL NOT NULL DEFAULT 0,
         cogs REAL NOT NULL DEFAULT 0,
         grossProfit REAL NOT NULL DEFAULT 0,
+        wasteTotal REAL NOT NULL DEFAULT 0,
         paymentBreakdown TEXT
       )
     ''');
@@ -413,6 +425,26 @@ class LocalDatabaseService {
     await db.execute('''
       CREATE INDEX idx_stock_adjustments_applied
       ON $tableStockAdjustments(appliedAt)
+    ''');
+
+    // Limbah (tumpah, kedaluwarsa, rusak) dicatat terpisah dari HPP.
+    await db.execute('''
+      CREATE TABLE $tableWasteEvents (
+        id TEXT PRIMARY KEY,
+        inventoryItemId TEXT NOT NULL,
+        itemName TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        unit TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        note TEXT,
+        unitCost REAL NOT NULL DEFAULT 0,
+        createdAt INTEGER NOT NULL,
+        recordedBy TEXT,
+        appliedAt INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_waste_events_createdAt ON $tableWasteEvents(createdAt)
     ''');
 
     // Create indexes for expenses
@@ -969,6 +1001,84 @@ class LocalDatabaseService {
         CREATE INDEX IF NOT EXISTS idx_stock_adjustments_applied
         ON $tableStockAdjustments(appliedAt)
       ''');
+    }
+    if (oldVersion < 22) {
+      // Void dan refund menyimpan transaksi aslinya. Kolom baru semuanya
+      // nullable sehingga transaksi lama otomatis dianggap selesai.
+      final posTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tablePosTransactions],
+      );
+      if (posTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN status TEXT NOT NULL DEFAULT \'completed\'',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN voidReason TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN voidAt INTEGER',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN voidBy TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN refundLines TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN refundReason TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN refundAt INTEGER',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN refundBy TEXT',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN refundAmount REAL NOT NULL DEFAULT 0',
+        );
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN paymentReference TEXT',
+        );
+        await db.execute('''
+          CREATE INDEX IF NOT EXISTS idx_pos_transactions_status
+          ON $tablePosTransactions(status)
+        ''');
+      }
+    }
+    if (oldVersion < 23) {
+      // Limbah (tumpah, kedaluwarsa, rusak) dicatat terpisah dari HPP.
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableWasteEvents (
+          id TEXT PRIMARY KEY,
+          inventoryItemId TEXT NOT NULL,
+          itemName TEXT NOT NULL,
+          quantity REAL NOT NULL,
+          unit TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          note TEXT,
+          unitCost REAL NOT NULL DEFAULT 0,
+          createdAt INTEGER NOT NULL,
+          recordedBy TEXT,
+          appliedAt INTEGER
+        )
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_waste_events_createdAt
+        ON $tableWasteEvents(createdAt)
+      ''');
+    }
+    if (oldVersion < 24) {
+      // Total harga pokok limbah pada rekap shift.
+      final shiftTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableShiftReports],
+      );
+      if (shiftTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableShiftReports ADD COLUMN wasteTotal REAL NOT NULL DEFAULT 0',
+        );
+      }
     }
   }
 

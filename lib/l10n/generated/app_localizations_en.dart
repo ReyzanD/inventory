@@ -2541,4 +2541,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financialActivePeriodSummary => 'Active period';
+
+  @override
+  String get shiftSummaryHeader => 'BonInv Daily Summary';
+
+  @override
+  String get shiftSummaryDate => 'Date';
+
+  @override
+  String get shiftSummarySales => 'Sales';
+
+  @override
+  String get shiftSummaryTransactions => 'Transactions';
+
+  @override
+  String get shiftSummaryCashDifference => 'Cash difference';
+
+  @override
+  String get shiftSummaryTopProducts => 'Top products';
+
+  @override
+  String get shiftSummaryLowStock => 'Low stock';
+
+  @override
+  String get shiftSummaryWaste => 'Waste';
+
+  @override
+  String get shiftSummaryProfit => 'Gross profit';
+
+  @override
+  String get shiftShareSummary => 'Share summary';
+
+  @override
+  String get voidAction => 'Void';
+
+  @override
+  String get refundAction => 'Refund';
+
+  @override
+  String get voidSaleTitle => 'Void this sale?';
+
+  @override
+  String get refundSaleTitle => 'Partial refund';
+
+  @override
+  String get voidReasonLabel => 'Reason';
+
+  @override
+  String get voidReasonRequired => 'A reason is required';
+
+  @override
+  String get voidConfirm => 'Void sale';
+
+  @override
+  String get refundConfirm => 'Process refund';
+
+  @override
+  String get voidSuccess => 'Sale voided';
+
+  @override
+  String get refundSuccess => 'Refund saved';
+
+  @override
+  String get voidRefundApproval => 'Owner approval needed';
+
+  @override
+  String get reasonWrongItem => 'Wrong entry';
+
+  @override
+  String get reasonCustomerCancel => 'Customer cancelled';
+
+  @override
+  String get reasonDamagedItem => 'Damaged item';
+
+  @override
+  String get reasonDuplicate => 'Duplicate sale';
+
+  @override
+  String get reasonOther => 'Other';
+
+  @override
+  String get wasteAction => 'Log waste';
+
+  @override
+  String get wasteTitle => 'Log waste';
+
+  @override
+  String get wasteItemLabel => 'Item';
+
+  @override
+  String get wasteQuantityLabel => 'Quantity';
+
+  @override
+  String get wasteReasonLabel => 'Reason';
+
+  @override
+  String get wasteNoteLabel => 'Note (optional)';
+
+  @override
+  String get wasteReasonSpilled => 'Spilled';
+
+  @override
+  String get wasteReasonExpired => 'Expired';
+
+  @override
+  String get wasteReasonDamaged => 'Damaged';
+
+  @override
+  String get wasteReasonStaffMeal => 'Staff meal';
+
+  @override
+  String get wasteReasonOther => 'Other';
+
+  @override
+  String get wasteSaved => 'Waste logged';
+
+  @override
+  String get wasteReportTitle => 'Waste';
+
+  @override
+  String get wasteEmpty => 'No waste records yet';
+
+  @override
+  String get dataLastSynced => 'Data last synced';
+
+  @override
+  String get dataNeverSynced => 'Store data has not been imported';
+
+  @override
+  String get dataStaleWarning =>
+      'Store data is old. Import a new store file from the owner.';
+
+  @override
+  String get statusVoided => 'Voided';
+
+  @override
+  String get statusRefunded => 'Partially refunded';
 }

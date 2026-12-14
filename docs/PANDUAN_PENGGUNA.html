@@ -157,6 +157,38 @@
 <li>Stok bahan langsung berkurang sesuai komponen produk. Cek di menu &lt;strong&gt;Stok&lt;/strong&gt;.</li>
 </ul>
 <p>Riwayat penjualan shift bisa dilihat kapan saja di menu &lt;strong&gt;Riwayat Transaksi&lt;/strong&gt;.</p>
+<h3>Membatalkan (void) atau me-refund penjualan</h3>
+<p>Transaksi yang salah tidak perlu dihapus. Buka &lt;strong&gt;Daftar Transaksi POS&lt;/strong&gt;, tekan</p>
+<p>menu titik tiga pada transaksi, lalu pilih:</p>
+<ul>
+<li>&lt;strong&gt;Void&lt;/strong&gt; — membatalkan seluruh penjualan. Barang kembali ke stok.</li>
+<li>&lt;strong&gt;Refund&lt;/strong&gt; — mengembalikan sebagian barang. Pilih barang dan jumlahnya; hanya</li>
+</ul>
+<p>sisa yang belum di-refund yang bisa dipilih.</p>
+<p>Isi &lt;strong&gt;alasan&lt;/strong&gt; (pilih salah satu pilihan atau tulis sendiri), lalu tekan tombol</p>
+<p>konfirmasi. Di HP kasir, pemilik harus memasukkan PIN lebih dulu.</p>
+<p>Transaksi asli tetap tersimpan dengan tanda &lt;strong&gt;VOID&lt;/strong&gt; atau &lt;strong&gt;REFUND&lt;/strong&gt;, beserta</p>
+<p>alasan, waktu, dan siapa yang melakukannya. Laporan, rekap shift, dan uang kas</p>
+<p>seharusnya otomatis ikut menyesuaikan: refund tunai mengurangi uang di laci.</p>
+<p>&lt;strong&gt;Hapus permanen&lt;/strong&gt; tetap ada di menu yang sama, tetapi hanya untuk pemilik dan</p>
+<p>butuh PIN. Pakai hanya untuk data uji, bukan untuk pembatalan biasa.</p>
+<h3>Mencatat limbah (tumpah, kedaluwarsa, rusak)</h3>
+<p>Di menu &lt;strong&gt;Stok&lt;/strong&gt;, tekan &lt;strong&gt;Catat limbah&lt;/strong&gt;.</p>
+<ul>
+<li>Pilih barang.</li>
+<li>Isi jumlah yang terbuang.</li>
+<li>Pilih alasan: &lt;strong&gt;Tumpah&lt;/strong&gt;, &lt;strong&gt;Kedaluwarsa&lt;/strong&gt;, &lt;strong&gt;Rusak&lt;/strong&gt;, &lt;strong&gt;Konsumsi staf&lt;/strong&gt;, atau</li>
+</ul>
+<p>&lt;strong&gt;Lainnya&lt;/strong&gt;.</p>
+<ul>
+<li>Tambahkan catatan bila perlu, lalu tekan &lt;strong&gt;Simpan&lt;/strong&gt;.</li>
+</ul>
+<p>Stok langsung berkurang. Harga pokok saat itu disalin ke catatan, jadi laporan</p>
+<p>lama tidak berubah ketika harga bahan naik. Total limbah muncul sebagai baris</p>
+<p>terpisah di &lt;strong&gt;Laporan Laba Rugi&lt;/strong&gt;, tidak dicampur ke HPP penjualan.</p>
+<p>Di HP kasir, tombol ini hanya bisa dipakai bila pemilik mengaktifkannya di</p>
+<p>&lt;strong&gt;Pengaturan&lt;/strong&gt;. Catatan limbah ikut terkirim di file shift dan diterapkan satu</p>
+<p>kali di HP pemilik.</p>
 <h3>Mencatat pengeluaran mendadak dari kasir</h3>
 <p>Kalau uang kas dipakai membeli sesuatu di luar alur restock (misalnya beli es</p>
 <p>batu, gas, atau plastik), catat supaya uangnya tidak terlihat hilang:</p>
@@ -204,6 +236,12 @@
 <li>Cocokkan *uang kas seharusnya* dengan uang fisik di kasir, lalu tekan</li>
 </ul>
 <p>&lt;strong&gt;Tutup Shift&lt;/strong&gt;. Transaksi berikutnya dihitung sebagai shift baru.</p>
+<p>Setelah shift ditutup, aplikasi menyimpan file laporan lebih dulu, lalu</p>
+<p>menawarkan dua tombol: &lt;strong&gt;Bagikan file&lt;/strong&gt; (untuk pemilik) dan **Bagikan</p>
+<p>ringkasan** (teks singkat untuk WhatsApp: tanggal, penjualan, jumlah transaksi,</p>
+<p>selisih kas, tiga produk terlaris, jumlah stok menipis, dan total limbah). Teks</p>
+<p>ringkasan di HP kasir tidak memuat laba, kecuali pemilik mengaktifkan</p>
+<p>&lt;strong&gt;sertakan laba di ringkasan kasir&lt;/strong&gt;.</p>
 <p>&gt; Kirim laporan &lt;strong&gt;sebelum&lt;/strong&gt; menutup shift. Kalau lupa, transaksi tetap tersimpan</p>
 <p>&gt; dan bisa dibagikan lagi dari menu Tutup Kasir selama shift belum ditutup.</p>
 <hr>
@@ -223,6 +261,10 @@
 </ul>
 <p>Mengimpor file yang sama dua kali aman — transaksi yang sudah ada dilewati dan</p>
 <p>dilaporkan sebagai *dilewati (sudah ada)*; stok tidak berkurang dua kali.</p>
+<p>Kalau kasir melakukan &lt;strong&gt;void&lt;/strong&gt; atau &lt;strong&gt;refund&lt;/strong&gt; setelah transaksi sudah pernah</p>
+<p>diimpor, impor ulang file shift akan memperbarui status transaksi itu dan</p>
+<p>mengembalikan stoknya satu kali. Catatan &lt;strong&gt;limbah&lt;/strong&gt; dari kasir juga ikut masuk</p>
+<p>satu kali per catatan.</p>
 <hr>
 <h2>10. Mengembalikan HP ke Mode Pemilik</h2>
 <p>Kalau HP kasir harus dipakai pemilik (misalnya toko tutup atau kasir pulang):</p>

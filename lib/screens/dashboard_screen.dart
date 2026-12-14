@@ -8,6 +8,7 @@ import '../widgets/dashboard_chart.dart';
 import '../services/analytics_service.dart';
 import '../services/financial_service.dart';
 import '../services/local_database_service.dart';
+import '../services/waste_service.dart';
 import '../services/profit_target_service.dart';
 import '../utils/profit_target.dart';
 import '../widgets/financial/profit_target_card.dart';
@@ -116,6 +117,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
               expenseService: await databaseService!.expenseService,
               productLoader: () => databaseService!.getAllProducts(),
               inventoryLoader: () => databaseService!.getAllInventoryItems(),
+              wasteLoader: () => WasteService().getAll(),
             );
           }();
       // Dashboard ini merangkum kondisi hari ini, jadi HPP dan laba kotor

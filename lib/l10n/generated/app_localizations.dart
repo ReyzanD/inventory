@@ -4801,6 +4801,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Active period'**
   String get financialActivePeriodSummary;
+
+  /// No description provided for @shiftSummaryHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'BonInv Daily Summary'**
+  String get shiftSummaryHeader;
+
+  /// No description provided for @shiftSummaryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get shiftSummaryDate;
+
+  /// No description provided for @shiftSummarySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get shiftSummarySales;
+
+  /// No description provided for @shiftSummaryTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get shiftSummaryTransactions;
+
+  /// No description provided for @shiftSummaryCashDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash difference'**
+  String get shiftSummaryCashDifference;
+
+  /// No description provided for @shiftSummaryTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Top products'**
+  String get shiftSummaryTopProducts;
+
+  /// No description provided for @shiftSummaryLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get shiftSummaryLowStock;
+
+  /// No description provided for @shiftSummaryWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get shiftSummaryWaste;
+
+  /// No description provided for @shiftSummaryProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get shiftSummaryProfit;
+
+  /// No description provided for @shiftShareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Share summary'**
+  String get shiftShareSummary;
+
+  /// No description provided for @voidAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get voidAction;
+
+  /// No description provided for @refundAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get refundAction;
+
+  /// No description provided for @voidSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void this sale?'**
+  String get voidSaleTitle;
+
+  /// No description provided for @refundSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial refund'**
+  String get refundSaleTitle;
+
+  /// No description provided for @voidReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get voidReasonLabel;
+
+  /// No description provided for @voidReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A reason is required'**
+  String get voidReasonRequired;
+
+  /// No description provided for @voidConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Void sale'**
+  String get voidConfirm;
+
+  /// No description provided for @refundConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Process refund'**
+  String get refundConfirm;
+
+  /// No description provided for @voidSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale voided'**
+  String get voidSuccess;
+
+  /// No description provided for @refundSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund saved'**
+  String get refundSuccess;
+
+  /// No description provided for @voidRefundApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner approval needed'**
+  String get voidRefundApproval;
+
+  /// No description provided for @reasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong entry'**
+  String get reasonWrongItem;
+
+  /// No description provided for @reasonCustomerCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer cancelled'**
+  String get reasonCustomerCancel;
+
+  /// No description provided for @reasonDamagedItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged item'**
+  String get reasonDamagedItem;
+
+  /// No description provided for @reasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate sale'**
+  String get reasonDuplicate;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reasonOther;
+
+  /// No description provided for @wasteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log waste'**
+  String get wasteAction;
+
+  /// No description provided for @wasteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log waste'**
+  String get wasteTitle;
+
+  /// No description provided for @wasteItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get wasteItemLabel;
+
+  /// No description provided for @wasteQuantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get wasteQuantityLabel;
+
+  /// No description provided for @wasteReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get wasteReasonLabel;
+
+  /// No description provided for @wasteNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get wasteNoteLabel;
+
+  /// No description provided for @wasteReasonSpilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Spilled'**
+  String get wasteReasonSpilled;
+
+  /// No description provided for @wasteReasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get wasteReasonExpired;
+
+  /// No description provided for @wasteReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get wasteReasonDamaged;
+
+  /// No description provided for @wasteReasonStaffMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff meal'**
+  String get wasteReasonStaffMeal;
+
+  /// No description provided for @wasteReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get wasteReasonOther;
+
+  /// No description provided for @wasteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste logged'**
+  String get wasteSaved;
+
+  /// No description provided for @wasteReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get wasteReportTitle;
+
+  /// No description provided for @wasteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No waste records yet'**
+  String get wasteEmpty;
+
+  /// No description provided for @dataLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Data last synced'**
+  String get dataLastSynced;
+
+  /// No description provided for @dataNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Store data has not been imported'**
+  String get dataNeverSynced;
+
+  /// No description provided for @dataStaleWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Store data is old. Import a new store file from the owner.'**
+  String get dataStaleWarning;
+
+  /// No description provided for @statusVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get statusVoided;
+
+  /// No description provided for @statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially refunded'**
+  String get statusRefunded;
 }
 
 class _AppLocalizationsDelegate

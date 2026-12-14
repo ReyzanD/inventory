@@ -11,22 +11,18 @@ class PosTransactionDatabaseService {
   /// Insert a new POS transaction with its items
   Future<void> insertPosTransaction(PosTransaction transaction) async {
     await _database.transaction((txn) async {
-      // Insert transaction
       await txn.insert(
         LocalDatabaseService.tablePosTransactions,
-        {
-          'id': transaction.id,
-          'subtotal': transaction.subtotal,
-          'tax': transaction.tax,
-          'discount': transaction.discount,
-          'total': transaction.total,
-          'paymentMethod': transaction.paymentMethod.index,
-          'transactionDate': transaction.transactionDate.millisecondsSinceEpoch,
-        },
+        _transactionRow(transaction),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-      // Insert transaction items
+      // Ganti item lama bila transaksi ini sudah ada (impor ulang).
+      await txn.delete(
+        LocalDatabaseService.tablePosTransactionItems,
+        where: 'transactionId = ?',
+        whereArgs: [transaction.id],
+      );
       for (final item in transaction.items) {
         await txn.insert(LocalDatabaseService.tablePosTransactionItems, {
           'transactionId': transaction.id,
@@ -49,70 +45,66 @@ class PosTransactionDatabaseService {
     });
   }
 
+  Map<String, dynamic> _transactionRow(PosTransaction transaction) => {
+    'id': transaction.id,
+    'subtotal': transaction.subtotal,
+    'tax': transaction.tax,
+    'discount': transaction.discount,
+    'total': transaction.total,
+    'paymentMethod': transaction.paymentMethod.index,
+    'transactionDate': transaction.transactionDate.millisecondsSinceEpoch,
+    'status': transaction.status.name,
+    'voidReason': transaction.voidReason,
+    'voidAt': transaction.voidAt?.millisecondsSinceEpoch,
+    'voidBy': transaction.voidBy,
+    'refundLines': transaction.refundLines.isEmpty
+        ? null
+        : transaction.refundLinesJson,
+    'refundReason': transaction.refundReason,
+    'refundAt': transaction.refundAt?.millisecondsSinceEpoch,
+    'refundBy': transaction.refundBy,
+    'refundAmount': transaction.refundAmount,
+    'paymentReference': transaction.paymentReference,
+  };
+
+  /// Simpan perubahan status (void/refund) tanpa menyentuh item.
+  Future<void> updateTransactionStatus(PosTransaction transaction) async {
+    await _database.update(
+      LocalDatabaseService.tablePosTransactions,
+      {
+        'status': transaction.status.name,
+        'voidReason': transaction.voidReason,
+        'voidAt': transaction.voidAt?.millisecondsSinceEpoch,
+        'voidBy': transaction.voidBy,
+        'refundLines': transaction.refundLines.isEmpty
+            ? null
+            : transaction.refundLinesJson,
+        'refundReason': transaction.refundReason,
+        'refundAt': transaction.refundAt?.millisecondsSinceEpoch,
+        'refundBy': transaction.refundBy,
+        'refundAmount': transaction.refundAmount,
+      },
+      where: 'id = ?',
+      whereArgs: [transaction.id],
+    );
+  }
+
+  Future<void> updatePaymentReference(String id, String? reference) async {
+    await _database.update(
+      LocalDatabaseService.tablePosTransactions,
+      {'paymentReference': reference},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   /// Get all POS transactions
   Future<List<PosTransaction>> getAllPosTransactions() async {
-    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+    final rows = await _database.query(
       LocalDatabaseService.tablePosTransactions,
       orderBy: 'transactionDate DESC',
     );
-
-    final List<PosTransaction> transactions = [];
-
-    for (final transactionMap in transactionMaps) {
-      final transactionId = transactionMap['id'] as String;
-
-      // Get items for this transaction
-      final List<Map<String, dynamic>> itemMaps = await _database.query(
-        LocalDatabaseService.tablePosTransactionItems,
-        where: 'transactionId = ?',
-        whereArgs: [transactionId],
-      );
-
-      final List<PosTransactionItem> items = itemMaps.map((itemMap) {
-        final addOnIdsStr = itemMap['addonIds'] as String?;
-        final addOnNamesStr = itemMap['addonNames'] as String?;
-        final List<String> addOnIds =
-            addOnIdsStr != null && addOnIdsStr.isNotEmpty
-            ? List<String>.from(jsonDecode(addOnIdsStr))
-            : [];
-        final List<String> addOnNames =
-            addOnNamesStr != null && addOnNamesStr.isNotEmpty
-            ? List<String>.from(jsonDecode(addOnNamesStr))
-            : [];
-
-        return PosTransactionItem(
-          productId: itemMap['productId'] as String,
-          productName: itemMap['productName'] as String,
-          quantity: itemMap['quantity'] as int,
-          unitPrice: (itemMap['unitPrice'] as num).toDouble(),
-          totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
-          variantId: itemMap['variantId'] as String?,
-          variantName: itemMap['variantName'] as String?,
-          addOnIds: addOnIds,
-          addOnNames: addOnNames,
-          unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
-        );
-      }).toList();
-
-      transactions.add(
-        PosTransaction(
-          id: transactionId,
-          items: items,
-          subtotal: (transactionMap['subtotal'] as num).toDouble(),
-          tax: (transactionMap['tax'] as num).toDouble(),
-          discount: (transactionMap['discount'] as num).toDouble(),
-          total: (transactionMap['total'] as num).toDouble(),
-          paymentMethod: transactionMap['paymentMethod'] != null
-              ? PaymentMethod.values[transactionMap['paymentMethod'] as int]
-              : PaymentMethod.cash,
-          transactionDate: DateTime.fromMillisecondsSinceEpoch(
-            transactionMap['transactionDate'] as int,
-          ),
-        ),
-      );
-    }
-
-    return transactions;
+    return _hydrate(rows);
   }
 
   /// Get POS transactions by date range
@@ -120,114 +112,128 @@ class PosTransactionDatabaseService {
     DateTime start,
     DateTime end,
   ) async {
-    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+    final rows = await _database.query(
       LocalDatabaseService.tablePosTransactions,
       where: 'transactionDate >= ? AND transactionDate <= ?',
       whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
       orderBy: 'transactionDate DESC',
     );
+    return _hydrate(rows);
+  }
 
-    final List<PosTransaction> transactions = [];
+  /// Ambil item untuk banyak transaksi sekaligus, lalu susun objek transaksi.
+  Future<List<PosTransaction>> _hydrate(
+    List<Map<String, dynamic>> transactionMaps,
+  ) async {
+    if (transactionMaps.isEmpty) return const [];
 
-    for (final transactionMap in transactionMaps) {
-      final transactionId = transactionMap['id'] as String;
+    final ids = transactionMaps.map((row) => row['id'] as String).toList();
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final itemRows = await _database.query(
+      LocalDatabaseService.tablePosTransactionItems,
+      where: 'transactionId IN ($placeholders)',
+      whereArgs: ids,
+    );
 
-      // Get items for this transaction
-      final List<Map<String, dynamic>> itemMaps = await _database.query(
-        LocalDatabaseService.tablePosTransactionItems,
-        where: 'transactionId = ?',
-        whereArgs: [transactionId],
-      );
-
-      final List<PosTransactionItem> items = itemMaps.map((itemMap) {
-        final addOnIdsStr = itemMap['addonIds'] as String?;
-        final addOnNamesStr = itemMap['addonNames'] as String?;
-        final List<String> addOnIds =
-            addOnIdsStr != null && addOnIdsStr.isNotEmpty
-            ? List<String>.from(jsonDecode(addOnIdsStr))
-            : [];
-        final List<String> addOnNames =
-            addOnNamesStr != null && addOnNamesStr.isNotEmpty
-            ? List<String>.from(jsonDecode(addOnNamesStr))
-            : [];
-
-        return PosTransactionItem(
-          productId: itemMap['productId'] as String,
-          productName: itemMap['productName'] as String,
-          quantity: itemMap['quantity'] as int,
-          unitPrice: (itemMap['unitPrice'] as num).toDouble(),
-          totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
-          variantId: itemMap['variantId'] as String?,
-          variantName: itemMap['variantName'] as String?,
-          addOnIds: addOnIds,
-          addOnNames: addOnNames,
-          unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
-        );
-      }).toList();
-
-      transactions.add(
-        PosTransaction(
-          id: transactionId,
-          items: items,
-          subtotal: (transactionMap['subtotal'] as num).toDouble(),
-          tax: (transactionMap['tax'] as num).toDouble(),
-          discount: (transactionMap['discount'] as num).toDouble(),
-          total: (transactionMap['total'] as num).toDouble(),
-          paymentMethod: transactionMap['paymentMethod'] != null
-              ? PaymentMethod.values[transactionMap['paymentMethod'] as int]
-              : PaymentMethod.cash,
-          transactionDate: DateTime.fromMillisecondsSinceEpoch(
-            transactionMap['transactionDate'] as int,
-          ),
-        ),
-      );
+    final itemsByTransaction = <String, List<PosTransactionItem>>{};
+    for (final row in itemRows) {
+      final transactionId = row['transactionId'] as String;
+      (itemsByTransaction[transactionId] ??= []).add(_itemFromRow(row));
     }
 
-    return transactions;
+    return transactionMaps
+        .map(
+          (row) => _transactionFromRow(
+            row,
+            itemsByTransaction[row['id'] as String] ?? const [],
+          ),
+        )
+        .toList();
+  }
+
+  PosTransactionItem _itemFromRow(Map<String, dynamic> row) {
+    final addOnIdsStr = row['addonIds'] as String?;
+    final addOnNamesStr = row['addonNames'] as String?;
+    return PosTransactionItem(
+      productId: row['productId'] as String,
+      productName: row['productName'] as String,
+      quantity: (row['quantity'] as num).toInt(),
+      unitPrice: (row['unitPrice'] as num).toDouble(),
+      totalItemPrice: (row['totalItemPrice'] as num).toDouble(),
+      variantId: row['variantId'] as String?,
+      variantName: row['variantName'] as String?,
+      addOnIds: addOnIdsStr != null && addOnIdsStr.isNotEmpty
+          ? List<String>.from(jsonDecode(addOnIdsStr))
+          : const [],
+      addOnNames: addOnNamesStr != null && addOnNamesStr.isNotEmpty
+          ? List<String>.from(jsonDecode(addOnNamesStr))
+          : const [],
+      unitCogs: (row['unitCogs'] as num?)?.toDouble(),
+    );
+  }
+
+  PosTransaction _transactionFromRow(
+    Map<String, dynamic> row,
+    List<PosTransactionItem> items,
+  ) {
+    final rawRefunds = row['refundLines'] as String?;
+    var refundLines = const <RefundLine>[];
+    if (rawRefunds != null && rawRefunds.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawRefunds);
+        if (decoded is List) {
+          refundLines = decoded
+              .whereType<Map>()
+              .map((line) => RefundLine.fromMap(Map<String, dynamic>.from(line)))
+              .toList();
+        }
+      } catch (_) {
+        refundLines = const [];
+      }
+    }
+
+    int? millis(Object? value) => (value as num?)?.toInt();
+
+    return PosTransaction(
+      id: row['id'] as String,
+      items: items,
+      subtotal: (row['subtotal'] as num).toDouble(),
+      tax: (row['tax'] as num).toDouble(),
+      discount: (row['discount'] as num).toDouble(),
+      total: (row['total'] as num).toDouble(),
+      paymentMethod: row['paymentMethod'] != null
+          ? PaymentMethod.values[row['paymentMethod'] as int]
+          : PaymentMethod.cash,
+      transactionDate: DateTime.fromMillisecondsSinceEpoch(
+        row['transactionDate'] as int,
+      ),
+      status: TransactionStatus.fromName(row['status']),
+      voidReason: row['voidReason'] as String?,
+      voidAt: millis(row['voidAt']) == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis(row['voidAt'])!),
+      voidBy: row['voidBy'] as String?,
+      refundLines: refundLines,
+      refundReason: row['refundReason'] as String?,
+      refundAt: millis(row['refundAt']) == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis(row['refundAt'])!),
+      refundBy: row['refundBy'] as String?,
+      paymentReference: row['paymentReference'] as String?,
+    );
   }
 
   /// Get a POS transaction by ID
   Future<PosTransaction?> getPosTransactionById(String id) async {
-    final List<Map<String, dynamic>> transactionMaps = await _database.query(
+    final rows = await _database.query(
       LocalDatabaseService.tablePosTransactions,
       where: 'id = ?',
       whereArgs: [id],
       limit: 1,
     );
-
-    if (transactionMaps.isEmpty) return null;
-
-    final transactionMap = transactionMaps.first;
-
-    // Get items for this transaction
-    final List<Map<String, dynamic>> itemMaps = await _database.query(
-      LocalDatabaseService.tablePosTransactionItems,
-      where: 'transactionId = ?',
-      whereArgs: [id],
-    );
-
-    final List<PosTransactionItem> items = itemMaps.map((itemMap) {
-      return PosTransactionItem(
-        productId: itemMap['productId'] as String,
-        productName: itemMap['productName'] as String,
-        quantity: itemMap['quantity'] as int,
-        unitPrice: (itemMap['unitPrice'] as num).toDouble(),
-        totalItemPrice: (itemMap['totalItemPrice'] as num).toDouble(),
-        unitCogs: (itemMap['unitCogs'] as num?)?.toDouble(),
-      );
-    }).toList();
-
-    return PosTransaction(
-      id: transactionMap['id'] as String,
-      items: items,
-      subtotal: (transactionMap['subtotal'] as num).toDouble(),
-      tax: (transactionMap['tax'] as num).toDouble(),
-      discount: (transactionMap['discount'] as num).toDouble(),
-      total: (transactionMap['total'] as num).toDouble(),
-      transactionDate: DateTime.fromMillisecondsSinceEpoch(
-        transactionMap['transactionDate'] as int,
-      ),
-    );
+    if (rows.isEmpty) return null;
+    final hydrated = await _hydrate(rows);
+    return hydrated.isEmpty ? null : hydrated.first;
   }
 
   /// Check if a transaction ID already exists
@@ -242,13 +248,11 @@ class PosTransactionDatabaseService {
   /// Delete a POS transaction
   Future<void> deletePosTransaction(String id) async {
     await _database.transaction((txn) async {
-      // Delete items first (foreign key constraint)
       await txn.delete(
         LocalDatabaseService.tablePosTransactionItems,
         where: 'transactionId = ?',
         whereArgs: [id],
       );
-      // Delete transaction
       await txn.delete(
         LocalDatabaseService.tablePosTransactions,
         where: 'id = ?',
@@ -266,8 +270,8 @@ class PosTransactionDatabaseService {
   }
 
   /// Agregasi jumlah unit terjual per productId dalam [days] hari terakhir
-  /// berdasarkan waktu lokal (tanpa loop N+1). Transaksi yang dihapus tidak
-  /// lagi berada di tabel sehingga otomatis tidak ikut terhitung.
+  /// berdasarkan waktu lokal (tanpa loop N+1). Transaksi void tidak dihitung
+  /// dan jumlah refund dikurangkan.
   Future<Map<String, int>> getProductSalesMixLastDays({
     int days = 30,
     DateTime? now,
@@ -277,39 +281,37 @@ class PosTransactionDatabaseService {
         .subtract(Duration(days: days))
         .millisecondsSinceEpoch;
 
-    final rows = await _database.rawQuery(
-      '''
-      SELECT i.productId AS productId, SUM(i.quantity) AS totalQuantity
-      FROM ${LocalDatabaseService.tablePosTransactionItems} i
-      INNER JOIN ${LocalDatabaseService.tablePosTransactions} t
-        ON t.id = i.transactionId
-      WHERE t.transactionDate >= ?
-      GROUP BY i.productId
-      ''',
-      [cutoffMs],
+    final rows = await _database.query(
+      LocalDatabaseService.tablePosTransactions,
+      where:
+          'transactionDate >= ? AND status != ?',
+      whereArgs: [cutoffMs, TransactionStatus.voided.name],
     );
+    if (rows.isEmpty) return {};
 
+    final transactions = await _hydrate(rows);
     final result = <String, int>{};
-    for (final row in rows) {
-      final productId = row['productId'] as String?;
-      final qty = (row['totalQuantity'] as num?)?.toInt() ?? 0;
-      if (productId != null && productId.isNotEmpty && qty > 0) {
-        result[productId] = qty;
+    for (final transaction in transactions) {
+      for (final item in transaction.effectiveItems) {
+        result.update(
+          item.productId,
+          (value) => value + item.quantity,
+          ifAbsent: () => item.quantity,
+        );
       }
     }
+    result.removeWhere((_, quantity) => quantity <= 0);
     return result;
   }
 
   /// Undo a transaction by deleting it
   /// Returns the deleted transaction if found, null otherwise
   Future<PosTransaction?> undoTransaction(String id) async {
-    // Get transaction before deleting
     final transaction = await getPosTransactionById(id);
     if (transaction == null) {
       return null;
     }
 
-    // Delete transaction and its items
     await deletePosTransaction(id);
     return transaction;
   }

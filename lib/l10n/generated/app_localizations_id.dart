@@ -2556,4 +2556,140 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get financialActivePeriodSummary => 'Periode aktif';
+
+  @override
+  String get shiftSummaryHeader => 'Ringkasan Harian BonInv';
+
+  @override
+  String get shiftSummaryDate => 'Tanggal';
+
+  @override
+  String get shiftSummarySales => 'Penjualan';
+
+  @override
+  String get shiftSummaryTransactions => 'Transaksi';
+
+  @override
+  String get shiftSummaryCashDifference => 'Selisih kas';
+
+  @override
+  String get shiftSummaryTopProducts => 'Produk terlaris';
+
+  @override
+  String get shiftSummaryLowStock => 'Stok menipis';
+
+  @override
+  String get shiftSummaryWaste => 'Limbah';
+
+  @override
+  String get shiftSummaryProfit => 'Laba kotor';
+
+  @override
+  String get shiftShareSummary => 'Bagikan ringkasan';
+
+  @override
+  String get voidAction => 'Void';
+
+  @override
+  String get refundAction => 'Refund';
+
+  @override
+  String get voidSaleTitle => 'Void transaksi ini?';
+
+  @override
+  String get refundSaleTitle => 'Refund sebagian barang';
+
+  @override
+  String get voidReasonLabel => 'Alasan';
+
+  @override
+  String get voidReasonRequired => 'Alasan wajib diisi';
+
+  @override
+  String get voidConfirm => 'Void transaksi';
+
+  @override
+  String get refundConfirm => 'Proses refund';
+
+  @override
+  String get voidSuccess => 'Transaksi di-void';
+
+  @override
+  String get refundSuccess => 'Refund disimpan';
+
+  @override
+  String get voidRefundApproval => 'Butuh persetujuan pemilik';
+
+  @override
+  String get reasonWrongItem => 'Salah input';
+
+  @override
+  String get reasonCustomerCancel => 'Pembeli batal';
+
+  @override
+  String get reasonDamagedItem => 'Barang rusak';
+
+  @override
+  String get reasonDuplicate => 'Transaksi ganda';
+
+  @override
+  String get reasonOther => 'Lainnya';
+
+  @override
+  String get wasteAction => 'Catat limbah';
+
+  @override
+  String get wasteTitle => 'Catat limbah';
+
+  @override
+  String get wasteItemLabel => 'Barang';
+
+  @override
+  String get wasteQuantityLabel => 'Jumlah';
+
+  @override
+  String get wasteReasonLabel => 'Alasan';
+
+  @override
+  String get wasteNoteLabel => 'Catatan (opsional)';
+
+  @override
+  String get wasteReasonSpilled => 'Tumpah';
+
+  @override
+  String get wasteReasonExpired => 'Kedaluwarsa';
+
+  @override
+  String get wasteReasonDamaged => 'Rusak';
+
+  @override
+  String get wasteReasonStaffMeal => 'Konsumsi staf';
+
+  @override
+  String get wasteReasonOther => 'Lainnya';
+
+  @override
+  String get wasteSaved => 'Limbah dicatat';
+
+  @override
+  String get wasteReportTitle => 'Limbah';
+
+  @override
+  String get wasteEmpty => 'Belum ada catatan limbah';
+
+  @override
+  String get dataLastSynced => 'Data terakhir disinkronkan';
+
+  @override
+  String get dataNeverSynced => 'Data toko belum pernah diimpor';
+
+  @override
+  String get dataStaleWarning =>
+      'Data toko sudah lama. Impor file data baru dari pemilik.';
+
+  @override
+  String get statusVoided => 'Dibatalkan';
+
+  @override
+  String get statusRefunded => 'Refund sebagian';
 }

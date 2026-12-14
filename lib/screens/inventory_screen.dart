@@ -29,6 +29,8 @@ import '../widgets/inventory_item_detail_sheet.dart';
 import '../models/expense.dart';
 import '../services/local_database_service.dart';
 import '../widgets/shell/shell_models.dart';
+import '../widgets/waste_log_dialog.dart';
+import '../services/settings_service.dart';
 
 class InventoryScreen extends StatefulWidget {
   /// Buka layar langsung dalam mode "hanya stok menipis". Dipakai oleh kartu
@@ -488,6 +490,44 @@ class _InventoryScreenState extends State<InventoryScreen> {
     );
   }
 
+  /// Catat limbah. Perangkat kasir hanya boleh bila pemilik mengizinkan.
+  Future<void> _logWaste() async {
+    final settings = await SettingsService().loadSettings();
+    if (!mounted) return;
+    if (settings.isCashier && !settings.allowCashierWaste) {
+      ErrorHandler.showWarningToast(
+        context,
+        AppLocalizations.of(context)!.wasteAction,
+      );
+      return;
+    }
+
+    final provider = Provider.of<InventoryProvider>(context, listen: false);
+    final items = provider.inventoryItems;
+    if (items.isEmpty) return;
+
+    final input = await WasteLogDialog.show(context, items: items);
+    if (input == null || !mounted) return;
+
+    try {
+      await provider.logWaste(
+        inventoryItemId: input.item.id,
+        quantity: input.quantity,
+        reason: input.reason,
+        note: input.note,
+        recordedBy: settings.cashierName,
+      );
+      if (!mounted) return;
+      ErrorHandler.showSuccessSnackBar(
+        context,
+        AppLocalizations.of(context)!.wasteSaved,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(context, e);
+    }
+  }
+
   @override
   void dispose() {
     _debouncer.dispose();
@@ -505,6 +545,30 @@ class _InventoryScreenState extends State<InventoryScreen> {
         title: localizations!.inventory,
         subtitle: localizations.inventorySubtitle,
         actions: [
+          // Di layar sempit cukup ikon supaya app bar tidak meluap.
+          if (MediaQuery.sizeOf(context).width < 700)
+            IconButton(
+              key: const Key('inventory-waste-button'),
+              onPressed: _logWaste,
+              tooltip: localizations.wasteAction,
+              icon: Icon(AppIcons.lowStock, size: 20),
+            )
+          else
+            OutlinedButton.icon(
+              key: const Key('inventory-waste-button'),
+              onPressed: _logWaste,
+              icon: Icon(AppIcons.lowStock, size: 18),
+              label: Text(localizations.wasteAction),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
           OutlinedButton.icon(
             key: const Key('inventory-import-button'),
             onPressed: _isImporting ? null : _importInventoryItems,

@@ -144,10 +144,57 @@ class _CashierTransactionsImportScreenState
       var duplicateTotal = 0.0;
       final matchedTransactions = <PosTransaction>[];
       for (final transaction in edited) {
-        final exists = await posService.transactionExists(transaction.id);
-        if (exists) {
+        final existing = await posService.getPosTransactionById(transaction.id);
+        if (existing != null) {
+          // Transaksi yang sudah ada bisa berubah status (void/refund) di
+          // perangkat kasir. Terapkan perubahan sekali; impor berikutnya
+          // tidak mengubah apa pun.
+          if (existing.status != transaction.status ||
+              existing.refundAmount != transaction.refundAmount) {
+            try {
+              if (transaction.isVoided && !existing.isVoided) {
+                for (final item in existing.effectiveItems) {
+                  await provider.restoreInventoryForCancelledTransaction(
+                    item.productId,
+                    item.quantity,
+                    variantId: item.variantId,
+                    addOnIds: item.addOnIds,
+                  );
+                }
+              } else if (transaction.refundAmount > existing.refundAmount) {
+                final before = existing.effectiveItems;
+                final after = transaction.effectiveItems;
+                for (final item in before) {
+                  var remaining = item.quantity;
+                  for (final kept in after) {
+                    if (kept.lineKey == item.lineKey) {
+                      remaining -= kept.quantity;
+                    }
+                  }
+                  if (remaining > 0) {
+                    await provider.restoreInventoryForCancelledTransaction(
+                      item.productId,
+                      remaining,
+                      variantId: item.variantId,
+                      addOnIds: item.addOnIds,
+                    );
+                  }
+                }
+              }
+              await posService.updateTransactionStatus(transaction);
+              skipped++;
+              duplicateTotal += transaction.netTotal;
+              matchedTransactions.add(transaction);
+            } catch (e) {
+              failed++;
+              LoggingService.warning(
+                'Perubahan status ${transaction.id} gagal: $e',
+              );
+            }
+            continue;
+          }
           skipped++;
-          duplicateTotal += transaction.total;
+          duplicateTotal += transaction.netTotal;
           matchedTransactions.add(transaction);
           continue;
         }
@@ -156,7 +203,7 @@ class _CashierTransactionsImportScreenState
         // disimpan supaya rekap kas dan stok tetap konsisten.
         final deductedItems = <PosTransactionItem>[];
         try {
-          for (final item in transaction.items) {
+          for (final item in transaction.effectiveItems) {
             await provider.reduceInventoryForSale(
               item.productId,
               item.quantity,
@@ -168,7 +215,7 @@ class _CashierTransactionsImportScreenState
 
           await posService.insertPosTransaction(transaction);
           saved++;
-          importedTotal += transaction.total;
+          importedTotal += transaction.netTotal;
           matchedTransactions.add(transaction);
         } catch (e) {
           for (final item in deductedItems) {
@@ -187,6 +234,15 @@ class _CashierTransactionsImportScreenState
           LoggingService.warning(
             'Impor transaksi ${transaction.id} dilewati: $e',
           );
+        }
+      }
+
+      // Limbah dari kasir diterapkan satu kali per ID.
+      if (shift != null && shift.wasteEvents.isNotEmpty) {
+        try {
+          await provider.applyWasteEventsFromHandoff(shift.wasteEvents);
+        } catch (e) {
+          LoggingService.warning('Gagal menerapkan limbah shift: $e');
         }
       }
 

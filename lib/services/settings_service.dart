@@ -35,6 +35,18 @@ class SettingsService {
   static const String _keyProfitTarget = 'profitTarget';
   static const String _keyProfitTargetPeriod = 'profitTargetPeriod';
   static const String _keySetupCompleted = 'setupCompleted';
+  static const String _keyAllowCashierWaste = 'allowCashierWaste';
+  static const String _keyIncludeProfitInCashierSummary =
+      'includeProfitInCashierSummary';
+  static const String _keyQrisImagePath = 'qrisImagePath';
+  static const String _keyLastDataSyncMillis = 'lastDataSyncMillis';
+  static const String _keyDataSyncWarningHours = 'dataSyncWarningHours';
+  static const String _keyReceiptHeader = 'receiptHeader';
+  static const String _keyReceiptFooter = 'receiptFooter';
+  static const String _keyPrinterAddress = 'printerAddress';
+  static const String _keyPrinterName = 'printerName';
+  static const String _keyPaperWidthMm = 'paperWidthMm';
+  static const String _keyDiscountPresets = 'discountPresets';
 
   /// Memuat settings dari SharedPreferences
   Future<AppSettings> loadSettings() async {
@@ -74,6 +86,18 @@ class SettingsService {
         profitTargetPeriod:
             prefs.getString(_keyProfitTargetPeriod) ?? 'monthly',
         setupCompleted: prefs.getBool(_keySetupCompleted) ?? false,
+        allowCashierWaste: prefs.getBool(_keyAllowCashierWaste) ?? false,
+        includeProfitInCashierSummary:
+            prefs.getBool(_keyIncludeProfitInCashierSummary) ?? false,
+        qrisImagePath: prefs.getString(_keyQrisImagePath) ?? '',
+        lastDataSyncMillis: prefs.getInt(_keyLastDataSyncMillis) ?? 0,
+        dataSyncWarningHours: prefs.getInt(_keyDataSyncWarningHours) ?? 24,
+        receiptHeader: prefs.getString(_keyReceiptHeader) ?? '',
+        receiptFooter: prefs.getString(_keyReceiptFooter) ?? '',
+        printerAddress: prefs.getString(_keyPrinterAddress) ?? '',
+        printerName: prefs.getString(_keyPrinterName) ?? '',
+        paperWidthMm: prefs.getInt(_keyPaperWidthMm) ?? 58,
+        discountPresets: prefs.getString(_keyDiscountPresets) ?? '',
       );
 
       if (settings.ownerPin.isNotEmpty &&
@@ -180,6 +204,44 @@ class SettingsService {
       await prefs.setString(
         _keyProfitTargetPeriod,
         map['profitTargetPeriod'] as String,
+      );
+      await prefs.setBool(
+        _keyAllowCashierWaste,
+        map['allowCashierWaste'] as bool,
+      );
+      await prefs.setBool(
+        _keyIncludeProfitInCashierSummary,
+        map['includeProfitInCashierSummary'] as bool,
+      );
+      await prefs.setString(
+        _keyQrisImagePath,
+        map['qrisImagePath'] as String,
+      );
+      await prefs.setInt(
+        _keyLastDataSyncMillis,
+        map['lastDataSyncMillis'] as int,
+      );
+      await prefs.setInt(
+        _keyDataSyncWarningHours,
+        map['dataSyncWarningHours'] as int,
+      );
+      await prefs.setString(
+        _keyReceiptHeader,
+        map['receiptHeader'] as String,
+      );
+      await prefs.setString(
+        _keyReceiptFooter,
+        map['receiptFooter'] as String,
+      );
+      await prefs.setString(
+        _keyPrinterAddress,
+        map['printerAddress'] as String,
+      );
+      await prefs.setString(_keyPrinterName, map['printerName'] as String);
+      await prefs.setInt(_keyPaperWidthMm, map['paperWidthMm'] as int);
+      await prefs.setString(
+        _keyDiscountPresets,
+        map['discountPresets'] as String,
       );
 
       LoggingService.info('Settings saved successfully');

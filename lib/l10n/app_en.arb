@@ -339,15 +339,21 @@
   "stockOpnameCountedValue": "{counted} / {total} ingredients",
   "@stockOpnameCountedValue": {
     "placeholders": {
-      "counted": {"type": "int"},
-      "total": {"type": "int"}
+      "counted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "stockOpnameChangedLabel": "Changed",
   "stockOpnameChangedValue": "{count} ingredients",
   "@stockOpnameChangedValue": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "stockOpnameDifferenceValueLabel": "Difference value",
@@ -359,8 +365,12 @@
   "stockOpnameSystemStock": "System stock: {quantity} {unit}",
   "@stockOpnameSystemStock": {
     "placeholders": {
-      "quantity": {"type": "String"},
-      "unit": {"type": "String"}
+      "quantity": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
   "stockOpnamePhysicalStock": "Physical stock",
@@ -371,14 +381,20 @@
   "stockOpnameConfirmBody": "{count} ingredients will be adjusted. Difference value: {difference}.",
   "@stockOpnameConfirmBody": {
     "placeholders": {
-      "count": {"type": "int"},
-      "difference": {"type": "String"}
+      "count": {
+        "type": "int"
+      },
+      "difference": {
+        "type": "String"
+      }
     }
   },
   "stockOpnameConfirmNote": "Note: {note}",
   "@stockOpnameConfirmNote": {
     "placeholders": {
-      "note": {"type": "String"}
+      "note": {
+        "type": "String"
+      }
     }
   },
   "stockOpnameConfirmHistory": "This change is recorded in stock history.",
@@ -386,7 +402,9 @@
   "stockOpnameSaved": "Stock opname saved. {count} ingredients adjusted.",
   "@stockOpnameSaved": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "stockOpnameSaveFailed": "Failed to save stock opname",
@@ -405,13 +423,17 @@
   "shiftCashierLabel": "Cashier: {name}",
   "@shiftCashierLabel": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "shiftStartedAt": "Shift started: {time}",
   "@shiftStartedAt": {
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "shiftTransactionsLabel": "Transactions",
@@ -435,11 +457,19 @@
   "actionQueueEmpty": "Stock and expiry dates are healthy.",
   "actionQueueLowStock": "{count} ingredients low on stock",
   "@actionQueueLowStock": {
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "actionQueueExpiry": "{count} ingredients near or past expiry",
   "@actionQueueExpiry": {
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "actionQueueView": "View",
   "actionQueueRestock": "Restock ideas",
@@ -457,7 +487,9 @@
   "shiftStartSuccess": "Shift started with opening cash {amount}.",
   "@shiftStartSuccess": {
     "placeholders": {
-      "amount": {"type": "String"}
+      "amount": {
+        "type": "String"
+      }
     }
   },
   "shiftRecapTitle": "Shift Recap",
@@ -878,5 +910,50 @@
       }
     }
   },
-  "financialActivePeriodSummary": "Active period"
+  "financialActivePeriodSummary": "Active period",
+  "shiftSummaryHeader": "BonInv Daily Summary",
+  "shiftSummaryDate": "Date",
+  "shiftSummarySales": "Sales",
+  "shiftSummaryTransactions": "Transactions",
+  "shiftSummaryCashDifference": "Cash difference",
+  "shiftSummaryTopProducts": "Top products",
+  "shiftSummaryLowStock": "Low stock",
+  "shiftSummaryWaste": "Waste",
+  "shiftSummaryProfit": "Gross profit",
+  "shiftShareSummary": "Share summary",
+  "voidAction": "Void",
+  "refundAction": "Refund",
+  "voidSaleTitle": "Void this sale?",
+  "refundSaleTitle": "Partial refund",
+  "voidReasonLabel": "Reason",
+  "voidReasonRequired": "A reason is required",
+  "voidConfirm": "Void sale",
+  "refundConfirm": "Process refund",
+  "voidSuccess": "Sale voided",
+  "refundSuccess": "Refund saved",
+  "voidRefundApproval": "Owner approval needed",
+  "reasonWrongItem": "Wrong entry",
+  "reasonCustomerCancel": "Customer cancelled",
+  "reasonDamagedItem": "Damaged item",
+  "reasonDuplicate": "Duplicate sale",
+  "reasonOther": "Other",
+  "wasteAction": "Log waste",
+  "wasteTitle": "Log waste",
+  "wasteItemLabel": "Item",
+  "wasteQuantityLabel": "Quantity",
+  "wasteReasonLabel": "Reason",
+  "wasteNoteLabel": "Note (optional)",
+  "wasteReasonSpilled": "Spilled",
+  "wasteReasonExpired": "Expired",
+  "wasteReasonDamaged": "Damaged",
+  "wasteReasonStaffMeal": "Staff meal",
+  "wasteReasonOther": "Other",
+  "wasteSaved": "Waste logged",
+  "wasteReportTitle": "Waste",
+  "wasteEmpty": "No waste records yet",
+  "dataLastSynced": "Data last synced",
+  "dataNeverSynced": "Store data has not been imported",
+  "dataStaleWarning": "Store data is old. Import a new store file from the owner.",
+  "statusVoided": "Voided",
+  "statusRefunded": "Partially refunded"
 }

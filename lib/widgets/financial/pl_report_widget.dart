@@ -16,7 +16,10 @@ class PLReportWidget extends StatelessWidget {
   /// Harga pokok penjualan (HPP) periode ini.
   final double cogs;
 
-  /// Laba bersih (pendapatan - HPP - pengeluaran).
+  /// Harga pokok limbah (tumpah/kedaluwarsa), terpisah dari HPP.
+  final double waste;
+
+  /// Laba bersih (pendapatan - HPP - limbah - pengeluaran).
   final double profit;
   final double profitMargin;
   final Map<PaymentMethod, double> revenueByMethod;
@@ -29,6 +32,7 @@ class PLReportWidget extends StatelessWidget {
     required this.revenue,
     required this.expenses,
     this.cogs = 0,
+    this.waste = 0,
     required this.profit,
     required this.profitMargin,
     required this.revenueByMethod,
@@ -85,9 +89,14 @@ class PLReportWidget extends StatelessWidget {
                   cogs,
                   tooltip: FinancialTooltips.cogs(l10n),
                 ),
+                if (waste > 0)
+                  _buildPLRow(
+                    l10n?.wasteReportTitle ?? 'Limbah',
+                    waste,
+                  ),
                 _buildPLRow(
                   l10n?.grossProfitUpper ?? 'LABA KOTOR',
-                  revenue - cogs,
+                  revenue - cogs - waste,
                   isSubtotal: true,
                   tooltip: FinancialTooltips.grossProfit(l10n),
                 ),

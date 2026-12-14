@@ -10,6 +10,7 @@ import '../utils/unit_converter.dart';
 import 'package:intl/intl.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/security/owner_pin_dialog.dart';
+import '../widgets/transaction_history/transaction_adjustment_actions.dart';
 
 class PosTransactionListScreen extends StatefulWidget {
   const PosTransactionListScreen({super.key});
@@ -302,16 +303,44 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
+                      decoration: transaction.isVoided
+                          ? TextDecoration.lineThrough
+                          : null,
                     ),
                   ),
+                  if (transaction.status != TransactionStatus.completed)
+                    Text(
+                      transaction.isVoided ? 'VOID' : 'REFUND',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
                 ],
               ),
-              IconButton(
-                tooltip: 'Hapus transaksi (perlu PIN)',
-                onPressed: () => _undoTransaction(transaction),
-                icon: const Icon(Icons.delete_outline, size: 19),
-                color: theme.colorScheme.onSurfaceVariant,
-                visualDensity: VisualDensity.compact,
+              PopupMenuButton<String>(
+                tooltip: 'Aksi transaksi',
+                onSelected: (value) async {
+                  if (value == 'void' || value == 'refund') {
+                    final changed = await showVoidRefundFlow(
+                      context,
+                      transaction,
+                    );
+                    if (changed) await _loadTransactions();
+                  } else if (value == 'delete') {
+                    await _undoTransaction(transaction);
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(value: 'void', child: Text('Void')),
+                  const PopupMenuItem(value: 'refund', child: Text('Refund')),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Hapus permanen (perlu PIN)'),
+                  ),
+                ],
+                icon: const Icon(Icons.more_vert, size: 19),
               ),
             ],
           ),

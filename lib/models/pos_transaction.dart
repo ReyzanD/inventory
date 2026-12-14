@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:intl/intl.dart';
 
 enum PaymentMethod {
@@ -6,6 +8,59 @@ enum PaymentMethod {
   transfer, // Transfer Bank
   eWallet, // E-Wallet (OVO, GoPay, dll)
   other, // Lain-lain
+}
+
+/// Status transaksi. Transaksi tidak pernah dihapus untuk pembatalan biasa:
+/// statusnya diubah supaya jejak uang dan stok tetap ada.
+enum TransactionStatus {
+  completed,
+  voided,
+  refunded;
+
+  static TransactionStatus fromName(Object? value) {
+    final name = value?.toString();
+    return TransactionStatus.values.firstWhere(
+      (status) => status.name == name,
+      orElse: () => TransactionStatus.completed,
+    );
+  }
+}
+
+/// Satu baris barang yang dikembalikan (refund sebagian).
+class RefundLine {
+  final String productId;
+  final String productName;
+  final int quantity;
+  final double amount;
+  final String? variantId;
+  final String? variantName;
+
+  const RefundLine({
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.amount,
+    this.variantId,
+    this.variantName,
+  });
+
+  Map<String, dynamic> toMap() => {
+    'productId': productId,
+    'productName': productName,
+    'quantity': quantity,
+    'amount': amount,
+    'variantId': variantId,
+    'variantName': variantName,
+  };
+
+  factory RefundLine.fromMap(Map<String, dynamic> map) => RefundLine(
+    productId: map['productId']?.toString() ?? '',
+    productName: map['productName']?.toString() ?? '',
+    quantity: (map['quantity'] as num?)?.toInt() ?? 0,
+    amount: (map['amount'] as num?)?.toDouble() ?? 0,
+    variantId: map['variantId']?.toString(),
+    variantName: map['variantName']?.toString(),
+  );
 }
 
 class PosTransactionItem {
@@ -65,6 +120,12 @@ class PosTransactionItem {
     );
   }
 
+  /// Kunci baris: produk + varian + add-on.
+  String get lineKey {
+    final ids = List<String>.from(addOnIds)..sort();
+    return '$productId|${variantId ?? ''}|${ids.join(',')}';
+  }
+
   // Helper method to check if two items are the same (same product + variant + add-ons)
   bool isSameItem(PosTransactionItem other) {
     if (productId != other.productId) return false;
@@ -93,6 +154,23 @@ class PosTransaction {
   final DateTime transactionDate;
   final String transactionDateFormatted;
 
+  /// Status pembatalan. Transaksi lama tidak punya kolom ini dan dianggap
+  /// selesai.
+  final TransactionStatus status;
+
+  final String? voidReason;
+  final DateTime? voidAt;
+  final String? voidBy;
+
+  /// Barang yang dikembalikan (refund sebagian). Kosong untuk void penuh.
+  final List<RefundLine> refundLines;
+  final String? refundReason;
+  final DateTime? refundAt;
+  final String? refundBy;
+
+  /// Nomor referensi pembayaran non-tunai (transfer/e-wallet/kartu).
+  final String? paymentReference;
+
   PosTransaction({
     required this.id,
     required this.items,
@@ -102,9 +180,67 @@ class PosTransaction {
     required this.total,
     this.paymentMethod = PaymentMethod.cash,
     required this.transactionDate,
+    this.status = TransactionStatus.completed,
+    this.voidReason,
+    this.voidAt,
+    this.voidBy,
+    this.refundLines = const [],
+    this.refundReason,
+    this.refundAt,
+    this.refundBy,
+    this.paymentReference,
   }) : transactionDateFormatted = DateFormat(
          'yyyy-MM-dd HH:mm',
        ).format(transactionDate);
+
+  bool get isVoided => status == TransactionStatus.voided;
+
+  bool get isRefunded => status == TransactionStatus.refunded;
+
+  /// Uang yang benar-benar diterima setelah void dan refund.
+  double get refundAmount =>
+      refundLines.fold<double>(0, (sum, line) => sum + line.amount);
+
+  double get netTotal => isVoided ? 0 : total - refundAmount;
+
+  /// Barang yang masih dianggap terjual (setelah refund sebagian).
+  ///
+  /// Dipakai laporan HPP dan hitungan unit. Transaksi yang di-void tidak
+  /// menyumbang apa pun.
+  List<PosTransactionItem> get effectiveItems {
+    if (isVoided) return const [];
+    if (refundLines.isEmpty) return items;
+
+    // Refund dicatat per produk + varian; add-on tidak dirinci terpisah.
+    final refundedByLine = <String, int>{};
+    for (final line in refundLines) {
+      final key = '${line.productId}|${line.variantId ?? ''}';
+      refundedByLine.update(
+        key,
+        (value) => value + line.quantity,
+        ifAbsent: () => line.quantity,
+      );
+    }
+
+    final result = <PosTransactionItem>[];
+    for (final item in items) {
+      final refunded =
+          refundedByLine['${item.productId}|${item.variantId ?? ''}'] ?? 0;
+      final remaining = item.quantity - refunded;
+      if (remaining <= 0) continue;
+      if (remaining == item.quantity) {
+        result.add(item);
+      } else {
+        result.add(
+          item.copyWith(
+            quantity: remaining,
+            totalItemPrice: item.unitPrice * remaining,
+          ),
+        );
+      }
+    }
+    return result;
+  }
 
   String get paymentMethodName {
     switch (paymentMethod) {
@@ -120,6 +256,150 @@ class PosTransaction {
         return 'Lain-lain';
     }
   }
+
+  PosTransaction copyWith({
+    List<PosTransactionItem>? items,
+    double? subtotal,
+    double? tax,
+    double? discount,
+    double? total,
+    PaymentMethod? paymentMethod,
+    DateTime? transactionDate,
+    TransactionStatus? status,
+    String? voidReason,
+    DateTime? voidAt,
+    String? voidBy,
+    List<RefundLine>? refundLines,
+    String? refundReason,
+    DateTime? refundAt,
+    String? refundBy,
+    String? paymentReference,
+  }) {
+    return PosTransaction(
+      id: id,
+      items: items ?? this.items,
+      subtotal: subtotal ?? this.subtotal,
+      tax: tax ?? this.tax,
+      discount: discount ?? this.discount,
+      total: total ?? this.total,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      transactionDate: transactionDate ?? this.transactionDate,
+      status: status ?? this.status,
+      voidReason: voidReason ?? this.voidReason,
+      voidAt: voidAt ?? this.voidAt,
+      voidBy: voidBy ?? this.voidBy,
+      refundLines: refundLines ?? this.refundLines,
+      refundReason: refundReason ?? this.refundReason,
+      refundAt: refundAt ?? this.refundAt,
+      refundBy: refundBy ?? this.refundBy,
+      paymentReference: paymentReference ?? this.paymentReference,
+    );
+  }
+
+  /// Bentuk JSON yang dipakai file shift dan backup.
+  Map<String, dynamic> toHandoffMap() => {
+    'id': id,
+    'date': transactionDate.millisecondsSinceEpoch,
+    'subtotal': subtotal,
+    'tax': tax,
+    'discount': discount,
+    'total': total,
+    'paymentMethod': paymentMethod.name,
+    'status': status.name,
+    'voidReason': voidReason,
+    'voidAt': voidAt?.millisecondsSinceEpoch,
+    'voidBy': voidBy,
+    'refundLines': refundLines.map((line) => line.toMap()).toList(),
+    'refundReason': refundReason,
+    'refundAt': refundAt?.millisecondsSinceEpoch,
+    'refundBy': refundBy,
+    'paymentReference': paymentReference,
+    'items': items
+        .map(
+          (item) => {
+            'productId': item.productId,
+            'productName': item.productName,
+            'quantity': item.quantity,
+            'unitPrice': item.unitPrice,
+            'totalItemPrice': item.totalItemPrice,
+            'variantId': item.variantId,
+            'variantName': item.variantName,
+            'addOnIds': item.addOnIds,
+            'addOnNames': item.addOnNames,
+            'unitCogs': item.unitCogs,
+          },
+        )
+        .toList(),
+  };
+
+  /// Membaca satu transaksi dari JSON shift. File lama tanpa status/refund
+  /// tetap menjadi transaksi selesai.
+  factory PosTransaction.fromHandoffMap(dynamic value) {
+    final map = Map<String, dynamic>.from(value as Map);
+    final items = (map['items'] as List<dynamic>? ?? []).map((raw) {
+      final item = Map<String, dynamic>.from(raw as Map);
+      return PosTransactionItem(
+        productId: item['productId']?.toString() ?? '',
+        productName: item['productName']?.toString() ?? '',
+        quantity: (item['quantity'] as num?)?.toInt() ?? 0,
+        unitPrice: (item['unitPrice'] as num?)?.toDouble() ?? 0.0,
+        totalItemPrice: (item['totalItemPrice'] as num?)?.toDouble() ?? 0.0,
+        variantId: item['variantId']?.toString(),
+        variantName: item['variantName']?.toString(),
+        addOnIds: (item['addOnIds'] as List<dynamic>? ?? [])
+            .map((id) => id.toString())
+            .toList(),
+        addOnNames: (item['addOnNames'] as List<dynamic>? ?? [])
+            .map((name) => name.toString())
+            .toList(),
+        unitCogs: (item['unitCogs'] as num?)?.toDouble(),
+      );
+    }).toList();
+
+    final rawRefunds = map['refundLines'];
+    final refundLines = rawRefunds is List
+        ? rawRefunds
+              .whereType<Map>()
+              .map((line) => RefundLine.fromMap(Map<String, dynamic>.from(line)))
+              .toList()
+        : const <RefundLine>[];
+
+    int? millis(Object? raw) => (raw as num?)?.toInt();
+
+    return PosTransaction(
+      id: map['id']?.toString() ?? '',
+      items: items,
+      subtotal: (map['subtotal'] as num?)?.toDouble() ?? 0.0,
+      tax: (map['tax'] as num?)?.toDouble() ?? 0.0,
+      discount: (map['discount'] as num?)?.toDouble() ?? 0.0,
+      total: (map['total'] as num?)?.toDouble() ?? 0.0,
+      paymentMethod: PaymentMethod.values.firstWhere(
+        (method) => method.name == map['paymentMethod'],
+        orElse: () => PaymentMethod.cash,
+      ),
+      transactionDate: DateTime.fromMillisecondsSinceEpoch(
+        (map['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+      ),
+      status: TransactionStatus.fromName(map['status']),
+      voidReason: map['voidReason']?.toString(),
+      voidAt: millis(map['voidAt']) == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis(map['voidAt'])!),
+      voidBy: map['voidBy']?.toString(),
+      refundLines: refundLines,
+      refundReason: map['refundReason']?.toString(),
+      refundAt: millis(map['refundAt']) == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis(map['refundAt'])!),
+      refundBy: map['refundBy']?.toString(),
+      paymentReference: map['paymentReference']?.toString(),
+    );
+  }
+
+  /// Refund lines sebagai JSON untuk kolom database.
+  String get refundLinesJson => jsonEncode(
+    refundLines.map((line) => line.toMap()).toList(),
+  );
 
   // Calculate subtotal, tax, and total
   static PosTransaction create({

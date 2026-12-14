@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/app_settings.dart';
@@ -9,13 +10,16 @@ import '../models/expense.dart';
 import '../models/inventory_item.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
+import '../models/waste_event.dart';
 import '../providers/settings_provider.dart';
 import '../services/local_database_service.dart';
 import '../services/logging_service.dart';
 import '../services/pos_export_service.dart';
 import '../models/shift_report.dart';
 import '../services/store_handoff_service.dart';
+import '../services/waste_service.dart';
 import '../utils/currency_utils.dart';
+import '../models/extensions/inventory_item_extensions.dart';
 import '../utils/error_handler.dart';
 import 'shift_history_screen.dart';
 import '../utils/list_extensions.dart';
@@ -45,6 +49,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   List<Expense> _drawerExpenses = const [];
   Map<String, Product> _productsById = const {};
   Map<String, InventoryItem> _inventoryById = const {};
+
+  /// Limbah yang dicatat selama shift ini.
+  List<WasteEvent> _wasteEvents = const [];
 
   DateTime _shiftStart() {
     final settings = ref.read(settingsProvider);
@@ -77,9 +84,15 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       final inventory = await db.getAllInventoryItems();
       final expenseService = await db.expenseService;
       final expenses = await expenseService.getAllExpenses();
+      final allWaste = await WasteService().getAll();
 
       final active = ref.read(settingsProvider).shiftStartedAtMillis > 0;
       final start = _shiftStart();
+      final waste = active
+          ? allWaste
+                .where((event) => !event.createdAt.isBefore(start))
+                .toList()
+          : <WasteEvent>[];
       final current = active
           ? (all.where((t) => !t.transactionDate.isBefore(start)).toList()
               ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate)))
@@ -98,6 +111,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       setState(() {
         _transactions = current;
         _drawerExpenses = drawerExpenses;
+        _wasteEvents = waste;
         _productsById = {for (final product in products) product.id: product};
         _inventoryById = inventory.toMapById();
         _isLoading = false;
@@ -113,28 +127,35 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     }
   }
 
-  double get _total =>
-      _transactions.fold(0.0, (sum, transaction) => sum + transaction.total);
+  /// Penjualan bersih shift ini: void tidak dihitung dan refund mengurangi
+  /// total.
+  double get _total => _transactions.fold(
+    0.0,
+    (sum, transaction) => sum + transaction.netTotal,
+  );
 
   int get _itemCount => _transactions.fold(
     0,
     (sum, transaction) =>
-        sum + transaction.items.fold(0, (s, item) => s + item.quantity),
+        sum +
+        transaction.effectiveItems.fold(0, (s, item) => s + item.quantity),
   );
 
-  /// Penjualan tunai saja, untuk memperkirakan uang fisik di kasir.
+  /// Penjualan tunai bersih saja, untuk memperkirakan uang fisik di kasir.
+  /// Refund tunai mengurangi uang di laci.
   double get _cashSales => _transactions
       .where((t) => t.paymentMethod == PaymentMethod.cash)
-      .fold(0.0, (sum, t) => sum + t.total);
+      .fold(0.0, (sum, t) => sum + t.netTotal);
 
-  /// Total penjualan shift ini dikelompokkan per metode pembayaran.
+  /// Total penjualan shift ini dikelompokkan per metode pembayaran (bersih).
   Map<String, double> get _paymentBreakdown {
     final totals = <String, double>{};
     for (final transaction in _transactions) {
+      if (transaction.netTotal == 0 && transaction.isVoided) continue;
       totals.update(
         transaction.paymentMethod.name,
-        (value) => value + transaction.total,
-        ifAbsent: () => transaction.total,
+        (value) => value + transaction.netTotal,
+        ifAbsent: () => transaction.netTotal,
       );
     }
     return totals;
@@ -155,7 +176,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   double get _cogs {
     var total = 0.0;
     for (final transaction in _transactions) {
-      for (final item in transaction.items) {
+      for (final item in transaction.effectiveItems) {
         final product = _productsById[item.productId];
         if (product == null) continue;
         total +=
@@ -171,6 +192,10 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   }
 
   double get _grossProfit => _total - _cogs;
+
+  /// Harga pokok limbah shift ini.
+  double get _wasteTotal =>
+      _wasteEvents.fold(0.0, (sum, event) => sum + event.totalCost);
 
   Future<void> _startShift() async {
     final l10n = AppLocalizations.of(context)!;
@@ -353,6 +378,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
           countedCash: countedCash,
           cogs: _cogs,
           grossProfit: _grossProfit,
+          wasteTotal: _wasteTotal,
           paymentBreakdown: _paymentBreakdown,
         ),
       );
@@ -403,27 +429,44 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       return;
     }
 
-    // Tawarkan bagikan file yang barusan disimpan, tanpa memaksa.
-    final shareNow = await showDialog<bool>(
+    // Tawarkan bagikan file atau ringkasan teks, tanpa memaksa.
+    final shareChoice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.shiftFileSavedTitle),
         content: Text(l10n.shiftFileSavedBody),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context),
             child: Text(l10n.shiftLater),
+          ),
+          TextButton(
+            key: const Key('shift-share-summary-button'),
+            onPressed: () => Navigator.pop(context, 'summary'),
+            child: Text(l10n.shiftShareSummary),
           ),
           FilledButton(
             key: const Key('shift-share-now-button'),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, 'file'),
             child: Text(l10n.shiftShareNow),
           ),
         ],
       ),
     );
 
-    if (shareNow == true) {
+    if (shareChoice == 'summary') {
+      try {
+        await _exportService.shareText(_buildSummaryText(l10n, countedCash));
+      } catch (e) {
+        if (!mounted) return;
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: l10n.shiftShareFailed,
+        );
+        return;
+      }
+    } else if (shareChoice == 'file') {
       try {
         await _exportService.shareExportFile(
           savedFile,
@@ -444,6 +487,67 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     ErrorHandler.showSuccessSnackBar(context, l10n.shiftEndSuccess);
   }
 
+  /// Teks ringkasan singkat untuk WhatsApp.
+  ///
+  /// Di perangkat kasir teks ini tidak memuat laba/HPP, kecuali pemilik
+  /// mengaktifkan "sertakan laba di ringkasan kasir".
+  String _buildSummaryText(AppLocalizations l10n, double countedCash) {
+    final settings = ref.read(settingsProvider);
+    final grouped = <String, int>{};
+    for (final transaction in _transactions) {
+      for (final item in transaction.effectiveItems) {
+        grouped.update(
+          item.productName,
+          (value) => value + item.quantity,
+          ifAbsent: () => item.quantity,
+        );
+      }
+    }
+    final top = grouped.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    final buffer = StringBuffer()
+      ..writeln(l10n.shiftSummaryHeader)
+      ..writeln(
+        '${l10n.shiftSummaryDate}: '
+        '${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
+      )
+      ..writeln(
+        '${l10n.shiftSummarySales}: '
+        '${CurrencyUtils.formatRupiah(_total)}',
+      )
+      ..writeln('${l10n.shiftSummaryTransactions}: ${_transactions.length}')
+      ..writeln(
+        '${l10n.shiftSummaryCashDifference}: '
+        '${CurrencyUtils.formatRupiah(countedCash - _expectedCash)}',
+      );
+
+    if (top.isNotEmpty) {
+      buffer.writeln(l10n.shiftSummaryTopProducts);
+      for (var i = 0; i < top.length && i < 3; i++) {
+        buffer.writeln('${i + 1}. ${top[i].key} (${top[i].value})');
+      }
+    }
+
+    final lowStock = _inventoryById.values
+        .where((item) => item.isLowStock)
+        .length;
+    buffer.writeln('${l10n.shiftSummaryLowStock}: $lowStock');
+    if (_wasteTotal > 0) {
+      buffer.writeln(
+        '${l10n.shiftSummaryWaste}: '
+        '${CurrencyUtils.formatRupiah(_wasteTotal)}',
+      );
+    }
+    if (settings.includeProfitInCashierSummary) {
+      buffer.writeln(
+        '${l10n.shiftSummaryProfit}: '
+        '${CurrencyUtils.formatRupiah(_grossProfit - _drawerExpenseTotal)}',
+      );
+    }
+    return buffer.toString().trimRight();
+  }
+
   /// Membuat file laporan shift dan menyimpannya di folder aplikasi.
   ///
   /// Nama file memakai waktu mulai shift, jadi menekan simpan dua kali tidak
@@ -459,6 +563,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       expectedCash: _expectedCash,
       cashSales: _cashSales,
       drawerExpenses: _drawerExpenseTotal,
+      wasteEvents: _wasteEvents,
     );
 
     final stamp = _shiftStart();

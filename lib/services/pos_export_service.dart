@@ -131,6 +131,11 @@ class PosExportService {
     }
   }
 
+  /// Bagikan teks biasa (mis. ringkasan harian) lewat menu bagikan sistem.
+  Future<void> shareText(String text) async {
+    await SharePlus.instance.share(ShareParams(text: text));
+  }
+
   /// Export and share transactions as CSV
   Future<void> exportAndShareCsv(List<PosTransaction> transactions) async {
     try {

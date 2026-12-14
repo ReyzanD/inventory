@@ -4,6 +4,7 @@ import '../models/inventory_item.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../models/stock_adjustment.dart';
+import '../models/waste_event.dart';
 import 'local_database_service.dart';
 import 'logging_service.dart';
 import 'pos_product_service.dart';
@@ -69,6 +70,9 @@ class ShiftPayload {
   final double cashSales;
   final double drawerExpenses;
 
+  /// Limbah yang dicatat kasir selama shift. File lama tidak punya bagian ini.
+  final List<WasteEvent> wasteEvents;
+
   const ShiftPayload({
     required this.storeName,
     required this.cashierName,
@@ -80,9 +84,10 @@ class ShiftPayload {
     this.countedCash = 0,
     this.cashSales = 0,
     this.drawerExpenses = 0,
+    this.wasteEvents = const [],
   });
 
-  double get total => transactions.fold(0.0, (sum, t) => sum + t.total);
+  double get total => transactions.fold(0.0, (sum, t) => sum + t.netTotal);
 
   bool get hasCashReconciliation => openingCash != 0 || expectedCash != 0;
 
@@ -253,6 +258,7 @@ class StoreHandoffService {
     double countedCash = 0,
     double cashSales = 0,
     double drawerExpenses = 0,
+    List<WasteEvent> wasteEvents = const [],
   }) {
     return jsonEncode({
       'type': shiftType,
@@ -262,13 +268,16 @@ class StoreHandoffService {
       'shiftStartedAt': shiftStartedAt?.millisecondsSinceEpoch,
       'closedAt': DateTime.now().millisecondsSinceEpoch,
       'transactionCount': transactions.length,
-      'total': transactions.fold(0.0, (sum, t) => sum + t.total),
+      'total': transactions.fold(0.0, (sum, t) => sum + t.netTotal),
       'openingCash': openingCash,
       'expectedCash': expectedCash,
       'countedCash': countedCash,
       'cashSales': cashSales,
       'drawerExpenses': drawerExpenses,
       'transactions': transactions.map(transactionToMap).toList(),
+      'wasteEvents': wasteEvents
+          .map((event) => event.toHandoffMap())
+          .toList(),
     });
   }
 
@@ -282,6 +291,14 @@ class StoreHandoffService {
       final transactions = (decoded['transactions'] as List<dynamic>? ?? [])
           .map(transactionFromMap)
           .toList();
+      final wasteEvents =
+          (decoded['wasteEvents'] as List<dynamic>? ?? [])
+              .whereType<Map>()
+              .map(
+                (event) =>
+                    WasteEvent.fromMap(Map<String, dynamic>.from(event)),
+              )
+              .toList();
 
       return ShiftPayload(
         storeName: decoded['storeName']?.toString() ?? '',
@@ -301,6 +318,7 @@ class StoreHandoffService {
         countedCash: (decoded['countedCash'] as num?)?.toDouble() ?? 0,
         cashSales: (decoded['cashSales'] as num?)?.toDouble() ?? 0,
         drawerExpenses: (decoded['drawerExpenses'] as num?)?.toDouble() ?? 0,
+        wasteEvents: wasteEvents,
       );
     } catch (e) {
       LoggingService.warning('Laporan shift tidak bisa dibaca: $e');
@@ -308,70 +326,9 @@ class StoreHandoffService {
     }
   }
 
-  Map<String, dynamic> transactionToMap(PosTransaction transaction) {
-    return {
-      'id': transaction.id,
-      'date': transaction.transactionDate.millisecondsSinceEpoch,
-      'subtotal': transaction.subtotal,
-      'tax': transaction.tax,
-      'discount': transaction.discount,
-      'total': transaction.total,
-      'paymentMethod': transaction.paymentMethod.name,
-      'items': transaction.items
-          .map(
-            (item) => {
-              'productId': item.productId,
-              'productName': item.productName,
-              'quantity': item.quantity,
-              'unitPrice': item.unitPrice,
-              'totalItemPrice': item.totalItemPrice,
-              'variantId': item.variantId,
-              'variantName': item.variantName,
-              'addOnIds': item.addOnIds,
-              'addOnNames': item.addOnNames,
-              'unitCogs': item.unitCogs,
-            },
-          )
-          .toList(),
-    };
-  }
+  Map<String, dynamic> transactionToMap(PosTransaction transaction) =>
+      transaction.toHandoffMap();
 
-  PosTransaction transactionFromMap(dynamic value) {
-    final map = Map<String, dynamic>.from(value as Map);
-    final items = (map['items'] as List<dynamic>? ?? []).map((raw) {
-      final item = Map<String, dynamic>.from(raw as Map);
-      return PosTransactionItem(
-        productId: item['productId']?.toString() ?? '',
-        productName: item['productName']?.toString() ?? '',
-        quantity: (item['quantity'] as num?)?.toInt() ?? 0,
-        unitPrice: (item['unitPrice'] as num?)?.toDouble() ?? 0.0,
-        totalItemPrice: (item['totalItemPrice'] as num?)?.toDouble() ?? 0.0,
-        variantId: item['variantId']?.toString(),
-        variantName: item['variantName']?.toString(),
-        addOnIds: (item['addOnIds'] as List<dynamic>? ?? [])
-            .map((id) => id.toString())
-            .toList(),
-        addOnNames: (item['addOnNames'] as List<dynamic>? ?? [])
-            .map((name) => name.toString())
-            .toList(),
-        unitCogs: (item['unitCogs'] as num?)?.toDouble(),
-      );
-    }).toList();
-
-    return PosTransaction(
-      id: map['id']?.toString() ?? '',
-      items: items,
-      subtotal: (map['subtotal'] as num?)?.toDouble() ?? 0.0,
-      tax: (map['tax'] as num?)?.toDouble() ?? 0.0,
-      discount: (map['discount'] as num?)?.toDouble() ?? 0.0,
-      total: (map['total'] as num?)?.toDouble() ?? 0.0,
-      paymentMethod: PaymentMethod.values.firstWhere(
-        (method) => method.name == map['paymentMethod'],
-        orElse: () => PaymentMethod.cash,
-      ),
-      transactionDate: DateTime.fromMillisecondsSinceEpoch(
-        (map['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-  }
+  PosTransaction transactionFromMap(dynamic value) =>
+      PosTransaction.fromHandoffMap(value);
 }

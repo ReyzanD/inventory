@@ -161,6 +161,43 @@ Menu **POS**.
 
 Riwayat penjualan shift bisa dilihat kapan saja di menu **Riwayat Transaksi**.
 
+### Membatalkan (void) atau me-refund penjualan
+
+Transaksi yang salah tidak perlu dihapus. Buka **Daftar Transaksi POS**, tekan
+menu titik tiga pada transaksi, lalu pilih:
+
+- **Void** — membatalkan seluruh penjualan. Barang kembali ke stok.
+- **Refund** — mengembalikan sebagian barang. Pilih barang dan jumlahnya; hanya
+  sisa yang belum di-refund yang bisa dipilih.
+
+Isi **alasan** (pilih salah satu pilihan atau tulis sendiri), lalu tekan tombol
+konfirmasi. Di HP kasir, pemilik harus memasukkan PIN lebih dulu.
+
+Transaksi asli tetap tersimpan dengan tanda **VOID** atau **REFUND**, beserta
+alasan, waktu, dan siapa yang melakukannya. Laporan, rekap shift, dan uang kas
+seharusnya otomatis ikut menyesuaikan: refund tunai mengurangi uang di laci.
+
+**Hapus permanen** tetap ada di menu yang sama, tetapi hanya untuk pemilik dan
+butuh PIN. Pakai hanya untuk data uji, bukan untuk pembatalan biasa.
+
+### Mencatat limbah (tumpah, kedaluwarsa, rusak)
+
+Di menu **Stok**, tekan **Catat limbah**.
+
+1. Pilih barang.
+2. Isi jumlah yang terbuang.
+3. Pilih alasan: **Tumpah**, **Kedaluwarsa**, **Rusak**, **Konsumsi staf**, atau
+   **Lainnya**.
+4. Tambahkan catatan bila perlu, lalu tekan **Simpan**.
+
+Stok langsung berkurang. Harga pokok saat itu disalin ke catatan, jadi laporan
+lama tidak berubah ketika harga bahan naik. Total limbah muncul sebagai baris
+terpisah di **Laporan Laba Rugi**, tidak dicampur ke HPP penjualan.
+
+Di HP kasir, tombol ini hanya bisa dipakai bila pemilik mengaktifkannya di
+**Pengaturan**. Catatan limbah ikut terkirim di file shift dan diterapkan satu
+kali di HP pemilik.
+
 ### Mencatat pengeluaran mendadak dari kasir
 
 Kalau uang kas dipakai membeli sesuatu di luar alur restock (misalnya beli es
@@ -204,6 +241,13 @@ ikut dihitung.
 4. Cocokkan *uang kas seharusnya* dengan uang fisik di kasir, lalu tekan
    **Tutup Shift**. Transaksi berikutnya dihitung sebagai shift baru.
 
+Setelah shift ditutup, aplikasi menyimpan file laporan lebih dulu, lalu
+menawarkan dua tombol: **Bagikan file** (untuk pemilik) dan **Bagikan
+ringkasan** (teks singkat untuk WhatsApp: tanggal, penjualan, jumlah transaksi,
+selisih kas, tiga produk terlaris, jumlah stok menipis, dan total limbah). Teks
+ringkasan di HP kasir tidak memuat laba, kecuali pemilik mengaktifkan
+**sertakan laba di ringkasan kasir**.
+
 > Kirim laporan **sebelum** menutup shift. Kalau lupa, transaksi tetap tersimpan
 > dan bisa dibagikan lagi dari menu Tutup Kasir selama shift belum ditutup.
 
@@ -226,6 +270,11 @@ Setelah impor:
 
 Mengimpor file yang sama dua kali aman — transaksi yang sudah ada dilewati dan
 dilaporkan sebagai *dilewati (sudah ada)*; stok tidak berkurang dua kali.
+
+Kalau kasir melakukan **void** atau **refund** setelah transaksi sudah pernah
+diimpor, impor ulang file shift akan memperbarui status transaksi itu dan
+mengembalikan stoknya satu kali. Catatan **limbah** dari kasir juga ikut masuk
+satu kali per catatan.
 
 ---
 

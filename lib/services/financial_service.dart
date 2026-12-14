@@ -3,6 +3,7 @@ import '../models/expense.dart';
 import '../models/financial_breakdown.dart';
 import '../models/inventory_item.dart';
 import '../models/product.dart';
+import '../models/waste_event.dart';
 import 'pos_transaction_database_service.dart';
 import 'expense_database_service.dart';
 
@@ -16,15 +17,20 @@ class FinancialService {
   final Future<List<Product>> Function()? _productLoader;
   final Future<List<InventoryItem>> Function()? _inventoryLoader;
 
+  /// Sumber data limbah. Null berarti limbah dianggap 0 (fake/test lama).
+  final Future<List<WasteEvent>> Function()? _wasteLoader;
+
   FinancialService({
     required PosTransactionDatabaseService posTransactionService,
     required ExpenseDatabaseService expenseService,
     Future<List<Product>> Function()? productLoader,
     Future<List<InventoryItem>> Function()? inventoryLoader,
+    Future<List<WasteEvent>> Function()? wasteLoader,
   }) : _posTransactionService = posTransactionService,
        _expenseService = expenseService,
        _productLoader = productLoader,
-       _inventoryLoader = inventoryLoader;
+       _inventoryLoader = inventoryLoader,
+       _wasteLoader = wasteLoader;
 
   Future<List<PosTransaction>> _loadTransactions(
     DateTime? startDate,
@@ -48,7 +54,8 @@ class FinancialService {
 
     double total = 0.0;
     for (final transaction in transactions) {
-      total += transaction.total;
+      // Void tidak menyumbang apa pun; refund mengurangi total.
+      total += transaction.netTotal;
     }
     return total;
   }
@@ -75,7 +82,7 @@ class FinancialService {
 
     var units = 0;
     for (final transaction in transactions) {
-      for (final item in transaction.items) {
+      for (final item in transaction.effectiveItems) {
         units += item.quantity;
       }
     }
@@ -104,7 +111,7 @@ class FinancialService {
 
     final lines = <CogsBreakdownLine>[];
     for (final transaction in transactions) {
-      for (final item in transaction.items) {
+      for (final item in transaction.effectiveItems) {
         // Transaksi baru membawa HPP saat penjualan terjadi. Transaksi lama
         // yang belum punya snapshot memakai harga bahan saat ini.
         final unitCogs =
@@ -157,7 +164,7 @@ class FinancialService {
 
     final revenue = transactions.fold<double>(
       0,
-      (sum, transaction) => sum + transaction.total,
+      (sum, transaction) => sum + transaction.netTotal,
     );
     final cogs = cogsLines.fold<double>(0, (sum, line) => sum + line.totalCogs);
     final totalExpenses = expenses.fold<double>(
@@ -188,7 +195,11 @@ class FinancialService {
       startDate: startDate,
       endDate: endDate,
     );
-    return revenue - cogs;
+    final waste = await _wasteTotalFor(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    return revenue - cogs - waste;
   }
 
   /// Net profit (revenue - HPP - expenses), yaitu laba bersih setelah semua
@@ -206,7 +217,11 @@ class FinancialService {
       startDate: startDate,
       endDate: endDate,
     );
-    return revenue - cogs - expenses;
+    final waste = await _wasteTotalFor(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    return revenue - cogs - waste - expenses;
   }
 
   /// Calculate profit margin percentage
@@ -234,12 +249,30 @@ class FinancialService {
     final Map<PaymentMethod, double> revenueByMethod = {};
 
     for (final transaction in transactions) {
+      if (transaction.netTotal == 0 && transaction.isVoided) continue;
       revenueByMethod[transaction.paymentMethod] =
           (revenueByMethod[transaction.paymentMethod] ?? 0.0) +
-          transaction.total;
+          transaction.netTotal;
     }
 
     return revenueByMethod;
+  }
+
+  /// Total harga pokok limbah pada periode. Dipisahkan dari HPP penjualan.
+  Future<double> _wasteTotalFor({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final loader = _wasteLoader;
+    if (loader == null) return 0;
+    final events = await loader();
+    return events
+        .where(
+          (event) =>
+              (startDate == null || !event.createdAt.isBefore(startDate)) &&
+              (endDate == null || !event.createdAt.isAfter(endDate)),
+        )
+        .fold<double>(0, (sum, event) => sum + event.totalCost);
   }
 
   /// Get expenses by category
@@ -289,7 +322,11 @@ class FinancialService {
       startDate: startDate,
       endDate: endDate,
     );
-    final grossProfit = revenue - cogs;
+    final waste = await _wasteTotalFor(
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final grossProfit = revenue - cogs - waste;
     final profit = grossProfit - expenses;
     final profitMargin = revenue > 0 ? (profit / revenue) * 100 : 0.0;
     final revenueByMethod = await getRevenueByPaymentMethod(
@@ -309,7 +346,8 @@ class FinancialService {
       'profit': profit,
       'netProfit': profit,
       'profitMargin': profitMargin,
-      'transactionCount': transactions.length,
+      'transactionCount': transactions.where((t) => !t.isVoided).length,
+      'waste': waste,
       'revenueByPaymentMethod': revenueByMethod,
       'expensesByCategory': expensesByCategory,
     };

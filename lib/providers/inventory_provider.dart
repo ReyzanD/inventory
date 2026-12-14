@@ -6,7 +6,9 @@ import '../models/extensions/inventory_item_extensions.dart';
 import '../models/product.dart';
 import '../models/inventory_notification.dart';
 import '../models/inventory_transaction.dart';
+import '../models/waste_event.dart';
 import '../services/inventory_service.dart';
+import '../services/waste_service.dart';
 import '../services/logging_service.dart';
 import '../services/audit_service.dart';
 import '../services/inventory_service_interface.dart';
@@ -25,6 +27,7 @@ class InventoryProvider extends ChangeNotifier {
   final CacheService _cacheService;
   final LocalDatabaseService _localService = LocalDatabaseService();
   final NotificationPreferenceService _notificationPreferences;
+  final WasteService _wasteService = WasteService();
 
   /// Status baca/dismiss notifikasi; hanya ID yang disimpan di preferensi.
   Set<String> _readNotificationIds = <String>{};
@@ -675,6 +678,100 @@ class InventoryProvider extends ChangeNotifier {
     _cacheService.invalidateInventoryCache();
     await loadInventoryItems(forceRefresh: true);
   }
+
+  /// Catat limbah: stok dikurangi, harga pokok disalin saat kejadian, dan
+  /// kejadian disimpan untuk laporan terpisah dari HPP penjualan.
+  Future<WasteEvent> logWaste({
+    required String inventoryItemId,
+    required double quantity,
+    required WasteReason reason,
+    String? note,
+    String recordedBy = '',
+  }) async {
+    if (!quantity.isFinite || quantity <= 0) {
+      throw ArgumentError('Jumlah limbah harus lebih dari 0');
+    }
+
+    final item = await _findInventoryItem(inventoryItemId);
+    if (item == null) {
+      throw StateError('Item inventori tidak ditemukan');
+    }
+    if (quantity > item.quantity) {
+      throw ArgumentError(
+        'Jumlah limbah melebihi stok saat ini '
+        '(${item.quantity.toStringAsFixed(2)} ${item.unit})',
+      );
+    }
+
+    final event = WasteEvent(
+      id: WasteService.newId(),
+      inventoryItemId: item.id,
+      itemName: item.name,
+      quantity: quantity,
+      unit: item.unit,
+      reason: reason,
+      note: (note?.trim().isEmpty ?? true) ? null : note!.trim(),
+      unitCost: item.costPerUnit,
+      createdAt: DateTime.now(),
+      recordedBy: recordedBy,
+    );
+
+    await _adjustItemStock(
+      itemId: item.id,
+      delta: -quantity,
+      type: TransactionType.deduction,
+      reason: 'Limbah: ${reason.name}'
+          '${event.note == null ? '' : ' (${event.note})'}',
+    );
+    await _wasteService.insert(event);
+    return event;
+  }
+
+  /// Terapkan limbah yang datang dari file shift kasir. Tiap ID hanya
+  /// diterapkan satu kali supaya impor ulang tidak mengurangi stok lagi.
+  Future<WasteApplyResult> applyWasteEventsFromHandoff(
+    List<WasteEvent> events,
+  ) async {
+    var applied = 0;
+    var skipped = 0;
+    for (final event in events) {
+      final exists = await _wasteService.exists(event.id);
+      if (exists) {
+        skipped++;
+        continue;
+      }
+      final item = await _findInventoryItem(event.inventoryItemId);
+      if (item == null) {
+        // Barang sudah tidak ada: tetap simpan catatannya agar total laporan
+        // tidak hilang, tetapi stok tidak bisa dikurangi.
+        await _wasteService.insert(event.withAppliedAt(DateTime.now()));
+        skipped++;
+        continue;
+      }
+      final quantity = event.quantity > item.quantity
+          ? item.quantity
+          : event.quantity;
+      if (quantity > 0) {
+        await _adjustItemStock(
+          itemId: item.id,
+          delta: -quantity,
+          type: TransactionType.deduction,
+          reason: 'Limbah: ${event.reason.name}',
+        );
+      }
+      await _wasteService.insert(event.withAppliedAt(DateTime.now()));
+      applied++;
+    }
+    return WasteApplyResult(applied: applied, skipped: skipped);
+  }
+
+  Future<double> getWasteTotalCost({DateTime? start, DateTime? end}) =>
+      _wasteService.totalCost(start: start, end: end);
+
+  Future<List<WasteEvent>> getWasteEvents({DateTime? start, DateTime? end}) =>
+      start != null && end != null
+      ? _wasteService.getByDateRange(start, end)
+      : _wasteService.getAll();
 
   Future<void> deleteInventoryItem(String id) async {
     try {

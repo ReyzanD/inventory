@@ -100,6 +100,16 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
 
       final result = await _handoff.importCatalog(payload);
 
+      // Catat waktu sinkron supaya layar kasir bisa memperingatkan data basi.
+      final currentSettings = ref.read(settingsProvider);
+      await ref
+          .read(settingsProvider.notifier)
+          .saveAllSettings(
+            currentSettings.copyWith(
+              lastDataSyncMillis: DateTime.now().millisecondsSinceEpoch,
+            ),
+          );
+
       if (!mounted) return;
       final inventoryProvider = context.read<InventoryProvider>();
       final posProvider = context.read<PosProductProvider>();

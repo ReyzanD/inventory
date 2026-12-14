@@ -58,6 +58,34 @@ class AppSettings {
   /// True setelah wizard awal selesai atau dilewati, supaya tidak muncul lagi.
   final bool setupCompleted;
 
+  /// Kasir boleh mencatat limbah bila pemilik mengaktifkannya.
+  final bool allowCashierWaste;
+
+  /// Ringkasan harian dari perangkat kasir boleh memuat laba.
+  final bool includeProfitInCashierSummary;
+
+  /// Path gambar QRIS yang diunggah pemilik. Kosong berarti belum ada.
+  final String qrisImagePath;
+
+  /// Waktu file data toko terakhir diimpor (epoch millis). 0 berarti belum.
+  final int lastDataSyncMillis;
+
+  /// Batas jam sebelum data toko dianggap basi dan banner peringatan muncul.
+  final int dataSyncWarningHours;
+
+  /// Teks header dan footer struk (nama toko, alamat, ucapan terima kasih).
+  final String receiptHeader;
+  final String receiptFooter;
+
+  /// Printer terakhir yang dipakai (alamat Bluetooth atau nama sistem).
+  final String printerAddress;
+  final String printerName;
+  final int paperWidthMm;
+
+  /// Preset diskon dalam bentuk JSON: [{"name":..,"type":"percent|amount",
+  /// "value":..,"requiresPin":bool}].
+  final String discountPresets;
+
   AppSettings({
     this.languageCode = 'id',
     this.countryCode = 'ID',
@@ -85,6 +113,17 @@ class AppSettings {
     this.profitTarget = 0,
     this.profitTargetPeriod = 'monthly',
     this.setupCompleted = false,
+    this.allowCashierWaste = false,
+    this.includeProfitInCashierSummary = false,
+    this.qrisImagePath = '',
+    this.lastDataSyncMillis = 0,
+    this.dataSyncWarningHours = 24,
+    this.receiptHeader = '',
+    this.receiptFooter = '',
+    this.printerAddress = '',
+    this.printerName = '',
+    this.paperWidthMm = 58,
+    this.discountPresets = '',
   });
 
   bool get isCashier => storeRole == 'cashier';
@@ -117,6 +156,17 @@ class AppSettings {
     double? profitTarget,
     String? profitTargetPeriod,
     bool? setupCompleted,
+    bool? allowCashierWaste,
+    bool? includeProfitInCashierSummary,
+    String? qrisImagePath,
+    int? lastDataSyncMillis,
+    int? dataSyncWarningHours,
+    String? receiptHeader,
+    String? receiptFooter,
+    String? printerAddress,
+    String? printerName,
+    int? paperWidthMm,
+    String? discountPresets,
   }) {
     return AppSettings(
       languageCode: languageCode ?? this.languageCode,
@@ -152,6 +202,18 @@ class AppSettings {
       profitTarget: profitTarget ?? this.profitTarget,
       profitTargetPeriod: profitTargetPeriod ?? this.profitTargetPeriod,
       setupCompleted: setupCompleted ?? this.setupCompleted,
+      allowCashierWaste: allowCashierWaste ?? this.allowCashierWaste,
+      includeProfitInCashierSummary:
+          includeProfitInCashierSummary ?? this.includeProfitInCashierSummary,
+      qrisImagePath: qrisImagePath ?? this.qrisImagePath,
+      lastDataSyncMillis: lastDataSyncMillis ?? this.lastDataSyncMillis,
+      dataSyncWarningHours: dataSyncWarningHours ?? this.dataSyncWarningHours,
+      receiptHeader: receiptHeader ?? this.receiptHeader,
+      receiptFooter: receiptFooter ?? this.receiptFooter,
+      printerAddress: printerAddress ?? this.printerAddress,
+      printerName: printerName ?? this.printerName,
+      paperWidthMm: paperWidthMm ?? this.paperWidthMm,
+      discountPresets: discountPresets ?? this.discountPresets,
     );
   }
 
@@ -184,6 +246,17 @@ class AppSettings {
       'profitTarget': profitTarget,
       'profitTargetPeriod': profitTargetPeriod,
       'setupCompleted': setupCompleted,
+      'allowCashierWaste': allowCashierWaste,
+      'includeProfitInCashierSummary': includeProfitInCashierSummary,
+      'qrisImagePath': qrisImagePath,
+      'lastDataSyncMillis': lastDataSyncMillis,
+      'dataSyncWarningHours': dataSyncWarningHours,
+      'receiptHeader': receiptHeader,
+      'receiptFooter': receiptFooter,
+      'printerAddress': printerAddress,
+      'printerName': printerName,
+      'paperWidthMm': paperWidthMm,
+      'discountPresets': discountPresets,
     };
   }
 
@@ -218,6 +291,18 @@ class AppSettings {
       profitTarget: (map['profitTarget'] ?? 0).toDouble(),
       profitTargetPeriod: map['profitTargetPeriod'] ?? 'monthly',
       setupCompleted: map['setupCompleted'] ?? false,
+      allowCashierWaste: map['allowCashierWaste'] ?? false,
+      includeProfitInCashierSummary:
+          map['includeProfitInCashierSummary'] ?? false,
+      qrisImagePath: map['qrisImagePath'] ?? '',
+      lastDataSyncMillis: map['lastDataSyncMillis'] ?? 0,
+      dataSyncWarningHours: map['dataSyncWarningHours'] ?? 24,
+      receiptHeader: map['receiptHeader'] ?? '',
+      receiptFooter: map['receiptFooter'] ?? '',
+      printerAddress: map['printerAddress'] ?? '',
+      printerName: map['printerName'] ?? '',
+      paperWidthMm: map['paperWidthMm'] ?? 58,
+      discountPresets: map['discountPresets'] ?? '',
     );
   }
 

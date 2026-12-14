@@ -26,6 +26,7 @@ import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/pos/start_shift_dialog.dart';
+import '../widgets/data_sync_banner.dart';
 import 'cashier_closing_screen.dart';
 import 'pos_transaction_list_screen.dart';
 import '../config/app_flavor_config.dart';
@@ -1684,7 +1685,11 @@ class _POSScreenState extends ConsumerState<POSScreen> {
           ),
         ],
       ),
-      body: LayoutBuilder(
+      body: Column(
+        children: [
+          const DataSyncBanner(),
+          Expanded(
+            child: LayoutBuilder(
         builder: (context, constraints) {
           // Di layar sempit, keranjang tidak muat di samping produk. Produk
           // ditampilkan penuh dan keranjang dibuka sebagai bottom sheet.
@@ -1738,6 +1743,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             },
           );
         },
+            ),
+          ),
+        ],
       ),
     );
   }

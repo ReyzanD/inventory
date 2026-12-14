@@ -37,6 +37,10 @@ class AppSettings {
   /// PIN opsional yang diminta saat kembali dari mode kasir ke mode pemilik.
   final String ownerPin;
 
+  /// Hash kode pemulihan PIN. Kode aslinya hanya ditampilkan sekali saat PIN
+  /// dibuat; hash ini dipakai untuk mengatur ulang PIN yang lupa.
+  final String ownerPinRecoveryHash;
+
   /// Awal shift kasir saat ini (epoch millis). 0 berarti belum ada shift
   /// aktif; transaksi baru dihitung setelah shift dimulai.
   final int shiftStartedAtMillis;
@@ -72,6 +76,7 @@ class AppSettings {
     this.storeName = '',
     this.cashierName = '',
     this.ownerPin = '',
+    this.ownerPinRecoveryHash = '',
     this.shiftStartedAtMillis = 0,
     this.shiftOpeningCash = 0,
     this.profitTarget = 0,
@@ -102,6 +107,7 @@ class AppSettings {
     String? storeName,
     String? cashierName,
     String? ownerPin,
+    String? ownerPinRecoveryHash,
     int? shiftStartedAtMillis,
     double? shiftOpeningCash,
     double? profitTarget,
@@ -134,6 +140,8 @@ class AppSettings {
       storeName: storeName ?? this.storeName,
       cashierName: cashierName ?? this.cashierName,
       ownerPin: ownerPin ?? this.ownerPin,
+      ownerPinRecoveryHash:
+          ownerPinRecoveryHash ?? this.ownerPinRecoveryHash,
       shiftStartedAtMillis: shiftStartedAtMillis ?? this.shiftStartedAtMillis,
       shiftOpeningCash: shiftOpeningCash ?? this.shiftOpeningCash,
       profitTarget: profitTarget ?? this.profitTarget,
@@ -164,6 +172,7 @@ class AppSettings {
       'storeName': storeName,
       'cashierName': cashierName,
       'ownerPin': ownerPin,
+      'ownerPinRecoveryHash': ownerPinRecoveryHash,
       'shiftStartedAtMillis': shiftStartedAtMillis,
       'shiftOpeningCash': shiftOpeningCash,
       'profitTarget': profitTarget,
@@ -196,6 +205,7 @@ class AppSettings {
       storeName: map['storeName'] ?? '',
       cashierName: map['cashierName'] ?? '',
       ownerPin: map['ownerPin'] ?? '',
+      ownerPinRecoveryHash: map['ownerPinRecoveryHash'] ?? '',
       shiftStartedAtMillis: map['shiftStartedAtMillis'] ?? 0,
       shiftOpeningCash: (map['shiftOpeningCash'] ?? 0).toDouble(),
       profitTarget: (map['profitTarget'] ?? 0).toDouble(),

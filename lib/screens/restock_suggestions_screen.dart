@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../models/inventory_item.dart';
+import '../models/supplier.dart';
 import '../services/local_database_service.dart';
 import '../services/restock_suggestion_service.dart';
+import '../services/supplier_restock_service.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
+import '../widgets/supplier/restock_dialog.dart';
 import 'inventory_screen.dart';
 
 /// Saran belanja bahan dari resep dan penjualan 30 hari terakhir.
@@ -20,7 +24,12 @@ class RestockSuggestionsScreen extends StatefulWidget {
 
 class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
   final LocalDatabaseService _database = LocalDatabaseService();
+  late final SupplierRestockService _restockService = SupplierRestockService(
+    database: _database,
+  );
   List<RestockSuggestion> _suggestions = const [];
+  Map<String, InventoryItem> _itemsById = const {};
+  Map<String, Supplier> _suppliersById = const {};
   bool _isLoading = true;
 
   @override
@@ -39,9 +48,13 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
         inventoryLoader: _database.getAllInventoryItems,
       );
       final suggestions = await service.load();
+      final items = await _database.getAllInventoryItems();
+      final suppliers = await _database.getAllSuppliers();
       if (!mounted) return;
       setState(() {
         _suggestions = suggestions;
+        _itemsById = {for (final item in items) item.id: item};
+        _suppliersById = {for (final supplier in suppliers) supplier.id: supplier};
         _isLoading = false;
       });
     } catch (error) {
@@ -58,6 +71,59 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
   String _quantity(double value) {
     final formatted = NumberFormat('#,##0.##', 'id_ID').format(value);
     return formatted;
+  }
+
+  /// Catat pembelian bahan dari saran: stok bertambah dan pengeluaran ikut
+  /// tercatat. Jumlah dan harga beli tetap bisa diubah sebelum disimpan.
+  Future<void> _buy(RestockSuggestion suggestion) async {
+    final item = _itemsById[suggestion.inventoryItemId];
+    if (item == null) {
+      ErrorHandler.showErrorSnackBar(
+        context,
+        Exception('Item tidak ditemukan'),
+        customMessage: 'Item ${suggestion.name} tidak ditemukan di inventori',
+      );
+      return;
+    }
+
+    final supplier = suggestion.supplierId == null
+        ? null
+        : _suppliersById[suggestion.supplierId];
+    final input = await RestockDialog.show(
+      context,
+      items: [item],
+      supplierName: supplier?.name ?? 'supplier umum',
+      initialItem: item,
+      initialQuantity: suggestion.suggestedQuantity,
+    );
+    if (input == null || !mounted) return;
+
+    try {
+      final result = await _restockService.restock(
+        item: input.item,
+        supplier: supplier,
+        quantity: input.quantity,
+        unitCost: input.unitCost,
+        recordExpense: input.recordExpense,
+        note: input.note,
+      );
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      ErrorHandler.showSuccessSnackBar(
+        context,
+        '${result.item.name} bertambah ${_quantity(input.quantity)} '
+        '${result.item.unit}'
+        '${result.expense != null ? ', pengeluaran ${CurrencyUtils.formatRupiah(result.expense!.amount)} dicatat' : ''}.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        error,
+        customMessage: 'Gagal mencatat pembelian stok',
+      );
+    }
   }
 
   @override
@@ -149,6 +215,7 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
                         child: _SuggestionCard(
                           suggestion: suggestion,
                           quantityText: _quantity,
+                          onBuy: () => _buy(suggestion),
                         ),
                       ),
                     ),
@@ -204,8 +271,13 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
 class _SuggestionCard extends StatelessWidget {
   final RestockSuggestion suggestion;
   final String Function(double) quantityText;
+  final VoidCallback onBuy;
 
-  const _SuggestionCard({required this.suggestion, required this.quantityText});
+  const _SuggestionCard({
+    required this.suggestion,
+    required this.quantityText,
+    required this.onBuy,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +352,23 @@ class _SuggestionCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                key: Key('restock-buy-${suggestion.inventoryItemId}'),
+                onPressed: onBuy,
+                icon: const Icon(Icons.add_box_outlined, size: 16),
+                label: const Text('Catat Pembelian'),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                ),
+              ),
             ),
           ],
         ),

@@ -2408,6 +2408,30 @@ abstract class AppLocalizations {
   /// **'Failed to share shift report'**
   String get shiftShareFailed;
 
+  /// No description provided for @shiftFileSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift report saved'**
+  String get shiftFileSavedTitle;
+
+  /// No description provided for @shiftFileSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The report is saved on this device. Share it with the owner now so the sales can be imported.'**
+  String get shiftFileSavedBody;
+
+  /// No description provided for @shiftShareNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Share now'**
+  String get shiftShareNow;
+
+  /// No description provided for @shiftFileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The shift is saved in the app, but the share file could not be created. Try Share Shift Report again.'**
+  String get shiftFileSaveFailed;
+
   /// No description provided for @shiftLoadFailed.
   ///
   /// In en, this message translates to:
@@ -2515,6 +2539,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change PIN'**
   String get ownerPinChangeAction;
+
+  /// No description provided for @ownerPinRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN Recovery Code'**
+  String get ownerPinRecoveryTitle;
+
+  /// No description provided for @ownerPinRecoveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this code in a safe place. It is shown only once and is used to reset the PIN if you forget it.'**
+  String get ownerPinRecoveryBody;
+
+  /// No description provided for @ownerPinRecoveryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code copied.'**
+  String get ownerPinRecoveryCopied;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get copyCode;
+
+  /// No description provided for @ownerPinForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get ownerPinForgot;
+
+  /// No description provided for @ownerPinRecoveryInputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get ownerPinRecoveryInputLabel;
+
+  /// No description provided for @ownerPinRecoveryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong recovery code.'**
+  String get ownerPinRecoveryInvalid;
+
+  /// No description provided for @ownerPinRecoveryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This PIN was created without a recovery code. No recovery code is available.'**
+  String get ownerPinRecoveryUnavailable;
+
+  /// No description provided for @ownerPinResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PIN'**
+  String get ownerPinResetTitle;
+
+  /// No description provided for @ownerPinResetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the recovery code shown when the PIN was created, then set a new PIN.'**
+  String get ownerPinResetDescription;
+
+  /// No description provided for @ownerPinResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get ownerPinResetAction;
 
   /// No description provided for @shiftNoTransactions.
   ///
@@ -4505,7 +4595,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualSaleDialogBody.
   ///
   /// In en, this message translates to:
-  /// **'Add a custom or manual sale item to the cart without changing inventory stock.'**
+  /// **'Add an item to the cart. An item picked from a product reduces stock; a typed item does not.'**
   String get manualSaleDialogBody;
 
   /// No description provided for @manualSaleNameLabel.
@@ -4561,6 +4651,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manual'**
   String get manualSaleBadge;
+
+  /// No description provided for @manualSaleSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search inventory product (optional)'**
+  String get manualSaleSearchLabel;
+
+  /// No description provided for @manualSaleSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No product found'**
+  String get manualSaleSearchEmpty;
+
+  /// No description provided for @manualSaleChangeProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get manualSaleChangeProduct;
+
+  /// No description provided for @manualSaleLinkedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock for this product will be reduced.'**
+  String get manualSaleLinkedHint;
 
   /// No description provided for @financialTransactionCount.
   ///

@@ -2,34 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
 
-/// Isian item penjualan manual/kustom yang ditambahkan kasir langsung di POS.
+/// Isian item penjualan yang ditambahkan kasir langsung di POS.
 ///
-/// Tidak terhubung ke stok inventori dan diberi HPP 0 agar tidak mengganggu
-/// pelacakan bahan baku.
+/// Bila [productId] null, item diketik manual: tidak terhubung ke stok
+/// inventori dan diberi HPP 0. Bila [productId] terisi, item memakai produk
+/// inventori sehingga stoknya ikut berkurang saat transaksi diproses.
 class ManualSaleItemInput {
   final String name;
   final double unitPrice;
   final int quantity;
+  final String? productId;
 
   const ManualSaleItemInput({
     required this.name,
     required this.unitPrice,
     required this.quantity,
+    this.productId,
   });
+
+  bool get isLinkedToProduct => productId != null;
 
   double get totalPrice => unitPrice * quantity;
 }
 
 class ManualSaleItemDialog extends StatefulWidget {
-  const ManualSaleItemDialog({super.key});
+  /// Produk inventori yang bisa dipilih sebagai sumber item. Bila kosong,
+  /// dialog hanya menerima isian manual.
+  final List<Product> products;
 
-  static Future<ManualSaleItemInput?> show(BuildContext context) {
+  const ManualSaleItemDialog({super.key, this.products = const []});
+
+  static Future<ManualSaleItemInput?> show(
+    BuildContext context, {
+    List<Product> products = const [],
+  }) {
     return showDialog<ManualSaleItemInput>(
       context: context,
-      builder: (context) => const ManualSaleItemDialog(),
+      builder: (context) => ManualSaleItemDialog(products: products),
     );
   }
 
@@ -42,6 +55,26 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
+  final _searchController = TextEditingController();
+
+  /// Produk sumber item, null berarti isian manual.
+  Product? _selectedProduct;
+
+  static const int _maxSearchResults = 8;
+
+  /// Produk yang cocok dengan kata kunci pencarian.
+  List<Product> get _filteredProducts {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.products.take(_maxSearchResults).toList();
+    return widget.products
+        .where(
+          (product) =>
+              product.name.toLowerCase().contains(query) ||
+              product.category.toLowerCase().contains(query),
+        )
+        .take(_maxSearchResults)
+        .toList();
+  }
 
   double get _unitPrice =>
       CurrencyUtils.tryParseRupiah(_priceController.text) ?? 0;
@@ -53,7 +86,26 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
     _nameController.dispose();
     _priceController.dispose();
     _quantityController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  /// Pilih produk sumber item. Memilih produk mengisi nama dan harga dari
+  /// produk; membatalkan pilihan mengosongkan keduanya.
+  void _selectProduct(Product? product) {
+    setState(() {
+      _selectedProduct = product;
+      _searchController.clear();
+      if (product == null) {
+        _nameController.clear();
+        _priceController.clear();
+      } else {
+        _nameController.text = product.name;
+        _priceController.text = CurrencyUtils.formatNumber(
+          product.sellingPrice,
+        );
+      }
+    });
   }
 
   void _submit() {
@@ -63,6 +115,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
         name: _nameController.text.trim(),
         unitPrice: _unitPrice,
         quantity: _quantity,
+        productId: _selectedProduct?.id,
       ),
     );
   }
@@ -88,10 +141,117 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
               children: [
                 Text(
                   l10n?.manualSaleDialogBody ??
-                      'Tambahkan penjualan kustom atau manual ke keranjang '
-                          'tanpa mengubah stok inventori.',
+                      'Tambahkan item ke keranjang. Item dari produk akan '
+                          'mengurangi stok; item yang diketik tidak.',
                   style: theme.textTheme.bodySmall,
                 ),
+                if (widget.products.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  if (_selectedProduct == null) ...[
+                    TextField(
+                      key: const Key('manual-sale-product-search'),
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText:
+                            l10n?.manualSaleSearchLabel ??
+                            'Cari produk di inventori (opsional)',
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 6),
+                    if (_filteredProducts.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          l10n?.manualSaleSearchEmpty ??
+                              'Produk tidak ditemukan',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 168),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: _filteredProducts.length,
+                          itemBuilder: (context, index) {
+                            final product = _filteredProducts[index];
+                            return ListTile(
+                              key: Key('manual-sale-product-${product.id}'),
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.inventory_2_outlined,
+                                  size: 18),
+                              title: Text(
+                                product.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              trailing: Text(
+                                CurrencyUtils.formatRupiah(
+                                  product.sellingPrice,
+                                ),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onTap: () => _selectProduct(product),
+                            );
+                          },
+                        ),
+                      ),
+                  ] else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _selectedProduct!.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('manual-sale-product-clear'),
+                            onPressed: () => _selectProduct(null),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 28),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              tapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              l10n?.manualSaleChangeProduct ?? 'Ganti',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('manual-sale-name-field'),
@@ -104,6 +264,10 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         l10n?.manualSaleNameHint ??
                         'mis. Jasa bungkus atau produk kustom',
                     border: const OutlineInputBorder(),
+                    helperText: _selectedProduct == null
+                        ? null
+                        : (l10n?.manualSaleLinkedHint ??
+                              'Stok produk ini akan dikurangi.'),
                   ),
                   textInputAction: TextInputAction.next,
                   validator: (value) {

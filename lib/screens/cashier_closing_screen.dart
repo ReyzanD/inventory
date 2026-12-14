@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,7 @@ import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../providers/settings_provider.dart';
 import '../services/local_database_service.dart';
+import '../services/logging_service.dart';
 import '../services/pos_export_service.dart';
 import '../models/shift_report.dart';
 import '../services/store_handoff_service.dart';
@@ -370,6 +373,15 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     final countedCash = await _askCountedCash();
     if (countedCash == null || !mounted) return;
 
+    // Simpan file laporan lebih dulu, walau kasir melewatkan langkah bagikan.
+    File? savedFile;
+    try {
+      savedFile = await _saveShiftFile();
+    } catch (e) {
+      LoggingService.warning('Gagal menyimpan file laporan shift: $e');
+    }
+    if (!mounted) return;
+
     if (!await _saveShiftReport(countedCash) || !mounted) return;
 
     final success = await ref.read(settingsProvider.notifier).endShift();
@@ -385,7 +397,77 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
 
     await _loadTransactions();
     if (!mounted) return;
+
+    if (savedFile == null) {
+      ErrorHandler.showWarningToast(context, l10n.shiftFileSaveFailed);
+      return;
+    }
+
+    // Tawarkan bagikan file yang barusan disimpan, tanpa memaksa.
+    final shareNow = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.shiftFileSavedTitle),
+        content: Text(l10n.shiftFileSavedBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.shiftLater),
+          ),
+          FilledButton(
+            key: const Key('shift-share-now-button'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.shiftShareNow),
+          ),
+        ],
+      ),
+    );
+
+    if (shareNow == true) {
+      try {
+        await _exportService.shareExportFile(
+          savedFile,
+          text: l10n.shiftShareText,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: l10n.shiftShareFailed,
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     ErrorHandler.showSuccessSnackBar(context, l10n.shiftEndSuccess);
+  }
+
+  /// Membuat file laporan shift dan menyimpannya di folder aplikasi.
+  ///
+  /// Nama file memakai waktu mulai shift, jadi menekan simpan dua kali tidak
+  /// membuat dua file berbeda untuk shift yang sama.
+  Future<File> _saveShiftFile() async {
+    final settings = ref.read(settingsProvider);
+    final content = _handoff.buildShiftJson(
+      storeName: settings.storeName,
+      cashierName: settings.cashierName,
+      shiftStartedAt: _shiftStart(),
+      transactions: _transactions,
+      openingCash: settings.shiftOpeningCash,
+      expectedCash: _expectedCash,
+      cashSales: _cashSales,
+      drawerExpenses: _drawerExpenseTotal,
+    );
+
+    final stamp = _shiftStart();
+    String two(int value) => value.toString().padLeft(2, '0');
+    final filename =
+        'shift_${stamp.year}${two(stamp.month)}${two(stamp.day)}_'
+        '${two(stamp.hour)}${two(stamp.minute)}.json';
+
+    return _exportService.saveExportFile(content, filename, isJson: true);
   }
 
   Future<void> _openShiftHistory() async {
@@ -420,30 +502,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       return;
     }
 
-    final settings = ref.read(settingsProvider);
     setState(() => _isSharing = true);
     try {
-      final content = _handoff.buildShiftJson(
-        storeName: settings.storeName,
-        cashierName: settings.cashierName,
-        shiftStartedAt: _shiftStart(),
-        transactions: _transactions,
-        openingCash: settings.shiftOpeningCash,
-        expectedCash: _expectedCash,
-        cashSales: _cashSales,
-        drawerExpenses: _drawerExpenseTotal,
-      );
-      final stamp = DateTime.now();
-      final filename =
-          'shift_${stamp.year}${stamp.month.toString().padLeft(2, '0')}'
-          '${stamp.day.toString().padLeft(2, '0')}_'
-          '${stamp.hour.toString().padLeft(2, '0')}'
-          '${stamp.minute.toString().padLeft(2, '0')}.json';
-      final file = await _exportService.saveExportFile(
-        content,
-        filename,
-        isJson: true,
-      );
+      final file = await _saveShiftFile();
       await _exportService.shareExportFile(file, text: l10n.shiftShareText);
 
       if (!mounted) return;

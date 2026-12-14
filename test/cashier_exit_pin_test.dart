@@ -169,6 +169,14 @@ void main() {
     await tester.tap(find.text('Simpan PIN'));
     await tester.pumpAndSettle();
 
+    // Kode pemulihan ditampilkan sekali setelah PIN dibuat.
+    expect(
+      find.byKey(const Key('owner-pin-recovery-code')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('owner-pin-recovery-done')));
+    await tester.pumpAndSettle();
+
     expect(service.settings.storeRole, 'owner');
     expect(service.settings.ownerPin, isNot('2468'));
     expect(

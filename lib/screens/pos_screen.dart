@@ -435,18 +435,36 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     }
   }
 
-  /// Tambah item penjualan manual/kustom ke keranjang tanpa menyentuh stok.
+  /// Tambah item ke keranjang dari isian manual atau dari produk inventori.
+  ///
+  /// Item manual tidak menyentuh stok (HPP 0). Item yang diambil dari produk
+  /// memakai id produk asli sehingga stok dan HPP-nya ikut dihitung saat
+  /// transaksi diproses.
   Future<void> _addManualSaleItem() async {
-    final input = await ManualSaleItemDialog.show(context);
+    List<Product> products;
+    try {
+      products = Provider.of<PosProductProvider>(context, listen: false)
+          .importedProducts
+          .where((product) => !product.isArchived)
+          .toList();
+    } catch (_) {
+      // Provider tidak tersedia (mis. mode POS mandiri): hanya isian manual.
+      products = const [];
+    }
+    if (!mounted) return;
+
+    final input = await ManualSaleItemDialog.show(context, products: products);
     if (input == null || !mounted) return;
 
     final item = PosTransactionItem(
-      productId: 'manual_${DateTime.now().microsecondsSinceEpoch}',
+      productId:
+          input.productId ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
       productName: input.name,
       quantity: input.quantity,
       unitPrice: input.unitPrice,
       totalItemPrice: input.totalPrice,
-      unitCogs: 0.0,
+      // Item manual diberi HPP 0; item dari produk dihitung saat transaksi.
+      unitCogs: input.isLinkedToProduct ? null : 0.0,
     );
 
     setState(() {

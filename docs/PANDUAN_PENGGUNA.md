@@ -240,6 +240,22 @@ Kalau HP kasir harus dipakai pemilik (misalnya toko tutup atau kasir pulang):
 
 Semua menu pemilik akan terbuka kembali.
 
+### Lupa PIN pemilik
+
+Saat PIN pemilik dibuat, aplikasi menampilkan **kode pemulihan** satu kali.
+Simpan kode itu di tempat aman (catat di kertas atau simpan di ponsel lain).
+
+Kalau PIN lupa:
+
+1. Buka dialog PIN pemilik.
+2. Ketuk **Lupa PIN?**.
+3. Masukkan kode pemulihan, lalu buat PIN baru.
+4. Aplikasi menampilkan kode pemulihan baru. Simpan kode baru ini.
+
+Tanpa PIN dan tanpa kode pemulihan, PIN tidak bisa dipulihkan. Kode pemulihan
+hanya berlaku untuk PIN yang sedang aktif; kode lama tidak berlaku lagi setelah
+PIN diganti.
+
 ---
 
 ## 11. Backup Data (Sangat Disarankan)

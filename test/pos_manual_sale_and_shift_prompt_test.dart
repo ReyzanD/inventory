@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/models/pos_transaction.dart';
+import 'package:inventory/models/product.dart';
 import 'package:inventory/widgets/pos/manual_sale_item_dialog.dart';
 import 'package:inventory/widgets/pos/pos_cart.dart';
 
@@ -71,6 +72,61 @@ void main() {
     expect(result!.unitPrice, 12000);
     expect(result!.quantity, 3);
     expect(result!.totalPrice, 36000);
+  });
+
+  testWidgets('ManualSaleItemDialog mengisi item dari produk inventori', (
+    tester,
+  ) async {
+    final product = Product(
+      id: 'prod-1',
+      name: 'Kopi Susu',
+      description: '',
+      sellingPrice: 18000,
+      components: const [],
+      dateCreated: DateTime(2026, 1, 1),
+      category: 'Minuman',
+    );
+    ManualSaleItemInput? result;
+
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              result = await ManualSaleItemDialog.show(
+                context,
+                products: [product],
+              );
+            },
+            child: const Text('Buka'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('manual-sale-product-search')),
+      'kopi',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('manual-sale-product-prod-1')));
+    await tester.pumpAndSettle();
+
+    // Nama dan harga terisi dari produk yang dipilih.
+    expect(find.text('Kopi Susu'), findsWidgets);
+    expect(find.text('18.000'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('manual-sale-submit')));
+    await tester.pumpAndSettle();
+
+    expect(result, isNotNull);
+    expect(result!.productId, 'prod-1');
+    expect(result!.isLinkedToProduct, isTrue);
+    expect(result!.name, 'Kopi Susu');
+    expect(result!.unitPrice, 18000);
   });
 
   testWidgets(

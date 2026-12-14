@@ -1244,6 +1244,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shiftShareFailed => 'Failed to share shift report';
 
   @override
+  String get shiftFileSavedTitle => 'Shift report saved';
+
+  @override
+  String get shiftFileSavedBody =>
+      'The report is saved on this device. Share it with the owner now so the sales can be imported.';
+
+  @override
+  String get shiftShareNow => 'Share now';
+
+  @override
+  String get shiftFileSaveFailed =>
+      'The shift is saved in the app, but the share file could not be created. Try Share Shift Report again.';
+
+  @override
   String get shiftLoadFailed => 'Failed to load shift transactions';
 
   @override
@@ -1298,6 +1312,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownerPinChangeAction => 'Change PIN';
+
+  @override
+  String get ownerPinRecoveryTitle => 'PIN Recovery Code';
+
+  @override
+  String get ownerPinRecoveryBody =>
+      'Keep this code in a safe place. It is shown only once and is used to reset the PIN if you forget it.';
+
+  @override
+  String get ownerPinRecoveryCopied => 'Recovery code copied.';
+
+  @override
+  String get copyCode => 'Copy code';
+
+  @override
+  String get ownerPinForgot => 'Forgot PIN?';
+
+  @override
+  String get ownerPinRecoveryInputLabel => 'Recovery code';
+
+  @override
+  String get ownerPinRecoveryInvalid => 'Wrong recovery code.';
+
+  @override
+  String get ownerPinRecoveryUnavailable =>
+      'This PIN was created without a recovery code. No recovery code is available.';
+
+  @override
+  String get ownerPinResetTitle => 'Reset PIN';
+
+  @override
+  String get ownerPinResetDescription =>
+      'Enter the recovery code shown when the PIN was created, then set a new PIN.';
+
+  @override
+  String get ownerPinResetAction => 'Reset';
 
   @override
   String get shiftNoTransactions => 'No transactions in this shift.';
@@ -2382,7 +2432,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualSaleDialogBody =>
-      'Add a custom or manual sale item to the cart without changing inventory stock.';
+      'Add an item to the cart. An item picked from a product reduces stock; a typed item does not.';
 
   @override
   String get manualSaleNameLabel => 'Item name';
@@ -2410,6 +2460,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualSaleBadge => 'Manual';
+
+  @override
+  String get manualSaleSearchLabel => 'Search inventory product (optional)';
+
+  @override
+  String get manualSaleSearchEmpty => 'No product found';
+
+  @override
+  String get manualSaleChangeProduct => 'Change';
+
+  @override
+  String get manualSaleLinkedHint => 'Stock for this product will be reduced.';
 
   @override
   String financialTransactionCount(int count) {

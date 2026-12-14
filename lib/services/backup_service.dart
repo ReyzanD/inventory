@@ -210,6 +210,8 @@ class BackupService {
     if (!_hasSqliteHeader(databaseContent)) {
       throw const BackupException('Database di dalam backup rusak.');
     }
+    // Header saja tidak cukup: file bisa terpotong atau halamannya rusak.
+    await _verifyDatabaseIntegrity(databaseContent);
 
     final settingsEntryFile = _findFile(archive, settingsEntry);
     if (settingsEntryFile == null) {
@@ -378,6 +380,41 @@ class BackupService {
   ///
   /// Returns the new file, or `null` when backups are disabled, not due yet,
   /// or a restore is waiting to be applied.
+  /// Membuka salinan database di folder sementara lalu menjalankan
+  /// `PRAGMA integrity_check`. Restore ditolak bila hasilnya bukan `ok`.
+  Future<void> _verifyDatabaseIntegrity(Uint8List bytes) async {
+    final temp = await Directory.systemTemp.createTemp('boninv_integrity');
+    final file = File(p.join(temp.path, 'check.db'));
+    Database? db;
+    try {
+      await file.writeAsBytes(bytes, flush: true);
+      db = await openDatabase(
+        file.path,
+        readOnly: true,
+        singleInstance: false,
+      );
+      final rows = await db.rawQuery('PRAGMA integrity_check');
+      final result = rows.isEmpty
+          ? ''
+          : rows.first.values.first.toString().toLowerCase();
+      if (result != 'ok') {
+        throw BackupException('Database di dalam backup rusak: $result');
+      }
+    } on BackupException {
+      rethrow;
+    } catch (e) {
+      LoggingService.warning('Integrity check gagal dijalankan: $e');
+      throw const BackupException(
+        'Database di dalam backup rusak dan tidak bisa dibuka.',
+      );
+    } finally {
+      try {
+        await db?.close();
+      } catch (_) {}
+      if (await temp.exists()) await temp.delete(recursive: true);
+    }
+  }
+
   Future<File?> runAutoBackupIfDue() async {
     final prefs = await _preferences();
     if (prefs.getBool('enableAutoBackup') != true) return null;
@@ -409,7 +446,14 @@ class BackupService {
         p.join(directory.path, 'BonInv-backup-${_timestamp()}.zip'),
       );
       await file.writeAsBytes(bytes, flush: true);
-      await _pruneAutoBackups(directory, keepPath: file.path);
+      // Jumlah salinan otomatis yang disimpan bisa diatur lewat preferensi.
+      final keepCount = (prefs.getInt('autoBackupKeepCount') ?? maxAutoBackups)
+          .clamp(1, 100);
+      await _pruneAutoBackups(
+        directory,
+        keepPath: file.path,
+        keepCount: keepCount,
+      );
 
       await prefs.setInt(lastBackupAtKey, now.millisecondsSinceEpoch);
       await prefs.setString(lastBackupFileKey, file.path);
@@ -693,6 +737,7 @@ class BackupService {
   Future<void> _pruneAutoBackups(
     Directory directory, {
     required String keepPath,
+    int keepCount = maxAutoBackups,
   }) async {
     final files = directory
         .listSync()
@@ -706,7 +751,7 @@ class BackupService {
       return modified != 0 ? modified : a.path.compareTo(b.path);
     });
 
-    var excess = files.length + 1 - maxAutoBackups;
+    var excess = files.length + 1 - keepCount;
     for (final file in files) {
       if (excess <= 0) break;
       await file.delete();

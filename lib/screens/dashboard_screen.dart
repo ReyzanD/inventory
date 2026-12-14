@@ -300,6 +300,11 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                       );
                     },
                   ),
+
+                  const SizedBox(height: 20),
+
+                  // 4. Produk terlaris 30 hari, dari sales mix transaksi POS.
+                  _buildBestSellersCard(context, provider),
                 ],
               ),
             ),
@@ -408,6 +413,30 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         },
       ),
       child: DashboardTopInventoryItems(items: provider.inventoryItems),
+    );
+  }
+
+  Widget _buildBestSellersCard(
+    BuildContext context,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-best-sellers-card'),
+      title: 'Produk Terlaris (30 Hari)',
+      accentColor: Colors.indigo,
+      trailing: _HeaderLinkButton(
+        label: 'Lihat Produk →',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ProductScreen()),
+          );
+        },
+      ),
+      child: DashboardBestSellers(
+        products: provider.products,
+        salesMix: _salesMix,
+      ),
     );
   }
 

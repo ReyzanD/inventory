@@ -60,6 +60,272 @@ Future<bool> confirmOwnerPin(
   return result ?? false;
 }
 
+/// Simpan PIN baru beserta hash kode pemulihannya.
+///
+/// Mengembalikan kode pemulihan asli (untuk ditampilkan sekali) atau null bila
+/// penyimpanan gagal.
+Future<String?> saveOwnerPinWithRecovery(WidgetRef ref, String pin) async {
+  final settings = ref.read(settingsProvider);
+  final recoveryCode = OwnerPinService.generateRecoveryCode();
+  final saved = await ref
+      .read(settingsProvider.notifier)
+      .saveAllSettings(
+        settings.copyWith(
+          ownerPin: OwnerPinService.hashPin(pin),
+          ownerPinRecoveryHash: OwnerPinService.hashPin(
+            OwnerPinService.normalizeRecoveryCode(recoveryCode),
+          ),
+        ),
+      );
+  return saved ? recoveryCode : null;
+}
+
+/// Tampilkan kode pemulihan sekali saja, dengan tombol salin.
+Future<void> showRecoveryCodeDialog(BuildContext context, String code) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      final theme = Theme.of(dialogContext);
+      return AlertDialog(
+        title: Text(l10n?.ownerPinRecoveryTitle ?? 'Kode Pemulihan PIN'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n?.ownerPinRecoveryBody ??
+                  'Simpan kode ini di tempat aman. Kode hanya ditampilkan '
+                      'sekali.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.6,
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                code,
+                key: const Key('owner-pin-recovery-code'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: code));
+              if (!dialogContext.mounted) return;
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    l10n?.ownerPinRecoveryCopied ?? 'Kode pemulihan disalin.',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.copy, size: 16),
+            label: Text(l10n?.copyCode ?? 'Salin kode'),
+          ),
+          FilledButton(
+            key: const Key('owner-pin-recovery-done'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n?.closeAction ?? 'Tutup'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Atur ulang PIN memakai kode pemulihan. Mengembalikan true bila PIN baru
+/// sudah tersimpan, sehingga aksi yang butuh PIN bisa dilanjutkan.
+Future<bool> showPinRecoveryResetDialog(BuildContext context) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const _RecoveryResetDialog(),
+  );
+  return result ?? false;
+}
+
+class _RecoveryResetDialog extends ConsumerStatefulWidget {
+  const _RecoveryResetDialog();
+
+  @override
+  ConsumerState<_RecoveryResetDialog> createState() =>
+      _RecoveryResetDialogState();
+}
+
+class _RecoveryResetDialogState extends ConsumerState<_RecoveryResetDialog> {
+  final TextEditingController _codeController = TextEditingController();
+  final TextEditingController _pinController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
+  String? _error;
+  bool _codeVerified = false;
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _verifyCode(String storedHash) {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _error = null);
+    if (storedHash.isEmpty) {
+      setState(() => _error = l10n.ownerPinRecoveryUnavailable);
+      return;
+    }
+    if (!OwnerPinService.verifyRecoveryCode(_codeController.text, storedHash)) {
+      setState(() => _error = l10n.ownerPinRecoveryInvalid);
+      return;
+    }
+    setState(() => _codeVerified = true);
+  }
+
+  Future<void> _saveNewPin() async {
+    final l10n = AppLocalizations.of(context)!;
+    final pin = _pinController.text.trim();
+    if (pin.length < 4) {
+      setState(() => _error = l10n.ownerPinMinLength);
+      return;
+    }
+    if (pin != _confirmController.text.trim()) {
+      setState(() => _error = l10n.ownerPinMismatch);
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    final recoveryCode = await saveOwnerPinWithRecovery(ref, pin);
+    if (!mounted) return;
+    if (recoveryCode == null) {
+      setState(() {
+        _isSaving = false;
+        _error = l10n.ownerPinSaveFailed;
+      });
+      return;
+    }
+
+    // Spinner berhenti dulu supaya dialog kode pemulihan bisa tenang.
+    setState(() => _isSaving = false);
+    await showRecoveryCodeDialog(context, recoveryCode);
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final storedHash = ref.watch(
+      settingsProvider.select((s) => s.ownerPinRecoveryHash),
+    );
+
+    return AlertDialog(
+      title: Text(l10n.ownerPinResetTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.ownerPinResetDescription, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 14),
+          if (!_codeVerified) ...[
+            TextField(
+              key: const Key('owner-pin-recovery-input'),
+              controller: _codeController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              enabled: !_isSaving,
+              onSubmitted: (_) => _verifyCode(storedHash),
+              decoration: InputDecoration(
+                labelText: l10n.ownerPinRecoveryInputLabel,
+                errorText: _error,
+                prefixIcon: const Icon(Icons.key, size: 18),
+              ),
+            ),
+          ] else ...[
+            TextField(
+              key: const Key('owner-pin-new-input'),
+              controller: _pinController,
+              autofocus: true,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 8,
+              enabled: !_isSaving,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: l10n.ownerPinNewLabel,
+                counterText: '',
+                prefixIcon: const Icon(Icons.password, size: 18),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('owner-pin-new-confirm-input'),
+              controller: _confirmController,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 8,
+              enabled: !_isSaving,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onSubmitted: (_) => _saveNewPin(),
+              decoration: InputDecoration(
+                labelText: l10n.ownerPinConfirmLabel,
+                errorText: _error,
+                counterText: '',
+                prefixIcon: const Icon(Icons.password, size: 18),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _isSaving
+              ? null
+              : (_codeVerified
+                    ? _saveNewPin
+                    : () => _verifyCode(storedHash)),
+          child: _isSaving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  _codeVerified
+                      ? l10n.ownerPinSave
+                      : l10n.ownerPinResetAction,
+                ),
+        ),
+      ],
+    );
+  }
+}
+
 class _OwnerPinDialog extends ConsumerStatefulWidget {
   final String transactionLabel;
   final String? totalLabel;
@@ -120,20 +386,19 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
     }
 
     setState(() => _isSaving = true);
-    final settings = ref.read(settingsProvider);
-    final saved = await ref
-        .read(settingsProvider.notifier)
-        .saveAllSettings(
-          settings.copyWith(ownerPin: OwnerPinService.hashPin(pin)),
-        );
+    final recoveryCode = await saveOwnerPinWithRecovery(ref, pin);
     if (!mounted) return;
-    if (!saved) {
+    if (recoveryCode == null) {
       setState(() {
         _isSaving = false;
         _error = 'Gagal menyimpan PIN. Coba lagi.';
       });
       return;
     }
+    // Spinner berhenti dulu supaya dialog kode pemulihan bisa tenang.
+    setState(() => _isSaving = false);
+    await showRecoveryCodeDialog(context, recoveryCode);
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
@@ -188,7 +453,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
             ),
           ),
           const SizedBox(height: 16),
-          if (hasPin)
+          if (hasPin) ...[
             TextField(
               controller: _pinController,
               focusNode: _pinFocus,
@@ -206,8 +471,25 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
                 isDense: true,
                 prefixIcon: const Icon(Icons.password, size: 18),
               ),
-            )
-          else ...[
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('owner-pin-forgot'),
+                onPressed: _isSaving
+                    ? null
+                    : () async {
+                        final navigator = Navigator.of(context);
+                        final reset = await showPinRecoveryResetDialog(
+                          context,
+                        );
+                        if (!mounted || !reset) return;
+                        navigator.pop(true);
+                      },
+                child: const Text('Lupa PIN?'),
+              ),
+            ),
+          ] else ...[
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -455,20 +737,19 @@ class _OwnerPinGateDialogState extends ConsumerState<_OwnerPinGateDialog> {
     }
 
     setState(() => _isSaving = true);
-    final settings = ref.read(settingsProvider);
-    final saved = await ref
-        .read(settingsProvider.notifier)
-        .saveAllSettings(
-          settings.copyWith(ownerPin: OwnerPinService.hashPin(pin)),
-        );
+    final recoveryCode = await saveOwnerPinWithRecovery(ref, pin);
     if (!mounted) return;
-    if (!saved) {
+    if (recoveryCode == null) {
       setState(() {
         _isSaving = false;
         _error = l10n.ownerPinSaveFailed;
       });
       return;
     }
+    // Spinner berhenti dulu supaya dialog kode pemulihan bisa tenang.
+    setState(() => _isSaving = false);
+    await showRecoveryCodeDialog(context, recoveryCode);
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
@@ -532,7 +813,24 @@ class _OwnerPinGateDialogState extends ConsumerState<_OwnerPinGateDialog> {
                 prefixIcon: const Icon(Icons.password, size: 18),
               ),
             ),
-          ],
+          ] else
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('owner-pin-gate-forgot'),
+                onPressed: _isSaving
+                    ? null
+                    : () async {
+                        final navigator = Navigator.of(context);
+                        final reset = await showPinRecoveryResetDialog(
+                          context,
+                        );
+                        if (!mounted || !reset) return;
+                        navigator.pop(true);
+                      },
+                child: Text(l10n.ownerPinForgot),
+              ),
+            ),
         ],
       ),
       actions: [

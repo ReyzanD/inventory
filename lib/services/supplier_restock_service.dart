@@ -6,6 +6,7 @@ import '../models/inventory_transaction.dart';
 import '../models/supplier.dart';
 import 'local_database_service.dart';
 import 'logging_service.dart';
+import 'stock_adjustment_service.dart';
 
 /// Hasil satu kali restock: item yang sudah diperbarui dan pengeluaran yang
 /// dicatat (null bila pengguna memilih untuk tidak mencatatnya).
@@ -28,9 +29,11 @@ class SupplierRestockService {
   SupplierRestockService({LocalDatabaseService? database})
     : _database = database ?? LocalDatabaseService();
 
+  /// [supplier] boleh null untuk pembelian tanpa supplier (mis. dari halaman
+  /// saran restock). Item tetap memakai supplier lamanya bila ada.
   Future<RestockResult> restock({
     required InventoryItem item,
-    required Supplier supplier,
+    Supplier? supplier,
     required double quantity,
     required double unitCost,
     bool recordExpense = true,
@@ -57,7 +60,7 @@ class SupplierRestockService {
       category: item.category,
       lowStockThreshold: item.lowStockThreshold,
       expiryDate: item.expiryDate,
-      supplierId: supplier.id,
+      supplierId: supplier?.id ?? item.supplierId,
     );
 
     await _database.updateInventoryItem(updatedItem);
@@ -65,8 +68,23 @@ class SupplierRestockService {
     await _logAddition(
       item: updatedItem,
       quantity: quantity,
-      supplierName: supplier.name,
+      supplierName: supplier?.name,
     );
+
+    // Catat perubahan stok sebagai peristiwa agar bisa dikirim ke perangkat
+    // kasir lewat file data toko. Kegagalan di sini tidak membatalkan restock,
+    // tetapi stok kasir tidak akan ikut bertambah.
+    try {
+      await StockAdjustmentService(database: _database).record(
+        inventoryItemId: updatedItem.id,
+        quantityDelta: quantity,
+        reason: supplier == null
+            ? 'Restock stok'
+            : 'Restock dari ${supplier.name}',
+      );
+    } catch (e) {
+      LoggingService.warning('Gagal mencatat penyesuaian stok restock: $e');
+    }
 
     Expense? expense;
     if (recordExpense) {
@@ -74,7 +92,9 @@ class SupplierRestockService {
       if (total > 0) {
         expense = Expense(
           id: const Uuid().v4(),
-          description: 'Pembelian ${item.name} dari ${supplier.name}',
+          description: supplier == null
+              ? 'Pembelian ${item.name}'
+              : 'Pembelian ${item.name} dari ${supplier.name}',
           amount: total,
           category: ExpenseCategory.supplies,
           expenseDate: DateTime.now(),
@@ -84,7 +104,7 @@ class SupplierRestockService {
                   ' × ${updatedItem.costPerUnit.toStringAsFixed(0)}',
           dateCreated: DateTime.now(),
           inventoryItemId: item.id,
-          supplierId: supplier.id,
+          supplierId: supplier?.id,
         );
         final expenseService = await _database.expenseService;
         await expenseService.insertExpense(expense);
@@ -99,7 +119,7 @@ class SupplierRestockService {
   Future<void> _logAddition({
     required InventoryItem item,
     required double quantity,
-    required String supplierName,
+    String? supplierName,
   }) async {
     try {
       final service = await _database.transactionService;
@@ -111,7 +131,9 @@ class SupplierRestockService {
           type: TransactionType.addition,
           quantity: quantity,
           unit: item.unit,
-          reason: 'Restock dari $supplierName',
+          reason: supplierName == null
+              ? 'Restock stok'
+              : 'Restock dari $supplierName',
           timestamp: DateTime.now(),
         ),
       );

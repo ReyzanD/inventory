@@ -149,6 +149,14 @@ void main() {
     await tester.tap(find.text('Buat PIN & Hapus'));
     await tester.pumpAndSettle();
 
+    // Kode pemulihan tampil sekali; tutup dulu sebelum dialog utama selesai.
+    expect(
+      find.byKey(const Key('owner-pin-recovery-code')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('owner-pin-recovery-done')));
+    await tester.pumpAndSettle();
+
     expect(result, isTrue);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold)),
@@ -156,5 +164,9 @@ void main() {
     final storedPin = container.read(settingsProvider).ownerPin;
     expect(storedPin, isNot('1234'));
     expect(OwnerPinService.verifyPin('1234', storedPin), isTrue);
+    expect(
+      container.read(settingsProvider).ownerPinRecoveryHash,
+      isNotEmpty,
+    );
   });
 }

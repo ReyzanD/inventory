@@ -1252,6 +1252,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get shiftShareFailed => 'Gagal membagikan laporan shift';
 
   @override
+  String get shiftFileSavedTitle => 'Laporan shift tersimpan';
+
+  @override
+  String get shiftFileSavedBody =>
+      'Laporan sudah disimpan di perangkat ini. Bagikan sekarang ke pemilik supaya transaksi bisa diimpor.';
+
+  @override
+  String get shiftShareNow => 'Bagikan sekarang';
+
+  @override
+  String get shiftFileSaveFailed =>
+      'Laporan shift tersimpan di aplikasi, tetapi file untuk dibagikan gagal dibuat. Coba tekan Bagikan Laporan Shift.';
+
+  @override
   String get shiftLoadFailed => 'Gagal memuat transaksi shift';
 
   @override
@@ -1306,6 +1320,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get ownerPinChangeAction => 'Ganti PIN';
+
+  @override
+  String get ownerPinRecoveryTitle => 'Kode Pemulihan PIN';
+
+  @override
+  String get ownerPinRecoveryBody =>
+      'Simpan kode ini di tempat aman. Kode hanya ditampilkan sekali dan dipakai untuk mengatur ulang PIN bila lupa.';
+
+  @override
+  String get ownerPinRecoveryCopied => 'Kode pemulihan disalin.';
+
+  @override
+  String get copyCode => 'Salin kode';
+
+  @override
+  String get ownerPinForgot => 'Lupa PIN?';
+
+  @override
+  String get ownerPinRecoveryInputLabel => 'Kode pemulihan';
+
+  @override
+  String get ownerPinRecoveryInvalid => 'Kode pemulihan salah.';
+
+  @override
+  String get ownerPinRecoveryUnavailable =>
+      'PIN ini dibuat tanpa kode pemulihan. Kode pemulihan tidak tersedia.';
+
+  @override
+  String get ownerPinResetTitle => 'Atur Ulang PIN';
+
+  @override
+  String get ownerPinResetDescription =>
+      'Masukkan kode pemulihan yang ditampilkan saat PIN dibuat, lalu buat PIN baru.';
+
+  @override
+  String get ownerPinResetAction => 'Atur ulang';
 
   @override
   String get shiftNoTransactions => 'Belum ada transaksi pada shift ini.';
@@ -2398,7 +2448,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get manualSaleDialogBody =>
-      'Tambahkan penjualan kustom atau manual ke keranjang tanpa mengubah stok inventori.';
+      'Tambahkan item ke keranjang. Item dari produk mengurangi stok; item yang diketik tidak.';
 
   @override
   String get manualSaleNameLabel => 'Nama item';
@@ -2426,6 +2476,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get manualSaleBadge => 'Manual';
+
+  @override
+  String get manualSaleSearchLabel => 'Cari produk di inventori (opsional)';
+
+  @override
+  String get manualSaleSearchEmpty => 'Produk tidak ditemukan';
+
+  @override
+  String get manualSaleChangeProduct => 'Ganti';
+
+  @override
+  String get manualSaleLinkedHint => 'Stok produk ini akan dikurangi.';
 
   @override
   String financialTransactionCount(int count) {

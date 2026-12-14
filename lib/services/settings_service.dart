@@ -29,6 +29,7 @@ class SettingsService {
   static const String _keyStoreName = 'storeName';
   static const String _keyCashierName = 'cashierName';
   static const String _keyOwnerPin = 'ownerPin';
+  static const String _keyOwnerPinRecoveryHash = 'ownerPinRecoveryHash';
   static const String _keyShiftStartedAt = 'shiftStartedAtMillis';
   static const String _keyShiftOpeningCash = 'shiftOpeningCash';
   static const String _keyProfitTarget = 'profitTarget';
@@ -64,6 +65,8 @@ class SettingsService {
         storeName: prefs.getString(_keyStoreName) ?? '',
         cashierName: prefs.getString(_keyCashierName) ?? '',
         ownerPin: prefs.getString(_keyOwnerPin) ?? '',
+        ownerPinRecoveryHash:
+            prefs.getString(_keyOwnerPinRecoveryHash) ?? '',
         shiftStartedAtMillis: prefs.getInt(_keyShiftStartedAt) ?? 0,
         shiftOpeningCash: prefs.getDouble(_keyShiftOpeningCash) ?? 0,
         profitTarget: prefs.getDouble(_keyProfitTarget) ?? 0,
@@ -155,6 +158,10 @@ class SettingsService {
       await prefs.setString(_keyStoreName, map['storeName'] as String);
       await prefs.setString(_keyCashierName, map['cashierName'] as String);
       await prefs.setString(_keyOwnerPin, map['ownerPin'] as String);
+      await prefs.setString(
+        _keyOwnerPinRecoveryHash,
+        map['ownerPinRecoveryHash'] as String,
+      );
       await prefs.setInt(
         _keyShiftStartedAt,
         map['shiftStartedAtMillis'] as int,

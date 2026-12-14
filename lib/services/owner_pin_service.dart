@@ -16,6 +16,31 @@ class OwnerPinService {
 
   static bool isHashed(String value) => value.startsWith('$_algorithm\$');
 
+  static const String _recoveryAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  /// Membuat kode pemulihan yang mudah dibaca, mis. `K7F2-9QX4-M3RT`.
+  /// Huruf yang mirip angka (I, O, 0, 1) tidak dipakai supaya tidak salah baca.
+  static String generateRecoveryCode() {
+    final random = Random.secure();
+    final buffer = StringBuffer();
+    for (var i = 0; i < 12; i++) {
+      if (i > 0 && i % 4 == 0) buffer.write('-');
+      buffer.write(_recoveryAlphabet[random.nextInt(_recoveryAlphabet.length)]);
+    }
+    return buffer.toString();
+  }
+
+  /// Menyamakan bentuk kode: huruf besar, tanpa spasi dan tanda hubung.
+  static String normalizeRecoveryCode(String code) =>
+      code.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+
+  /// Mencocokkan kode pemulihan yang diketik dengan hash tersimpan.
+  static bool verifyRecoveryCode(String code, String storedHash) {
+    final normalized = normalizeRecoveryCode(code);
+    if (normalized.isEmpty) return false;
+    return verifyPin(normalized, storedHash);
+  }
+
   /// Returns a salted hash for [pin].
   static String hashPin(String pin) {
     final salt = _randomBytes(_saltLength);

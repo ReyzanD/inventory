@@ -1091,3 +1091,157 @@ class DashboardTopProducts extends StatelessWidget {
     );
   }
 }
+
+/// Produk terlaris dari jumlah unit terjual 30 hari terakhir.
+///
+/// [salesMix] berisi jumlah unit per productId. Produk tanpa penjualan tidak
+/// ditampilkan supaya daftar ini benar-benar menjawab "apa yang laku".
+class DashboardBestSellers extends StatelessWidget {
+  final List<Product> products;
+  final Map<String, int> salesMix;
+
+  const DashboardBestSellers({
+    super.key,
+    required this.products,
+    this.salesMix = const {},
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.grey.shade200;
+    final headerBg = isDark
+        ? Colors.white.withValues(alpha: 0.05)
+        : Colors.grey.shade50;
+    final headerStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: isDark ? Colors.white70 : Colors.grey[700],
+    );
+
+    final bestSellers =
+        products.where((product) => (salesMix[product.id] ?? 0) > 0).toList()
+          ..sort(
+            (a, b) =>
+                (salesMix[b.id] ?? 0).compareTo(salesMix[a.id] ?? 0),
+          );
+
+    if (bestSellers.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: Text(
+            'Belum ada penjualan produk dalam 30 hari terakhir',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white60 : Colors.grey[600],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final top = bestSellers.take(5).toList();
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: headerBg,
+              border: Border(bottom: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Text('Nama Produk', style: headerStyle),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'Terjual',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'Estimasi Nilai',
+                    textAlign: TextAlign.right,
+                    style: headerStyle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ...top.asMap().entries.map((entry) {
+            final index = entry.key;
+            final product = entry.value;
+            final units = salesMix[product.id] ?? 0;
+
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                border: index < top.length - 1
+                    ? Border(bottom: BorderSide(color: borderColor))
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      '${index + 1}. ${product.name}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      '$units',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark ? Colors.white70 : Colors.grey[700],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      CurrencyUtils.formatRupiah(units * product.sellingPrice),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}

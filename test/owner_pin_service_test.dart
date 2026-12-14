@@ -32,6 +32,28 @@ void main() {
     expect(OwnerPinService.verifyPin('wrong', stored), isFalse);
   });
 
+  test('generates readable recovery codes and verifies them', () {
+    final code = OwnerPinService.generateRecoveryCode();
+
+    expect(code, matches(RegExp(r'^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$')));
+    expect(code, isNot(OwnerPinService.generateRecoveryCode()));
+
+    final stored = OwnerPinService.hashPin(
+      OwnerPinService.normalizeRecoveryCode(code),
+    );
+    expect(OwnerPinService.verifyRecoveryCode(code, stored), isTrue);
+    // Spasi, huruf kecil, dan tanda hubung diabaikan.
+    expect(
+      OwnerPinService.verifyRecoveryCode(
+        ' ${code.toLowerCase().replaceAll('-', ' ')} ',
+        stored,
+      ),
+      isTrue,
+    );
+    expect(OwnerPinService.verifyRecoveryCode('AAAA-BBBB-CCCC', stored), isFalse);
+    expect(OwnerPinService.verifyRecoveryCode('', stored), isFalse);
+  });
+
   test('accepts a legacy plaintext PIN for migration', () {
     expect(OwnerPinService.isHashed('1234'), isFalse);
     expect(OwnerPinService.verifyPin('1234', '1234'), isTrue);

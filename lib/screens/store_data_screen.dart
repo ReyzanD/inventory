@@ -9,6 +9,7 @@ import '../providers/inventory_provider.dart';
 import '../providers/pos_product_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/pos_export_service.dart';
+import '../services/stock_adjustment_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
@@ -44,10 +45,14 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
 
     setState(() => _isBusy = true);
     try {
+      // Perubahan stok (mis. restock) ikut dikirim supaya stok kasir ikut
+      // bertambah, bukan hanya nama dan harga produknya.
+      final pendingAdjustments = await StockAdjustmentService().getPending();
       final content = _handoff.buildCatalogJson(
         storeName: settings.storeName,
         inventoryItems: inventoryProvider.inventoryItems,
         products: inventoryProvider.products,
+        stockAdjustments: pendingAdjustments,
       );
       final file = await _exportService.saveExportFile(
         content,
@@ -106,10 +111,13 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
       setState(() {
         _lastImport = result;
       });
+      final adjustmentNote = result.stockAdjustmentsApplied > 0
+          ? ', ${result.stockAdjustmentsApplied} perubahan stok'
+          : '';
       ErrorHandler.showSuccessSnackBar(
         context,
         'Data toko diterima: ${result.totalInventory} bahan, '
-        '${result.totalProducts} produk.',
+        '${result.totalProducts} produk$adjustmentNote.',
       );
     } catch (e) {
       if (!mounted) return;

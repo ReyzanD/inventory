@@ -29,11 +29,15 @@ class RestockDialog extends StatefulWidget {
   final InventoryItem? initialItem;
   final String supplierName;
 
+  /// Jumlah awal, mis. saran restock dari riwayat penjualan.
+  final double? initialQuantity;
+
   const RestockDialog({
     super.key,
     required this.items,
     required this.supplierName,
     this.initialItem,
+    this.initialQuantity,
   });
 
   static Future<RestockInput?> show(
@@ -41,6 +45,7 @@ class RestockDialog extends StatefulWidget {
     required List<InventoryItem> items,
     required String supplierName,
     InventoryItem? initialItem,
+    double? initialQuantity,
   }) {
     return showDialog<RestockInput>(
       context: context,
@@ -48,6 +53,7 @@ class RestockDialog extends StatefulWidget {
         items: items,
         supplierName: supplierName,
         initialItem: initialItem,
+        initialQuantity: initialQuantity,
       ),
     );
   }
@@ -79,6 +85,12 @@ class _RestockDialogState extends State<RestockDialog> {
         orElse: () => desired,
       );
       _unitCostController.text = _selectedItem!.costPerUnit.toStringAsFixed(0);
+    }
+    final initialQuantity = widget.initialQuantity;
+    if (initialQuantity != null && initialQuantity > 0) {
+      _quantityController.text = initialQuantity == initialQuantity.roundToDouble()
+          ? initialQuantity.toStringAsFixed(0)
+          : initialQuantity.toString();
     }
   }
 

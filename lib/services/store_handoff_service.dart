@@ -3,9 +3,11 @@ import 'dart:convert';
 import '../models/inventory_item.dart';
 import '../models/pos_transaction.dart';
 import '../models/product.dart';
+import '../models/stock_adjustment.dart';
 import 'local_database_service.dart';
 import 'logging_service.dart';
 import 'pos_product_service.dart';
+import 'stock_adjustment_service.dart';
 
 /// Data toko (katalog produk + stok) yang dibagikan pemilik ke perangkat kasir.
 class StoreCatalogPayload {
@@ -14,11 +16,16 @@ class StoreCatalogPayload {
   final List<InventoryItem> inventoryItems;
   final List<Product> products;
 
+  /// Perubahan stok dari pemilik yang belum diterapkan kasir. File lama tidak
+  /// punya bagian ini, jadi isinya default kosong.
+  final List<StockAdjustment> stockAdjustments;
+
   const StoreCatalogPayload({
     required this.storeName,
     required this.exportedAt,
     required this.inventoryItems,
     required this.products,
+    this.stockAdjustments = const [],
   });
 }
 
@@ -28,11 +35,18 @@ class CatalogImportResult {
   final int productsInserted;
   final int productsUpdated;
 
+  /// Peristiwa stok yang baru diterapkan dan yang dilewati (sudah pernah
+  /// diterapkan atau barangnya tidak ada).
+  final int stockAdjustmentsApplied;
+  final int stockAdjustmentsSkipped;
+
   const CatalogImportResult({
     required this.inventoryInserted,
     required this.inventoryUpdated,
     required this.productsInserted,
     required this.productsUpdated,
+    this.stockAdjustmentsApplied = 0,
+    this.stockAdjustmentsSkipped = 0,
   });
 
   int get totalInventory => inventoryInserted + inventoryUpdated;
@@ -89,6 +103,7 @@ class StoreHandoffService {
     required String storeName,
     required List<InventoryItem> inventoryItems,
     required List<Product> products,
+    List<StockAdjustment> stockAdjustments = const [],
   }) {
     return jsonEncode({
       'type': catalogType,
@@ -97,6 +112,9 @@ class StoreHandoffService {
       'exportedAt': DateTime.now().millisecondsSinceEpoch,
       'inventoryItems': inventoryItems.map((item) => item.toMap()).toList(),
       'products': products.map((product) => product.toMap()).toList(),
+      'stockAdjustments': stockAdjustments
+          .map((adjustment) => adjustment.toHandoffMap())
+          .toList(),
     });
   }
 
@@ -123,6 +141,15 @@ class StoreHandoffService {
           .where((product) => product.id.isNotEmpty)
           .toList();
 
+      final adjustments = (decoded['stockAdjustments'] as List<dynamic>? ?? [])
+          .map(
+            (adjustment) => StockAdjustment.fromMap(
+              Map<String, dynamic>.from(adjustment as Map),
+            ),
+          )
+          .where((adjustment) => adjustment.id.isNotEmpty)
+          .toList();
+
       return StoreCatalogPayload(
         storeName: decoded['storeName']?.toString() ?? '',
         exportedAt: DateTime.fromMillisecondsSinceEpoch(
@@ -131,6 +158,7 @@ class StoreHandoffService {
         ),
         inventoryItems: items,
         products: products,
+        stockAdjustments: adjustments,
       );
     } catch (e) {
       LoggingService.warning('Katalog toko tidak bisa dibaca: $e');
@@ -193,11 +221,25 @@ class StoreHandoffService {
       await PosProductService().importProducts(payload.products);
     }
 
+    // Perubahan stok pemilik diterapkan setelah item tersedia. Tiap peristiwa
+    // hanya diterapkan sekali, jadi impor ulang file yang sama aman.
+    var adjustmentsApplied = 0;
+    var adjustmentsSkipped = 0;
+    if (payload.stockAdjustments.isNotEmpty) {
+      final result = await StockAdjustmentService(
+        database: db,
+      ).applyPending(payload.stockAdjustments);
+      adjustmentsApplied = result.applied;
+      adjustmentsSkipped = result.skipped;
+    }
+
     return CatalogImportResult(
       inventoryInserted: inventoryInserted,
       inventoryUpdated: inventoryUpdated,
       productsInserted: productsInserted,
       productsUpdated: productsUpdated,
+      stockAdjustmentsApplied: adjustmentsApplied,
+      stockAdjustmentsSkipped: adjustmentsSkipped,
     );
   }
 

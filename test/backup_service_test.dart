@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/services/backup_service.dart';
 import 'package:inventory/services/local_database_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 ArchiveFile? _entry(Archive archive, String name) {
   for (final entry in archive) {
@@ -59,13 +61,25 @@ void main() {
   late List<int> databaseBytes;
   late BackupService service;
 
+  setUpAll(() {
+    sqfliteFfiInit();
+    sqflite.databaseFactory = databaseFactoryFfi;
+  });
+
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('boninv_backup_test_');
     docsDir = Directory('${tempDir.path}/app_documents');
     downloadsDir = Directory('${tempDir.path}/downloads');
     databaseFile = File('${tempDir.path}/InventoryManagement.db');
-    databaseBytes = <int>[..._sqliteHeader, 1, 2, 3, 4];
-    await databaseFile.writeAsBytes(databaseBytes);
+    // Database nyata supaya pemeriksaan integrity_check di stageRestore lolos.
+    final db = await sqflite.openDatabase(
+      databaseFile.path,
+      singleInstance: false,
+    );
+    await db.execute('CREATE TABLE sample (id INTEGER PRIMARY KEY, name TEXT)');
+    await db.insert('sample', <String, Object?>{'name': 'kopi'});
+    await db.close();
+    databaseBytes = await databaseFile.readAsBytes();
 
     SharedPreferences.setMockInitialValues(<String, Object>{
       'languageCode': 'id',
@@ -161,6 +175,24 @@ void main() {
           databaseSize: databaseBytes.length,
         ),
         databaseBytes: databaseBytes,
+      );
+
+      expect(service.stageRestore(bytes), throwsA(isA<BackupException>()));
+      expect(await service.hasPendingRestore(), isFalse);
+    });
+
+    test('rejects a SQLite file that fails integrity_check', () async {
+      // Header benar, tetapi isi halaman rusak.
+      final corrupt = <int>[
+        ..._sqliteHeader,
+        ...List<int>.filled(1024, 7),
+      ];
+      final bytes = _archiveBytes(
+        manifest: _manifest(
+          schemaVersion: LocalDatabaseService.databaseVersion,
+          databaseSize: corrupt.length,
+        ),
+        databaseBytes: corrupt,
       );
 
       expect(service.stageRestore(bytes), throwsA(isA<BackupException>()));

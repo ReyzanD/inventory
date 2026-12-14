@@ -9,7 +9,6 @@ import 'providers/riverpod_inventory_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/pos_product_provider.dart';
 import 'providers/app_info_provider.dart';
-import 'providers/riverpod_pos_product_provider.dart';
 import 'models/app_settings.dart';
 import 'screens/splash_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -118,7 +117,6 @@ class _MyAppState extends ConsumerState<MyApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(inventoryProvider.notifier).init();
-        ref.read(posProductProvider.notifier).loadImportedProducts();
         // Initialize previous locale
         final currentSettings = ref.read(settingsProvider);
         _previousLocale = _getLocale(currentSettings);

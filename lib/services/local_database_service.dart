@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 20;
+  static const int databaseVersion = 21;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -30,6 +30,7 @@ class LocalDatabaseService {
   static const String tablePosOpenBills = "pos_open_bills";
   static const String tableSuppliers = "suppliers";
   static const String tableShiftReports = "shift_reports";
+  static const String tableStockAdjustments = "stock_adjustments";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -396,6 +397,22 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_shift_reports_closedAt ON $tableShiftReports(closedAt)
+    ''');
+
+    // Perubahan stok dari pemilik yang harus diterapkan kasir sekali saja.
+    await db.execute('''
+      CREATE TABLE $tableStockAdjustments (
+        id TEXT PRIMARY KEY,
+        inventoryItemId TEXT NOT NULL,
+        quantityDelta REAL NOT NULL,
+        reason TEXT,
+        createdAt INTEGER NOT NULL,
+        appliedAt INTEGER
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_stock_adjustments_applied
+      ON $tableStockAdjustments(appliedAt)
     ''');
 
     // Create indexes for expenses
@@ -935,6 +952,23 @@ class LocalDatabaseService {
           'ALTER TABLE $tableShiftReports ADD COLUMN paymentBreakdown TEXT',
         );
       }
+    }
+    if (oldVersion < 21) {
+      // Perubahan stok dari pemilik yang diterapkan kasir secara idempoten.
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableStockAdjustments (
+          id TEXT PRIMARY KEY,
+          inventoryItemId TEXT NOT NULL,
+          quantityDelta REAL NOT NULL,
+          reason TEXT,
+          createdAt INTEGER NOT NULL,
+          appliedAt INTEGER
+        )
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_stock_adjustments_applied
+        ON $tableStockAdjustments(appliedAt)
+      ''');
     }
   }
 

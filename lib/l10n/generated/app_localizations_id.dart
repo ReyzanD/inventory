@@ -2692,4 +2692,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get statusRefunded => 'Refund sebagian';
+
+  @override
+  String get unsentShiftsTitle => 'Laporan shift belum terkirim';
+
+  @override
+  String get unsentShareAction => 'Bagikan';
 }

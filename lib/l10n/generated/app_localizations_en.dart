@@ -2677,4 +2677,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusRefunded => 'Partially refunded';
+
+  @override
+  String get unsentShiftsTitle => 'Unsent shift reports';
+
+  @override
+  String get unsentShareAction => 'Share';
 }

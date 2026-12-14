@@ -5071,6 +5071,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Partially refunded'**
   String get statusRefunded;
+
+  /// No description provided for @unsentShiftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsent shift reports'**
+  String get unsentShiftsTitle;
+
+  /// No description provided for @unsentShareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get unsentShareAction;
 }
 
 class _AppLocalizationsDelegate

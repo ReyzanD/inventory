@@ -127,6 +127,13 @@ menampilkan sisa stok (hanya bisa dilihat, tidak bisa diubah).
 > Mengirim ulang data toko aman: stok yang sudah ada di HP kasir **tidak
 > ditimpa**, jadi barang yang sudah terjual tidak kembali ke gudang.
 
+Perubahan **harga**, nama produk, dan produk yang **diarsipkan** pemilik ikut
+terbawa di file data toko. File yang sama boleh diimpor berkali-kali.
+
+Setelah impor, HP kasir mencatat **Data terakhir disinkronkan**. Kalau data
+lebih tua dari batas jam di Pengaturan (bawaan 24 jam), muncul banner peringatan
+di halaman utama dan di POS. Minta file baru dari pemilik saat banner muncul.
+
 ---
 
 ## 6. Menyiapkan HP Kasir
@@ -250,6 +257,11 @@ ringkasan di HP kasir tidak memuat laba, kecuali pemilik mengaktifkan
 
 > Kirim laporan **sebelum** menutup shift. Kalau lupa, transaksi tetap tersimpan
 > dan bisa dibagikan lagi dari menu Tutup Kasir selama shift belum ditutup.
+
+Setiap kali file laporan dibuat, aplikasi juga menyimpannya di HP kasir. Daftar
+**Laporan shift belum terkirim** di halaman Tutup Kasir menunjukkan file yang
+belum dikirim, lengkap dengan tanggal dan tombol **Bagikan**. Jadi laporan tidak
+hilang walau WhatsApp ditutup atau HP mati.
 
 ---
 

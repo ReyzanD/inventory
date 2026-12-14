@@ -43,11 +43,25 @@ class WasteLogDialog extends StatefulWidget {
 }
 
 class _WasteLogDialogState extends State<WasteLogDialog> {
-  late InventoryItem? _item = widget.initialItem;
+  String? _itemId;
   final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   WasteReason _reason = WasteReason.expired;
   String? _error;
+
+  InventoryItem? get _item {
+    for (final item in widget.items) {
+      if (item.id == _itemId) return item;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Dropdown membandingkan nilai, jadi simpan ID dan cari objeknya.
+    _itemId = widget.initialItem?.id;
+  }
 
   @override
   void dispose() {
@@ -119,14 +133,14 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DropdownButtonFormField<InventoryItem>(
+              DropdownButtonFormField<String>(
                 key: const Key('waste-item-field'),
-                initialValue: _item,
+                initialValue: _itemId,
                 decoration: InputDecoration(labelText: l10n.wasteItemLabel),
                 items: [
                   for (final item in widget.items)
                     DropdownMenuItem(
-                      value: item,
+                      value: item.id,
                       child: Text(
                         '${item.name} • ${item.quantity.toStringAsFixed(2)} '
                         '${item.unit}',
@@ -135,7 +149,7 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
                     ),
                 ],
                 onChanged: (value) => setState(() {
-                  _item = value;
+                  _itemId = value;
                   _error = null;
                 }),
               ),

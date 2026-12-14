@@ -869,5 +869,7 @@
   "dataNeverSynced": "Data toko belum pernah diimpor",
   "dataStaleWarning": "Data toko sudah lama. Impor file data baru dari pemilik.",
   "statusVoided": "Dibatalkan",
-  "statusRefunded": "Refund sebagian"
+  "statusRefunded": "Refund sebagian",
+  "unsentShiftsTitle": "Laporan shift belum terkirim",
+  "unsentShareAction": "Bagikan"
 }

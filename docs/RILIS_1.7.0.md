@@ -41,6 +41,20 @@ tetap bisa diimpor.
   total limbah.
 - Laba hanya disertakan bila pemilik mengaktifkan opsi tersebut.
 
+### Serah-terima data yang lebih aman
+
+- File `data_toko` membawa perubahan stok, **perubahan harga**, edit produk, dan
+  produk yang diarsipkan. Setiap perubahan stok diterapkan satu kali per ID.
+- Produk yang diarsipkan pemilik ikut terarsip di HP kasir.
+- File format lama tetap bisa diimpor, dan impor ulang tidak mengubah apa pun.
+
+### Daftar laporan shift belum terkirim
+
+- Setiap file laporan shift yang disimpan di HP kasir dicatat.
+- Halaman **Tutup Kasir** menampilkan daftar file yang belum dikirim, dengan
+  tanggal dan tombol **Bagikan**.
+- Setelah dibagikan, file ditandai terkirim dan keluar dari daftar.
+
 ### Waktu sinkron data toko
 
 - Setelah file `data_toko` diimpor, waktu impor disimpan.
@@ -62,5 +76,7 @@ tetap bisa diimpor.
 - `test/waste_logging_test.dart` — harga pokok tersalin, total per periode,
   impor ulang satu kali.
 - `test/migration_v24_test.dart` — database v21 naik ke v24.
+- `test/stock_adjustment_handoff_test.dart` — perubahan harga di tengah shift,
+  produk terarsip, dan file format lama.
 
 `flutter analyze` bersih dan seluruh test lulus.

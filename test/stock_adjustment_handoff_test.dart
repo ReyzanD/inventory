@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/models/inventory_item.dart';
+import 'package:inventory/models/product.dart';
 import 'package:inventory/models/stock_adjustment.dart';
 import 'package:inventory/models/supplier.dart';
 import 'package:inventory/services/local_database_service.dart';
@@ -129,6 +130,65 @@ void main() {
     // File yang sama diimpor lagi; penjualan tidak boleh dibatalkan.
     await handoff.importCatalog(handoff.tryParseCatalog(json)!);
     expect((await database.getInventoryItemById('item-gula'))!.quantity, 12);
+  });
+
+  test('perubahan harga di tengah shift ikut ke kasir dan impor ulang aman',
+      () async {
+    final product = Product(
+      id: 'product-kopi',
+      name: 'Kopi Susu',
+      description: '',
+      sellingPrice: 18000,
+      components: const [],
+      dateCreated: DateTime(2026, 1, 1),
+      category: 'Minuman',
+    );
+    await database.insertProduct(product);
+
+    final raised = Product(
+      id: 'product-kopi',
+      name: 'Kopi Susu',
+      description: '',
+      sellingPrice: 20000,
+      components: const [],
+      dateCreated: DateTime(2026, 1, 1),
+      category: 'Minuman',
+    );
+    final json = handoff.buildCatalogJson(
+      storeName: 'Kopi Senja',
+      inventoryItems: const [],
+      products: [raised],
+    );
+
+    await handoff.importCatalog(handoff.tryParseCatalog(json)!);
+    expect((await database.getProductById('product-kopi'))!.sellingPrice, 20000);
+
+    // Impor ulang file yang sama tidak mengubah apa pun.
+    await handoff.importCatalog(handoff.tryParseCatalog(json)!);
+    expect((await database.getProductById('product-kopi'))!.sellingPrice, 20000);
+  });
+
+  test('produk yang diarsipkan pemilik ikut terarsip di kasir', () async {
+    final product = Product(
+      id: 'product-teh',
+      name: 'Teh Manis',
+      description: '',
+      sellingPrice: 10000,
+      components: const [],
+      dateCreated: DateTime(2026, 1, 1),
+      category: 'Minuman',
+    );
+    await database.insertProduct(product);
+
+    final archived = product.withArchivedAt(DateTime(2026, 12, 1));
+    final json = handoff.buildCatalogJson(
+      storeName: 'Kopi Senja',
+      inventoryItems: const [],
+      products: [archived],
+    );
+    await handoff.importCatalog(handoff.tryParseCatalog(json)!);
+
+    expect((await database.getProductById('product-teh'))!.isArchived, isTrue);
   });
 
   test('restock supplier mencatat peristiwa stok yang menunggu dikirim',

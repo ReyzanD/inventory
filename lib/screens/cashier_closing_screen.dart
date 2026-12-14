@@ -18,6 +18,7 @@ import '../services/pos_export_service.dart';
 import '../models/shift_report.dart';
 import '../services/store_handoff_service.dart';
 import '../services/waste_service.dart';
+import '../services/pending_shift_files_service.dart';
 import '../utils/currency_utils.dart';
 import '../models/extensions/inventory_item_extensions.dart';
 import '../utils/error_handler.dart';
@@ -40,6 +41,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   final StoreHandoffService _handoff = StoreHandoffService();
   final PosExportService _exportService = PosExportService();
   final TextEditingController _openingCashController = TextEditingController();
+  final PendingShiftFilesService _pendingShiftFiles =
+      PendingShiftFilesService();
 
   bool _isLoading = true;
   bool _isSharing = false;
@@ -52,6 +55,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
 
   /// Limbah yang dicatat selama shift ini.
   List<WasteEvent> _wasteEvents = const [];
+
+  /// File laporan shift yang sudah disimpan tetapi belum dikirim.
+  List<PendingShiftFile> _unsentFiles = const [];
 
   DateTime _shiftStart() {
     final settings = ref.read(settingsProvider);
@@ -85,6 +91,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       final expenseService = await db.expenseService;
       final expenses = await expenseService.getAllExpenses();
       final allWaste = await WasteService().getAll();
+      final unsent = await _pendingShiftFiles.loadUnsent();
 
       final active = ref.read(settingsProvider).shiftStartedAtMillis > 0;
       final start = _shiftStart();
@@ -112,6 +119,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         _transactions = current;
         _drawerExpenses = drawerExpenses;
         _wasteEvents = waste;
+        _unsentFiles = unsent;
         _productsById = {for (final product in products) product.id: product};
         _inventoryById = inventory.toMapById();
         _isLoading = false;
@@ -472,6 +480,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
           savedFile,
           text: l10n.shiftShareText,
         );
+        await _pendingShiftFiles.markSent(savedFile.path);
       } catch (e) {
         if (!mounted) return;
         ErrorHandler.showErrorSnackBar(
@@ -572,7 +581,82 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         'shift_${stamp.year}${two(stamp.month)}${two(stamp.day)}_'
         '${two(stamp.hour)}${two(stamp.minute)}.json';
 
-    return _exportService.saveExportFile(content, filename, isJson: true);
+    final file = await _exportService.saveExportFile(
+      content,
+      filename,
+      isJson: true,
+    );
+    await _pendingShiftFiles.register(file);
+    return file;
+  }
+
+  /// Bagikan ulang file shift yang belum terkirim, lalu tandai terkirim.
+  Future<void> _sharePendingFile(PendingShiftFile pending) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await _exportService.shareExportFile(
+        File(pending.path),
+        text: l10n.shiftShareText,
+      );
+      await _pendingShiftFiles.markSent(pending.path);
+      await _loadTransactions();
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(
+        context,
+        e,
+        customMessage: l10n.shiftShareFailed,
+      );
+    }
+  }
+
+  List<Widget> _buildUnsentFiles(BuildContext context) {
+    if (_unsentFiles.isEmpty) return const [];
+    final l10n = AppLocalizations.of(context)!;
+    return [
+      const SizedBox(height: 16),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.send_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.unsentShiftsTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (final pending in _unsentFiles)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.description_outlined, size: 18),
+                  title: Text(
+                    pending.fileName,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                  subtitle: Text(
+                    DateFormat('dd/MM/yyyy HH:mm').format(pending.createdAt),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => _sharePendingFile(pending),
+                    child: Text(l10n.unsentShareAction),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 
   Future<void> _openShiftHistory() async {
@@ -611,6 +695,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     try {
       final file = await _saveShiftFile();
       await _exportService.shareExportFile(file, text: l10n.shiftShareText);
+      await _pendingShiftFiles.markSent(file.path);
+      if (mounted) await _loadTransactions();
 
       if (!mounted) return;
       final closeShift = await showDialog<bool>(
@@ -699,6 +785,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
               ..._buildActiveShift(context, settings, start, store)
             else
               ..._buildStartShift(context, store),
+            ..._buildUnsentFiles(context),
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: _backToOwner,

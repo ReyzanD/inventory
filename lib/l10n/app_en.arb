@@ -955,5 +955,7 @@
   "dataNeverSynced": "Store data has not been imported",
   "dataStaleWarning": "Store data is old. Import a new store file from the owner.",
   "statusVoided": "Voided",
-  "statusRefunded": "Partially refunded"
+  "statusRefunded": "Partially refunded",
+  "unsentShiftsTitle": "Unsent shift reports",
+  "unsentShareAction": "Share"
 }

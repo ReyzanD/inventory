@@ -12,8 +12,38 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.5.0.md](docs/RILIS_1.5.0.md)**). This README is for
+(current: **[docs/RILIS_1.7.0.md](docs/RILIS_1.7.0.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.0
+
+- **Void and refund** instead of delete: the sale stays, stock returns once, and
+  reports show the net amount. Cashier side asks for the owner PIN.
+- **Waste log** with a cost snapshot, shown as its own line in the profit report.
+- **Daily shift summary** text to share, a receipt model with system print and
+  PDF share, payment references, QRIS full screen, discount presets, and
+  favourite products.
+- **Safer handoff**: price changes, archived products and unsent shift files are
+  tracked, and the cashier device shows when data was last synced.
+- **Shopping list per supplier**, **sales analytics**, **purchase price history**,
+  and a **monthly CSV export for the accountant**.
+- **One icon pipeline**: every platform uses the Bonanno Coffee logo
+  (`docs/ICON_SETUP.md`).
+
+Details and database migrations are in the release notes.
+
+## App icon
+
+All launcher icons come from `assets/branding/boninv_icon_1024.png`. To rebuild
+them after a logo change:
+
+```bash
+python3 tools/make_icons.py      # needs Python 3 and Pillow
+```
+
+The script writes the Android adaptive foreground and monochrome layers, runs
+`flutter_launcher_icons`, and updates the web and Linux icons. See
+`docs/ICON_SETUP.md`.
 
 ## Release identity
 
@@ -124,20 +154,23 @@ lib/
   widgets/          shared UI, POS widgets, settings sections
   models/           inventory item, product, POS transaction, settings
 android|ios|web|windows|macos|linux/
-assets/branding/    app icon used in the sidebar
+assets/branding/    logo used in the app (splash, sidebar)
+assets/icon/        launcher icon sources (flat, adaptive foreground, monochrome)
+tools/              helper scripts, e.g. make_icons.py
 docs/               user guide and historical fix notes
 ```
 
 ## Known limitations
 
 - Local-only: no sync, no multi-device realtime. The JSON handoff is the sync.
-- Settings require pressing the **save** icon (top-right or bottom of the page).
-  Leaving with unsaved edits now asks whether to cancel, discard or save.
+- Settings save by themselves about 400 ms after a change, so there is no save
+  button to press. A role change asks for confirmation first.
 - A manual POS expense records money leaving the drawer (it lowers expected cash
   in the shift recap) but does not add stock; use Supplier → Tambah Stok for that.
   Suppliers are not part of the owner → cashier handoff file; only the database
   backup carries them.
-- Auth screens (`login_screen.dart`, `signup_screen.dart`) exist from the original
-  template but are not part of the startup flow; there are no user accounts.
+- Direct Bluetooth receipt printing is not included. Receipts use the system
+  print dialog or a shared PDF; see `docs/RILIS_1.7.0.md`.
+- Product photos are not included; products have names and categories only.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).
 - Two Android devices are needed to exercise the cashier flow end to end.

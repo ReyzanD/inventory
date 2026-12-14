@@ -4,6 +4,7 @@ import '../models/expense.dart';
 import '../models/inventory_item.dart';
 import '../models/inventory_transaction.dart';
 import '../models/supplier.dart';
+import 'cost_history_service.dart';
 import 'local_database_service.dart';
 import 'logging_service.dart';
 import 'stock_adjustment_service.dart';
@@ -64,6 +65,20 @@ class SupplierRestockService {
     );
 
     await _database.updateInventoryItem(updatedItem);
+
+    // Simpan riwayat harga beli supaya kenaikan harga bisa ditelusuri.
+    if (unitCost > 0) {
+      try {
+        await CostHistoryService(database: _database).record(
+          inventoryItemId: updatedItem.id,
+          unitCost: unitCost,
+          quantity: quantity,
+          supplierId: supplier?.id ?? item.supplierId,
+        );
+      } catch (e) {
+        LoggingService.warning('Gagal mencatat riwayat harga: $e');
+      }
+    }
 
     await _logAddition(
       item: updatedItem,

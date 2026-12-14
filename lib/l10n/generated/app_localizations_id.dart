@@ -2782,4 +2782,40 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get favoriteRemove => 'Hapus favorit';
+
+  @override
+  String get shoppingListTitle => 'Daftar Belanja Supplier';
+
+  @override
+  String get shoppingListEmpty => 'Belum ada bahan yang perlu dibeli.';
+
+  @override
+  String get stockReceivedAction => 'Saya terima ini';
+
+  @override
+  String get shareShoppingList => 'Kirim ke supplier';
+
+  @override
+  String get analyticsTitle => 'Analisis Penjualan';
+
+  @override
+  String get analyticsByHour => 'Penjualan per jam';
+
+  @override
+  String get analyticsBest => 'Produk terlaris';
+
+  @override
+  String get analyticsWorst => 'Produk paling sedikit terjual';
+
+  @override
+  String get analyticsMargin => 'Margin terendah';
+
+  @override
+  String get exportAccountant => 'Ekspor untuk akuntan';
+
+  @override
+  String get exportDone => 'File ekspor disimpan:';
+
+  @override
+  String get costTrendTitle => 'Riwayat harga beli';
 }

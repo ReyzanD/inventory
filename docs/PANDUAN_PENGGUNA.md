@@ -327,7 +327,62 @@ satu kali per catatan.
 
 ---
 
-## 10. Mengembalikan HP ke Mode Pemilik
+## 10. Daftar Belanja, Analisis, dan Ekspor (Pemilik)
+
+### Daftar belanja per supplier
+
+Menu **Daftar Belanja** mengumpulkan bahan yang sarannya "perlu restock", lalu
+mengelompokkannya menurut supplier. Bahan tanpa supplier masuk grup
+**Tanpa supplier**.
+
+- Setiap baris menampilkan jumlah yang disarankan.
+- Tombol **Terima stok** langsung mencatat stok masuk untuk bahan itu.
+- Tombol **Bagikan** mengirim daftar sebagai teks (siap WhatsApp) ke supplier
+  atau ke orang yang belanja.
+
+### Analisis penjualan
+
+Menu **Analisis Penjualan** menampilkan:
+
+- **Produk terlaris** dan **paling sedikit terjual** (5 teratas).
+- **Margin terendah**: produk yang paling tipis untungnya.
+- **Penjualan per jam** dan **per hari** untuk melihat jam dan hari tersibuk.
+
+Pilih rentang tanggal di bagian atas. Bawaan 30 hari terakhir. Void tidak
+dihitung; refund mengurangi jumlah dan nilai barang yang dikembalikan.
+Panel ini hanya ada di mode pemilik.
+
+### Riwayat harga beli
+
+Buka detail sebuah bahan (menu **Stok**), lalu lihat kartu **Riwayat harga
+beli**. Kartu ini menampilkan 5 harga beli terakhir dan selisih naik/turun dari
+harga sebelumnya.
+
+Harga tercatat otomatis setiap kali restock lewat menu **Stok → Terima stok**.
+Dengan begitu kenaikan harga dari supplier langsung terlihat, dan laporan lama
+tetap memakai harga pokok saat penjualan terjadi.
+
+### Ekspor untuk akuntan
+
+Di **Laporan Keuangan** ada tombol **Ekspor untuk akuntan**. Tombol ini membuat
+satu file zip untuk bulan dari tanggal mulai filter, misalnya
+`boninv_202612.zip`. Isinya file CSV:
+
+| File | Isi |
+|---|---|
+| `penjualan.csv` | Satu baris per transaksi |
+| `item_penjualan.csv` | Barang per transaksi |
+| `pengeluaran.csv` | Pengeluaran dan kategorinya |
+| `limbah.csv` | Catatan limbah dan harga pokoknya |
+| `pergerakan_stok.csv` | Stok masuk dan keluar |
+| `total_pembayaran.csv` | Total per metode bayar |
+| `nilai_stok.csv` | Nilai stok saat ini |
+
+Kirim file zip itu ke akuntan lewat WhatsApp atau email.
+
+---
+
+## 11. Mengembalikan HP ke Mode Pemilik
 
 Kalau HP kasir harus dipakai pemilik (misalnya toko tutup atau kasir pulang):
 
@@ -361,7 +416,7 @@ rahasia, simpan HP di tempat aman dan lindungi HP dengan PIN atau pola layar.
 
 ---
 
-## 11. Backup Data (Sangat Disarankan)
+## 12. Backup Data (Sangat Disarankan)
 
 Data hanya ada di HP. Lakukan backup rutin, minimal seminggu sekali, dan sebelum
 mengganti HP.
@@ -388,7 +443,7 @@ Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.
 
 ---
 
-## 12. Rutinitas Harian
+## 13. Rutinitas Harian
 
 **Pemilik, pagi:**
 - [ ] Update stok masuk (**Inventori → Tambah Stok**, atau **Supplier → Tambah
@@ -411,7 +466,7 @@ Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.
 
 ---
 
-## 13. Jika Ada Masalah
+## 14. Jika Ada Masalah
 
 **Produk tidak muncul di POS kasir**
 Kasir belum mengimpor data toko, atau file yang dipilih bukan `data_toko`. Minta

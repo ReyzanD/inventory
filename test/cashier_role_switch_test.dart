@@ -109,15 +109,29 @@ void main() {
     // Menu Pemilik tampil lebih dulu.
     expect(find.text('OPERASIONAL'), findsOneWidget);
 
-    // Buka Pengaturan, pilih Kasir, lalu Simpan.
+    // Sidebar memakai ListView, jadi menu Sistem (Pengaturan) bisa berada di
+    // bawah layar. Gulir dulu sampai terlihat.
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    // Buka Pengaturan dan pilih Kasir. Pengaturan menyimpan otomatis setelah
+    // jeda 400 ms, jadi tidak ada tombol Simpan yang perlu ditekan.
     await tester.tap(find.text('Settings').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kasir').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FilledButton).first);
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+    // Ganti peran minta konfirmasi lebih dulu.
+    await tester.tap(find.byKey(const Key('role-change-confirm')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
     // Peran tersimpan dan shell langsung memakai menu Kasir.
     expect(service.settings.storeRole, 'cashier');

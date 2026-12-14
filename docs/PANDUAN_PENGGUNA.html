@@ -321,7 +321,50 @@
 <p>mengembalikan stoknya satu kali. Catatan &lt;strong&gt;limbah&lt;/strong&gt; dari kasir juga ikut masuk</p>
 <p>satu kali per catatan.</p>
 <hr>
-<h2>10. Mengembalikan HP ke Mode Pemilik</h2>
+<h2>10. Daftar Belanja, Analisis, dan Ekspor (Pemilik)</h2>
+<h3>Daftar belanja per supplier</h3>
+<p>Menu &lt;strong&gt;Daftar Belanja&lt;/strong&gt; mengumpulkan bahan yang sarannya &quot;perlu restock&quot;, lalu</p>
+<p>mengelompokkannya menurut supplier. Bahan tanpa supplier masuk grup</p>
+<p>&lt;strong&gt;Tanpa supplier&lt;/strong&gt;.</p>
+<ul>
+<li>Setiap baris menampilkan jumlah yang disarankan.</li>
+<li>Tombol &lt;strong&gt;Terima stok&lt;/strong&gt; langsung mencatat stok masuk untuk bahan itu.</li>
+<li>Tombol &lt;strong&gt;Bagikan&lt;/strong&gt; mengirim daftar sebagai teks (siap WhatsApp) ke supplier</li>
+</ul>
+<p>atau ke orang yang belanja.</p>
+<h3>Analisis penjualan</h3>
+<p>Menu &lt;strong&gt;Analisis Penjualan&lt;/strong&gt; menampilkan:</p>
+<ul>
+<li>&lt;strong&gt;Produk terlaris&lt;/strong&gt; dan &lt;strong&gt;paling sedikit terjual&lt;/strong&gt; (5 teratas).</li>
+<li>&lt;strong&gt;Margin terendah&lt;/strong&gt;: produk yang paling tipis untungnya.</li>
+<li>&lt;strong&gt;Penjualan per jam&lt;/strong&gt; dan &lt;strong&gt;per hari&lt;/strong&gt; untuk melihat jam dan hari tersibuk.</li>
+</ul>
+<p>Pilih rentang tanggal di bagian atas. Bawaan 30 hari terakhir. Void tidak</p>
+<p>dihitung; refund mengurangi jumlah dan nilai barang yang dikembalikan.</p>
+<p>Panel ini hanya ada di mode pemilik.</p>
+<h3>Riwayat harga beli</h3>
+<p>Buka detail sebuah bahan (menu &lt;strong&gt;Stok&lt;/strong&gt;), lalu lihat kartu **Riwayat harga</p>
+<p>beli**. Kartu ini menampilkan 5 harga beli terakhir dan selisih naik/turun dari</p>
+<p>harga sebelumnya.</p>
+<p>Harga tercatat otomatis setiap kali restock lewat menu &lt;strong&gt;Stok → Terima stok&lt;/strong&gt;.</p>
+<p>Dengan begitu kenaikan harga dari supplier langsung terlihat, dan laporan lama</p>
+<p>tetap memakai harga pokok saat penjualan terjadi.</p>
+<h3>Ekspor untuk akuntan</h3>
+<p>Di &lt;strong&gt;Laporan Keuangan&lt;/strong&gt; ada tombol &lt;strong&gt;Ekspor untuk akuntan&lt;/strong&gt;. Tombol ini membuat</p>
+<p>satu file zip untuk bulan dari tanggal mulai filter, misalnya</p>
+<p>&lt;code&gt;boninv_202612.zip&lt;/code&gt;. Isinya file CSV:</p>
+<p>| File | Isi |</p>
+<p>|---|---|</p>
+<p>| &lt;code&gt;penjualan.csv&lt;/code&gt; | Satu baris per transaksi |</p>
+<p>| &lt;code&gt;item_penjualan.csv&lt;/code&gt; | Barang per transaksi |</p>
+<p>| &lt;code&gt;pengeluaran.csv&lt;/code&gt; | Pengeluaran dan kategorinya |</p>
+<p>| &lt;code&gt;limbah.csv&lt;/code&gt; | Catatan limbah dan harga pokoknya |</p>
+<p>| &lt;code&gt;pergerakan_stok.csv&lt;/code&gt; | Stok masuk dan keluar |</p>
+<p>| &lt;code&gt;total_pembayaran.csv&lt;/code&gt; | Total per metode bayar |</p>
+<p>| &lt;code&gt;nilai_stok.csv&lt;/code&gt; | Nilai stok saat ini |</p>
+<p>Kirim file zip itu ke akuntan lewat WhatsApp atau email.</p>
+<hr>
+<h2>11. Mengembalikan HP ke Mode Pemilik</h2>
 <p>Kalau HP kasir harus dipakai pemilik (misalnya toko tutup atau kasir pulang):</p>
 <ul>
 <li>Buka menu &lt;strong&gt;Tutup Kasir&lt;/strong&gt;.</li>
@@ -348,7 +391,7 @@
 <p>atau memakai alat teknis tetap bisa membaca data. Untuk data yang benar-benar</p>
 <p>rahasia, simpan HP di tempat aman dan lindungi HP dengan PIN atau pola layar.</p>
 <hr>
-<h2>11. Backup Data (Sangat Disarankan)</h2>
+<h2>12. Backup Data (Sangat Disarankan)</h2>
 <p>Data hanya ada di HP. Lakukan backup rutin, minimal seminggu sekali, dan sebelum</p>
 <p>mengganti HP.</p>
 <ul>
@@ -372,7 +415,7 @@
 <p>manual dan simpan di luar HP.</p>
 <p>Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.</p>
 <hr>
-<h2>12. Rutinitas Harian</h2>
+<h2>13. Rutinitas Harian</h2>
 <p>&lt;strong&gt;Pemilik, pagi:&lt;/strong&gt;</p>
 <ul>
 <li>[ ] Update stok masuk (&lt;strong&gt;Inventori → Tambah Stok&lt;/strong&gt;, atau **Supplier → Tambah</li>
@@ -399,7 +442,7 @@
 <li>[ ] Periksa laporan penjualan dan sisa stok.</li>
 </ul>
 <hr>
-<h2>13. Jika Ada Masalah</h2>
+<h2>14. Jika Ada Masalah</h2>
 <p>&lt;strong&gt;Produk tidak muncul di POS kasir&lt;/strong&gt;</p>
 <p>Kasir belum mengimpor data toko, atau file yang dipilih bukan &lt;code&gt;data_toko&lt;/code&gt;. Minta</p>
 <p>pemilik membagikan ulang dari menu &lt;strong&gt;Data untuk Kasir&lt;/strong&gt;.</p>

@@ -21,6 +21,24 @@ Hasil terakhir:
 Tes ini tidak mengukur startup aplikasi di perangkat. Angka startup butuh
 profiler di perangkat dan belum diambil.
 
+## Analisis penjualan (20.000 transaksi)
+
+Cara mengukur: `RUN_PERF=1 flutter test test/analytics_perf_test.dart`. Tes itu
+mengisi 20.000 transaksi (masing-masing satu baris barang) ke database SQLite
+sementara, lalu mengukur satu panggilan
+`SalesAnalyticsService.load()` untuk rentang 365 hari.
+
+| Versi | Waktu |
+| --- | --- |
+| Versi pertama (muat semua transaksi dan barang ke Dart) | 347 ms |
+| Versi sekarang (agregasi di SQLite) | 71 ms |
+
+Perubahannya: total, penjualan per jam/hari, dan statistik produk dihitung
+dengan `SUM(...) GROUP BY` di SQLite. Hanya transaksi yang punya refund yang
+dibaca ulang, untuk mengoreksi jumlah dan margin barang yang dikembalikan.
+Tes menuntut di bawah 200 ms; angka 71 ms berasal dari satu kali jalan di mesin
+pengembangan, bukan rata-rata beberapa jalan.
+
 ## Perubahan yang memengaruhi kecepatan
 
 1. **Hapus jeda buatan di provider inventori.** Versi lama menunda pengiriman

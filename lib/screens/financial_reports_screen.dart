@@ -11,6 +11,7 @@ import '../utils/financial_period.dart';
 import '../models/pos_transaction.dart';
 import '../models/expense.dart';
 import '../services/waste_service.dart';
+import '../services/accountant_export_service.dart';
 import '../utils/error_handler.dart';
 import '../widgets/financial/pl_report_widget.dart';
 import '../widgets/financial/cash_flow_report_widget.dart';
@@ -58,6 +59,21 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
   void initState() {
     super.initState();
     _initializeService();
+  }
+
+  /// Ekspor satu bulan (bulan dari tanggal mulai filter) sebagai zip CSV.
+  Future<void> _exportAccountant() async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final file = await AccountantExportService().exportMonth(
+        _startDate ?? DateTime.now(),
+      );
+      if (!mounted) return;
+      await PosExportService().shareExportFile(file, text: l10n.exportDone);
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(context, e);
+    }
   }
 
   Future<void> _initializeService() async {
@@ -425,6 +441,13 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IconButton(
+                  key: const Key('financial-reports-accountant-button'),
+                  onPressed: _isLoading ? null : _exportAccountant,
+                  color: Colors.white,
+                  tooltip: l10n?.exportAccountant ?? 'Ekspor untuk akuntan',
+                  icon: const Icon(Icons.archive_outlined),
+                ),
                 IconButton(
                   key: const Key('financial-reports-csv-button'),
                   onPressed: _isExportingCsv || _isLoading ? null : _exportCsv,

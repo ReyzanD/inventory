@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/inventory_item.dart';
 import '../models/inventory_transaction.dart';
 import '../services/audit_service.dart';
+import '../services/cost_history_service.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 import 'package:intl/intl.dart';
 
@@ -309,6 +311,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        _PriceHistory(itemId: widget.item.id),
+                        const SizedBox(height: 8),
                         // Date filter section
                         Row(
                           children: [
@@ -704,6 +708,63 @@ class _UsageItem extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Riwayat harga beli terakhir untuk satu bahan.
+///
+/// Hanya tampil bila sudah ada catatan restock, supaya bahan baru tidak
+/// menampilkan kotak kosong.
+class _PriceHistory extends StatelessWidget {
+  final String itemId;
+
+  const _PriceHistory({required this.itemId});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: CostHistoryService().historyFor(itemId, limit: 5),
+      builder: (context, snapshot) {
+        final history = snapshot.data ?? const [];
+        if (history.isEmpty) return const SizedBox.shrink();
+        final theme = Theme.of(context);
+        return Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context)?.costTrendTitle ??
+                      'Riwayat harga beli',
+                  style: theme.textTheme.labelLarge,
+                ),
+                const SizedBox(height: 4),
+                for (final point in history)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 1),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            DateFormat('dd/MM/yyyy').format(point.purchasedAt),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          CurrencyUtils.formatRupiah(point.unitCost),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

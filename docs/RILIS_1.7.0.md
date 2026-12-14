@@ -3,7 +3,7 @@
 Rilis ini menambah pembatalan penjualan yang aman (void/refund), catatan limbah,
 dan serah-terima data yang lebih kuat. Semua data lama tetap bisa dibuka.
 
-**Data lama aman.** Skema database naik dari 21 ke 24. Migrasi hanya menambah
+**Data lama aman.** Skema database naik dari 21 ke 25. Migrasi hanya menambah
 kolom dan tabel baru; backup, file `data_toko`, dan file `shift_*.json` lama
 tetap bisa diimpor.
 
@@ -78,6 +78,35 @@ tetap bisa diimpor.
 - Perangkat kasir menampilkan **Data terakhir disinkronkan** dan memberi
   peringatan bila data lebih tua dari batas jam di Pengaturan (bawaan 24 jam).
 
+### Daftar belanja per supplier
+
+- Menu **Daftar Belanja** mengelompokkan bahan yang perlu dibeli menurut
+  supplier, termasuk grup **Tanpa supplier**.
+- Setiap baris bisa langsung dicatat sebagai stok masuk, atau seluruh daftar
+  dibagikan sebagai teks siap WhatsApp.
+
+### Analisis penjualan
+
+- Menu **Analisis Penjualan** menampilkan produk terlaris, paling sedikit
+  terjual, margin terendah, serta penjualan per jam dan per hari.
+- Rentang tanggal bisa dipilih. Void tidak dihitung dan refund mengurangi
+  barang yang dikembalikan.
+- Agregasi dilakukan di SQLite. Pada 20.000 transaksi, satu kali muat turun dari
+  347 ms menjadi 71 ms (lihat `docs/PERF_NOTES.md`).
+
+### Riwayat harga beli
+
+- Setiap restock mencatat satu titik harga ke tabel baru
+  `ingredient_price_history`.
+- Detail bahan menampilkan 5 harga beli terakhir dan selisih naik/turun.
+- Harga pokok penjualan lama tetap memakai harga saat penjualan terjadi.
+
+### Ekspor untuk akuntan
+
+- Tombol **Ekspor untuk akuntan** di Laporan Keuangan membuat satu zip per bulan
+  (`boninv_YYYYMM.zip`) berisi CSV penjualan, item penjualan, pengeluaran,
+  limbah, pergerakan stok, total per metode bayar, dan nilai stok.
+
 ## Migrasi
 
 | Versi | Perubahan |
@@ -85,6 +114,7 @@ tetap bisa diimpor.
 | 22 | Kolom status, void, refund, dan referensi pembayaran pada `pos_transactions` |
 | 23 | Tabel `waste_events` |
 | 24 | Kolom `wasteTotal` pada `shift_reports` |
+| 25 | Tabel `ingredient_price_history` (riwayat harga beli) |
 
 ## Pengujian
 
@@ -99,5 +129,9 @@ tetap bisa diimpor.
   ESC/POS.
 - `test/discount_preset_test.dart` — hitungan persen/rupiah dan simpan-baca.
 - `test/void_refund_and_waste_dialog_test.dart` — alur dialog utama.
+- `test/phase_d_services_test.dart` — riwayat harga beli, analisis penjualan,
+  ekspor akuntan.
+- `test/analytics_perf_test.dart` — benchmark 20.000 transaksi (jalankan dengan
+  `RUN_PERF=1`).
 
 `flutter analyze` bersih dan seluruh test lulus.

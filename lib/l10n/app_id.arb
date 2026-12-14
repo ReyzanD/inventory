@@ -899,5 +899,17 @@
   "discountNone": "Tanpa preset",
   "favoritesOnly": "Favorit",
   "favoriteAdd": "Tandai favorit",
-  "favoriteRemove": "Hapus favorit"
+  "favoriteRemove": "Hapus favorit",
+  "shoppingListTitle": "Daftar Belanja Supplier",
+  "shoppingListEmpty": "Belum ada bahan yang perlu dibeli.",
+  "stockReceivedAction": "Saya terima ini",
+  "shareShoppingList": "Kirim ke supplier",
+  "analyticsTitle": "Analisis Penjualan",
+  "analyticsByHour": "Penjualan per jam",
+  "analyticsBest": "Produk terlaris",
+  "analyticsWorst": "Produk paling sedikit terjual",
+  "analyticsMargin": "Margin terendah",
+  "exportAccountant": "Ekspor untuk akuntan",
+  "exportDone": "File ekspor disimpan:",
+  "costTrendTitle": "Riwayat harga beli"
 }

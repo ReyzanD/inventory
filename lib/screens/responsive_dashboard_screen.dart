@@ -21,6 +21,8 @@ import 'financial_reports_screen.dart';
 import 'supplier_screen.dart';
 import 'expense_management_screen.dart';
 import 'store_data_screen.dart';
+import 'shopping_list_screen.dart';
+import 'sales_analytics_screen.dart';
 import 'cashier_stock_screen.dart';
 import 'cashier_closing_screen.dart';
 import 'cashier_transactions_import_screen.dart';
@@ -116,6 +118,18 @@ class _ResponsiveDashboardScreenState
             label: 'Supplier',
             description: 'Pemasok bahan baku dan restock stok',
             screen: const SupplierScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.shopping_basket_outlined,
+            label: l10n.shoppingListTitle,
+            description: 'Daftar belanja per supplier dari saran restock',
+            screen: const ShoppingListScreen(),
+          ),
+          ShellDestination(
+            icon: Icons.insights_outlined,
+            label: l10n.analyticsTitle,
+            description: 'Produk terlaris, jam dan hari tersibuk, margin',
+            screen: const SalesAnalyticsScreen(),
           ),
           ShellDestination(
             icon: Icons.point_of_sale_outlined,

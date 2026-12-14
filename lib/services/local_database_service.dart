@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 24;
+  static const int databaseVersion = 25;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -32,6 +32,7 @@ class LocalDatabaseService {
   static const String tableShiftReports = "shift_reports";
   static const String tableStockAdjustments = "stock_adjustments";
   static const String tableWasteEvents = "waste_events";
+  static const String tableIngredientPrices = "ingredient_price_history";
 
   Database? _database;
   late InventoryDatabaseService _inventoryService;
@@ -445,6 +446,22 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX idx_waste_events_createdAt ON $tableWasteEvents(createdAt)
+    ''');
+
+    // Riwayat harga beli bahan per restock.
+    await db.execute('''
+      CREATE TABLE $tableIngredientPrices (
+        id TEXT PRIMARY KEY,
+        inventoryItemId TEXT NOT NULL,
+        unitCost REAL NOT NULL,
+        quantity REAL NOT NULL DEFAULT 0,
+        supplierId TEXT,
+        purchasedAt INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_ingredient_prices_item
+      ON $tableIngredientPrices(inventoryItemId, purchasedAt)
     ''');
 
     // Create indexes for expenses
@@ -1079,6 +1096,22 @@ class LocalDatabaseService {
           'ALTER TABLE $tableShiftReports ADD COLUMN wasteTotal REAL NOT NULL DEFAULT 0',
         );
       }
+    }
+    if (oldVersion < 25) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS $tableIngredientPrices (
+          id TEXT PRIMARY KEY,
+          inventoryItemId TEXT NOT NULL,
+          unitCost REAL NOT NULL,
+          quantity REAL NOT NULL DEFAULT 0,
+          supplierId TEXT,
+          purchasedAt INTEGER NOT NULL
+        )
+      ''');
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_ingredient_prices_item
+        ON $tableIngredientPrices(inventoryItemId, purchasedAt)
+      ''');
     }
   }
 

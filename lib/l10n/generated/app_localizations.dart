@@ -5251,6 +5251,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove favorite'**
   String get favoriteRemove;
+
+  /// No description provided for @shoppingListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier Shopping List'**
+  String get shoppingListTitle;
+
+  /// No description provided for @shoppingListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items need buying yet.'**
+  String get shoppingListEmpty;
+
+  /// No description provided for @stockReceivedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I received this'**
+  String get stockReceivedAction;
+
+  /// No description provided for @shareShoppingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to supplier'**
+  String get shareShoppingList;
+
+  /// No description provided for @analyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Analytics'**
+  String get analyticsTitle;
+
+  /// No description provided for @analyticsByHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales by hour'**
+  String get analyticsByHour;
+
+  /// No description provided for @analyticsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers'**
+  String get analyticsBest;
+
+  /// No description provided for @analyticsWorst.
+  ///
+  /// In en, this message translates to:
+  /// **'Worst sellers'**
+  String get analyticsWorst;
+
+  /// No description provided for @analyticsMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest margin'**
+  String get analyticsMargin;
+
+  /// No description provided for @exportAccountant.
+  ///
+  /// In en, this message translates to:
+  /// **'Export for accountant'**
+  String get exportAccountant;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export file saved:'**
+  String get exportDone;
+
+  /// No description provided for @costTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase price history'**
+  String get costTrendTitle;
 }
 
 class _AppLocalizationsDelegate

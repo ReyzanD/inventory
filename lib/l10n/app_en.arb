@@ -985,5 +985,17 @@
   "discountNone": "No preset",
   "favoritesOnly": "Favorites",
   "favoriteAdd": "Mark as favorite",
-  "favoriteRemove": "Remove favorite"
+  "favoriteRemove": "Remove favorite",
+  "shoppingListTitle": "Supplier Shopping List",
+  "shoppingListEmpty": "No items need buying yet.",
+  "stockReceivedAction": "I received this",
+  "shareShoppingList": "Send to supplier",
+  "analyticsTitle": "Sales Analytics",
+  "analyticsByHour": "Sales by hour",
+  "analyticsBest": "Best sellers",
+  "analyticsWorst": "Worst sellers",
+  "analyticsMargin": "Lowest margin",
+  "exportAccountant": "Export for accountant",
+  "exportDone": "Export file saved:",
+  "costTrendTitle": "Purchase price history"
 }

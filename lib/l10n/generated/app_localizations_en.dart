@@ -2769,4 +2769,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favoriteRemove => 'Remove favorite';
+
+  @override
+  String get shoppingListTitle => 'Supplier Shopping List';
+
+  @override
+  String get shoppingListEmpty => 'No items need buying yet.';
+
+  @override
+  String get stockReceivedAction => 'I received this';
+
+  @override
+  String get shareShoppingList => 'Send to supplier';
+
+  @override
+  String get analyticsTitle => 'Sales Analytics';
+
+  @override
+  String get analyticsByHour => 'Sales by hour';
+
+  @override
+  String get analyticsBest => 'Best sellers';
+
+  @override
+  String get analyticsWorst => 'Worst sellers';
+
+  @override
+  String get analyticsMargin => 'Lowest margin';
+
+  @override
+  String get exportAccountant => 'Export for accountant';
+
+  @override
+  String get exportDone => 'Export file saved:';
+
+  @override
+  String get costTrendTitle => 'Purchase price history';
 }

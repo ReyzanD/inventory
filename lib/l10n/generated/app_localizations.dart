@@ -860,12 +860,6 @@ abstract class AppLocalizations {
   /// **'Invalid JSON format. Expected an array of products.'**
   String get invalidJsonFormat;
 
-  /// No description provided for @invalidCsvFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid CSV format.'**
-  String get invalidCsvFormat;
-
   /// No description provided for @unsupportedFileFormat.
   ///
   /// In en, this message translates to:
@@ -1135,18 +1129,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try Again'**
   String get tryAgain;
-
-  /// No description provided for @selectDateRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a Date Range...'**
-  String get selectDateRange;
-
-  /// No description provided for @allCategories.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get allCategories;
 
   /// No description provided for @addComponent.
   ///
@@ -2906,6 +2888,12 @@ abstract class AppLocalizations {
   /// **'Select a Single Date...'**
   String get selectSingleDate;
 
+  /// No description provided for @selectDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a Date Range...'**
+  String get selectDateRange;
+
   /// No description provided for @dateRange.
   ///
   /// In en, this message translates to:
@@ -3602,6 +3590,12 @@ abstract class AppLocalizations {
   /// **'This is not a valid cashier shift report.'**
   String get invalidShiftFile;
 
+  /// No description provided for @invalidCsvFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid CSV format.'**
+  String get invalidCsvFormat;
+
   /// No description provided for @useJsonOrCsv.
   ///
   /// In en, this message translates to:
@@ -3829,6 +3823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt'**
   String get receiptLabel;
+
+  /// No description provided for @allCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allCategories;
 
   /// No description provided for @filterCategories.
   ///

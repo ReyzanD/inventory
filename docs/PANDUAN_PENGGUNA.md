@@ -256,6 +256,11 @@ Tanpa PIN dan tanpa kode pemulihan, PIN tidak bisa dipulihkan. Kode pemulihan
 hanya berlaku untuk PIN yang sedang aktif; kode lama tidak berlaku lagi setelah
 PIN diganti.
 
+**Batas keamanan PIN.** PIN adalah kunci lokal untuk mencegah kasir membuka menu
+pemilik. PIN tidak mengenkripsi database. Orang yang bisa membuka file aplikasi
+atau memakai alat teknis tetap bisa membaca data. Untuk data yang benar-benar
+rahasia, simpan HP di tempat aman dan lindungi HP dengan PIN atau pola layar.
+
 ---
 
 ## 11. Backup Data (Sangat Disarankan)

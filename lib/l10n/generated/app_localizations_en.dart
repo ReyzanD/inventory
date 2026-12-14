@@ -398,9 +398,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invalid JSON format. Expected an array of products.';
 
   @override
-  String get invalidCsvFormat => 'Invalid CSV format.';
-
-  @override
   String get unsupportedFileFormat =>
       'Unsupported file format. Please use CSV or JSON.';
 
@@ -540,12 +537,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tryAgain => 'Try Again';
-
-  @override
-  String get selectDateRange => 'Select a Date Range...';
-
-  @override
-  String get allCategories => 'All';
 
   @override
   String get addComponent => 'Add Component';
@@ -1506,6 +1497,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectSingleDate => 'Select a Single Date...';
 
   @override
+  String get selectDateRange => 'Select a Date Range...';
+
+  @override
   String get dateRange => 'Date Range';
 
   @override
@@ -1878,6 +1872,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidShiftFile => 'This is not a valid cashier shift report.';
 
   @override
+  String get invalidCsvFormat => 'Invalid CSV format.';
+
+  @override
   String get useJsonOrCsv => 'Use a JSON or CSV file.';
 
   @override
@@ -1992,6 +1989,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptLabel => 'Receipt';
+
+  @override
+  String get allCategories => 'All';
 
   @override
   String get filterCategories => 'Categories:';

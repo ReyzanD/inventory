@@ -397,9 +397,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Format JSON tidak valid. Diharapkan array produk.';
 
   @override
-  String get invalidCsvFormat => 'Format CSV tidak valid.';
-
-  @override
   String get unsupportedFileFormat =>
       'Format file tidak didukung. Silakan gunakan CSV atau JSON.';
 
@@ -542,12 +539,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tryAgain => 'Coba Lagi';
-
-  @override
-  String get selectDateRange => 'Pilih Rentang Tanggal...';
-
-  @override
-  String get allCategories => 'Semua';
 
   @override
   String get addComponent => 'Tambah Komponen';
@@ -1513,6 +1504,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get selectSingleDate => 'Pilih Satu Tanggal...';
 
   @override
+  String get selectDateRange => 'Pilih Rentang Tanggal...';
+
+  @override
   String get dateRange => 'Rentang Tanggal';
 
   @override
@@ -1889,6 +1883,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get invalidShiftFile => 'File bukan laporan shift kasir yang valid.';
 
   @override
+  String get invalidCsvFormat => 'Format CSV tidak valid.';
+
+  @override
   String get useJsonOrCsv => 'Gunakan file JSON atau CSV.';
 
   @override
@@ -2003,6 +2000,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get receiptLabel => 'Struk';
+
+  @override
+  String get allCategories => 'Semua';
 
   @override
   String get filterCategories => 'Kategori:';

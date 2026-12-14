@@ -15,6 +15,39 @@ class RoleSettingsSection extends StatelessWidget {
     required this.onSettingsChanged,
   });
 
+  /// Peran mengubah menu yang tampil, jadi minta konfirmasi lebih dulu.
+  Future<void> _confirmRoleChange(BuildContext context, String role) async {
+    if (role == settings.storeRole) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ganti peran perangkat?'),
+        content: Text(
+          role == 'cashier'
+              ? 'Perangkat ini akan menampilkan menu kasir saja. Pastikan data '
+                    'toko sudah dibagikan ke perangkat ini.'
+              : 'Perangkat ini akan menampilkan semua menu pemilik.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('role-change-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Ganti peran'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true) {
+      onSettingsChanged(settings.copyWith(storeRole: role));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -37,6 +70,7 @@ class RoleSettingsSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              key: ValueKey('role-${settings.storeRole}'),
               initialValue: settings.storeRole,
               decoration: const InputDecoration(
                 labelText: 'Peran',
@@ -49,7 +83,7 @@ class RoleSettingsSection extends StatelessWidget {
               ],
               onChanged: (value) {
                 if (value != null) {
-                  onSettingsChanged(settings.copyWith(storeRole: value));
+                  _confirmRoleChange(context, value);
                 }
               },
             ),
@@ -113,15 +147,11 @@ class RoleSettingsSection extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: () async {
-                      final hashedPin = await showOwnerPinSetupDialog(
+                      // Dialog menyimpan PIN dan menampilkan kode pemulihan.
+                      await showOwnerPinSetupDialog(
                         context,
                         hasPin: settings.ownerPin.isNotEmpty,
                       );
-                      if (hashedPin != null) {
-                        onSettingsChanged(
-                          settings.copyWith(ownerPin: hashedPin),
-                        );
-                      }
                     },
                     child: Text(
                       settings.ownerPin.isEmpty

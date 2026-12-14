@@ -34,13 +34,15 @@ dicoba dibuka.
    **Run anyway** (installer tidak ditandatangani sertifikat komersial).
 3. Ikuti wizard:
    - **Selamat datang** → **Next**
-   - **Panduan Pengguna** — halaman ringkasan pemakaian, bisa langsung dibaca
+   - **Panduan Singkat** — halaman teks ringkasan pemakaian, bisa langsung dibaca
    - **Pilih folder instalasi** — bawaan `C:\Program Files\BonInv` (atau folder
      pengguna bila tidak memakai hak administrator)
    - **Ikon tambahan** — centang *Create a desktop shortcut* bila ingin pintasan
    - **Install**
    - **Finish** — centang *Launch BonInv* untuk langsung membuka aplikasi
-4. Ikon **BonInv** tersedia di Start Menu (dan desktop bila dicentang).
+4. Ikon **BonInv** dan **Panduan Pengguna** tersedia di Start Menu (ikon
+   aplikasi juga di desktop bila dicentang). Ikon panduan membuka file HTML di
+   browser.
 
 Saat dibuka, BonInv menampilkan splash (layar pembuka) sebentar, lalu masuk ke
 dashboard.
@@ -52,10 +54,15 @@ Buka **Pengaturan → Peran Perangkat**:
 - Komputer pemilik → peran **Pemilik**
 - Komputer kasir → peran **Kasir**
 
-Isi **Nama Toko** dan **Nama Kasir**, lalu tekan **ikon simpan** di kanan atas.
-Pengaturan tidak tersimpan otomatis.
+Isi **Nama Toko** dan **Nama Kasir**. Pengaturan sederhana tersimpan otomatis;
+perubahan **Peran** dan **PIN** meminta konfirmasi lebih dulu.
 
-Langkah pemakaian lengkap ada di `docs\PANDUAN_PENGGUNA.md` di folder instalasi.
+Saat pertama dibuka, BonInv menampilkan wizard singkat (peran, nama toko, nama
+kasir, PIN opsional). Wizard tidak muncul lagi setelah selesai atau dilewati.
+
+Langkah pemakaian lengkap ada di `docs\PANDUAN_PENGGUNA.html` di folder
+instalasi (buka dengan browser), atau lewat ikon **Panduan Pengguna** di Start
+Menu. Versi Markdown tetap disimpan di `docs\PANDUAN_PENGGUNA.md`.
 
 ## Menghapus (uninstall)
 

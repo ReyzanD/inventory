@@ -27,16 +27,20 @@ Future<bool> confirmTransactionDeletion(
   return result ?? false;
 }
 
-/// Membuat atau mengganti PIN pemilik. Mengembalikan hash PIN, bukan PIN asli.
-Future<String?> showOwnerPinSetupDialog(
+/// Membuat atau mengganti PIN pemilik.
+///
+/// PIN dan kode pemulihannya disimpan oleh dialog ini. Mengembalikan true bila
+/// PIN baru tersimpan.
+Future<bool> showOwnerPinSetupDialog(
   BuildContext context, {
   bool hasPin = false,
-}) {
-  return showDialog<String>(
+}) async {
+  final result = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _OwnerPinSetupDialog(hasPin: hasPin),
   );
+  return result ?? false;
 }
 
 /// Meminta PIN pemilik sebelum melanjutkan. Bila belum ada PIN, pemilik
@@ -583,19 +587,21 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
   }
 }
 
-class _OwnerPinSetupDialog extends StatefulWidget {
+class _OwnerPinSetupDialog extends ConsumerStatefulWidget {
   final bool hasPin;
 
   const _OwnerPinSetupDialog({required this.hasPin});
 
   @override
-  State<_OwnerPinSetupDialog> createState() => _OwnerPinSetupDialogState();
+  ConsumerState<_OwnerPinSetupDialog> createState() =>
+      _OwnerPinSetupDialogState();
 }
 
-class _OwnerPinSetupDialogState extends State<_OwnerPinSetupDialog> {
+class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
   String? _error;
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -604,7 +610,7 @@ class _OwnerPinSetupDialogState extends State<_OwnerPinSetupDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
     final pin = _pinController.text.trim();
 
@@ -617,7 +623,21 @@ class _OwnerPinSetupDialogState extends State<_OwnerPinSetupDialog> {
       return;
     }
 
-    Navigator.of(context).pop(OwnerPinService.hashPin(pin));
+    setState(() => _isSaving = true);
+    final recoveryCode = await saveOwnerPinWithRecovery(ref, pin);
+    if (!mounted) return;
+    if (recoveryCode == null) {
+      setState(() {
+        _isSaving = false;
+        _error = l10n.ownerPinSaveFailed;
+      });
+      return;
+    }
+
+    setState(() => _isSaving = false);
+    await showRecoveryCodeDialog(context, recoveryCode);
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -670,7 +690,10 @@ class _OwnerPinSetupDialogState extends State<_OwnerPinSetupDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: Text(l10n.ownerPinSave)),
+        FilledButton(
+          onPressed: _isSaving ? null : _submit,
+          child: Text(l10n.ownerPinSave),
+        ),
       ],
     );
   }

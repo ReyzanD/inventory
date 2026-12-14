@@ -55,6 +55,9 @@ class AppSettings {
   /// 'daily', 'weekly', atau 'monthly' — periode target keuntungan.
   final String profitTargetPeriod;
 
+  /// True setelah wizard awal selesai atau dilewati, supaya tidak muncul lagi.
+  final bool setupCompleted;
+
   AppSettings({
     this.languageCode = 'id',
     this.countryCode = 'ID',
@@ -81,6 +84,7 @@ class AppSettings {
     this.shiftOpeningCash = 0,
     this.profitTarget = 0,
     this.profitTargetPeriod = 'monthly',
+    this.setupCompleted = false,
   });
 
   bool get isCashier => storeRole == 'cashier';
@@ -112,6 +116,7 @@ class AppSettings {
     double? shiftOpeningCash,
     double? profitTarget,
     String? profitTargetPeriod,
+    bool? setupCompleted,
   }) {
     return AppSettings(
       languageCode: languageCode ?? this.languageCode,
@@ -146,6 +151,7 @@ class AppSettings {
       shiftOpeningCash: shiftOpeningCash ?? this.shiftOpeningCash,
       profitTarget: profitTarget ?? this.profitTarget,
       profitTargetPeriod: profitTargetPeriod ?? this.profitTargetPeriod,
+      setupCompleted: setupCompleted ?? this.setupCompleted,
     );
   }
 
@@ -177,6 +183,7 @@ class AppSettings {
       'shiftOpeningCash': shiftOpeningCash,
       'profitTarget': profitTarget,
       'profitTargetPeriod': profitTargetPeriod,
+      'setupCompleted': setupCompleted,
     };
   }
 
@@ -210,6 +217,7 @@ class AppSettings {
       shiftOpeningCash: (map['shiftOpeningCash'] ?? 0).toDouble(),
       profitTarget: (map['profitTarget'] ?? 0).toDouble(),
       profitTargetPeriod: map['profitTargetPeriod'] ?? 'monthly',
+      setupCompleted: map['setupCompleted'] ?? false,
     );
   }
 

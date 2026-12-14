@@ -1,0 +1,26 @@
+BONINV - PANDUAN SINGKAT
+
+BonInv adalah aplikasi stok dan kasir yang bekerja tanpa internet.
+
+1. PEMILIK
+   - Isi bahan dan produk di menu Inventori dan Produk.
+   - Atur nama toko dan PIN di menu Pengaturan.
+   - Buka "Data untuk Kasir", lalu bagikan file data toko ke perangkat kasir.
+
+2. KASIR
+   - Terima file data toko dari pemilik.
+   - Mulai shift, lalu jual lewat menu POS.
+   - Saat tutup toko, bagikan laporan shift ke pemilik.
+
+3. BACKUP
+   - Buka Pengaturan > Backup & Restore minimal seminggu sekali.
+   - Simpan file backup di tempat lain, bukan hanya di perangkat ini.
+
+Panduan lengkap ada di folder docs aplikasi:
+  docs\PANDUAN_PENGGUNA.html  (buka dengan browser)
+Panduan ini juga bisa dibuka dari ikon "Panduan Pengguna" di Start Menu.
+
+Catatan keamanan:
+  PIN pemilik adalah penghalang sederhana agar kasir tidak membuka menu
+  pemilik. Ini bukan pengamanan tingkat tinggi. Simpan kode pemulihan PIN di
+  tempat aman saat PIN dibuat.

@@ -2606,6 +2606,120 @@ abstract class AppLocalizations {
   /// **'Reset'**
   String get ownerPinResetAction;
 
+  /// No description provided for @setupWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to BonInv'**
+  String get setupWelcomeTitle;
+
+  /// No description provided for @setupWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick setup: device role, store name, and owner PIN. You can change all of this later in Settings.'**
+  String get setupWelcomeBody;
+
+  /// No description provided for @setupRoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who uses this device?'**
+  String get setupRoleTitle;
+
+  /// No description provided for @setupOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get setupOwnerTitle;
+
+  /// No description provided for @setupOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Manages stock, products, reports, and expenses.'**
+  String get setupOwnerBody;
+
+  /// No description provided for @setupCashierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get setupCashierTitle;
+
+  /// No description provided for @setupCashierBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only sells in POS and sends the shift report.'**
+  String get setupCashierBody;
+
+  /// No description provided for @setupStoreNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Store name'**
+  String get setupStoreNameLabel;
+
+  /// No description provided for @setupStoreNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Kopi Senja'**
+  String get setupStoreNameHint;
+
+  /// No description provided for @setupCashierNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier name (optional)'**
+  String get setupCashierNameLabel;
+
+  /// No description provided for @setupPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner PIN (optional)'**
+  String get setupPinTitle;
+
+  /// No description provided for @setupPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This PIN is asked before leaving cashier mode or deleting a sale. You may leave it empty.'**
+  String get setupPinBody;
+
+  /// No description provided for @setupPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get setupPinLabel;
+
+  /// No description provided for @setupPinConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat PIN'**
+  String get setupPinConfirmLabel;
+
+  /// No description provided for @setupNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get setupNext;
+
+  /// No description provided for @setupBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get setupBack;
+
+  /// No description provided for @setupFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get setupFinish;
+
+  /// No description provided for @setupSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get setupSkip;
+
+  /// No description provided for @setupStoreNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Store name is required.'**
+  String get setupStoreNameRequired;
+
   /// No description provided for @shiftNoTransactions.
   ///
   /// In en, this message translates to:

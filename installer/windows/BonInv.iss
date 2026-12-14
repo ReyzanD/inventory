@@ -50,7 +50,9 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-InfoBeforeFile=..\..\docs\PANDUAN_PENGGUNA.md
+; Halaman info awal memakai teks biasa. Panduan lengkap dikirim sebagai HTML
+; dan dibuka lewat browser, bukan Markdown mentah.
+InfoBeforeFile=..\..\installer\windows\PANDUAN_SINGKAT.txt
 MinVersion=10.0
 
 [Languages]
@@ -66,6 +68,7 @@ Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescrip
 
 [Files]
 Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\docs\PANDUAN_PENGGUNA.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\docs\PANDUAN_PENGGUNA.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\installer\windows\CARA_INSTALL_WINDOWS.md"; DestDir: "{app}\docs"; Flags: ignoreversion skipifsourcedoesntexist
 ; Catatan rilis (semua versi, wildcard supaya tidak perlu diubah tiap rilis).
@@ -78,6 +81,7 @@ Source: "..\..\installer\windows\vc_redist.x64.exe"; Flags: dontcopy skipifsourc
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{group}\Panduan Pengguna"; Filename: "{app}\docs\PANDUAN_PENGGUNA.html"
 Name: "{group}\Panduan Pengguna"; Filename: "{app}\docs\PANDUAN_PENGGUNA.md"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon

@@ -34,6 +34,7 @@ class SettingsService {
   static const String _keyShiftOpeningCash = 'shiftOpeningCash';
   static const String _keyProfitTarget = 'profitTarget';
   static const String _keyProfitTargetPeriod = 'profitTargetPeriod';
+  static const String _keySetupCompleted = 'setupCompleted';
 
   /// Memuat settings dari SharedPreferences
   Future<AppSettings> loadSettings() async {
@@ -72,6 +73,7 @@ class SettingsService {
         profitTarget: prefs.getDouble(_keyProfitTarget) ?? 0,
         profitTargetPeriod:
             prefs.getString(_keyProfitTargetPeriod) ?? 'monthly',
+        setupCompleted: prefs.getBool(_keySetupCompleted) ?? false,
       );
 
       if (settings.ownerPin.isNotEmpty &&
@@ -162,6 +164,7 @@ class SettingsService {
         _keyOwnerPinRecoveryHash,
         map['ownerPinRecoveryHash'] as String,
       );
+      await prefs.setBool(_keySetupCompleted, map['setupCompleted'] as bool);
       await prefs.setInt(
         _keyShiftStartedAt,
         map['shiftStartedAtMillis'] as int,

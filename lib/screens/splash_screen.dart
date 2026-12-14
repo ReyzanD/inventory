@@ -1,25 +1,29 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/settings_provider.dart';
+import '../services/backup_service.dart';
 import '../themes/app_theme.dart';
+import 'first_run_setup_screen.dart';
 import 'main_dashboard_screen.dart';
 
 /// Full-screen brand splash shown while providers load their local data.
 ///
 /// Rendered in Flutter (not a stretched bitmap) so it stays sharp at any window
 /// size on desktop and any DPI on Android. The logo is the branding asset.
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   /// Kept short: the dashboard only needs to be ready, not shown for long.
   static const Duration minimumDisplay = Duration(milliseconds: 1600);
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
@@ -39,7 +43,10 @@ class _SplashScreenState extends State<SplashScreen>
       end: 1,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
 
-    _timer = Timer(SplashScreen.minimumDisplay, _openDashboard);
+    _timer = Timer(
+      SplashScreen.minimumDisplay,
+      () => unawaited(_openDashboard()),
+    );
   }
 
   @override
@@ -49,13 +56,32 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  void _openDashboard() {
+  Future<void> _openDashboard() async {
     if (!mounted) return;
+
+    final settings = ref.read(settingsProvider);
+    // Restore backup bisa membawa pengaturan kosong; jangan paksa wizard.
+    DateTime? lastRestore;
+    try {
+      lastRestore = await BackupService().lastRestoreAt();
+    } catch (_) {
+      lastRestore = null;
+    }
+    if (!mounted) return;
+
+    final needsSetup =
+        !settings.setupCompleted &&
+        lastRestore == null &&
+        settings.storeName.isEmpty &&
+        settings.cashierName.isEmpty &&
+        settings.ownerPin.isEmpty;
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const DashboardScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) => needsSetup
+            ? const FirstRunSetupScreen()
+            : const DashboardScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

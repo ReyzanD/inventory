@@ -1350,6 +1350,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerPinResetAction => 'Reset';
 
   @override
+  String get setupWelcomeTitle => 'Welcome to BonInv';
+
+  @override
+  String get setupWelcomeBody =>
+      'A quick setup: device role, store name, and owner PIN. You can change all of this later in Settings.';
+
+  @override
+  String get setupRoleTitle => 'Who uses this device?';
+
+  @override
+  String get setupOwnerTitle => 'Owner';
+
+  @override
+  String get setupOwnerBody =>
+      'Manages stock, products, reports, and expenses.';
+
+  @override
+  String get setupCashierTitle => 'Cashier';
+
+  @override
+  String get setupCashierBody =>
+      'Only sells in POS and sends the shift report.';
+
+  @override
+  String get setupStoreNameLabel => 'Store name';
+
+  @override
+  String get setupStoreNameHint => 'e.g. Kopi Senja';
+
+  @override
+  String get setupCashierNameLabel => 'Cashier name (optional)';
+
+  @override
+  String get setupPinTitle => 'Owner PIN (optional)';
+
+  @override
+  String get setupPinBody =>
+      'This PIN is asked before leaving cashier mode or deleting a sale. You may leave it empty.';
+
+  @override
+  String get setupPinLabel => 'PIN';
+
+  @override
+  String get setupPinConfirmLabel => 'Repeat PIN';
+
+  @override
+  String get setupNext => 'Next';
+
+  @override
+  String get setupBack => 'Back';
+
+  @override
+  String get setupFinish => 'Finish';
+
+  @override
+  String get setupSkip => 'Skip for now';
+
+  @override
+  String get setupStoreNameRequired => 'Store name is required.';
+
+  @override
   String get shiftNoTransactions => 'No transactions in this shift.';
 
   @override

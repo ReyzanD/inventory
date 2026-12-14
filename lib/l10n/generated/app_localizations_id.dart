@@ -1358,6 +1358,66 @@ class AppLocalizationsId extends AppLocalizations {
   String get ownerPinResetAction => 'Atur ulang';
 
   @override
+  String get setupWelcomeTitle => 'Selamat datang di BonInv';
+
+  @override
+  String get setupWelcomeBody =>
+      'Atur sebentar saja: peran perangkat, nama toko, dan PIN pemilik. Semua bisa diubah nanti di Pengaturan.';
+
+  @override
+  String get setupRoleTitle => 'Perangkat ini untuk siapa?';
+
+  @override
+  String get setupOwnerTitle => 'Pemilik';
+
+  @override
+  String get setupOwnerBody => 'Kelola stok, produk, laporan, dan pengeluaran.';
+
+  @override
+  String get setupCashierTitle => 'Kasir';
+
+  @override
+  String get setupCashierBody =>
+      'Hanya menjual di POS dan mengirim laporan shift.';
+
+  @override
+  String get setupStoreNameLabel => 'Nama toko';
+
+  @override
+  String get setupStoreNameHint => 'Contoh: Kopi Senja';
+
+  @override
+  String get setupCashierNameLabel => 'Nama kasir (opsional)';
+
+  @override
+  String get setupPinTitle => 'PIN pemilik (opsional)';
+
+  @override
+  String get setupPinBody =>
+      'PIN ini diminta sebelum keluar dari mode kasir atau menghapus transaksi. Boleh dikosongkan.';
+
+  @override
+  String get setupPinLabel => 'PIN';
+
+  @override
+  String get setupPinConfirmLabel => 'Ulangi PIN';
+
+  @override
+  String get setupNext => 'Lanjut';
+
+  @override
+  String get setupBack => 'Kembali';
+
+  @override
+  String get setupFinish => 'Selesai';
+
+  @override
+  String get setupSkip => 'Lewati dulu';
+
+  @override
+  String get setupStoreNameRequired => 'Nama toko wajib diisi.';
+
+  @override
   String get shiftNoTransactions => 'Belum ada transaksi pada shift ini.';
 
   @override

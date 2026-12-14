@@ -1,9 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/settings_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/app_settings.dart';
-import '../utils/app_icons.dart';
 import '../widgets/settings/general_settings_section.dart';
 import '../widgets/settings/role_settings_section.dart';
 import '../widgets/settings/target_settings_section.dart';
@@ -26,8 +27,10 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late AppSettings _tempSettings;
-  bool _hasChanges = false;
   final GlobalKey _profitTargetSectionKey = GlobalKey();
+
+  /// Pengetikan nama toko disimpan setelah jeda singkat, bukan tiap huruf.
+  Timer? _saveDebounce;
 
   @override
   void initState() {
@@ -52,45 +55,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _saveDebounce?.cancel();
+    super.dispose();
+  }
+
+  /// Pengaturan sederhana langsung disimpan otomatis. Perubahan peran dan PIN
+  /// tetap memakai konfirmasi di bagiannya masing-masing.
   void _updateTempSettings(AppSettings newSettings) {
-    setState(() {
-      _tempSettings = newSettings;
-      _hasChanges = true;
+    setState(() => _tempSettings = newSettings);
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 400), () {
+      _persistSettings(newSettings);
     });
   }
 
-  Future<void> _saveSettings() async {
-    final oldLanguage = ref.read(settingsProvider).languageCode;
+  Future<void> _persistSettings(AppSettings settings) async {
     final success = await ref
         .read(settingsProvider.notifier)
-        .saveAllSettings(_tempSettings);
-    if (success && mounted) {
-      setState(() {
-        _hasChanges = false;
-      });
-
-      if (mounted) {
-        ErrorHandler.showSuccessSnackBar(
-          context,
-          AppLocalizations.of(context)!.savedSuccessfully,
-        );
-
-        // If language changed, show message
-        final newLanguage = ref.read(settingsProvider).languageCode;
-        if (oldLanguage != newLanguage && mounted) {
-          // Language will update automatically via ref.watch()
-          // Just show a message
-          Future.delayed(Duration(milliseconds: 500), () {
-            if (mounted) {
-              ErrorHandler.showInfoToast(
-                context,
-                'Language changed. The app will update automatically.',
-              );
-            }
-          });
-        }
-      }
-    } else if (mounted) {
+        .saveAllSettings(settings);
+    if (!success && mounted) {
       ErrorHandler.showErrorSnackBar(
         context,
         'Error saving settings',
@@ -124,9 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final success = await ref.read(settingsProvider.notifier).resetSettings();
       if (success && mounted) {
         _tempSettings = ref.read(settingsProvider);
-        setState(() {
-          _hasChanges = false;
-        });
+        setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)!.resetSuccessfully),
@@ -137,60 +120,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  /// Konfirmasi saat pengguna meninggalkan halaman dengan perubahan yang
-  /// belum disimpan, supaya toggle tidak hilang tanpa sengaja.
-  Future<bool> _confirmLeaveWithUnsavedChanges() async {
-    final action = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Perubahan belum disimpan'),
-        content: const Text(
-          'Simpan perubahan pengaturan sebelum meninggalkan halaman ini?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'cancel'),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'discard'),
-            child: const Text('Buang'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'save'),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-
-    if (action == 'save') {
-      await _saveSettings();
-      return !_hasChanges;
-    }
-    return action == 'discard';
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final localizations = AppLocalizations.of(context);
 
-    // Initialize temp settings jika belum
-    if (!_hasChanges) {
+    // Ikuti nilai terbaru dari provider selama tidak sedang diedit.
+    if (_saveDebounce == null || !_saveDebounce!.isActive) {
       _tempSettings = settings;
     }
 
-    return PopScope(
-      canPop: !_hasChanges,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final canLeave = await _confirmLeaveWithUnsavedChanges();
-        if (!mounted || !canLeave) return;
-        Navigator.of(this.context).pop();
-      },
-      child: _buildScaffold(context, localizations!),
-    );
+    return _buildScaffold(context, localizations!);
   }
 
   Widget _buildScaffold(BuildContext context, AppLocalizations localizations) {
@@ -198,14 +138,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       appBar: PageHeader(
         title: localizations.settings,
         subtitle: 'Toko, peran perangkat, tampilan, dan cadangan data.',
-        actions: [
-          if (_hasChanges)
-            FilledButton.icon(
-              onPressed: _saveSettings,
-              icon: Icon(AppIcons.save, size: 18),
-              label: Text(localizations.save),
-            ),
-        ],
+        actions: [],
       ),
       body: ListView(
         padding: EdgeInsets.all(16.0),
@@ -281,23 +214,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           SizedBox(height: 24),
 
-          // Action Buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _hasChanges ? _saveSettings : null,
-                  child: Text(localizations.save),
-                ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _resetSettings,
-                  child: Text(localizations.resetToDefault),
-                ),
-              ),
-            ],
+          // Action Buttons. Pengaturan lain tersimpan otomatis.
+          OutlinedButton(
+            onPressed: _resetSettings,
+            child: Text(localizations.resetToDefault),
           ),
         ],
       ),

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Pengguna BonInv</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; max-width: 760px;
+         margin: 32px auto; padding: 0 20px; line-height: 1.55; color: #1f2937; }
+  h1 { color: #0f766e; }
+  h2 { margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+  li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<h1>Panduan Pengguna BonInv</h1>
+<p>BonInv dipakai oleh dua orang di dua HP:</p>
+<ul>
+<li>&lt;strong&gt;Pemilik&lt;/strong&gt; mengatur stok, produk, dan melihat laporan.</li>
+<li>&lt;strong&gt;Kasir&lt;/strong&gt; hanya menjual dan mengirim laporan shift ke pemilik.</li>
+</ul>
+<p>Aplikasi yang sama dipasang di kedua HP. Bedanya hanya pada &lt;strong&gt;Peran Perangkat&lt;/strong&gt; di</p>
+<p>menu Pengaturan. Tidak ada akun, tidak perlu internet, dan data disimpan di HP</p>
+<p>masing-masing.</p>
+<p>Kedua HP bertukar data lewat &lt;strong&gt;file&lt;/strong&gt; yang dikirim dengan WhatsApp, email, atau</p>
+<p>Google Drive:</p>
+<p>| Dari | Ke | File |</p>
+<p>|---|---|---|</p>
+<p>| Pemilik | Kasir | &lt;code&gt;data_toko_....json&lt;/code&gt; (produk + stok) |</p>
+<p>| Kasir | Pemilik | &lt;code&gt;shift_....json&lt;/code&gt; (daftar transaksi) |</p>
+<hr>
+<h2>1. Instalasi</h2>
+<ul>
+<li>Kirim file APK BonInv ke HP (WhatsApp, kabel USB, atau Google Drive).</li>
+<li>Buka file APK tersebut.</li>
+<li>Jika muncul peringatan, izinkan &lt;strong&gt;Instal aplikasi tidak dikenal&lt;/strong&gt; untuk</li>
+</ul>
+<p>aplikasi yang membuka file itu (WhatsApp / Files / Chrome).</p>
+<ul>
+<li>Selesai. Ikon &lt;strong&gt;BonInv&lt;/strong&gt; muncul di layar utama.</li>
+</ul>
+<p>Pasang di &lt;strong&gt;kedua HP&lt;/strong&gt;. Untuk update di kemudian hari, pasang APK versi baru di</p>
+<p>atas aplikasi lama — data tidak hilang.</p>
+<hr>
+<h2>2. Menyiapkan HP Pemilik</h2>
+<p>Buka BonInv, lalu masuk ke &lt;strong&gt;Pengaturan → Peran Perangkat&lt;/strong&gt;.</p>
+<ul>
+<li>&lt;strong&gt;Peran&lt;/strong&gt; → pilih &lt;strong&gt;Pemilik&lt;/strong&gt;.</li>
+<li>&lt;strong&gt;Nama Toko / Kafe&lt;/strong&gt; → contoh: &lt;code&gt;Kopi Senja&lt;/code&gt;. Nama ini muncul di laporan.</li>
+<li>&lt;strong&gt;Nama Kasir&lt;/strong&gt; → nama orang yang memakai HP kasir, contoh: &lt;code&gt;Rina&lt;/code&gt;.</li>
+<li>&lt;strong&gt;PIN Pemilik (opsional)&lt;/strong&gt; → 4 angka, contoh &lt;code&gt;1234&lt;/code&gt;. PIN diminta saat HP kasir</li>
+</ul>
+<p>dikembalikan ke mode pemilik.</p>
+<ul>
+<li>Tekan &lt;strong&gt;ikon simpan&lt;/strong&gt; di kanan atas (atau tombol Simpan di bawah).</li>
+</ul>
+<p>&gt; &lt;strong&gt;Penting:&lt;/strong&gt; perubahan di Pengaturan tidak tersimpan otomatis. Selalu tekan</p>
+<p>&gt; ikon simpan sebelum keluar dari halaman. Kalau mencoba keluar dengan perubahan</p>
+<p>&gt; yang belum disimpan, aplikasi bertanya dulu: &lt;strong&gt;Batal / Buang / Simpan&lt;/strong&gt;.</p>
+<hr>
+<h2>3. Mengisi Bahan / Stok (Pemilik)</h2>
+<p>Menu &lt;strong&gt;Inventori&lt;/strong&gt;.</p>
+<ul>
+<li>Tekan tombol tambah, isi:</li>
+<li>&lt;strong&gt;Nama barang&lt;/strong&gt; — contoh &lt;code&gt;Biji Kopi&lt;/code&gt;</li>
+<li>&lt;strong&gt;Jumlah&lt;/strong&gt; — contoh &lt;code&gt;10&lt;/code&gt;</li>
+<li>&lt;strong&gt;Satuan&lt;/strong&gt; — contoh &lt;code&gt;kg&lt;/code&gt;</li>
+<li>Kategori, batas stok minimum, dan tanggal kedaluwarsa bila perlu.</li>
+<li>Simpan. Ulangi untuk semua bahan (susu, gula, cup, dll).</li>
+</ul>
+<p>Untuk menambah stok barang yang sudah ada, buka barangnya lalu gunakan</p>
+<p>&lt;strong&gt;Tambah Stok&lt;/strong&gt;. Jangan membuat barang baru dengan nama yang sama.</p>
+<p>&lt;strong&gt;Harga beli / modal&lt;/strong&gt; hanya terlihat di HP pemilik. Kasir tidak bisa melihat</p>
+<p>harga modal maupun mengubah stok.</p>
+<h3>Supplier dan restock</h3>
+<p>Menu &lt;strong&gt;Supplier&lt;/strong&gt; menyimpan daftar pemasok beserta kontaknya. Data ini ikut</p>
+<p>terbawa saat backup database.</p>
+<ul>
+<li>Tekan &lt;strong&gt;Tambah Supplier&lt;/strong&gt;, isi nama (wajib) serta kontak/alamat bila ada.</li>
+<li>Buka salah satu supplier, lalu tekan &lt;strong&gt;Tambah Stok&lt;/strong&gt;.</li>
+<li>Pilih barang, isi &lt;strong&gt;jumlah&lt;/strong&gt; yang datang dan &lt;strong&gt;harga beli per satuan&lt;/strong&gt;.</li>
+<li>Biarkan &lt;strong&gt;Catat sebagai pengeluaran&lt;/strong&gt; tercentang bila pembelian ini perlu</li>
+</ul>
+<p>masuk laporan keuangan, lalu tekan &lt;strong&gt;Simpan Stok&lt;/strong&gt;.</p>
+<p>Setelah disimpan: stok bertambah, **harga beli terakhir dipakai sebagai HPP</p>
+<p>baru** (jadi laba dihitung dari harga terkini), barang terkait ke supplier itu,</p>
+<p>riwayat stok mencatat *Restock dari &lt;nama supplier&gt;*, dan total belanja supplier</p>
+<p>bertambah. Restock tanpa centang pengeluaran tetap menambah stok, hanya tidak</p>
+<p>masuk laporan uang keluar.</p>
+<p>Pemasok juga bisa dipilih langsung di form barang (&lt;strong&gt;Supplier&lt;/strong&gt;) tanpa harus</p>
+<p>restock; tabel inventori menampilkan namanya di bawah nama barang.</p>
+<hr>
+<h2>4. Mengisi Produk Jual (Pemilik)</h2>
+<p>Menu &lt;strong&gt;Produk&lt;/strong&gt;.</p>
+<ul>
+<li>Tekan tambah, isi:</li>
+<li>&lt;strong&gt;Nama produk&lt;/strong&gt; — contoh &lt;code&gt;Espresso&lt;/code&gt;</li>
+<li>&lt;strong&gt;Harga jual&lt;/strong&gt; — contoh &lt;code&gt;18000&lt;/code&gt;</li>
+<li>&lt;strong&gt;Komponen&lt;/strong&gt; — pilih bahan dan jumlah yang dipakai per porsi, contoh</li>
+</ul>
+<p>&lt;code&gt;Biji Kopi&lt;/code&gt; sebanyak &lt;code&gt;0.02 kg&lt;/code&gt;.</p>
+<ul>
+<li>Simpan.</li>
+</ul>
+<p>Komponen inilah yang membuat stok berkurang otomatis setiap ada penjualan. Kalau</p>
+<p>produk tidak punya komponen, stok bahan tidak akan berkurang.</p>
+<p>Varian (misalnya *Panas / Dingin*) dan tambahan (*add-on*) boleh dikosongkan.</p>
+<hr>
+<h2>5. Mengirim Data Toko ke Kasir</h2>
+<p>Di HP pemilik: menu &lt;strong&gt;Data untuk Kasir&lt;/strong&gt;.</p>
+<ul>
+<li>Pastikan jumlah &lt;strong&gt;Bahan / stok&lt;/strong&gt; dan &lt;strong&gt;Produk jual&lt;/strong&gt; sudah benar.</li>
+<li>Tekan &lt;strong&gt;Bagikan Data Toko&lt;/strong&gt;.</li>
+<li>Pilih cara mengirim (WhatsApp ke nomor kasir, email, atau simpan ke Drive).</li>
+</ul>
+<p>Di HP kasir:</p>
+<ul>
+<li>Terima file &lt;code&gt;data_toko_....json&lt;/code&gt; tersebut.</li>
+<li>Buka BonInv → menu &lt;strong&gt;Data Toko&lt;/strong&gt;.</li>
+<li>Tekan &lt;strong&gt;Pilih File dari Pemilik&lt;/strong&gt;, pilih file tadi.</li>
+<li>Muncul konfirmasi, contoh: *Data toko diterima: 1 bahan, 1 produk.*</li>
+</ul>
+<p>Setelah itu daftar produk langsung muncul di menu &lt;strong&gt;POS&lt;/strong&gt; kasir, dan menu &lt;strong&gt;Stok&lt;/strong&gt;</p>
+<p>menampilkan sisa stok (hanya bisa dilihat, tidak bisa diubah).</p>
+<p>&gt; Mengirim ulang data toko aman: stok yang sudah ada di HP kasir **tidak</p>
+<p>&gt; ditimpa**, jadi barang yang sudah terjual tidak kembali ke gudang.</p>
+<hr>
+<h2>6. Menyiapkan HP Kasir</h2>
+<p>Di HP kasir, buka &lt;strong&gt;Pengaturan → Peran Perangkat&lt;/strong&gt;:</p>
+<ul>
+<li>&lt;strong&gt;Peran&lt;/strong&gt; → pilih &lt;strong&gt;Kasir&lt;/strong&gt;.</li>
+<li>&lt;strong&gt;Nama Toko&lt;/strong&gt; dan &lt;strong&gt;Nama Kasir&lt;/strong&gt; diisi sama seperti di HP pemilik (nama kasir</li>
+</ul>
+<p>akan tercetak di laporan shift).</p>
+<ul>
+<li>Tekan ikon simpan.</li>
+</ul>
+<p>Setelah mode kasir aktif, menu yang tersedia hanya:</p>
+<p>&lt;strong&gt;POS · Stok · Data Toko · Riwayat Transaksi · Tutup Kasir&lt;/strong&gt;</p>
+<p>Kasir tidak bisa membuka Inventori, Produk, Pengeluaran, atau laporan keuangan.</p>
+<hr>
+<h2>7. Kasir Menjual</h2>
+<p>Menu &lt;strong&gt;POS&lt;/strong&gt;.</p>
+<ul>
+<li>Ketuk produk untuk memasukkannya ke keranjang. Ketuk lagi untuk menambah</li>
+</ul>
+<p>jumlah; gunakan ikon hapus untuk membatalkan satu item.</p>
+<ul>
+<li>Periksa total di keranjang.</li>
+<li>Tekan tombol bayar, lalu pilih metode: &lt;strong&gt;Tunai&lt;/strong&gt;, &lt;strong&gt;Kartu&lt;/strong&gt;, &lt;strong&gt;Transfer&lt;/strong&gt;,</li>
+</ul>
+<p>&lt;strong&gt;E-Wallet&lt;/strong&gt;, atau &lt;strong&gt;Lainnya&lt;/strong&gt;.</p>
+<ul>
+<li>Masukkan uang yang diterima bila tunai; kembalian dihitung otomatis.</li>
+<li>Selesaikan transaksi. Struk dapat ditampilkan/dibagikan ke pembeli.</li>
+<li>Stok bahan langsung berkurang sesuai komponen produk. Cek di menu &lt;strong&gt;Stok&lt;/strong&gt;.</li>
+</ul>
+<p>Riwayat penjualan shift bisa dilihat kapan saja di menu &lt;strong&gt;Riwayat Transaksi&lt;/strong&gt;.</p>
+<h3>Mencatat pengeluaran mendadak dari kasir</h3>
+<p>Kalau uang kas dipakai membeli sesuatu di luar alur restock (misalnya beli es</p>
+<p>batu, gas, atau plastik), catat supaya uangnya tidak terlihat hilang:</p>
+<ul>
+<li>Di menu &lt;strong&gt;POS&lt;/strong&gt;, tekan ikon &lt;strong&gt;Pengeluaran manual&lt;/strong&gt; (ikon uang di kanan atas).</li>
+<li>Isi &lt;strong&gt;keterangan&lt;/strong&gt; (contoh &lt;code&gt;Beli es batu&lt;/code&gt;), &lt;strong&gt;nominal&lt;/strong&gt;, dan &lt;strong&gt;kategori&lt;/strong&gt;</li>
+</ul>
+<p>(bawaannya *Bahan baku*).</p>
+<ul>
+<li>Tekan &lt;strong&gt;Simpan Pengeluaran&lt;/strong&gt;.</li>
+</ul>
+<p>Pengeluaran langsung masuk ke menu &lt;strong&gt;Pengeluaran&lt;/strong&gt; dan laporan keuangan, serta</p>
+<p>&lt;strong&gt;mengurangi uang kas seharusnya&lt;/strong&gt; di rekap shift — jadi saat tutup shift uang</p>
+<p>fisik tetap cocok. Pengeluaran ini &lt;strong&gt;tidak menambah stok&lt;/strong&gt;; kalau barangnya</p>
+<p>memang menambah stok, gunakan &lt;strong&gt;Supplier → Tambah Stok&lt;/strong&gt; (pemilik).</p>
+<hr>
+<h2>8. Mulai dan Tutup Kasir (Shift)</h2>
+<p>Menu &lt;strong&gt;Tutup Kasir&lt;/strong&gt; (di menu kasir namanya &lt;strong&gt;Shift Kasir&lt;/strong&gt;).</p>
+<h3>Mulai shift</h3>
+<ul>
+<li>Sebelum melayani pembeli, isi &lt;strong&gt;Modal awal (Rp)&lt;/strong&gt; — jumlah uang tunai yang</li>
+</ul>
+<p>ada di kasir saat itu.</p>
+<ul>
+<li>Tekan &lt;strong&gt;Mulai Shift&lt;/strong&gt;.</li>
+</ul>
+<p>Selama shift berjalan, halaman ini menampilkan modal awal, HPP barang terjual,</p>
+<p>laba kotor, dan &lt;strong&gt;uang kas seharusnya&lt;/strong&gt;. Transaksi sebelum shift dimulai tidak</p>
+<p>ikut dihitung.</p>
+<h3>Tutup shift</h3>
+<ul>
+<li>Periksa ringkasan shift: jumlah &lt;strong&gt;Transaksi&lt;/strong&gt;, &lt;strong&gt;Item terjual&lt;/strong&gt;, dan</li>
+</ul>
+<p>&lt;strong&gt;Total penjualan shift&lt;/strong&gt;.</p>
+<ul>
+<li>Tekan &lt;strong&gt;Bagikan Laporan Shift&lt;/strong&gt;, lalu kirim file &lt;code&gt;shift_....json&lt;/code&gt; ke pemilik</li>
+</ul>
+<p>(WhatsApp / email / Drive).</p>
+<ul>
+<li>Tekan &lt;strong&gt;Akhiri Shift &amp; Lihat Rekap&lt;/strong&gt;. Muncul rekap: modal awal, pendapatan</li>
+</ul>
+<p>shift, HPP, laba kotor, penjualan tunai, pengeluaran dari kas (bila ada), dan</p>
+<p>&lt;strong&gt;uang kas seharusnya&lt;/strong&gt;.</p>
+<ul>
+<li>Cocokkan *uang kas seharusnya* dengan uang fisik di kasir, lalu tekan</li>
+</ul>
+<p>&lt;strong&gt;Tutup Shift&lt;/strong&gt;. Transaksi berikutnya dihitung sebagai shift baru.</p>
+<p>&gt; Kirim laporan &lt;strong&gt;sebelum&lt;/strong&gt; menutup shift. Kalau lupa, transaksi tetap tersimpan</p>
+<p>&gt; dan bisa dibagikan lagi dari menu Tutup Kasir selama shift belum ditutup.</p>
+<hr>
+<h2>9. Pemilik Menerima Laporan Shift</h2>
+<p>Di HP pemilik: menu &lt;strong&gt;Impor Transaksi Kasir&lt;/strong&gt;.</p>
+<ul>
+<li>Tekan &lt;strong&gt;Pilih File Laporan Shift&lt;/strong&gt;, pilih file &lt;code&gt;shift_....json&lt;/code&gt; dari kasir.</li>
+<li>Periksa pratinjau: daftar transaksi, item, dan total.</li>
+<li>Tekan &lt;strong&gt;Impor&lt;/strong&gt;.</li>
+<li>Muncul konfirmasi, contoh: *1 transaksi diimpor.*</li>
+</ul>
+<p>Setelah impor:</p>
+<ul>
+<li>Transaksi masuk ke &lt;strong&gt;Riwayat Transaksi&lt;/strong&gt; / &lt;strong&gt;Daftar Transaksi POS&lt;/strong&gt;.</li>
+<li>Stok bahan di HP pemilik berkurang sesuai penjualan kasir.</li>
+<li>&lt;strong&gt;Laporan dan dashboard pemilik ikut terisi.&lt;/strong&gt;</li>
+</ul>
+<p>Mengimpor file yang sama dua kali aman — transaksi yang sudah ada dilewati dan</p>
+<p>dilaporkan sebagai *dilewati (sudah ada)*; stok tidak berkurang dua kali.</p>
+<hr>
+<h2>10. Mengembalikan HP ke Mode Pemilik</h2>
+<p>Kalau HP kasir harus dipakai pemilik (misalnya toko tutup atau kasir pulang):</p>
+<ul>
+<li>Buka menu &lt;strong&gt;Tutup Kasir&lt;/strong&gt;.</li>
+<li>Tekan &lt;strong&gt;Kembali ke Mode Pemilik&lt;/strong&gt;.</li>
+<li>Masukkan &lt;strong&gt;PIN Pemilik&lt;/strong&gt; yang dibuat di langkah 2 (kalau PIN kosong, cukup</li>
+</ul>
+<p>konfirmasi).</p>
+<p>Semua menu pemilik akan terbuka kembali.</p>
+<h3>Lupa PIN pemilik</h3>
+<p>Saat PIN pemilik dibuat, aplikasi menampilkan &lt;strong&gt;kode pemulihan&lt;/strong&gt; satu kali.</p>
+<p>Simpan kode itu di tempat aman (catat di kertas atau simpan di ponsel lain).</p>
+<p>Kalau PIN lupa:</p>
+<ul>
+<li>Buka dialog PIN pemilik.</li>
+<li>Ketuk &lt;strong&gt;Lupa PIN?&lt;/strong&gt;.</li>
+<li>Masukkan kode pemulihan, lalu buat PIN baru.</li>
+<li>Aplikasi menampilkan kode pemulihan baru. Simpan kode baru ini.</li>
+</ul>
+<p>Tanpa PIN dan tanpa kode pemulihan, PIN tidak bisa dipulihkan. Kode pemulihan</p>
+<p>hanya berlaku untuk PIN yang sedang aktif; kode lama tidak berlaku lagi setelah</p>
+<p>PIN diganti.</p>
+<hr>
+<h2>11. Backup Data (Sangat Disarankan)</h2>
+<p>Data hanya ada di HP. Lakukan backup rutin, minimal seminggu sekali, dan sebelum</p>
+<p>mengganti HP.</p>
+<ul>
+<li>&lt;strong&gt;Pengaturan → Backup &amp; Restore&lt;/strong&gt;.</li>
+<li>Tekan &lt;strong&gt;Buat File Backup&lt;/strong&gt;, lalu pilih &lt;strong&gt;Simpan File&lt;/strong&gt; atau &lt;strong&gt;Bagikan&lt;/strong&gt;.</li>
+</ul>
+<p>Simpan ke Google Drive, kirim ke diri sendiri lewat WhatsApp, atau simpan di</p>
+<p>komputer. Di komputer (Windows/Linux/macOS), file backup langsung tersimpan</p>
+<p>di folder &lt;strong&gt;Download&lt;/strong&gt;.</p>
+<ul>
+<li>Untuk memulihkan: tekan &lt;strong&gt;Pilih File Backup&lt;/strong&gt;, pilih file &lt;code&gt;.zip&lt;/code&gt; yang pernah</li>
+</ul>
+<p>dibuat, lalu konfirmasi. Tutup dan buka kembali BonInv — data baru dipakai</p>
+<p>setelah aplikasi dibuka ulang.</p>
+<p>Backup berisi &lt;strong&gt;seluruh&lt;/strong&gt; database (stok, produk, transaksi, pengeluaran) dan</p>
+<p>pengaturan aplikasi (nama toko, peran, PIN, target). Ini berbeda dari file</p>
+<p>handoff: &lt;code&gt;data_toko&lt;/code&gt; dan &lt;code&gt;shift&lt;/code&gt; hanya untuk pertukaran antara pemilik dan kasir.</p>
+<p>&lt;strong&gt;Backup otomatis&lt;/strong&gt; (Pengaturan → Backup Otomatis) membuat salinan di folder</p>
+<p>aplikasi saat aplikasi dibuka, sesuai interval yang dipilih. Salinan ini</p>
+<p>melindungi dari database rusak di perangkat yang sama; tetap buat file backup</p>
+<p>manual dan simpan di luar HP.</p>
+<p>Sebelum restore, aplikasi otomatis menyimpan salinan pengaman database saat ini.</p>
+<hr>
+<h2>12. Rutinitas Harian</h2>
+<p>&lt;strong&gt;Pemilik, pagi:&lt;/strong&gt;</p>
+<ul>
+<li>[ ] Update stok masuk (&lt;strong&gt;Inventori → Tambah Stok&lt;/strong&gt;, atau **Supplier → Tambah</li>
+</ul>
+<p>Stok** bila ingin sekaligus mencatat pengeluaran pembelian).</p>
+<ul>
+<li>[ ] Tambah produk baru bila ada menu baru.</li>
+<li>[ ] &lt;strong&gt;Data untuk Kasir → Bagikan Data Toko&lt;/strong&gt; dan kirim ke kasir.</li>
+</ul>
+<p>&lt;strong&gt;Kasir, sepanjang hari:&lt;/strong&gt;</p>
+<ul>
+<li>[ ] Jual lewat &lt;strong&gt;POS&lt;/strong&gt;.</li>
+<li>[ ] Cek sisa stok di menu &lt;strong&gt;Stok&lt;/strong&gt;; kabari pemilik kalau menipis.</li>
+</ul>
+<p>&lt;strong&gt;Kasir, tutup toko:&lt;/strong&gt;</p>
+<ul>
+<li>[ ] &lt;strong&gt;Tutup Kasir → Bagikan Laporan Shift&lt;/strong&gt; ke pemilik.</li>
+<li>[ ] Tekan &lt;strong&gt;Akhiri Shift &amp; Lihat Rekap&lt;/strong&gt;, cocokkan uang kas seharusnya dengan</li>
+</ul>
+<p>uang fisik, lalu &lt;strong&gt;Tutup Shift&lt;/strong&gt; setelah file terkirim.</p>
+<p>&lt;strong&gt;Pemilik, malam:&lt;/strong&gt;</p>
+<ul>
+<li>[ ] &lt;strong&gt;Impor Transaksi Kasir&lt;/strong&gt;, pilih file shift.</li>
+<li>[ ] Periksa laporan penjualan dan sisa stok.</li>
+</ul>
+<hr>
+<h2>13. Jika Ada Masalah</h2>
+<p>&lt;strong&gt;Produk tidak muncul di POS kasir&lt;/strong&gt;</p>
+<p>Kasir belum mengimpor data toko, atau file yang dipilih bukan &lt;code&gt;data_toko&lt;/code&gt;. Minta</p>
+<p>pemilik membagikan ulang dari menu &lt;strong&gt;Data untuk Kasir&lt;/strong&gt;.</p>
+<p>&lt;strong&gt;Stok kasir tidak berkurang setelah penjualan&lt;/strong&gt;</p>
+<p>Produk tersebut belum punya komponen bahan. Perbaiki di menu &lt;strong&gt;Produk&lt;/strong&gt; (tambah</p>
+<p>komponen dan jumlah pemakaian), lalu bagikan ulang data toko.</p>
+<p>&lt;strong&gt;Uang kas tidak cocok saat tutup shift&lt;/strong&gt;</p>
+<p>Bandingkan &lt;strong&gt;uang kas seharusnya&lt;/strong&gt; (modal awal + penjualan tunai − pengeluaran</p>
+<p>dari kas) dengan uang fisik. Selisih biasanya berasal dari uang yang diambil tanpa</p>
+<p>mencatat &lt;strong&gt;Pengeluaran manual&lt;/strong&gt; di POS, penjualan tunai yang belum dimasukkan,</p>
+<p>atau shift yang dimulai tanpa mengisi modal awal.</p>
+<p>&lt;strong&gt;Stok pemilik tidak berkurang setelah impor shift&lt;/strong&gt;</p>
+<p>File shift sudah pernah diimpor (transaksi dilewati), atau file yang dipilih</p>
+<p>bukan laporan shift. Cek pesan konfirmasi setelah impor.</p>
+<p>&lt;strong&gt;Perubahan di Pengaturan hilang&lt;/strong&gt;</p>
+<p>Pengaturan harus disimpan dengan menekan &lt;strong&gt;ikon simpan&lt;/strong&gt;. Ulangi perubahan lalu</p>
+<p>simpan.</p>
+<p>&lt;strong&gt;File tidak bisa dibuka di HP kasir&lt;/strong&gt;</p>
+<p>Simpan file ke &lt;strong&gt;Downloads&lt;/strong&gt; atau buka langsung dari WhatsApp, jangan dari folder</p>
+<p>&lt;code&gt;Android/data&lt;/code&gt; (folder itu disembunyikan Android 11 ke atas).</p>
+<p>&lt;strong&gt;Lupa PIN pemilik&lt;/strong&gt;</p>
+<p>PIN hanya tersimpan di HP tersebut dan tidak bisa dilihat lagi. Selama HP masih</p>
+<p>di mode pemilik, PIN bisa diganti lewat &lt;strong&gt;Pengaturan → Peran Perangkat&lt;/strong&gt;. Tapi</p>
+<p>kalau HP sudah di mode kasir dan PIN lupa, aplikasi tidak bisa kembali ke mode</p>
+<p>pemilik — satu-satunya jalan adalah menghapus data aplikasi atau memasang ulang,</p>
+<p>dan data di HP itu hilang.</p>
+<p>Jadi: &lt;strong&gt;catat PIN pemilik&lt;/strong&gt; di tempat aman. Kalau tidak butuh pembatasan, kosongkan</p>
+<p>saja kolom PIN supaya kasir bisa kembali ke mode pemilik dengan konfirmasi biasa.</p>
+</body>
+</html>

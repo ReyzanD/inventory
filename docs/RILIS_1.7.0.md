@@ -107,6 +107,17 @@ tetap bisa diimpor.
   (`boninv_YYYYMM.zip`) berisi CSV penjualan, item penjualan, pengeluaran,
   limbah, pergerakan stok, total per metode bayar, dan nilai stok.
 
+### Ikon aplikasi
+
+- Ikon peluncur sekarang memakai logo Bonanno Coffee di semua platform:
+  Android (termasuk ikon adaptive dan monokrom untuk Android 13), iOS, Windows,
+  macOS, web, dan Linux.
+- Lapisan depan ikon adaptive Android sebelumnya masih ikon bawaan Flutter.
+  Sekarang logolah yang tampil, di dalam zona aman supaya tidak terpotong
+  bentuk bulat atau squircle.
+- Semua ikon dibuat dari satu sumber dengan `python3 tools/make_icons.py`.
+  Caranya ada di `docs/ICON_SETUP.md`.
+
 ## Migrasi
 
 | Versi | Perubahan |
@@ -133,5 +144,7 @@ tetap bisa diimpor.
   ekspor akuntan.
 - `test/analytics_perf_test.dart` — benchmark 20.000 transaksi (jalankan dengan
   `RUN_PERF=1`).
+- `test/app_icon_assets_test.dart` — berkas ikon tiap platform, tipe warna
+  foreground, dan konfigurasi ikon adaptive.
 
 `flutter analyze` bersih dan seluruh test lulus.

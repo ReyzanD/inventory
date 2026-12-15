@@ -2783,6 +2783,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsReceiptFooter => 'Receipt footer';
 
   @override
+  String get settingsReceiptLogo => 'Receipt logo';
+
+  @override
+  String get settingsReceiptLogoPick => 'Choose logo';
+
+  @override
+  String get settingsReceiptLogoClear => 'Remove logo';
+
+  @override
+  String get settingsReceiptLogoNotSet => 'No logo yet';
+
+  @override
+  String get settingsQrisOnReceipt => 'Print QRIS on receipt';
+
+  @override
+  String get receiptImageFailed =>
+      'That image cannot be used. Try another image.';
+
+  @override
   String get settingsPaperWidth => 'Paper width';
 
   @override

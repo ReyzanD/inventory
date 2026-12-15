@@ -77,6 +77,12 @@ class AppSettings {
   final String receiptHeader;
   final String receiptFooter;
 
+  /// Path gambar logo struk. Kosong berarti tanpa logo.
+  final String receiptLogoPath;
+
+  /// True bila gambar QRIS juga dicetak di struk.
+  final bool showQrisOnReceipt;
+
   /// Printer terakhir yang dipakai (alamat Bluetooth atau nama sistem).
   final String printerAddress;
   final String printerName;
@@ -123,6 +129,8 @@ class AppSettings {
     this.dataSyncWarningHours = 24,
     this.receiptHeader = '',
     this.receiptFooter = '',
+    this.receiptLogoPath = '',
+    this.showQrisOnReceipt = false,
     this.printerAddress = '',
     this.printerName = '',
     this.paperWidthMm = 58,
@@ -167,6 +175,8 @@ class AppSettings {
     int? dataSyncWarningHours,
     String? receiptHeader,
     String? receiptFooter,
+    String? receiptLogoPath,
+    bool? showQrisOnReceipt,
     String? printerAddress,
     String? printerName,
     int? paperWidthMm,
@@ -200,8 +210,7 @@ class AppSettings {
       storeName: storeName ?? this.storeName,
       cashierName: cashierName ?? this.cashierName,
       ownerPin: ownerPin ?? this.ownerPin,
-      ownerPinRecoveryHash:
-          ownerPinRecoveryHash ?? this.ownerPinRecoveryHash,
+      ownerPinRecoveryHash: ownerPinRecoveryHash ?? this.ownerPinRecoveryHash,
       shiftStartedAtMillis: shiftStartedAtMillis ?? this.shiftStartedAtMillis,
       shiftOpeningCash: shiftOpeningCash ?? this.shiftOpeningCash,
       profitTarget: profitTarget ?? this.profitTarget,
@@ -215,6 +224,8 @@ class AppSettings {
       dataSyncWarningHours: dataSyncWarningHours ?? this.dataSyncWarningHours,
       receiptHeader: receiptHeader ?? this.receiptHeader,
       receiptFooter: receiptFooter ?? this.receiptFooter,
+      receiptLogoPath: receiptLogoPath ?? this.receiptLogoPath,
+      showQrisOnReceipt: showQrisOnReceipt ?? this.showQrisOnReceipt,
       printerAddress: printerAddress ?? this.printerAddress,
       printerName: printerName ?? this.printerName,
       paperWidthMm: paperWidthMm ?? this.paperWidthMm,
@@ -259,6 +270,8 @@ class AppSettings {
       'dataSyncWarningHours': dataSyncWarningHours,
       'receiptHeader': receiptHeader,
       'receiptFooter': receiptFooter,
+      'receiptLogoPath': receiptLogoPath,
+      'showQrisOnReceipt': showQrisOnReceipt,
       'printerAddress': printerAddress,
       'printerName': printerName,
       'paperWidthMm': paperWidthMm,
@@ -306,6 +319,8 @@ class AppSettings {
       dataSyncWarningHours: map['dataSyncWarningHours'] ?? 24,
       receiptHeader: map['receiptHeader'] ?? '',
       receiptFooter: map['receiptFooter'] ?? '',
+      receiptLogoPath: map['receiptLogoPath'] ?? '',
+      showQrisOnReceipt: map['showQrisOnReceipt'] ?? false,
       printerAddress: map['printerAddress'] ?? '',
       printerName: map['printerName'] ?? '',
       paperWidthMm: map['paperWidthMm'] ?? 58,

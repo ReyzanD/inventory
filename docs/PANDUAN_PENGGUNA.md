@@ -230,15 +230,17 @@ Setelah transaksi selesai, dialog struk punya tiga tombol:
   lain.
 
 Header dan footer struk diatur pemilik di **Pengaturan → Struk dan Printer**,
-begitu juga lebar kertas (58 mm atau 80 mm). Kalau printer gagal, penjualan
-tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
+begitu juga logo struk, gambar QRIS (dengan sakelar **Cetak QRIS di struk**),
+dan lebar kertas (58 mm atau 80 mm). Logo dan QRIS yang dicentang ikut tercetak
+di struk PDF maupun struk thermal. Kalau printer gagal, penjualan tetap
+tersimpan; cukup coba cetak lagi dari daftar transaksi.
 
 ### Cetak ke printer Bluetooth
 
 1. Pasangkan printer thermal di pengaturan Bluetooth perangkat lebih dulu
-   (sekali saja), baik HP maupun komputer Linux. Aplikasi hanya menampilkan
-   printer yang sudah dipasangkan.
-2. Nyalakan printer dan dekatkan ke HP.
+   (sekali saja), baik HP maupun komputer. Aplikasi hanya menampilkan printer
+   yang sudah dipasangkan.
+2. Nyalakan printer dan dekatkan ke HP/komputer.
 3. Di dialog struk, tekan **Cetak Bluetooth**.
 4. Pilih printer, lalu tekan **Cetak**. Pilihan printer disimpan, jadi cetak
    berikutnya tidak perlu memilih lagi. Di Android, daftar berisi semua
@@ -253,6 +255,13 @@ pengaturan Bluetooth sistem lebih dulu, lalu pakai langkah yang sama. Komputer
 perlu punya `bluetoothctl` (bagian dari BlueZ) dan `python3`; keduanya sudah ada
 di Fedora dan Ubuntu desktop biasa. Tidak ada izin yang perlu diatur di aplikasi.
 
+Di **Windows**, pasangkan printer thermal Bluetooth klasik (seperti RPP02N) di
+**Windows Settings → Bluetooth & devices**. Windows akan membuat port serial
+virtual *Standard Serial over Bluetooth link* (COM). Aplikasi menampilkan port
+Bluetooth tersebut di dialog **Cetak Bluetooth**; pilih port yang sesuai, lalu
+tekan **Cetak**. Tidak perlu memasang driver tambahan bila printer sudah
+terpasang sebagai port serial Bluetooth di Windows.
+
 Printer yang sudah disimpan bisa dilupakan di **Pengaturan → Struk dan
 Printer**. Pesan kesalahan yang muncul:
 
@@ -262,7 +271,7 @@ Printer**. Pesan kesalahan yang muncul:
 | Izin Bluetooth ditolak | Izinkan "Perangkat di sekitar" untuk BonInv |
 | Tidak bisa terhubung ke printer | Printer mati, jauh, atau sedang dipakai HP lain |
 | Printer tidak menerima data | Coba lagi, atau pakai PDF |
-| Belum ada printer yang dipasangkan | Pasangkan printer di pengaturan HP |
+| Belum ada printer yang dipasangkan | Pasangkan printer di pengaturan Bluetooth perangkat (di Windows: pastikan port *Standard Serial over Bluetooth link* muncul) |
 
 ### Nomor referensi dan QRIS
 
@@ -271,7 +280,8 @@ Printer**. Pesan kesalahan yang muncul:
   dan tercetak di struk.
 - Kalau pemilik mengunggah gambar QRIS di **Pengaturan → Struk dan Printer**,
   gambar itu tampil layar penuh saat kasir memilih **E-Wallet** atau
-  **Transfer**, supaya pembeli bisa langsung memindai.
+  **Transfer**, supaya pembeli bisa langsung memindai. Aktifkan **Cetak QRIS
+  di struk** bila gambar yang sama juga ingin tercetak di struk PDF dan thermal.
 - Rekap shift dan riwayat shift menampilkan total per metode pembayaran, jadi
   pemilik bisa mencocokkan dengan mutasi bank atau e-wallet.
 

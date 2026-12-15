@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'pos_transaction.dart';
 
 /// Satu baris barang pada struk.
@@ -22,6 +24,13 @@ class Receipt {
   final String storeName;
   final String header;
   final String footer;
+
+  /// Gambar logo di bagian atas struk, bila ada.
+  final Uint8List? logoBytes;
+
+  /// Gambar QRIS di bagian bawah struk, bila ada.
+  final Uint8List? qrisBytes;
+
   final String number;
   final DateTime date;
   final String cashierName;
@@ -43,6 +52,8 @@ class Receipt {
     required this.storeName,
     this.header = '',
     this.footer = '',
+    this.logoBytes,
+    this.qrisBytes,
     required this.number,
     required this.date,
     this.cashierName = '',
@@ -65,6 +76,8 @@ class Receipt {
     required String storeName,
     String header = '',
     String footer = '',
+    Uint8List? logoBytes,
+    Uint8List? qrisBytes,
     String cashierName = '',
     double paid = 0,
   }) {
@@ -92,6 +105,8 @@ class Receipt {
       storeName: storeName,
       header: header,
       footer: footer,
+      logoBytes: logoBytes,
+      qrisBytes: qrisBytes,
       number: transaction.id,
       date: transaction.transactionDate,
       cashierName: cashierName,

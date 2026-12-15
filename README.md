@@ -206,10 +206,16 @@ docs/               user guide and historical fix notes
   discovery screen. On Android the picker lists every paired Bluetooth device
   (headsets, car audio), so choose the printer by name. On Linux desktop it
   calls `bluetoothctl` and `python3`; if either is missing the dialog reports
-  that Bluetooth is off. On iOS, macOS and Windows the plugin scans Bluetooth
-  Low Energy devices instead of the paired list. Only Android and Linux were
-  tried with a real printer (RPP02N); the other platforms are untested. Printers
-  that only speak USB or network are reached through the system print dialog.
+  that Bluetooth is off. On Windows it reads the classic Bluetooth SPP virtual
+  COM ports (`\Device\BthModem*`) from the `SERIALCOMM` registry key and sends
+  ESC/POS bytes over Win32 serial APIs; the printer must already be paired in
+  Windows Bluetooth settings. On iOS and macOS the plugin scans Bluetooth Low
+  Energy devices instead of the paired list. Only Android and Linux were tried
+  with a real printer (RPP02N); Windows is covered by unit tests with a fake
+  backend and still needs a physical print check. Receipt logo and QRIS images
+  are embedded in both the PDF and the ESC/POS raster (toggle QRIS printing per
+  receipt in Settings). Printers that only speak USB or network are reached
+  through the system print dialog.
 - Product photos are per device. They are not part of the handoff file, so the
   cashier phone shows the plain product icon unless photos are added there too.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).

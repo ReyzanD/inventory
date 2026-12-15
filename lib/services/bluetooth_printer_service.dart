@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/pos_transaction.dart';
 import 'linux_bluetooth_printer_transport.dart';
 import 'receipt_output_service.dart';
+import 'windows_bluetooth_printer_transport.dart';
 
 /// Printer yang sudah dipasangkan di pengaturan Bluetooth HP.
 class PrinterDevice {
@@ -89,11 +90,18 @@ class SystemBluetoothPrinterTransport implements BluetoothPrinterTransport {
 
 /// Transport bawaan sesuai sistem operasi.
 ///
-/// Di Linux desktop dipakai BlueZ lewat `bluetoothctl` dan soket RFCOMM;
-/// di Android, iOS, macOS, dan Windows dipakai plugin
-/// `print_bluetooth_thermal`.
-BluetoothPrinterTransport defaultBluetoothPrinterTransport() {
-  if (Platform.isLinux) return LinuxBluetoothPrinterTransport();
+/// Di Linux desktop dipakai BlueZ lewat `bluetoothctl` dan soket RFCOMM.
+/// Di Windows dipakai virtual COM port Bluetooth klasik (SPP), karena plugin
+/// `print_bluetooth_thermal` hanya memindai BLE dan tidak menemukan printer
+/// thermal klasik. Di Android, iOS, dan macOS dipakai plugin tersebut.
+BluetoothPrinterTransport defaultBluetoothPrinterTransport({
+  bool? isLinux,
+  bool? isWindows,
+}) {
+  if (isLinux ?? Platform.isLinux) return LinuxBluetoothPrinterTransport();
+  if (isWindows ?? Platform.isWindows) {
+    return WindowsBluetoothPrinterTransport();
+  }
   return const SystemBluetoothPrinterTransport();
 }
 

@@ -2794,6 +2794,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsReceiptFooter => 'Footer struk';
 
   @override
+  String get settingsReceiptLogo => 'Logo struk';
+
+  @override
+  String get settingsReceiptLogoPick => 'Pilih logo';
+
+  @override
+  String get settingsReceiptLogoClear => 'Hapus logo';
+
+  @override
+  String get settingsReceiptLogoNotSet => 'Belum ada logo';
+
+  @override
+  String get settingsQrisOnReceipt => 'Cetak QRIS di struk';
+
+  @override
+  String get receiptImageFailed =>
+      'Gambar tidak bisa dipakai. Coba gambar lain.';
+
+  @override
   String get settingsPaperWidth => 'Lebar kertas';
 
   @override

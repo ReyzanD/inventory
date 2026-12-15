@@ -5258,6 +5258,42 @@ abstract class AppLocalizations {
   /// **'Receipt footer'**
   String get settingsReceiptFooter;
 
+  /// No description provided for @settingsReceiptLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt logo'**
+  String get settingsReceiptLogo;
+
+  /// No description provided for @settingsReceiptLogoPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose logo'**
+  String get settingsReceiptLogoPick;
+
+  /// No description provided for @settingsReceiptLogoClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove logo'**
+  String get settingsReceiptLogoClear;
+
+  /// No description provided for @settingsReceiptLogoNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No logo yet'**
+  String get settingsReceiptLogoNotSet;
+
+  /// No description provided for @settingsQrisOnReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print QRIS on receipt'**
+  String get settingsQrisOnReceipt;
+
+  /// No description provided for @receiptImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That image cannot be used. Try another image.'**
+  String get receiptImageFailed;
+
   /// No description provided for @settingsPaperWidth.
   ///
   /// In en, this message translates to:

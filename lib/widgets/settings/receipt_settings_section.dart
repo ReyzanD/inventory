@@ -1,13 +1,11 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/discount_preset.dart';
+import '../../services/receipt_image_service.dart';
 import 'bluetooth_printer_settings_tile.dart';
 
 /// Pengaturan struk, QRIS, dan preset diskon.
@@ -15,11 +13,17 @@ class ReceiptSettingsSection extends StatelessWidget {
   final AppSettings settings;
   final Function(AppSettings) onSettingsChanged;
 
+  /// Bisa diganti saat test supaya tidak membuka pemilih berkas asli.
+  final ReceiptImageService? imageService;
+
   const ReceiptSettingsSection({
     super.key,
     required this.settings,
     required this.onSettingsChanged,
+    this.imageService,
   });
+
+  ReceiptImageService get _images => imageService ?? ReceiptImageService();
 
   Future<void> _editText(
     BuildContext context, {
@@ -55,19 +59,35 @@ class ReceiptSettingsSection extends StatelessWidget {
   }
 
   Future<void> _pickQris(BuildContext context) async {
-    final picked = await FilePicker.pickFiles(type: FileType.image);
-    if (picked.isEmpty || picked.single.path == null) return;
+    await _pickImage(
+      context,
+      pick: _images.pickQris,
+      apply: (path) => settings.copyWith(qrisImagePath: path),
+    );
+  }
+
+  Future<void> _pickLogo(BuildContext context) async {
+    await _pickImage(
+      context,
+      pick: _images.pickLogo,
+      apply: (path) => settings.copyWith(receiptLogoPath: path),
+    );
+  }
+
+  Future<void> _pickImage(
+    BuildContext context, {
+    required Future<String?> Function() pick,
+    required AppSettings Function(String path) apply,
+  }) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final target = p.join(directory.path, 'qris_logo${p.extension(picked.single.path!)}');
-      await File(picked.single.path!).copy(target);
-      if (!context.mounted) return;
-      onSettingsChanged(settings.copyWith(qrisImagePath: target));
+      final path = await pick();
+      if (path == null || path.isEmpty || !context.mounted) return;
+      onSettingsChanged(apply(path));
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.settingsQrisImage),
+          content: Text(AppLocalizations.of(context)!.receiptImageFailed),
         ),
       );
     }
@@ -151,7 +171,10 @@ class ReceiptSettingsSection extends StatelessWidget {
     valueController.dispose();
     if (result == null) return;
 
-    final presets = [...DiscountPreset.decode(settings.discountPresets), result];
+    final presets = [
+      ...DiscountPreset.decode(settings.discountPresets),
+      result,
+    ];
     onSettingsChanged(
       settings.copyWith(discountPresets: DiscountPreset.encode(presets)),
     );
@@ -175,6 +198,47 @@ class ReceiptSettingsSection extends StatelessWidget {
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading:
+                  settings.receiptLogoPath.isNotEmpty &&
+                      File(settings.receiptLogoPath).existsSync()
+                  ? Image.file(
+                      File(settings.receiptLogoPath),
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.image_outlined),
+                    )
+                  : const Icon(Icons.image_outlined),
+              title: Text(l10n.settingsReceiptLogo),
+              subtitle: Text(
+                settings.receiptLogoPath.isEmpty
+                    ? l10n.settingsReceiptLogoNotSet
+                    : settings.receiptLogoPath
+                          .split(Platform.pathSeparator)
+                          .last,
+              ),
+              trailing: Wrap(
+                children: [
+                  TextButton(
+                    key: const Key('receipt-logo-pick'),
+                    onPressed: () => _pickLogo(context),
+                    child: Text(l10n.settingsReceiptLogoPick),
+                  ),
+                  if (settings.receiptLogoPath.isNotEmpty)
+                    IconButton(
+                      key: const Key('receipt-logo-clear'),
+                      tooltip: l10n.settingsReceiptLogoClear,
+                      onPressed: () => onSettingsChanged(
+                        settings.copyWith(receiptLogoPath: ''),
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                    ),
+                ],
+              ),
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.settingsReceiptHeader),
@@ -224,18 +288,23 @@ class ReceiptSettingsSection extends StatelessWidget {
             const Divider(height: 24),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: settings.qrisImagePath.isNotEmpty &&
+              leading:
+                  settings.qrisImagePath.isNotEmpty &&
                       File(settings.qrisImagePath).existsSync()
                   ? Image.file(
                       File(settings.qrisImagePath),
                       width: 44,
                       height: 44,
                       fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.qr_code_2),
                     )
                   : const Icon(Icons.qr_code_2),
               title: Text(l10n.settingsQrisImage),
               subtitle: Text(
-                settings.qrisImagePath.isEmpty ? l10n.qrisNotSet : l10n.qrisShowAction,
+                settings.qrisImagePath.isEmpty
+                    ? l10n.qrisNotSet
+                    : l10n.qrisShowAction,
               ),
               trailing: Wrap(
                 children: [
@@ -255,11 +324,21 @@ class ReceiptSettingsSection extends StatelessWidget {
               ),
             ),
             SwitchListTile(
+              key: const Key('receipt-qris-toggle'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsQrisOnReceipt),
+              value: settings.showQrisOnReceipt,
+              onChanged: (value) => onSettingsChanged(
+                settings.copyWith(showQrisOnReceipt: value),
+              ),
+            ),
+            SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.settingsCashierWaste),
               value: settings.allowCashierWaste,
-              onChanged: (value) =>
-                  onSettingsChanged(settings.copyWith(allowCashierWaste: value)),
+              onChanged: (value) => onSettingsChanged(
+                settings.copyWith(allowCashierWaste: value),
+              ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

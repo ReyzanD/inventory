@@ -47,14 +47,15 @@ sudah dikerjakan.
    dengan item di keranjang) dan "atur barcode" dari detail item.
 9. **Backup otomatis (sedang).** Pengingat backup berkala dan salinan harian ke
    folder aplikasi. Layanan backup sudah ada.
-10. **Kepala struk (kecil).** `AppSettings` baru punya `storeName`. Tambah
-    alamat dan telepon toko, lalu logo atau QR di struk.
+10. **Kepala struk (kecil).** Header, footer, logo, dan QRIS struk sudah bisa
+    diatur. Tambah alamat dan telepon toko bila diperlukan.
 11. **Saring daftar printer di Android (kecil).** Dialog menampilkan semua
     perangkat Bluetooth yang dipasangkan. Saring supaya hanya printer yang
     tampil, bila plugin menyediakan jenis perangkatnya.
-12. **Uji cetak Bluetooth di iOS, macOS, dan Windows.** Di ketiga sistem itu
-    plugin memakai pemindaian BLE, bukan printer Bluetooth klasik. Belum ada
-    perangkatnya untuk mencoba.
+12. **Uji cetak Bluetooth di perangkat fisik.** Windows sudah memakai port COM
+    Bluetooth klasik (SPP) lewat Win32, tetapi baru diuji dengan backend palsu;
+    perlu uji cetak fisik. Di iOS dan macOS plugin masih memakai pemindaian BLE,
+    bukan printer Bluetooth klasik. Belum ada perangkatnya untuk mencoba.
 
 ## Harus dicoba di perangkat
 

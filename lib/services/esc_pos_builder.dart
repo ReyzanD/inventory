@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+import 'package:intl/intl.dart';
+
 import '../models/receipt.dart';
 import '../utils/currency_utils.dart';
-import 'package:intl/intl.dart';
 
 /// Penyusun struk ESC/POS yang murni (tanpa I/O), supaya hasilnya bisa diuji.
 ///
@@ -34,7 +39,9 @@ class EscPosBuilder {
       final leftText = left.length > maxLeft
           ? left.substring(0, maxLeft < 0 ? 0 : maxLeft)
           : left;
-      lines.add('$leftText${' ' * (columns - leftText.length - rightText.length)}$rightText');
+      lines.add(
+        '$leftText${' ' * (columns - leftText.length - rightText.length)}$rightText',
+      );
     }
 
     lines.add('=' * columns);
@@ -43,9 +50,7 @@ class EscPosBuilder {
       center(line);
     }
     lines.add('-' * columns);
-    lines.add(
-      DateFormat('dd/MM/yyyy HH:mm').format(receipt.date),
-    );
+    lines.add(DateFormat('dd/MM/yyyy HH:mm').format(receipt.date));
     lines.add('No: ${receipt.number}');
     if (receipt.cashierName.isNotEmpty) {
       lines.add('Kasir: ${receipt.cashierName}');
@@ -100,14 +105,26 @@ class EscPosBuilder {
   /// Byte ESC/POS untuk printer thermal.
   ///
   /// Perintah yang dipakai hanya yang umum didukung printer 58/80 mm: init,
-  /// rata tengah, huruf tebal, potong kertas.
+  /// rata tengah, huruf tebal, gambar raster, potong kertas.
   List<int> buildBytes(Receipt receipt) {
     final bytes = <int>[];
     bytes.addAll([0x1B, 0x40]); // ESC @ (init)
     bytes.addAll([0x1B, 0x61, 0x01]); // rata tengah
 
+    final logo = _rasterize(receipt.logoBytes, maxHeight: 160);
+    if (logo != null) {
+      bytes.addAll(logo);
+      bytes.addAll([0x0A]);
+    }
+
     final lines = buildLines(receipt);
+    final qris = _rasterize(receipt.qrisBytes, maxHeight: 384);
     for (var i = 0; i < lines.length; i++) {
+      // QRIS diletakkan setelah footer, sebelum garis penutup struk.
+      if (i == lines.length - 1 && qris != null) {
+        bytes.addAll(qris);
+        bytes.addAll([0x0A]);
+      }
       final line = lines[i];
       // Judul toko dan total dicetak tebal.
       final bold =
@@ -123,9 +140,77 @@ class EscPosBuilder {
     return bytes;
   }
 
+  /// Ubah gambar menjadi perintah raster ESC/POS (GS v 0) hitam-putih.
+  ///
+  /// Mengembalikan null bila byte bukan gambar yang bisa dibaca.
+  List<int>? _rasterize(
+    Uint8List? source, {
+    required int maxHeight,
+    int threshold = 160,
+  }) {
+    if (source == null || source.isEmpty) return null;
+    try {
+      final decoded = img.decodeImage(source);
+      if (decoded == null) return null;
+      var image = img.bakeOrientation(decoded);
+
+      // Latar transparan dianggap putih, bukan hitam.
+      if (image.hasAlpha) {
+        final flattened = img.Image(width: image.width, height: image.height);
+        for (final pixel in image) {
+          final alpha = pixel.aNormalized.toDouble();
+          final blended = (pixel.luminance * alpha + 255 * (1 - alpha))
+              .round()
+              .clamp(0, 255);
+          flattened.setPixelRgb(pixel.x, pixel.y, blended, blended, blended);
+        }
+        image = flattened;
+      }
+
+      final maxWidth = columns * 12; // 58 mm = 384 dots, 80 mm = 576 dots.
+      // Jangan perbesar gambar kecil; hanya perkecil bila melebihi kertas.
+      final scale = math.min(
+        1.0,
+        math.min(maxWidth / image.width, maxHeight / image.height),
+      );
+      final targetWidth = math.max(1, (image.width * scale).round());
+      final targetHeight = math.max(1, (image.height * scale).round());
+      final sized = scale == 1.0
+          ? image
+          : img.copyResize(
+              image,
+              width: targetWidth,
+              height: targetHeight,
+              interpolation: img.Interpolation.average,
+            );
+
+      final bytesPerRow = (sized.width + 7) ~/ 8;
+      final data = Uint8List(bytesPerRow * sized.height);
+      for (var y = 0; y < sized.height; y++) {
+        final rowStart = y * bytesPerRow;
+        for (var x = 0; x < sized.width; x++) {
+          if (sized.getPixel(x, y).luminance < threshold) {
+            final index = rowStart + (x >> 3);
+            data[index] = data[index] | (0x80 >> (x & 7));
+          }
+        }
+      }
+
+      return [
+        0x1D, 0x76, 0x30, 0x00, // GS v 0, normal density
+        bytesPerRow & 0xFF,
+        (bytesPerRow >> 8) & 0xFF,
+        sized.height & 0xFF,
+        (sized.height >> 8) & 0xFF,
+        ...data,
+      ];
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Teks biasa jadi byte ASCII; karakter di luar ASCII diganti '?'.
-  List<int> _encode(String text) => text
-      .codeUnits
+  List<int> _encode(String text) => text.codeUnits
       .map((code) => code >= 32 && code <= 255 ? code : 0x3F)
       .toList();
 }

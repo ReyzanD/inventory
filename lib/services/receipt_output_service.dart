@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -22,20 +23,40 @@ class ReceiptOutputService {
   ReceiptOutputService({SettingsService? settingsService})
     : _settingsService = settingsService ?? SettingsService();
 
-  /// Susun struk memakai header/footer dan nama kasir dari pengaturan.
+  /// Susun struk memakai header/footer, logo, QRIS, dan nama kasir dari
+  /// pengaturan.
   Future<Receipt> buildReceipt(
     PosTransaction transaction, {
     double paid = 0,
   }) async {
     final settings = await _settingsService.loadSettings();
+    final logoBytes = await _readValidImage(settings.receiptLogoPath);
+    final qrisBytes = settings.showQrisOnReceipt
+        ? await _readValidImage(settings.qrisImagePath)
+        : null;
     return Receipt.fromTransaction(
       transaction,
       storeName: settings.storeName.isEmpty ? 'BonInv' : settings.storeName,
       header: settings.receiptHeader,
       footer: settings.receiptFooter,
+      logoBytes: logoBytes,
+      qrisBytes: qrisBytes,
       cashierName: settings.cashierName,
       paid: paid,
     );
+  }
+
+  Future<Uint8List?> _readValidImage(String path) async {
+    if (path.trim().isEmpty) return null;
+    try {
+      final file = File(path);
+      if (!await file.exists()) return null;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || img.decodeImage(bytes) == null) return null;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<int> paperWidth() async {
@@ -63,31 +84,76 @@ class ReceiptOutputService {
     final width = await paperWidth();
     final builder = EscPosBuilder(paperWidthMm: width);
     final lines = builder.buildLines(receipt);
+    final logo = _pdfImage(receipt.logoBytes);
+    final qris = _pdfImage(receipt.qrisBytes);
+
+    // Tinggi kertas mengikuti isi supaya logo dan QRIS tidak terpotong.
+    final contentHeightMm =
+        lines.length * 4.2 +
+        16 +
+        (logo != null ? 24 : 0) +
+        (qris != null ? 44 : 0);
+    final pageHeightMm = contentHeightMm < 120 ? 120.0 : contentHeightMm;
 
     final document = pw.Document();
+    final lineStyle = pw.TextStyle(fontSize: 8, font: pw.Font.courier());
+    final children = <pw.Widget>[];
+    if (logo != null) {
+      children.add(
+        pw.Padding(
+          padding: pw.EdgeInsets.only(bottom: 3 * PdfPageFormat.mm),
+          child: pw.Center(
+            child: pw.Image(
+              logo,
+              height: 18 * PdfPageFormat.mm,
+              fit: pw.BoxFit.contain,
+            ),
+          ),
+        ),
+      );
+    }
+    for (var i = 0; i < lines.length; i++) {
+      if (i == lines.length - 1 && qris != null) {
+        children.add(
+          pw.Padding(
+            padding: pw.EdgeInsets.symmetric(vertical: 3 * PdfPageFormat.mm),
+            child: pw.Center(
+              child: pw.Image(
+                qris,
+                height: 36 * PdfPageFormat.mm,
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+          ),
+        );
+      }
+      children.add(pw.Text(lines[i], style: lineStyle));
+    }
+
     document.addPage(
       pw.Page(
         pageFormat: PdfPageFormat(
           width * PdfPageFormat.mm,
-          180 * PdfPageFormat.mm,
+          pageHeightMm * PdfPageFormat.mm,
           marginAll: 4 * PdfPageFormat.mm,
         ),
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            for (final line in lines)
-              pw.Text(
-                line,
-                style: pw.TextStyle(
-                  fontSize: 8,
-                  font: pw.Font.courier(),
-                ),
-              ),
-          ],
+          children: children,
         ),
       ),
     );
     return document.save();
+  }
+
+  pw.MemoryImage? _pdfImage(Uint8List? bytes) {
+    if (bytes == null || bytes.isEmpty) return null;
+    if (img.decodeImage(bytes) == null) return null;
+    try {
+      return pw.MemoryImage(bytes);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Cetak lewat dialog cetak sistem (USB, jaringan, atau "Save as PDF").

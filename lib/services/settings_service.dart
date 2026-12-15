@@ -43,6 +43,8 @@ class SettingsService {
   static const String _keyDataSyncWarningHours = 'dataSyncWarningHours';
   static const String _keyReceiptHeader = 'receiptHeader';
   static const String _keyReceiptFooter = 'receiptFooter';
+  static const String _keyReceiptLogoPath = 'receiptLogoPath';
+  static const String _keyShowQrisOnReceipt = 'showQrisOnReceipt';
   static const String _keyPrinterAddress = 'printerAddress';
   static const String _keyPrinterName = 'printerName';
   static const String _keyPaperWidthMm = 'paperWidthMm';
@@ -79,8 +81,7 @@ class SettingsService {
         storeName: prefs.getString(_keyStoreName) ?? '',
         cashierName: prefs.getString(_keyCashierName) ?? '',
         ownerPin: prefs.getString(_keyOwnerPin) ?? '',
-        ownerPinRecoveryHash:
-            prefs.getString(_keyOwnerPinRecoveryHash) ?? '',
+        ownerPinRecoveryHash: prefs.getString(_keyOwnerPinRecoveryHash) ?? '',
         shiftStartedAtMillis: prefs.getInt(_keyShiftStartedAt) ?? 0,
         shiftOpeningCash: prefs.getDouble(_keyShiftOpeningCash) ?? 0,
         profitTarget: prefs.getDouble(_keyProfitTarget) ?? 0,
@@ -95,6 +96,8 @@ class SettingsService {
         dataSyncWarningHours: prefs.getInt(_keyDataSyncWarningHours) ?? 24,
         receiptHeader: prefs.getString(_keyReceiptHeader) ?? '',
         receiptFooter: prefs.getString(_keyReceiptFooter) ?? '',
+        receiptLogoPath: prefs.getString(_keyReceiptLogoPath) ?? '',
+        showQrisOnReceipt: prefs.getBool(_keyShowQrisOnReceipt) ?? false,
         printerAddress: prefs.getString(_keyPrinterAddress) ?? '',
         printerName: prefs.getString(_keyPrinterName) ?? '',
         paperWidthMm: prefs.getInt(_keyPaperWidthMm) ?? 58,
@@ -215,10 +218,7 @@ class SettingsService {
         _keyIncludeProfitInCashierSummary,
         map['includeProfitInCashierSummary'] as bool,
       );
-      await prefs.setString(
-        _keyQrisImagePath,
-        map['qrisImagePath'] as String,
-      );
+      await prefs.setString(_keyQrisImagePath, map['qrisImagePath'] as String);
       await prefs.setInt(
         _keyLastDataSyncMillis,
         map['lastDataSyncMillis'] as int,
@@ -227,13 +227,15 @@ class SettingsService {
         _keyDataSyncWarningHours,
         map['dataSyncWarningHours'] as int,
       );
+      await prefs.setString(_keyReceiptHeader, map['receiptHeader'] as String);
+      await prefs.setString(_keyReceiptFooter, map['receiptFooter'] as String);
       await prefs.setString(
-        _keyReceiptHeader,
-        map['receiptHeader'] as String,
+        _keyReceiptLogoPath,
+        map['receiptLogoPath'] as String,
       );
-      await prefs.setString(
-        _keyReceiptFooter,
-        map['receiptFooter'] as String,
+      await prefs.setBool(
+        _keyShowQrisOnReceipt,
+        map['showQrisOnReceipt'] as bool,
       );
       await prefs.setString(
         _keyPrinterAddress,

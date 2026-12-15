@@ -51,6 +51,10 @@ dependencies:
   # Direct ESC/POS printing to a paired Bluetooth thermal printer
   print_bluetooth_thermal: ^1.2.5
 
+  # Classic Bluetooth SPP (virtual COM port) printing on Windows
+  win32: ^6.4.0
+  ffi: ^2.2.0
+
   # For barcode scanning (Android/iOS/macOS/web)
   mobile_scanner: ^7.5.0
 

@@ -79,7 +79,9 @@ class SystemBluetoothPrinterTransport implements BluetoothPrinterTransport {
 
   @override
   Future<bool> write(List<int> bytes) =>
-      PrintBluetoothThermal.writeBytes(bytes);
+      // Plugin Android membaca argumen sebagai List<Int>. Uint8List dikirim
+      // sebagai byte[] dan ditolak (hasilnya false), jadi salin ke List biasa.
+      PrintBluetoothThermal.writeBytes(List<int>.from(bytes));
 
   @override
   Future<void> disconnect() => PrintBluetoothThermal.disconnect;

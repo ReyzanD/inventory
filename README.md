@@ -203,9 +203,13 @@ docs/               user guide and historical fix notes
   backup carries them.
 - Bluetooth printing uses the printers already paired in the operating system
   settings. The app cannot pair a printer for you, and there is no printer
-  discovery screen. On Linux desktop it calls `bluetoothctl` and `python3`; if
-  either is missing the dialog reports that Bluetooth is off. Printers that only
-  speak USB or network are reached through the system print dialog.
+  discovery screen. On Android the picker lists every paired Bluetooth device
+  (headsets, car audio), so choose the printer by name. On Linux desktop it
+  calls `bluetoothctl` and `python3`; if either is missing the dialog reports
+  that Bluetooth is off. On iOS, macOS and Windows the plugin scans Bluetooth
+  Low Energy devices instead of the paired list. Only Android and Linux were
+  tried with a real printer (RPP02N); the other platforms are untested. Printers
+  that only speak USB or network are reached through the system print dialog.
 - Product photos are per device. They are not part of the handoff file, so the
   cashier phone shows the plain product icon unless photos are added there too.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).

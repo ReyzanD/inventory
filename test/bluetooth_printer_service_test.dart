@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/models/pos_transaction.dart';
 import 'package:inventory/services/bluetooth_printer_service.dart';
@@ -166,6 +165,32 @@ void main() {
         isA<PrinterException>().having((e) => e.code, 'code', 'permission'),
       ),
     );
+  });
+
+  test('sends bytes to the plugin as a plain list, not Uint8List', () async {
+    // Plugin Android membaca argumen writebytes sebagai List<Int>. Bytes dari
+    // Uint8List tiba di Kotlin sebagai byte[] lalu ditolak (hasilnya false).
+    const channel = MethodChannel('groons.web.app/print');
+    Object? received;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'writebytes') {
+            received = call.arguments;
+            return true;
+          }
+          return false;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    const transport = SystemBluetoothPrinterTransport();
+    final ok = await transport.write(Uint8List.fromList([0x1B, 0x40, 0x0A]));
+
+    expect(ok, isTrue);
+    expect(received, [0x1B, 0x40, 0x0A]);
+    expect(received, isNot(isA<Uint8List>()));
   });
 
   test('lists the saved printer first and can forget it', () async {

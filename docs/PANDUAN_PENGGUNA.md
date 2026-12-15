@@ -241,7 +241,9 @@ tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
 2. Nyalakan printer dan dekatkan ke HP.
 3. Di dialog struk, tekan **Cetak Bluetooth**.
 4. Pilih printer, lalu tekan **Cetak**. Pilihan printer disimpan, jadi cetak
-   berikutnya tidak perlu memilih lagi.
+   berikutnya tidak perlu memilih lagi. Di Android, daftar berisi semua
+   perangkat Bluetooth yang sudah dipasangkan (headset, audio mobil, dan
+   lain-lain); pilih printer berdasarkan namanya.
 
 Di Android 12 ke atas, aplikasi meminta izin **Perangkat di sekitar**. Izinkan,
 kalau tidak printer tidak akan terlihat.

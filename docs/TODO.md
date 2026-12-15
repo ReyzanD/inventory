@@ -49,6 +49,12 @@ sudah dikerjakan.
    folder aplikasi. Layanan backup sudah ada.
 10. **Kepala struk (kecil).** `AppSettings` baru punya `storeName`. Tambah
     alamat dan telepon toko, lalu logo atau QR di struk.
+11. **Saring daftar printer di Android (kecil).** Dialog menampilkan semua
+    perangkat Bluetooth yang dipasangkan. Saring supaya hanya printer yang
+    tampil, bila plugin menyediakan jenis perangkatnya.
+12. **Uji cetak Bluetooth di iOS, macOS, dan Windows.** Di ketiga sistem itu
+    plugin memakai pemindaian BLE, bukan printer Bluetooth klasik. Belum ada
+    perangkatnya untuk mencoba.
 
 ## Harus dicoba di perangkat
 

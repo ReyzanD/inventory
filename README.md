@@ -12,8 +12,18 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.2.md](docs/RILIS_1.7.2.md)**). This README is for
+(current: **[docs/RILIS_1.7.3.md](docs/RILIS_1.7.3.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.3
+
+- **Bluetooth printing on Linux desktop**: the receipt dialog's Bluetooth button
+  now also works on Linux. It lists printers paired in the system Bluetooth
+  settings (via `bluetoothctl`) and sends the same ESC/POS receipt over an
+  RFCOMM socket (via `python3`). Android and the other platforms keep using
+  `print_bluetooth_thermal`.
+
+Details: `docs/RILIS_1.7.3.md`.
 
 ## What is in 1.7.2
 
@@ -71,7 +81,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.2` (`version: 1.7.2+12` in `pubspec.yaml`) |
+| Version | `1.7.3` (`version: 1.7.3+13` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the
@@ -101,6 +111,7 @@ Code: `lib/services/store_handoff_service.dart` (formats + import),
 
 - Flutter with Dart SDK `^3.10.3` (the project targets the Flutter 3.x stable channel)
 - Android SDK for building APKs (JDK 17)
+- For Bluetooth printer on Linux desktop: `bluetoothctl` (BlueZ) and `python3`
 - Nothing else; all data is local
 
 ```bash
@@ -190,10 +201,11 @@ docs/               user guide and historical fix notes
   in the shift recap) but does not add stock; use Supplier → Tambah Stok for that.
   Suppliers are not part of the owner → cashier handoff file; only the database
   backup carries them.
-- Bluetooth printing uses the printers already paired in the phone settings.
-  The app cannot pair a printer for you, and there is no printer discovery
-  screen. Printers that only speak USB or network are reached through the
-  system print dialog.
+- Bluetooth printing uses the printers already paired in the operating system
+  settings. The app cannot pair a printer for you, and there is no printer
+  discovery screen. On Linux desktop it calls `bluetoothctl` and `python3`; if
+  either is missing the dialog reports that Bluetooth is off. Printers that only
+  speak USB or network are reached through the system print dialog.
 - Product photos are per device. They are not part of the handoff file, so the
   cashier phone shows the plain product icon unless photos are added there too.
 - `flutter analyze` is clean and the full test suite passes (`flutter test`).

@@ -2702,7 +2702,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bluetoothNoDevices =>
-      'No printer is paired. Pair the printer in the phone Bluetooth settings, then open this dialog again.';
+      'No printer is paired. Pair the printer in the Bluetooth settings of this device, then open this dialog again.';
 
   @override
   String get bluetoothNoSavedPrinter => 'Choose a printer first.';
@@ -2717,7 +2717,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bluetoothConnectFailed =>
-      'Cannot reach the printer. Check that it is on and close to the phone.';
+      'Cannot reach the printer. Check that it is on and close to this device.';
 
   @override
   String get bluetoothPrintFailed =>

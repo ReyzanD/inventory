@@ -5117,7 +5117,7 @@ abstract class AppLocalizations {
   /// No description provided for @bluetoothNoDevices.
   ///
   /// In en, this message translates to:
-  /// **'No printer is paired. Pair the printer in the phone Bluetooth settings, then open this dialog again.'**
+  /// **'No printer is paired. Pair the printer in the Bluetooth settings of this device, then open this dialog again.'**
   String get bluetoothNoDevices;
 
   /// No description provided for @bluetoothNoSavedPrinter.
@@ -5141,7 +5141,7 @@ abstract class AppLocalizations {
   /// No description provided for @bluetoothConnectFailed.
   ///
   /// In en, this message translates to:
-  /// **'Cannot reach the printer. Check that it is on and close to the phone.'**
+  /// **'Cannot reach the printer. Check that it is on and close to this device.'**
   String get bluetoothConnectFailed;
 
   /// No description provided for @bluetoothPrintFailed.

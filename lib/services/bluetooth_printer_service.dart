@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/pos_transaction.dart';
+import 'linux_bluetooth_printer_transport.dart';
 import 'receipt_output_service.dart';
 
 /// Printer yang sudah dipasangkan di pengaturan Bluetooth HP.
@@ -83,6 +85,16 @@ class SystemBluetoothPrinterTransport implements BluetoothPrinterTransport {
   Future<void> disconnect() => PrintBluetoothThermal.disconnect;
 }
 
+/// Transport bawaan sesuai sistem operasi.
+///
+/// Di Linux desktop dipakai BlueZ lewat `bluetoothctl` dan soket RFCOMM;
+/// di Android, iOS, macOS, dan Windows dipakai plugin
+/// `print_bluetooth_thermal`.
+BluetoothPrinterTransport defaultBluetoothPrinterTransport() {
+  if (Platform.isLinux) return LinuxBluetoothPrinterTransport();
+  return const SystemBluetoothPrinterTransport();
+}
+
 /// Mencetak struk ESC/POS ke printer thermal Bluetooth.
 ///
 /// Printer terakhir disimpan di SharedPreferences, jadi kasir tidak perlu
@@ -97,7 +109,7 @@ class BluetoothPrinterService {
   BluetoothPrinterService({
     BluetoothPrinterTransport? transport,
     ReceiptOutputService? receiptOutput,
-  }) : transport = transport ?? const SystemBluetoothPrinterTransport(),
+  }) : transport = transport ?? defaultBluetoothPrinterTransport(),
        _receipts = receiptOutput ?? ReceiptOutputService();
 
   /// Printer yang terakhir dipakai, bila masih tersimpan.

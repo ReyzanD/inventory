@@ -2716,7 +2716,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bluetoothNoDevices =>
-      'Belum ada printer yang dipasangkan. Pasangkan printer di pengaturan Bluetooth HP, lalu buka dialog ini lagi.';
+      'Belum ada printer yang dipasangkan. Pasangkan printer di pengaturan Bluetooth perangkat, lalu buka dialog ini lagi.';
 
   @override
   String get bluetoothNoSavedPrinter => 'Pilih printer lebih dulu.';
@@ -2731,7 +2731,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bluetoothConnectFailed =>
-      'Tidak bisa terhubung ke printer. Pastikan printer menyala dan dekat HP.';
+      'Tidak bisa terhubung ke printer. Pastikan printer menyala dan dekat dengan perangkat.';
 
   @override
   String get bluetoothPrintFailed =>

@@ -235,8 +235,9 @@ tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
 
 ### Cetak ke printer Bluetooth
 
-1. Pasangkan printer thermal di pengaturan Bluetooth HP lebih dulu (sekali
-   saja). Aplikasi hanya menampilkan printer yang sudah dipasangkan.
+1. Pasangkan printer thermal di pengaturan Bluetooth perangkat lebih dulu
+   (sekali saja), baik HP maupun komputer Linux. Aplikasi hanya menampilkan
+   printer yang sudah dipasangkan.
 2. Nyalakan printer dan dekatkan ke HP.
 3. Di dialog struk, tekan **Cetak Bluetooth**.
 4. Pilih printer, lalu tekan **Cetak**. Pilihan printer disimpan, jadi cetak
@@ -244,6 +245,11 @@ tetap tersimpan; cukup coba cetak lagi dari daftar transaksi.
 
 Di Android 12 ke atas, aplikasi meminta izin **Perangkat di sekitar**. Izinkan,
 kalau tidak printer tidak akan terlihat.
+
+Di **Linux desktop**, aplikasi memakai Bluetooth komputer. Pasangkan printer di
+pengaturan Bluetooth sistem lebih dulu, lalu pakai langkah yang sama. Komputer
+perlu punya `bluetoothctl` (bagian dari BlueZ) dan `python3`; keduanya sudah ada
+di Fedora dan Ubuntu desktop biasa. Tidak ada izin yang perlu diatur di aplikasi.
 
 Printer yang sudah disimpan bisa dilupakan di **Pengaturan → Struk dan
 Printer**. Pesan kesalahan yang muncul:

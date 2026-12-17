@@ -12,8 +12,21 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.3.md](docs/RILIS_1.7.3.md)**). This README is for
+(current: **[docs/RILIS_1.7.4.md](docs/RILIS_1.7.4.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.4
+
+- **New Laporan screen with two tabs**: **Laporan Penjualan** shows today's
+  sales, cost, net income, comparison with yesterday, the previous 7 days with
+  sales, and the transaction history with **Download** and **Rekap Hari Ini**.
+  **Laporan Kasir** lists closed shifts by date; tap a shift to see its full
+  detail (payment methods, cash summary, price adjustments, transaction info,
+  sold products) with **Tidak / Tampil** toggles, plus print, share, and
+  download. **Lihat Laporan Lengkap** opens the old profit/loss and cash flow
+  reports.
+
+Details: `docs/RILIS_1.7.4.md`.
 
 ## What is in 1.7.3
 
@@ -81,7 +94,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.3` (`version: 1.7.3+13` in `pubspec.yaml`) |
+| Version | `1.7.4` (`version: 1.7.4+14` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

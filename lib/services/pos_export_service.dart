@@ -115,6 +115,15 @@ class PosExportService {
     }
   }
 
+  /// Simpan file biner (mis. PDF laporan) di folder dokumen aplikasi.
+  Future<File> saveExportBytes(List<int> bytes, String filename) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File('${directory.path}/$filename');
+    await file.writeAsBytes(bytes, flush: true);
+    LoggingService.info('Export file saved: ${file.path}');
+    return file;
+  }
+
   /// Share export file (Android/iOS)
   Future<void> shareExportFile(File file, {String? text}) async {
     try {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,9 @@ import 'package:inventory/screens/responsive_dashboard_screen.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
 import 'package:inventory/services/settings_service.dart';
 import 'package:provider/provider.dart' as provider;
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:inventory/services/local_database_service.dart';
 
 class _StubSettingsService extends SettingsService {
   AppSettings settings;
@@ -68,6 +73,26 @@ class _StubInventoryService implements IInventoryService {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+
+  late Directory dir;
+
+  setUpAll(() {
+    sqflite.databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('boninv_reports_layout');
+    await databaseFactory.setDatabasesPath(dir.path);
+    await LocalDatabaseService().database;
+  });
+
+  tearDown(() async {
+    await (await LocalDatabaseService().database).close();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  });
+
   // Regresi: DateRangeSelector dulu memakai Expanded di AppBar.actions, tempat
   // lebarnya tak terbatas. Layout gagal dan memunculkan assertion semantics
   // '!semantics.parentDataDirty' saat menu Laporan dibuka.
@@ -112,7 +137,28 @@ void main() {
     await tester.tap(find.text('Laporan').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+
+    // Tab laporan baru terbuka lebih dulu: Laporan Penjualan dan Laporan Kasir.
+    expect(find.text('Laporan Penjualan'), findsOneWidget);
+    expect(find.text('Laporan Kasir'), findsOneWidget);
+    expect(find.text('Nilai Penjualan Hari Ini'), findsOneWidget);
+
+    // Laporan keuangan lengkap (laba rugi/arus kas) dibuka dari tombol ini.
+    await tester.tap(find.text('Lihat Laporan Lengkap'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+    }
 
     expect(find.text('Laporan Keuangan'), findsOneWidget);
     expect(find.text('Laba Rugi'), findsOneWidget);

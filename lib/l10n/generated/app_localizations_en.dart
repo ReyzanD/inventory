@@ -2890,4 +2890,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costTrendTitle => 'Purchase price history';
+
+  @override
+  String get reportSalesTab => 'Sales Report';
+
+  @override
+  String get reportCashierTab => 'Cashier Report';
+
+  @override
+  String get reportTodaySales => 'Today\'s Sales';
+
+  @override
+  String reportTransactionCount(int count) {
+    return '$count Transactions';
+  }
+
+  @override
+  String get reportSalesCost => 'Cost of Sales';
+
+  @override
+  String get reportNetIncome => 'Net Income';
+
+  @override
+  String reportVsYesterday(String amount) {
+    return '$amount vs yesterday\'s sales';
+  }
+
+  @override
+  String get reportLast7Days => 'Sales in the previous 7 days';
+
+  @override
+  String get reportViewFullReport => 'View Full Report';
+
+  @override
+  String get reportTransactionHistory => 'Transaction History';
+
+  @override
+  String get reportDownload => 'Download';
+
+  @override
+  String get reportTodayRecap => 'Today\'s Recap';
+
+  @override
+  String reportProductItemCount(int products, int items) {
+    return '$products products, $items items';
+  }
+
+  @override
+  String get reportDone => 'Done';
+
+  @override
+  String get reportCashierRole => 'Cashier';
+
+  @override
+  String get reportOpenTime => 'Cashier Open Time';
+
+  @override
+  String get reportCloseTime => 'Cashier Close Time';
+
+  @override
+  String get reportCashTransactions => 'Cash Transactions';
+
+  @override
+  String get reportNonCashTransactions => 'Non-Cash Transactions';
+
+  @override
+  String get reportTotalSales => 'Total Sales';
+
+  @override
+  String get reportPaymentMethods => 'Payment Methods';
+
+  @override
+  String get reportForCustomer => 'for customer';
+
+  @override
+  String get reportTotalOpeningCash => 'Total Opening Cash';
+
+  @override
+  String get reportTotalCashSales => 'Total Cash Transactions';
+
+  @override
+  String get reportTotalCashExpenses => 'Total Cash Expenses';
+
+  @override
+  String get reportTotalClosingCash => 'Total Closing Cash';
+
+  @override
+  String get reportVariance => 'Difference';
+
+  @override
+  String get reportVarianceFormula =>
+      'Difference = Closing cash - ((Opening Cash + Cash) - Cash Expenses)';
+
+  @override
+  String get reportPriceAdjustment => 'Price Adjustment';
+
+  @override
+  String get reportTaxReceived => 'Tax Received';
+
+  @override
+  String get reportPriceAddition => 'Price Addition';
+
+  @override
+  String get reportPriceReduction => 'Price Reduction';
+
+  @override
+  String get reportTransactionInfo => 'Transaction Info';
+
+  @override
+  String get reportCompletedTransactions => 'Completed Transactions';
+
+  @override
+  String get reportHide => 'Hide';
+
+  @override
+  String get reportShow => 'Show';
+
+  @override
+  String get reportSoldProducts => 'Products Sold';
+
+  @override
+  String reportQty(int qty) {
+    return 'QTY: $qty';
+  }
+
+  @override
+  String get reportNoShifts => 'No cashier reports yet';
+
+  @override
+  String get reportNoTransactions => 'No transactions yet';
+
+  @override
+  String get reportLoadFailed => 'Failed to load reports';
+
+  @override
+  String get reportVoided => 'Void';
 }

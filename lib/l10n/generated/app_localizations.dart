@@ -5473,6 +5473,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Purchase price history'**
   String get costTrendTitle;
+
+  /// No description provided for @reportSalesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Report'**
+  String get reportSalesTab;
+
+  /// No description provided for @reportCashierTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier Report'**
+  String get reportCashierTab;
+
+  /// No description provided for @reportTodaySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Sales'**
+  String get reportTodaySales;
+
+  /// No description provided for @reportTransactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Transactions'**
+  String reportTransactionCount(int count);
+
+  /// No description provided for @reportSalesCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of Sales'**
+  String get reportSalesCost;
+
+  /// No description provided for @reportNetIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Income'**
+  String get reportNetIncome;
+
+  /// No description provided for @reportVsYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} vs yesterday\'s sales'**
+  String reportVsYesterday(String amount);
+
+  /// No description provided for @reportLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales in the previous 7 days'**
+  String get reportLast7Days;
+
+  /// No description provided for @reportViewFullReport.
+  ///
+  /// In en, this message translates to:
+  /// **'View Full Report'**
+  String get reportViewFullReport;
+
+  /// No description provided for @reportTransactionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction History'**
+  String get reportTransactionHistory;
+
+  /// No description provided for @reportDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get reportDownload;
+
+  /// No description provided for @reportTodayRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Recap'**
+  String get reportTodayRecap;
+
+  /// No description provided for @reportProductItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{products} products, {items} items'**
+  String reportProductItemCount(int products, int items);
+
+  /// No description provided for @reportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDone;
+
+  /// No description provided for @reportCashierRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get reportCashierRole;
+
+  /// No description provided for @reportOpenTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier Open Time'**
+  String get reportOpenTime;
+
+  /// No description provided for @reportCloseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier Close Time'**
+  String get reportCloseTime;
+
+  /// No description provided for @reportCashTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Transactions'**
+  String get reportCashTransactions;
+
+  /// No description provided for @reportNonCashTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-Cash Transactions'**
+  String get reportNonCashTransactions;
+
+  /// No description provided for @reportTotalSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Sales'**
+  String get reportTotalSales;
+
+  /// No description provided for @reportPaymentMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Methods'**
+  String get reportPaymentMethods;
+
+  /// No description provided for @reportForCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'for customer'**
+  String get reportForCustomer;
+
+  /// No description provided for @reportTotalOpeningCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Opening Cash'**
+  String get reportTotalOpeningCash;
+
+  /// No description provided for @reportTotalCashSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Cash Transactions'**
+  String get reportTotalCashSales;
+
+  /// No description provided for @reportTotalCashExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Cash Expenses'**
+  String get reportTotalCashExpenses;
+
+  /// No description provided for @reportTotalClosingCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Closing Cash'**
+  String get reportTotalClosingCash;
+
+  /// No description provided for @reportVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get reportVariance;
+
+  /// No description provided for @reportVarianceFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference = Closing cash - ((Opening Cash + Cash) - Cash Expenses)'**
+  String get reportVarianceFormula;
+
+  /// No description provided for @reportPriceAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Price Adjustment'**
+  String get reportPriceAdjustment;
+
+  /// No description provided for @reportTaxReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax Received'**
+  String get reportTaxReceived;
+
+  /// No description provided for @reportPriceAddition.
+  ///
+  /// In en, this message translates to:
+  /// **'Price Addition'**
+  String get reportPriceAddition;
+
+  /// No description provided for @reportPriceReduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Price Reduction'**
+  String get reportPriceReduction;
+
+  /// No description provided for @reportTransactionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Info'**
+  String get reportTransactionInfo;
+
+  /// No description provided for @reportCompletedTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed Transactions'**
+  String get reportCompletedTransactions;
+
+  /// No description provided for @reportHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get reportHide;
+
+  /// No description provided for @reportShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get reportShow;
+
+  /// No description provided for @reportSoldProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products Sold'**
+  String get reportSoldProducts;
+
+  /// No description provided for @reportQty.
+  ///
+  /// In en, this message translates to:
+  /// **'QTY: {qty}'**
+  String reportQty(int qty);
+
+  /// No description provided for @reportNoShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'No cashier reports yet'**
+  String get reportNoShifts;
+
+  /// No description provided for @reportNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get reportNoTransactions;
+
+  /// No description provided for @reportLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load reports'**
+  String get reportLoadFailed;
+
+  /// No description provided for @reportVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get reportVoided;
 }
 
 class _AppLocalizationsDelegate

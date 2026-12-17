@@ -2901,4 +2901,139 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get costTrendTitle => 'Riwayat harga beli';
+
+  @override
+  String get reportSalesTab => 'Laporan Penjualan';
+
+  @override
+  String get reportCashierTab => 'Laporan Kasir';
+
+  @override
+  String get reportTodaySales => 'Nilai Penjualan Hari Ini';
+
+  @override
+  String reportTransactionCount(int count) {
+    return '$count Transaksi';
+  }
+
+  @override
+  String get reportSalesCost => 'Modal Penjualan';
+
+  @override
+  String get reportNetIncome => 'Pendapatan Bersih';
+
+  @override
+  String reportVsYesterday(String amount) {
+    return '$amount vs penjualan kemarin';
+  }
+
+  @override
+  String get reportLast7Days => 'Penjualan 7 hari sebelumnya';
+
+  @override
+  String get reportViewFullReport => 'Lihat Laporan Lengkap';
+
+  @override
+  String get reportTransactionHistory => 'Riwayat Transaksi';
+
+  @override
+  String get reportDownload => 'Download';
+
+  @override
+  String get reportTodayRecap => 'Rekap Hari Ini';
+
+  @override
+  String reportProductItemCount(int products, int items) {
+    return '$products produk, $items item';
+  }
+
+  @override
+  String get reportDone => 'Selesai';
+
+  @override
+  String get reportCashierRole => 'Kasir';
+
+  @override
+  String get reportOpenTime => 'Waktu Buka Kasir';
+
+  @override
+  String get reportCloseTime => 'Waktu Tutup Kasir';
+
+  @override
+  String get reportCashTransactions => 'Transaksi Tunai';
+
+  @override
+  String get reportNonCashTransactions => 'Transaksi Non-Tunai';
+
+  @override
+  String get reportTotalSales => 'Total Penjualan';
+
+  @override
+  String get reportPaymentMethods => 'Metode Penjualan';
+
+  @override
+  String get reportForCustomer => 'untuk customer';
+
+  @override
+  String get reportTotalOpeningCash => 'Total Kas Awal';
+
+  @override
+  String get reportTotalCashSales => 'Total Transaksi Tunai';
+
+  @override
+  String get reportTotalCashExpenses => 'Total Pengeluaran Kas';
+
+  @override
+  String get reportTotalClosingCash => 'Total Kas Akhir';
+
+  @override
+  String get reportVariance => 'Selisih';
+
+  @override
+  String get reportVarianceFormula =>
+      'Selisih = Kas akhir - ((Kas Awal + Tunai) - Pengeluaran Kas)';
+
+  @override
+  String get reportPriceAdjustment => 'Penyesuaian Harga';
+
+  @override
+  String get reportTaxReceived => 'Penerimaan Pajak';
+
+  @override
+  String get reportPriceAddition => 'Penambahan Harga';
+
+  @override
+  String get reportPriceReduction => 'Pengurangan Harga';
+
+  @override
+  String get reportTransactionInfo => 'Info Transaksi';
+
+  @override
+  String get reportCompletedTransactions => 'Transaksi Selesai';
+
+  @override
+  String get reportHide => 'Tidak';
+
+  @override
+  String get reportShow => 'Tampil';
+
+  @override
+  String get reportSoldProducts => 'Produk Terjual';
+
+  @override
+  String reportQty(int qty) {
+    return 'QTY: $qty';
+  }
+
+  @override
+  String get reportNoShifts => 'Belum ada laporan kasir';
+
+  @override
+  String get reportNoTransactions => 'Belum ada transaksi';
+
+  @override
+  String get reportLoadFailed => 'Gagal memuat laporan';
+
+  @override
+  String get reportVoided => 'Void';
 }

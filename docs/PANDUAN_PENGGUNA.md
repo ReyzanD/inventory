@@ -218,6 +218,26 @@ Di HP kasir, tombol ini hanya bisa dipakai bila pemilik mengaktifkannya di
 **Pengaturan**. Catatan limbah ikut terkirim di file shift dan diterapkan satu
 kali di HP pemilik.
 
+### Laporan
+
+Menu **Laporan** punya dua tab:
+
+- **Laporan Penjualan** — ringkasan hari ini (nilai penjualan, modal,
+  pendapatan bersih, dan selisih dengan kemarin), daftar penjualan 7 hari
+  sebelumnya yang ada transaksinya, lalu **Riwayat Transaksi** per hari.
+  Tombol **Download** menyimpan riwayat transaksi sebagai file CSV. Tombol
+  **Rekap Hari Ini** membuka ringkasan singkat hari ini. Tombol **Lihat
+  Laporan Lengkap** membuka laporan laba rugi dan arus kas.
+- **Laporan Kasir** — daftar rekap shift yang sudah ditutup, dikelompokkan
+  per tanggal. Setiap kartu menampilkan nama kasir, waktu buka-tutup, kas
+  awal, dan kas akhir. Ketuk kartu untuk membuka rinciannya: waktu buka dan
+  tutup, transaksi tunai dan non-tunai, total penjualan, metode penjualan,
+  ringkasan kas, penyesuaian harga, info transaksi, dan produk terjual.
+
+Di rincian laporan kasir, setiap bagian bisa disembunyikan dengan tombol
+**Tidak / Tampil**. Tombol di bawah dipakai untuk mencetak (dialog cetak
+sistem), membagikan PDF, atau menyimpan PDF di perangkat.
+
 ### Mencetak atau membagikan struk
 
 Setelah transaksi selesai, dialog struk punya tiga tombol:

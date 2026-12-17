@@ -64,7 +64,9 @@ class UnitDropdownFormField extends StatelessWidget {
       dropdownColor: isDark
           ? const Color(0xFF1A2E2B) // Dark green-tinted dropdown background
           : null,
-      style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+        color: isDark ? Colors.white70 : Colors.black87,
+      ),
       items: units
           .map(
             (unit) => DropdownMenuItem(
@@ -113,7 +115,9 @@ class CategoryDropdownFormField extends StatelessWidget {
       dropdownColor: isDark
           ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
           : null,
-      style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+        color: isDark ? Colors.white70 : Colors.black87,
+      ),
       items: [
         ...categories.map(
           (category) => DropdownMenuItem(

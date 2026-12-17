@@ -54,3 +54,5 @@ app.*.map.json
 /android/build/
 
 nul
+# Hasil mentah screenshot UI (dibuat ulang oleh tool/ui_shots_test.dart)
+/tool/shots_raw/

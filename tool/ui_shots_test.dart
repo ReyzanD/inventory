@@ -889,6 +889,23 @@ void main() {
       'pos-pengeluaran-manual': () async {
         await tapKey(tester, 'pos-manual-expense-button');
       },
+      'pos-struk': () async {
+        await tapText(tester, 'Es Kopi Susu');
+        await tapText(tester, 'PROSES TRANSAKSI');
+        await tapText(tester, 'Tunai');
+      },
+      'pos-referensi-pembayaran': () async {
+        await tapText(tester, 'Es Kopi Susu');
+        await tapText(tester, 'PROSES TRANSAKSI');
+        await tapText(tester, 'Transfer');
+      },
+      'pos-mulai-shift': () async {},
+      'inventori-buang-stok': () async {
+        await tapKey(tester, 'inventory-waste-button');
+      },
+      'laporan-rekap-hari-ini': () async {
+        await tapKey(tester, 'report-today-recap-button');
+      },
       'pos-tahan-bill': () async {
         await tapText(tester, 'Es Kopi Susu');
         await tapText(tester, 'Tahan Bill');
@@ -927,6 +944,11 @@ void main() {
     final menus = <String, String>{
       'pos-keranjang': 'POS',
       'pos-metode-pembayaran': 'POS',
+      'pos-struk': 'POS',
+      'pos-referensi-pembayaran': 'POS',
+      'pos-mulai-shift': 'POS',
+      'inventori-buang-stok': 'Inventori',
+      'laporan-rekap-hari-ini': 'Laporan',
       'pos-penjualan-manual': 'POS',
       'pos-pengeluaran-manual': 'POS',
       'pos-tahan-bill': 'POS',
@@ -941,7 +963,13 @@ void main() {
     };
     for (final entry in dialogs.entries) {
       try {
-        await captureDialog(tester, entry.key, menus[entry.key]!, entry.value);
+        await captureDialog(
+          tester,
+          entry.key,
+          menus[entry.key]!,
+          entry.value,
+          shiftOpen: entry.key != 'pos-mulai-shift',
+        );
       } catch (e) {
         // ignore: avoid_print
         print('FAILED ${entry.key}: $e');

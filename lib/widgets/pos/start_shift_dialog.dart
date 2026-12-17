@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../utils/currency_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
 
 /// Dialog untuk memulai shift kasir langsung dari POS.
 ///
@@ -32,7 +33,9 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context).pop(double.parse(_cashController.text.trim()));
+    Navigator.of(
+      context,
+    ).pop(CurrencyUtils.tryParseRupiah(_cashController.text) ?? 0);
   }
 
   @override
@@ -60,7 +63,7 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
                 controller: _cashController,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: const [RupiahInputFormatter()],
                 decoration: InputDecoration(
                   labelText: l10n.startShiftOpeningCashLabel,
                   hintText: l10n.startShiftOpeningCashHint,

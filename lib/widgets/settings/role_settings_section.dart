@@ -48,6 +48,20 @@ class RoleSettingsSection extends StatelessWidget {
     }
   }
 
+  Widget _workflowSegment(BuildContext context, String text) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 12,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  );
+
+  Widget _workflowArrow(BuildContext context) => Icon(
+    Icons.arrow_forward,
+    size: 12,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -180,12 +194,26 @@ class RoleSettingsSection extends StatelessWidget {
                     color: Theme.of(context).primaryColor,
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Alur: Pemilik membagikan data toko → Kasir menjual di '
-                      'perangkatnya → saat tutup toko kasir membagikan file '
-                      'transaksi → Pemilik mengimpornya di menu Impor Transaksi Kasir.',
-                      style: TextStyle(fontSize: 12),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 2,
+                      children: [
+                        _workflowSegment(context, 'Alur: Pemilik membagikan data toko'),
+                        _workflowArrow(context),
+                        _workflowSegment(context, 'Kasir menjual di perangkatnya'),
+                        _workflowArrow(context),
+                        _workflowSegment(
+                          context,
+                          'saat tutup toko kasir membagikan file transaksi',
+                        ),
+                        _workflowArrow(context),
+                        _workflowSegment(
+                          context,
+                          'Pemilik mengimpornya di menu Impor Transaksi Kasir.',
+                        ),
+                      ],
                     ),
                   ),
                 ],

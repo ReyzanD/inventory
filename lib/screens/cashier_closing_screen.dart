@@ -20,6 +20,7 @@ import '../services/store_handoff_service.dart';
 import '../services/waste_service.dart';
 import '../services/pending_shift_files_service.dart';
 import '../utils/currency_utils.dart';
+import '../utils/rupiah_input_formatter.dart';
 import '../models/extensions/inventory_item_extensions.dart';
 import '../utils/error_handler.dart';
 import 'shift_history_screen.dart';
@@ -207,8 +208,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
 
   Future<void> _startShift() async {
     final l10n = AppLocalizations.of(context)!;
-    final raw = _openingCashController.text.trim().replaceAll('.', '');
-    final openingCash = double.tryParse(raw.replaceAll(',', '.'));
+    final openingCash = CurrencyUtils.tryParseRupiah(
+      _openingCashController.text,
+    );
     if (openingCash == null || openingCash < 0) {
       ErrorHandler.showWarningToast(context, l10n.shiftStartInvalidCash);
       return;
@@ -710,12 +712,12 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
               TextField(
                 key: const Key('shift-opening-cash-field'),
                 controller: _openingCashController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: const [RupiahInputFormatter()],
                 decoration: InputDecoration(
                   labelText: l10n.startShiftOpeningCashLabel,
                   hintText: l10n.shiftOpeningCashHint,
+                  prefixText: 'Rp ',
                   prefixIcon: const Icon(Icons.payments_outlined),
                   border: const OutlineInputBorder(),
                 ),
@@ -945,7 +947,7 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
     super.initState();
     _counted = widget.expectedCash;
     _controller = TextEditingController(
-      text: widget.expectedCash.toStringAsFixed(0),
+      text: editableRupiah(widget.expectedCash),
     );
   }
 
@@ -1003,11 +1005,11 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
             TextField(
               key: const Key('shift-counted-cash-field'),
               controller: _controller,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: const [RupiahInputFormatter()],
               decoration: InputDecoration(
                 labelText: l10n.shiftCountedCashLabel,
+                prefixText: 'Rp ',
                 prefixIcon: const Icon(Icons.payments_outlined),
                 border: const OutlineInputBorder(),
               ),

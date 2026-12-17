@@ -45,7 +45,9 @@ void main() {
 
   Future<void> seed() async {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day, 10);
+    // Pakai awal hari ini supaya transaksi tidak pernah berada di masa depan
+    // saat tes dijalankan dini hari.
+    final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
     final posService = await database.posTransactionService;
     await posService.insertPosTransaction(

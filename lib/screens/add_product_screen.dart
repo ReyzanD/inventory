@@ -14,6 +14,7 @@ import '../models/product_addon.dart';
 import '../utils/error_handler.dart';
 import '../widgets/product/product_photo_field.dart';
 import '../utils/form_save_helper.dart';
+import '../utils/rupiah_input_formatter.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../themes/app_theme.dart';
@@ -78,7 +79,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         text: widget.product!.description,
       );
       _sellingPriceController = TextEditingController(
-        text: editableNumber(widget.product!.sellingPrice),
+        text: editableRupiah(widget.product!.sellingPrice),
       );
       _categoryController = TextEditingController(
         text: widget.product!.category,
@@ -451,51 +452,85 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ? const Color(0xFFB91C1C)
         : (isDark ? const Color(0xFFA7F3D0) : InventoryTheme.primaryGreen);
 
+    final l10n = AppLocalizations.of(context);
+    final warning = _components.isEmpty
+        ? l10n?.recipeEmptyWarning ??
+              'Resep belum diisi. Tambahkan minimal satu bahan agar HPP terhitung.'
+        : hpp <= 0
+        ? l10n?.recipeZeroHppWarning ??
+              'HPP masih Rp 0. Periksa jumlah dan satuan bahan pada resep.'
+        : null;
+    final warningColor = isDark
+        ? const Color(0xFFFCD34D)
+        : const Color(0xFFB45309);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _buildHppMetric(
-                label: 'Total HPP (Modal Resep)',
-                value: CurrencyUtils.formatRupiah(hpp),
-                valueKey: const Key('product-hpp-total'),
-                isDark: isDark,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildHppMetric(
+                    label: 'Total HPP (Modal Resep)',
+                    value: CurrencyUtils.formatRupiah(hpp),
+                    valueKey: const Key('product-hpp-total'),
+                    isDark: isDark,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 44,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+                ),
+                Expanded(
+                  child: _buildHppMetric(
+                    label: 'Harga Jual',
+                    value: CurrencyUtils.formatRupiah(sellingPrice),
+                    valueKey: const Key('product-hpp-selling'),
+                    isDark: isDark,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 44,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+                ),
+                Expanded(
+                  child: _buildHppMetric(
+                    label: 'Estimasi Keuntungan',
+                    value:
+                        '${CurrencyUtils.formatRupiah(profit)} '
+                        '(${marginPercent.toStringAsFixed(1)}%)',
+                    valueKey: const Key('product-hpp-profit'),
+                    isDark: isDark,
+                    valueColor: profitColor,
+                  ),
+                ),
+              ],
+            ),
+            if (warning != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                key: const Key('product-hpp-warning'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded, size: 16, color: warningColor),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      warning,
+                      style: TextStyle(fontSize: 12, color: warningColor),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Container(
-              width: 1,
-              height: 44,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
-            ),
-            Expanded(
-              child: _buildHppMetric(
-                label: 'Harga Jual',
-                value: CurrencyUtils.formatRupiah(sellingPrice),
-                valueKey: const Key('product-hpp-selling'),
-                isDark: isDark,
-              ),
-            ),
-            Container(
-              width: 1,
-              height: 44,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
-            ),
-            Expanded(
-              child: _buildHppMetric(
-                label: 'Estimasi Keuntungan',
-                value:
-                    '${CurrencyUtils.formatRupiah(profit)} '
-                    '(${marginPercent.toStringAsFixed(1)}%)',
-                valueKey: const Key('product-hpp-profit'),
-                isDark: isDark,
-                valueColor: profitColor,
-              ),
-            ),
+            ],
           ],
         ),
       ),

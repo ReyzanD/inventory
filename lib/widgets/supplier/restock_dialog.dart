@@ -84,7 +84,7 @@ class _RestockDialogState extends State<RestockDialog> {
         (item) => item.id == desired.id,
         orElse: () => desired,
       );
-      _unitCostController.text = _selectedItem!.costPerUnit.toStringAsFixed(0);
+      _unitCostController.text = editableRupiah(_selectedItem!.costPerUnit);
     }
     final initialQuantity = widget.initialQuantity;
     if (initialQuantity != null && initialQuantity > 0) {
@@ -168,8 +168,9 @@ class _RestockDialogState extends State<RestockDialog> {
                     setState(() {
                       _selectedItem = value;
                       if (value != null) {
-                        _unitCostController.text = value.costPerUnit
-                            .toStringAsFixed(0);
+                        _unitCostController.text = editableRupiah(
+                          value.costPerUnit,
+                        );
                       }
                     });
                   },

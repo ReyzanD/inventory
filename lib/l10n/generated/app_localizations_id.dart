@@ -2764,6 +2764,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Foto disimpan di HP ini saja, tidak ikut file data toko.';
 
   @override
+  String get productPhotoHintDesktop =>
+      'Foto disimpan di perangkat ini saja, tidak ikut file data toko.';
+
+  @override
+  String get recipeEmptyWarning =>
+      'Resep belum diisi. Tambahkan minimal satu bahan agar HPP terhitung.';
+
+  @override
+  String get recipeZeroHppWarning =>
+      'HPP masih Rp 0. Periksa jumlah dan satuan bahan pada resep.';
+
+  @override
   String get productPhotoPick => 'Pilih foto';
 
   @override

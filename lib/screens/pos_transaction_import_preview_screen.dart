@@ -4,6 +4,7 @@ import '../models/pos_transaction.dart';
 import '../models/product.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
+import '../utils/rupiah_input_formatter.dart';
 import '../utils/app_icons.dart';
 import '../widgets/pos/transaction_import_summary_card.dart';
 import '../widgets/pos/product_selection_dialog.dart';
@@ -232,7 +233,7 @@ class _PosTransactionImportPreviewScreenState
 
   void _editTax(String transactionId, PosTransaction transaction) {
     final controller = TextEditingController(
-      text: transaction.tax.toStringAsFixed(2),
+      text: editableRupiah(transaction.tax),
     );
 
     showDialog(
@@ -241,7 +242,8 @@ class _PosTransactionImportPreviewScreenState
         title: const Text('Edit Tax'),
         content: TextField(
           controller: controller,
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          keyboardType: TextInputType.number,
+          inputFormatters: const [RupiahInputFormatter()],
           decoration: const InputDecoration(
             labelText: 'Tax Amount',
             border: OutlineInputBorder(),
@@ -255,7 +257,9 @@ class _PosTransactionImportPreviewScreenState
           ),
           ElevatedButton(
             onPressed: () {
-              final tax = double.tryParse(controller.text) ?? transaction.tax;
+              final tax =
+                  CurrencyUtils.tryParseRupiah(controller.text) ??
+                  transaction.tax;
               _updateTransactionTax(transactionId, tax);
               Navigator.pop(context);
             },
@@ -268,7 +272,7 @@ class _PosTransactionImportPreviewScreenState
 
   void _editDiscount(String transactionId, PosTransaction transaction) {
     final controller = TextEditingController(
-      text: transaction.discount.toStringAsFixed(2),
+      text: editableRupiah(transaction.discount),
     );
 
     showDialog(
@@ -277,7 +281,8 @@ class _PosTransactionImportPreviewScreenState
         title: const Text('Edit Discount'),
         content: TextField(
           controller: controller,
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          keyboardType: TextInputType.number,
+          inputFormatters: const [RupiahInputFormatter()],
           decoration: const InputDecoration(
             labelText: 'Discount Amount',
             border: OutlineInputBorder(),
@@ -292,7 +297,8 @@ class _PosTransactionImportPreviewScreenState
           ElevatedButton(
             onPressed: () {
               final discount =
-                  double.tryParse(controller.text) ?? transaction.discount;
+                  CurrencyUtils.tryParseRupiah(controller.text) ??
+                  transaction.discount;
               _updateTransactionDiscount(transactionId, discount);
               Navigator.pop(context);
             },

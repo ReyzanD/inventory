@@ -63,6 +63,21 @@ void main() {
     });
   });
 
+  group('editableRupiah', () {
+    test('memformat nilai awal field dengan pemisah ribuan', () {
+      expect(editableRupiah(25000), '25.000');
+      expect(editableRupiah(0), '0');
+    });
+
+    test('mempertahankan pecahan dengan koma desimal', () {
+      expect(editableRupiah(25000.5), '25.000,50');
+    });
+
+    test('mempertahankan tanda minus bila diizinkan', () {
+      expect(editableRupiah(-2500, allowNegative: true), '-2.500');
+    });
+  });
+
   group('RupiahInputFormatter', () {
     test('memformat nilai yang diketik', () {
       const formatter = RupiahInputFormatter();

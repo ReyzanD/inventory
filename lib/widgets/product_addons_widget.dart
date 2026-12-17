@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_addon.dart';
 import '../utils/currency_utils.dart';
+import '../utils/rupiah_input_formatter.dart';
 import 'product_components_widget.dart';
 
 class ProductAddOnsWidget extends StatefulWidget {
@@ -201,7 +202,7 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
     if (widget.existingAddOn != null) {
       _nameController = TextEditingController(text: widget.existingAddOn!.name);
       _priceController = TextEditingController(
-        text: widget.existingAddOn!.price.toString(),
+        text: editableRupiah(widget.existingAddOn!.price),
       );
       _components = List.from(widget.existingAddOn!.components);
     } else {
@@ -226,7 +227,7 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
             '${widget.productId}_addon_${DateTime.now().millisecondsSinceEpoch}',
         productId: widget.productId,
         name: _nameController.text.trim(),
-        price: double.tryParse(_priceController.text) ?? 0.0,
+        price: CurrencyUtils.tryParseRupiah(_priceController.text) ?? 0.0,
         components: _components,
       );
       widget.onAddOnAdded(addOn);
@@ -279,17 +280,20 @@ class _AddAddOnDialogState extends State<_AddAddOnDialog> {
                         decoration: const InputDecoration(
                           labelText: 'Harga Tambahan',
                           border: OutlineInputBorder(),
-                          hintText: '0.0',
+                          hintText: 'Contoh: 5.000',
                           prefixText: 'Rp ',
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
+                        inputFormatters: const [
+                          RupiahInputFormatter(allowDecimal: true),
+                        ],
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Harga wajib diisi';
                           }
-                          if (double.tryParse(value) == null) {
+                          if (CurrencyUtils.tryParseRupiah(value) == null) {
                             return 'Masukkan angka yang valid';
                           }
                           return null;

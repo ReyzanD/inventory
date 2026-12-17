@@ -6,6 +6,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/discount_preset.dart';
 import '../../services/receipt_image_service.dart';
+import '../../utils/currency_utils.dart';
+import '../../utils/rupiah_input_formatter.dart';
 import 'bluetooth_printer_settings_tile.dart';
 
 /// Pengaturan struk, QRIS, dan preset diskon.
@@ -118,10 +120,14 @@ class ReceiptSettingsSection extends StatelessWidget {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: isPercent
+                    ? null
+                    : const [RupiahInputFormatter()],
                 decoration: InputDecoration(
                   labelText: isPercent
                       ? l10n.discountPresetPercent
                       : l10n.discountPresetAmount,
+                  prefixText: isPercent ? null : 'Rp ',
                 ),
               ),
               SwitchListTile(
@@ -145,7 +151,9 @@ class ReceiptSettingsSection extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () {
-                final value = double.tryParse(valueController.text.trim());
+                final value = isPercent
+                    ? double.tryParse(valueController.text.trim())
+                    : CurrencyUtils.tryParseRupiah(valueController.text);
                 if (nameController.text.trim().isEmpty ||
                     value == null ||
                     value <= 0) {

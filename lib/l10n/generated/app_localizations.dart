@@ -5198,6 +5198,24 @@ abstract class AppLocalizations {
   /// **'The photo stays on this phone and is not part of the store data file.'**
   String get productPhotoHint;
 
+  /// No description provided for @productPhotoHintDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo stays on this device and is not part of the store data file.'**
+  String get productPhotoHintDesktop;
+
+  /// No description provided for @recipeEmptyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No recipe yet. Add at least one ingredient so the cost is calculated.'**
+  String get recipeEmptyWarning;
+
+  /// No description provided for @recipeZeroHppWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost is still Rp 0. Check the quantity and unit of the recipe ingredients.'**
+  String get recipeZeroHppWarning;
+
   /// No description provided for @productPhotoPick.
   ///
   /// In en, this message translates to:

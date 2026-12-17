@@ -50,11 +50,18 @@ class ProductPhotoField extends StatelessWidget {
     onChanged('');
   }
 
+  /// Desktop memakai penyimpanan berkas komputer, bukan galeri HP.
+  bool get _isDesktop =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasPhoto = ProductPhotoService.exists(photoPath);
+    final photoHint = _isDesktop
+        ? l10n.productPhotoHintDesktop
+        : l10n.productPhotoHint;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -88,7 +95,7 @@ class ProductPhotoField extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    l10n.productPhotoHint,
+                    photoHint,
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark ? Colors.white70 : Colors.grey[600],

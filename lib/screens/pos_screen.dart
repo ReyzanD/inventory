@@ -26,7 +26,6 @@ import '../widgets/pos/transaction_receipt_dialog.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/pos/start_shift_dialog.dart';
-import '../widgets/data_sync_banner.dart';
 import '../models/discount_preset.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 import 'cashier_closing_screen.dart';
@@ -1768,7 +1767,6 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       ),
       body: Column(
         children: [
-          const DataSyncBanner(),
           Expanded(
             child: LayoutBuilder(
         builder: (context, constraints) {

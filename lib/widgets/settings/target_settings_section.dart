@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../models/app_settings.dart';
 import '../../utils/currency_utils.dart';
-import '../../utils/form_preview_utils.dart';
 import '../../utils/profit_target.dart';
+import '../../utils/rupiah_input_formatter.dart';
 
 /// Target keuntungan (laba bersih) beserta periodenya. Nilai 0 = nonaktif.
 class TargetSettingsSection extends StatelessWidget {
@@ -71,13 +70,13 @@ class TargetSettingsSection extends StatelessWidget {
             TextFormField(
               key: const Key('profit-target-field'),
               initialValue: hasTarget
-                  ? editableNumber(settings.profitTarget)
+                  ? editableRupiah(settings.profitTarget)
                   : '',
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: const [RupiahInputFormatter()],
               decoration: InputDecoration(
                 labelText: 'Target per $periodOption'.toLowerCase(),
-                hintText: 'Contoh: 500000',
+                hintText: 'Contoh: 500.000',
                 prefixText: '${settings.currencySymbol} ',
                 prefixIcon: const Icon(Icons.flag_outlined),
                 border: const OutlineInputBorder(),
@@ -87,7 +86,7 @@ class TargetSettingsSection extends StatelessWidget {
                     : 'Belum ada target keuntungan',
               ),
               onChanged: (value) {
-                final parsed = double.tryParse(value.trim()) ?? 0;
+                final parsed = CurrencyUtils.tryParseRupiah(value) ?? 0;
                 onSettingsChanged(settings.copyWith(profitTarget: parsed));
               },
             ),

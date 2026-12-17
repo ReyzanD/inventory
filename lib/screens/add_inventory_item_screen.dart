@@ -6,6 +6,7 @@ import '../utils/validation_utils.dart';
 import '../utils/form_save_helper.dart';
 import '../utils/form_preview_utils.dart';
 import '../utils/currency_utils.dart';
+import '../utils/rupiah_input_formatter.dart';
 import '../utils/provider_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
@@ -80,11 +81,11 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
         text: editableNumber(widget.inventoryItem!.quantity),
       );
       _costPerUnitController = TextEditingController(
-        text: editableNumber(widget.inventoryItem!.costPerUnit),
+        text: editableRupiah(widget.inventoryItem!.costPerUnit),
       );
       _sellingPriceController = TextEditingController(
         text: widget.inventoryItem!.sellingPricePerUnit != null
-            ? editableNumber(widget.inventoryItem!.sellingPricePerUnit!)
+            ? editableRupiah(widget.inventoryItem!.sellingPricePerUnit!)
             : '',
       );
       _sellAsProduct = widget.inventoryItem!.sellingPricePerUnit != null;

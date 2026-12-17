@@ -105,7 +105,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Harga beli terisi otomatis dari HPP item saat ini.
-      expect(find.text('12000'), findsOneWidget);
+      expect(find.text('12.000'), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const Key('restock-quantity-field')),

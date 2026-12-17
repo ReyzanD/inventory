@@ -2751,6 +2751,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'The photo stays on this phone and is not part of the store data file.';
 
   @override
+  String get productPhotoHintDesktop =>
+      'The photo stays on this device and is not part of the store data file.';
+
+  @override
+  String get recipeEmptyWarning =>
+      'No recipe yet. Add at least one ingredient so the cost is calculated.';
+
+  @override
+  String get recipeZeroHppWarning =>
+      'Cost is still Rp 0. Check the quantity and unit of the recipe ingredients.';
+
+  @override
   String get productPhotoPick => 'Choose photo';
 
   @override

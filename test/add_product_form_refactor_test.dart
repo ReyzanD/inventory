@@ -204,6 +204,8 @@ void main() {
     expect(find.text('Jumlah Dibutuhkan'), findsOneWidget);
     expect(find.text('Satuan'), findsOneWidget);
     expect(find.text('Tambah'), findsOneWidget);
+    // Satuan awal mengikuti satuan stok bahan pertama (Kopi dalam kg).
+    expect(find.text('kg'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 300));
   });
@@ -302,16 +304,19 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('product-hpp-total'))).data,
       'Rp 0',
     );
+    expect(find.byKey(const Key('product-hpp-warning')), findsOneWidget);
 
     final addButton = find.byKey(const Key('product-add-component-button'));
     await tester.ensureVisible(addButton);
     await tester.tap(addButton);
     await tester.pumpAndSettle();
 
+    // 1 kg Kopi x Rp 100.000/kg karena satuan mengikuti stok bahan.
     expect(
       tester.widget<Text>(find.byKey(const Key('product-hpp-total'))).data,
-      'Rp 100',
+      'Rp 100.000',
     );
+    expect(find.byKey(const Key('product-hpp-warning')), findsNothing);
 
     final removeButton = find.byKey(const Key('component-remove-0'));
     await tester.ensureVisible(removeButton);
@@ -322,6 +327,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('product-hpp-total'))).data,
       'Rp 0',
     );
+    expect(find.byKey(const Key('product-hpp-warning')), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 300));
   });

@@ -33,6 +33,26 @@ class RupiahInputFormatter extends TextInputFormatter {
   }
 }
 
+/// Memformat nominal Rupiah untuk nilai awal field input, mis. 25000 menjadi
+/// `25.000`. Nilai pecahan memakai koma desimal (`1,5`).
+String editableRupiah(
+  double value, {
+  bool allowNegative = false,
+  bool allowDecimal = true,
+}) {
+  if (allowDecimal && value != value.roundToDouble()) {
+    return formatRupiahInput(
+      value.toStringAsFixed(2).replaceAll('.', ','),
+      allowDecimal: true,
+      allowNegative: allowNegative,
+    );
+  }
+  return formatRupiahInput(
+    value.toStringAsFixed(0),
+    allowNegative: allowNegative,
+  );
+}
+
 /// Fungsi murni di balik [RupiahInputFormatter], agar mudah diuji.
 String formatRupiahInput(
   String input, {

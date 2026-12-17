@@ -22,12 +22,26 @@ class ProductComponentsWidget extends StatefulWidget {
       _ProductComponentsWidgetState();
 }
 
+const List<String> _componentUnits = ['g', 'kg', 'mg', 'L', 'ml', 'pieces'];
+
+String _unitForItem(InventoryItem item) {
+  final unit = item.unit.trim().toLowerCase();
+  for (final option in _componentUnits) {
+    if (option.toLowerCase() == unit) return option;
+  }
+  return 'g';
+}
+
 class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   String _selectedInventoryItem = '';
   final TextEditingController _quantityController = TextEditingController(
     text: '1',
   );
+
+  /// Satuan default mengikuti satuan stok bahan. Bila pengguna memilih satuan
+  /// lain secara manual, pilihan itu disimpan untuk bahan yang sedang dipilih.
   String _unit = 'g';
+  String _unitItemId = '';
 
   @override
   void dispose() {
@@ -48,6 +62,13 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                 availableItems.any((i) => i.id == _selectedInventoryItem)
             ? _selectedInventoryItem
             : (availableItems.isNotEmpty ? availableItems.first.id : '');
+        final selectedItem = availableItems.firstWhere(
+          (item) => item.id == selectedItemId,
+          orElse: () => availableItems.first,
+        );
+        final selectedUnit = _unitItemId == selectedItemId
+            ? _unit
+            : _unitForItem(selectedItem);
 
         return Card(
           key: const Key('product-component-builder'),
@@ -94,8 +115,14 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                               .toList(),
                           onChanged: (value) {
                             if (value == null) return;
+                            final item = availableItems.firstWhere(
+                              (i) => i.id == value,
+                              orElse: () => availableItems.first,
+                            );
                             setState(() {
                               _selectedInventoryItem = value;
+                              _unit = _unitForItem(item);
+                              _unitItemId = value;
                             });
                           },
                         ),
@@ -121,13 +148,13 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                         flex: 2,
                         child: DropdownButtonFormField<String>(
                           key: const Key('product-component-unit-field'),
-                          initialValue: _unit,
+                          initialValue: selectedUnit,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Satuan',
                             border: OutlineInputBorder(),
                           ),
-                          items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
+                          items: _componentUnits
                               .map(
                                 (unit) => DropdownMenuItem(
                                   value: unit,
@@ -139,6 +166,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                             if (value == null) return;
                             setState(() {
                               _unit = value;
+                              _unitItemId = selectedItemId;
                             });
                           },
                         ),
@@ -146,7 +174,10 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
                         key: const Key('product-add-component-button'),
-                        onPressed: () => _addComponent(selectedItemId),
+                        onPressed: () => _addComponent(
+                          selectedItemId,
+                          selectedUnit,
+                        ),
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Tambah'),
                         style: ElevatedButton.styleFrom(
@@ -179,13 +210,19 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
       ),
     );
     if (selectedId != null) {
+      final item = items.firstWhere(
+        (i) => i.id == selectedId,
+        orElse: () => items.first,
+      );
       setState(() {
         _selectedInventoryItem = selectedId;
+        _unit = _unitForItem(item);
+        _unitItemId = selectedId;
       });
     }
   }
 
-  void _addComponent(String selectedItemId) {
+  void _addComponent(String selectedItemId, String selectedUnit) {
     if (selectedItemId.isEmpty) {
       final localizations = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -231,7 +268,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
       ProductComponent(
         inventoryItemId: selectedItemId,
         quantityNeeded: quantity,
-        unit: _unit,
+        unit: selectedUnit,
       ),
     );
     widget.onComponentsChanged(newComponents);
@@ -445,10 +482,10 @@ class ProductComponentsList extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: newUnit,
-                decoration: const InputDecoration(labelText: 'Satuan'),
-                items: ['g', 'kg', 'mg', 'L', 'ml', 'pieces']
+                              DropdownButtonFormField<String>(
+                  initialValue: newUnit,
+                  decoration: const InputDecoration(labelText: 'Satuan'),
+                  items: _componentUnits
                     .map(
                       (unit) => DropdownMenuItem(
                         value: unit,

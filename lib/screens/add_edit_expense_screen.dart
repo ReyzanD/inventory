@@ -48,7 +48,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
         text: widget.expense!.description,
       );
       _amountController = TextEditingController(
-        text: widget.expense!.amount.toString(),
+        text: editableRupiah(widget.expense!.amount),
       );
       _notesController = TextEditingController(
         text: widget.expense!.notes ?? '',
@@ -261,6 +261,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                   labelText: l10n?.amountLabel ?? 'Jumlah',
                   hintText: '0',
                   border: const OutlineInputBorder(),
+                  prefixText: 'Rp ',
                   prefixIcon: const Icon(Icons.attach_money),
                 ),
                 keyboardType: TextInputType.number,

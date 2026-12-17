@@ -240,129 +240,20 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   ///
   /// Mengembalikan null bila dialog dibatalkan, sehingga shift tetap terbuka
   /// dan kasir bisa menghitung ulang.
-  Future<double?> _askCountedCash() async {
-    final l10n = AppLocalizations.of(context)!;
+  Future<double?> _askCountedCash() {
     final settings = ref.read(settingsProvider);
-    final expectedCash = _expectedCash;
-    final controller = TextEditingController(
-      text: expectedCash.toStringAsFixed(0),
-    );
-
-    final result = await showDialog<double>(
+    return showDialog<double>(
       context: context,
-      builder: (dialogContext) {
-        var counted = expectedCash;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final variance = counted - expectedCash;
-            final varianceColor = variance.abs() < 0.5
-                ? Theme.of(context).colorScheme.onSurfaceVariant
-                : (variance > 0
-                      ? const Color(0xFF059669)
-                      : const Color(0xFFDC2626));
-
-            return AlertDialog(
-              title: Text(l10n.shiftRecapTitle),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _recapRow(
-                      l10n.startShiftOpeningCashLabel,
-                      settings.shiftOpeningCash,
-                    ),
-                    _recapRow(l10n.shiftRevenueLabel, _total),
-                    _recapRow(l10n.shiftCogsLabel, _cogs),
-                    _recapRow(
-                      l10n.shiftGrossProfitLabel,
-                      _grossProfit,
-                      bold: true,
-                    ),
-                    const Divider(height: 20),
-                    _recapRow(l10n.shiftCashSalesLabel, _cashSales),
-                    if (_drawerExpenseTotal > 0)
-                      _recapRow(
-                        l10n.shiftDrawerExpensesLabel,
-                        -_drawerExpenseTotal,
-                      ),
-                    _recapRow(
-                      l10n.shiftExpectedCashLabel,
-                      expectedCash,
-                      bold: true,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('shift-counted-cash-field'),
-                      controller: controller,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: l10n.shiftCountedCashLabel,
-                        prefixIcon: const Icon(Icons.payments_outlined),
-                        border: const OutlineInputBorder(),
-                      ),
-                      onChanged: (value) {
-                        final parsed = CurrencyUtils.tryParseRupiah(value) ?? 0;
-                        setDialogState(() => counted = parsed);
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.shiftVarianceLabel,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                        Text(
-                          CurrencyUtils.formatRupiah(variance),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: varianceColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.shiftRecapHint,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(l10n.cancel),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final parsed = CurrencyUtils.tryParseRupiah(
-                      controller.text,
-                    );
-                    if (parsed == null || parsed < 0) {
-                      ErrorHandler.showWarningToast(
-                        dialogContext,
-                        l10n.shiftCountedCashInvalid,
-                      );
-                      return;
-                    }
-                    Navigator.pop(dialogContext, parsed);
-                  },
-                  child: Text(l10n.shiftClose),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _CountedCashDialog(
+        openingCash: settings.shiftOpeningCash,
+        expectedCash: _expectedCash,
+        total: _total,
+        cogs: _cogs,
+        grossProfit: _grossProfit,
+        cashSales: _cashSales,
+        drawerExpenseTotal: _drawerExpenseTotal,
+      ),
     );
-
-    controller.dispose();
-    return result;
   }
 
   /// Simpan rekap shift beserta selisih kas sebelum pengaturan shift direset.
@@ -1015,5 +906,162 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(value.day)}/${two(value.month)}/${value.year} '
         '${two(value.hour)}:${two(value.minute)}';
+  }
+}
+
+/// Dialog hitung uang fisik sebelum tutup shift.
+///
+/// Controller dimiliki widget ini, jadi baru dibuang setelah dialog benar-benar
+/// hilang dari layar, bukan saat `showDialog` selesai (masih ada animasi tutup).
+class _CountedCashDialog extends StatefulWidget {
+  final double openingCash;
+  final double expectedCash;
+  final double total;
+  final double cogs;
+  final double grossProfit;
+  final double cashSales;
+  final double drawerExpenseTotal;
+
+  const _CountedCashDialog({
+    required this.openingCash,
+    required this.expectedCash,
+    required this.total,
+    required this.cogs,
+    required this.grossProfit,
+    required this.cashSales,
+    required this.drawerExpenseTotal,
+  });
+
+  @override
+  State<_CountedCashDialog> createState() => _CountedCashDialogState();
+}
+
+class _CountedCashDialogState extends State<_CountedCashDialog> {
+  late final TextEditingController _controller;
+  late double _counted;
+
+  @override
+  void initState() {
+    super.initState();
+    _counted = widget.expectedCash;
+    _controller = TextEditingController(
+      text: widget.expectedCash.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _row(String label, double value, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+          Text(
+            CurrencyUtils.formatRupiah(value),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final variance = _counted - widget.expectedCash;
+    final varianceColor = variance.abs() < 0.5
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : (variance > 0
+              ? const Color(0xFF059669)
+              : const Color(0xFFDC2626));
+
+    return AlertDialog(
+      title: Text(l10n.shiftRecapTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _row(l10n.startShiftOpeningCashLabel, widget.openingCash),
+            _row(l10n.shiftRevenueLabel, widget.total),
+            _row(l10n.shiftCogsLabel, widget.cogs),
+            _row(l10n.shiftGrossProfitLabel, widget.grossProfit, bold: true),
+            const Divider(height: 20),
+            _row(l10n.shiftCashSalesLabel, widget.cashSales),
+            if (widget.drawerExpenseTotal > 0)
+              _row(l10n.shiftDrawerExpensesLabel, -widget.drawerExpenseTotal),
+            _row(l10n.shiftExpectedCashLabel, widget.expectedCash, bold: true),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('shift-counted-cash-field'),
+              controller: _controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.shiftCountedCashLabel,
+                prefixIcon: const Icon(Icons.payments_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                final parsed = CurrencyUtils.tryParseRupiah(value) ?? 0;
+                setState(() => _counted = parsed);
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.shiftVarianceLabel,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Text(
+                  CurrencyUtils.formatRupiah(variance),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: varianceColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.shiftRecapHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final parsed = CurrencyUtils.tryParseRupiah(_controller.text);
+            if (parsed == null || parsed < 0) {
+              ErrorHandler.showWarningToast(
+                context,
+                l10n.shiftCountedCashInvalid,
+              );
+              return;
+            }
+            Navigator.pop(context, parsed);
+          },
+          child: Text(l10n.shiftClose),
+        ),
+      ],
+    );
   }
 }

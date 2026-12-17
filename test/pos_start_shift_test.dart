@@ -201,4 +201,37 @@ void main() {
 
     await settleAndUnmount(tester);
   });
+
+  testWidgets('dialog hitung uang fisik ditutup tanpa error controller', (
+    tester,
+  ) async {
+    final settingsService = _StubSettingsService(
+      AppSettings(
+        shiftStartedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        shiftOpeningCash: 100000,
+      ),
+    );
+    await pumpPos(tester, settingsService);
+
+    await tester.tap(find.byKey(const Key('pos-close-shift-button')));
+    await pumpAsync(tester);
+    await tester.tap(find.byKey(const Key('shift-end-button')));
+    await pumpAsync(tester);
+
+    final field = find.byKey(const Key('shift-counted-cash-field'));
+    expect(field, findsOneWidget);
+    await tester.enterText(field, '120000');
+    await tester.pump();
+
+    // Batal menutup dialog. Dulu controller dibuang sebelum animasi tutup
+    // selesai, jadi field memakai controller yang sudah dibuang.
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(tester.takeException(), isNull);
+    expect(field, findsNothing);
+    await settleAndUnmount(tester);
+  });
 }

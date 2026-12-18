@@ -109,7 +109,9 @@ Future<void> _pumpAsync(WidgetTester tester, {int rounds = 25}) async {
 
 Future<void> _seed(LocalDatabaseService db) async {
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day, 10);
+  // Jam dini hari supaya transaksi hari ini selalu dianggap sudah lewat,
+  // berapa pun jam tes dijalankan.
+  final today = DateTime(now.year, now.month, now.day, 0, 5);
 
   await db.insertInventoryItem(
     InventoryItem(
@@ -332,7 +334,7 @@ Future<void> _seed(LocalDatabaseService db) async {
       discount: 0,
       total: 15000,
       paymentMethod: PaymentMethod.other,
-      transactionDate: today.add(const Duration(hours: 1)),
+      transactionDate: today.add(const Duration(minutes: 30)),
     ),
   );
   await posService.insertPosTransaction(

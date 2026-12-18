@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
+import '../../themes/app_colors.dart';
 
 class ProductAssignmentDialog extends StatefulWidget {
   final List<Product> products;
@@ -52,11 +53,7 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
 
                     final isDark =
                         Theme.of(context).brightness == Brightness.dark;
-                    final selectedColor = isDark
-                        ? Color(
-                            0xFF34D399,
-                          ) // Emerald-400 - lighter green for dark theme
-                        : Theme.of(context).primaryColor;
+                    final selectedColor = context.appColors.accent;
 
                     return RadioListTile<Product>(
                       title: Text(product.name),

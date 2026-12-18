@@ -12,6 +12,7 @@ import '../services/local_database_service.dart';
 import '../services/pos_export_service.dart';
 import '../services/shift_report_pdf_service.dart';
 import '../services/waste_service.dart';
+import '../themes/app_colors.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../widgets/financial/revenue_payment_chart.dart'
@@ -444,7 +445,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.primary,
+                                  color: context.appColors.accent,
                                 ),
                               ),
                             ],
@@ -458,7 +459,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
               Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  color: context.appColors.accentSurface,
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(12),
                   ),
@@ -474,7 +475,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.primary,
+                    color: context.appColors.accent,
                   ),
                 ),
               ),
@@ -519,7 +520,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
+                              color: context.appColors.accent,
                             ),
                           ),
                         ],
@@ -621,7 +622,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
           margin: const EdgeInsets.only(top: 6, bottom: 4),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withValues(alpha: 0.08),
+            color: context.appColors.accentSurface,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -672,7 +673,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                               ? l10n.reportVoided
                               : transaction.status.name,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: theme.colorScheme.error,
                           ),
                         ),
@@ -687,13 +688,13 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.primary,
+                        color: context.appColors.accent,
                       ),
                     ),
                     Text(
                       method,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -754,7 +755,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
             margin: const EdgeInsets.only(top: 4, bottom: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.08),
+              color: context.appColors.accentSurface,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -778,8 +779,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
     List<PosTransaction> transactions,
   ) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final emerald = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+    final colors = context.appColors;
     final dateTime = DateFormat('dd/MM/yyyy, HH:mm');
 
     return Card(
@@ -819,15 +819,15 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: emerald.withValues(alpha: 0.14),
+                      color: colors.successSurface,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       l10n.reportDone,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: emerald,
+                        color: colors.success,
                       ),
                     ),
                   ),
@@ -838,7 +838,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                 '${dateTime.format(report.startedAt)} - '
                 '${dateTime.format(report.closedAt)}',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1125,8 +1125,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final emerald = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+    final colors = context.appColors;
     final report = widget.report;
 
     return Dialog(
@@ -1170,15 +1169,15 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: emerald.withValues(alpha: 0.14),
+                                color: colors.successSurface,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 l10n.reportDone,
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: emerald,
+                                  color: colors.success,
                                 ),
                               ),
                             ),
@@ -1232,7 +1231,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                       l10n.reportTotalSales,
                       report.totalSales,
                       bold: true,
-                      valueColor: theme.colorScheme.primary,
+                      valueColor: context.appColors.accent,
                       labelSize: 14,
                     ),
                     const Divider(height: 24),
@@ -1267,7 +1266,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                       l10n.reportTotalClosingCash,
                       report.countedCash,
                       bold: true,
-                      valueColor: theme.colorScheme.primary,
+                      valueColor: context.appColors.accent,
                     ),
                     const Divider(height: 18),
                     _row(l10n.reportVariance, report.variance, bold: true),
@@ -1275,15 +1274,13 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.08,
-                        ),
+                        color: context.appColors.accentSurface,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         l10n.reportVarianceFormula,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1448,7 +1445,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
             color: selected
                 ? theme.colorScheme.onPrimary

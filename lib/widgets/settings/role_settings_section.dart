@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
+import '../../themes/app_colors.dart';
 import '../security/owner_pin_dialog.dart';
 
 /// Pengaturan peran perangkat: pemilik (akses penuh) atau kasir (POS saja).
@@ -191,7 +192,7 @@ class RoleSettingsSection extends StatelessWidget {
                   Icon(
                     Icons.swap_horiz,
                     size: 18,
-                    color: Theme.of(context).primaryColor,
+                    color: context.appColors.accent,
                   ),
                   const SizedBox(width: 8),
                   Expanded(

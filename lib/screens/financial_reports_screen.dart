@@ -351,7 +351,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
             Text(
               l10n?.comparisonHint ??
                   'Persentase dihitung dari nilai periode sebelumnya.',
-              style: TextStyle(fontSize: 10.5, color: muted),
+              style: TextStyle(fontSize: 12, color: muted),
             ),
           ],
         ),
@@ -372,7 +372,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       return Text(
         current == 0 ? '-' : (l10n?.newValue ?? 'Baru'),
         textAlign: TextAlign.end,
-        style: TextStyle(fontSize: 11, color: muted),
+        style: TextStyle(fontSize: 12, color: muted),
       );
     }
     final change = (current - previous) / previous.abs() * 100;
@@ -380,7 +380,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       return Text(
         l10n?.sameValue ?? 'Sama',
         textAlign: TextAlign.end,
-        style: TextStyle(fontSize: 11, color: muted),
+        style: TextStyle(fontSize: 12, color: muted),
       );
     }
     final isGood = (change > 0) == upIsGood;
@@ -388,7 +388,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}%',
       textAlign: TextAlign.end,
       style: TextStyle(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         color: isGood ? emerald : rose,
       ),

@@ -9,6 +9,7 @@ import '../utils/app_icons.dart';
 import '../widgets/pos/transaction_import_summary_card.dart';
 import '../widgets/pos/product_selection_dialog.dart';
 import '../widgets/pos/transaction_item_editor.dart';
+import '../themes/app_colors.dart';
 
 class PosTransactionImportPreviewScreen extends StatefulWidget {
   final List<PosTransaction> transactions;
@@ -66,9 +67,11 @@ class _PosTransactionImportPreviewScreenState
 
     if (products.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No products available. Please add products first.'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: const Text(
+            'No products available. Please add products first.',
+          ),
+          backgroundColor: context.appColors.warning,
         ),
       );
       return;
@@ -359,9 +362,11 @@ class _PosTransactionImportPreviewScreenState
 
     if (products.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No products available. Please add products first.'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: const Text(
+            'No products available. Please add products first.',
+          ),
+          backgroundColor: context.appColors.warning,
         ),
       );
       return;
@@ -459,17 +464,17 @@ class _PosTransactionImportPreviewScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review & Edit Transactions'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Review & Edit Transactions')),
       body: _editedTransactions.isEmpty
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(AppIcons.empty, size: 64, color: Colors.grey),
+                  Icon(
+                    AppIcons.empty,
+                    size: 64,
+                    color: context.appColors.muted,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'No transactions to import',
@@ -493,7 +498,10 @@ class _PosTransactionImportPreviewScreenState
                         margin: const EdgeInsets.only(bottom: 16),
                         child: ExpansionTile(
                           leading: IconButton(
-                            icon: Icon(AppIcons.delete, color: Colors.red),
+                            icon: Icon(
+                              AppIcons.delete,
+                              color: context.appColors.danger,
+                            ),
                             onPressed: () => _removeTransaction(index),
                             tooltip: 'Remove Transaction',
                           ),
@@ -654,9 +662,7 @@ class _PosTransactionImportPreviewScreenState
                                             .titleMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.bold,
-                                              color: Theme.of(
-                                                context,
-                                              ).primaryColor,
+                                              color: context.appColors.accent,
                                             ),
                                       ),
                                     ],

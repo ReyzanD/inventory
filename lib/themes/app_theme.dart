@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 class InventoryTheme {
   // Bonanno Coffee logo green & white palette
   static const Color primaryGreen = Color(
@@ -30,6 +32,7 @@ class InventoryTheme {
   static const Color sidebarLight = Color(0xFFF8FBF9);
 
   static ThemeData get theme {
+    const colors = AppColors.light;
     return ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
@@ -40,8 +43,9 @@ class InventoryTheme {
         tertiary: primaryGreenLight,
         surface: surfaceLight,
       ),
+      extensions: const [colors],
       scaffoldBackgroundColor: backgroundLight,
-      cardColor: surfaceGrey,
+      cardColor: colors.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: primaryGreen,
         foregroundColor: Colors.white,
@@ -56,24 +60,24 @@ class InventoryTheme {
         iconTheme: IconThemeData(color: Colors.white),
       ),
       textTheme: TextTheme(
-        displayLarge: TextStyle(color: Colors.black87),
-        displayMedium: TextStyle(color: Colors.black87),
-        displaySmall: TextStyle(color: Colors.black87),
-        headlineLarge: TextStyle(color: Colors.black87),
-        headlineMedium: TextStyle(color: Colors.black87),
-        headlineSmall: TextStyle(color: Colors.black87),
-        titleLarge: TextStyle(color: Colors.black87),
-        titleMedium: TextStyle(color: Colors.black87),
-        titleSmall: TextStyle(color: Colors.black87),
-        bodyLarge: TextStyle(color: Colors.black87),
-        bodyMedium: TextStyle(color: Colors.black87),
-        bodySmall: TextStyle(color: Colors.black54),
-        labelLarge: TextStyle(color: Colors.black87),
-        labelMedium: TextStyle(color: Colors.black87),
-        labelSmall: TextStyle(color: Colors.black54),
+        displayLarge: TextStyle(color: colors.onSurface),
+        displayMedium: TextStyle(color: colors.onSurface),
+        displaySmall: TextStyle(color: colors.onSurface),
+        headlineLarge: TextStyle(color: colors.onSurface),
+        headlineMedium: TextStyle(color: colors.onSurface),
+        headlineSmall: TextStyle(color: colors.onSurface),
+        titleLarge: TextStyle(color: colors.onSurface),
+        titleMedium: TextStyle(color: colors.onSurface),
+        titleSmall: TextStyle(color: colors.onSurface),
+        bodyLarge: TextStyle(color: colors.onSurface),
+        bodyMedium: TextStyle(color: colors.onSurface),
+        bodySmall: TextStyle(color: colors.muted),
+        labelLarge: TextStyle(color: colors.onSurface),
+        labelMedium: TextStyle(color: colors.onSurface),
+        labelSmall: TextStyle(color: colors.muted),
       ),
       cardTheme: CardThemeData(
-        color: surfaceGrey,
+        color: colors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         shadowColor: Colors.black.withValues(alpha: 0.04),
@@ -83,12 +87,58 @@ class InventoryTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryGreen,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: colors.disabledSurface,
+          disabledForegroundColor: colors.disabledForeground,
           padding: EdgeInsets.symmetric(vertical: 14, horizontal: 28),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
           shadowColor: primaryGreen.withValues(alpha: 0.3),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledSurface
+                : primaryGreen,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : Colors.white,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : colors.accent,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledSurface
+                : Colors.transparent,
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? colors.border
+                  : colors.accent.withValues(alpha: 0.55),
+            ),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : colors.accent,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -99,18 +149,14 @@ class InventoryTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: colors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300.withValues(alpha: 0.6),
-          ),
+          borderSide: BorderSide(color: colors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300.withValues(alpha: 0.6),
-          ),
+          borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -119,14 +165,15 @@ class InventoryTheme {
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       listTileTheme: ListTileThemeData(
-        textColor: Colors.black87,
-        iconColor: Colors.black87,
+        textColor: colors.onSurface,
+        iconColor: colors.onSurface,
       ),
-      dividerTheme: DividerThemeData(color: Colors.grey.shade300),
+      dividerTheme: DividerThemeData(color: colors.border),
     );
   }
 
   static ThemeData get darkTheme {
+    const colors = AppColors.dark;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primaryGreenDarkMode,
       brightness: Brightness.dark,
@@ -138,12 +185,11 @@ class InventoryTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: Color(
+      extensions: const [colors],
+      scaffoldBackgroundColor: const Color(
         0xFF0D1B1A,
       ), // Dark green-tinted background
-      cardColor: Color(
-        0xFF2A3F3C,
-      ), // Lighter dark green-tinted card background for better contrast
+      cardColor: colors.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: primaryGreenDarkMode, // Use green instead of grey
         foregroundColor: Colors.white,
@@ -158,26 +204,24 @@ class InventoryTheme {
         iconTheme: IconThemeData(color: Colors.white),
       ),
       textTheme: TextTheme(
-        displayLarge: TextStyle(color: Colors.white),
-        displayMedium: TextStyle(color: Colors.white),
-        displaySmall: TextStyle(color: Colors.white),
-        headlineLarge: TextStyle(color: Colors.white),
-        headlineMedium: TextStyle(color: Colors.white),
-        headlineSmall: TextStyle(color: Colors.white),
-        titleLarge: TextStyle(color: Colors.white),
-        titleMedium: TextStyle(color: Colors.white),
-        titleSmall: TextStyle(color: Colors.white),
-        bodyLarge: TextStyle(color: Colors.white70),
-        bodyMedium: TextStyle(color: Colors.white70),
-        bodySmall: TextStyle(color: Colors.white60),
-        labelLarge: TextStyle(color: Colors.white),
-        labelMedium: TextStyle(color: Colors.white70),
-        labelSmall: TextStyle(color: Colors.white60),
+        displayLarge: TextStyle(color: colors.onSurface),
+        displayMedium: TextStyle(color: colors.onSurface),
+        displaySmall: TextStyle(color: colors.onSurface),
+        headlineLarge: TextStyle(color: colors.onSurface),
+        headlineMedium: TextStyle(color: colors.onSurface),
+        headlineSmall: TextStyle(color: colors.onSurface),
+        titleLarge: TextStyle(color: colors.onSurface),
+        titleMedium: TextStyle(color: colors.onSurface),
+        titleSmall: TextStyle(color: colors.onSurface),
+        bodyLarge: TextStyle(color: colors.onSurface),
+        bodyMedium: TextStyle(color: colors.onSurface),
+        bodySmall: TextStyle(color: colors.muted),
+        labelLarge: TextStyle(color: colors.onSurface),
+        labelMedium: TextStyle(color: colors.onSurface),
+        labelSmall: TextStyle(color: colors.muted),
       ),
       cardTheme: CardThemeData(
-        color: Color(
-          0xFF2A3F3C,
-        ), // Lighter dark green-tinted card for better contrast
+        color: colors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -193,12 +237,58 @@ class InventoryTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryGreenDarkMode,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: colors.disabledSurface,
+          disabledForegroundColor: colors.disabledForeground,
           padding: EdgeInsets.symmetric(vertical: 14, horizontal: 28),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           elevation: 2,
           shadowColor: primaryGreenDarkMode.withValues(alpha: 0.3),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledSurface
+                : primaryGreenDarkMode,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : Colors.white,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : colors.accent,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledSurface
+                : Colors.transparent,
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? colors.border
+                  : colors.accent.withValues(alpha: 0.55),
+            ),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? colors.disabledForeground
+                : colors.accent,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -209,40 +299,36 @@ class InventoryTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Color(
+        fillColor: const Color(
           0xFF2F4542,
         ), // Lighter dark green-tinted input background for better contrast
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(
-            color: Colors.grey.shade700.withValues(alpha: 0.6),
-          ),
+          borderSide: BorderSide(color: colors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(
-            color: Colors.grey.shade700.withValues(alpha: 0.6),
-          ),
+          borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: primaryGreenDarkMode, width: 2),
+          borderSide: BorderSide(color: colors.accent, width: 2),
         ),
         // Label dan teks bantuan harus terbaca di atas isian gelap; jangan
         // turunkan opasitasnya sampai menyatu dengan latar kartu.
-        labelStyle: TextStyle(color: Colors.white),
-        floatingLabelStyle: TextStyle(color: Colors.white),
-        hintStyle: TextStyle(color: Colors.white54),
-        helperStyle: TextStyle(color: Colors.white60),
+        labelStyle: TextStyle(color: colors.onSurface),
+        floatingLabelStyle: TextStyle(color: colors.onSurface),
+        hintStyle: TextStyle(color: colors.muted),
+        helperStyle: TextStyle(color: colors.muted),
         helperMaxLines: 3,
-        counterStyle: TextStyle(color: Colors.white60),
+        counterStyle: TextStyle(color: colors.muted),
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       listTileTheme: ListTileThemeData(
-        textColor: Colors.white70,
-        iconColor: Colors.white70,
+        textColor: colors.onSurface,
+        iconColor: colors.onSurface,
       ),
-      dividerTheme: DividerThemeData(color: Colors.grey.shade700),
+      dividerTheme: DividerThemeData(color: colors.border),
     );
   }
 }

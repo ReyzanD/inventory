@@ -211,7 +211,7 @@ class _ActionRow extends StatelessWidget {
                 detail,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: muted),
+                style: TextStyle(fontSize: 12, color: muted),
               ),
             ],
           ),

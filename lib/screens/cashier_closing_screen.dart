@@ -27,6 +27,7 @@ import 'shift_history_screen.dart';
 import '../utils/list_extensions.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Layar kasir untuk memulai shift dengan modal awal, melihat ringkasan
 /// pendapatan/laba shift, dan membagikan transaksinya ke pemilik.
@@ -538,7 +539,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   ),
                   subtitle: Text(
                     DateFormat('dd/MM/yyyy HH:mm').format(pending.createdAt),
-                    style: const TextStyle(fontSize: 11.5),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   trailing: TextButton(
                     onPressed: () => _sharePendingFile(pending),
@@ -805,9 +806,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: context.appColors.accentSurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -821,7 +820,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: Theme.of(context).primaryColor,
+                              color: context.appColors.accent,
                             ),
                       ),
                     ],
@@ -891,7 +890,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   ) {
     return Column(
       children: [
-        Icon(icon, color: Theme.of(context).primaryColor),
+        Icon(icon, color: context.appColors.accent),
         const SizedBox(height: 4),
         Text(
           value,

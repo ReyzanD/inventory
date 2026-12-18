@@ -4,6 +4,7 @@ import '../services/inventory_cost_service.dart';
 import '../utils/currency_utils.dart';
 import '../screens/inventory_cost_tracking_screen.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 
 class InventoryCostSummaryWidget extends StatelessWidget {
   final List<InventoryItem> items;
@@ -42,29 +43,29 @@ class InventoryCostSummaryWidget extends StatelessWidget {
                         'Inventory Cost Summary',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  Icon(Icons.arrow_forward, color: Colors.grey),
+                  Icon(Icons.arrow_forward, color: context.appColors.muted),
                 ],
               ),
               SizedBox(height: 16),
-              _buildCostRow(
+              _buildCostRow(context, 
                 localizations?.today ?? 'Today',
                 todayCost,
                 Colors.blue,
               ),
               SizedBox(height: 8),
-              _buildCostRow(
+              _buildCostRow(context, 
                 localizations?.thisWeek ?? 'This Week',
                 weekCost,
                 Colors.green,
               ),
               SizedBox(height: 8),
-              _buildCostRow(
+              _buildCostRow(context, 
                 localizations?.thisMonth ?? 'This Month',
                 monthCost,
                 Colors.orange,
               ),
               SizedBox(height: 8),
-              _buildCostRow(
+              _buildCostRow(context, 
                 localizations?.thisYear ?? 'This Year',
                 yearCost,
                 Colors.purple,
@@ -76,11 +77,19 @@ class InventoryCostSummaryWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildCostRow(String label, double cost, Color color) {
+  Widget _buildCostRow(
+    BuildContext context,
+    String label,
+    double cost,
+    Color color,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+        Text(
+          label,
+          style: TextStyle(fontSize: 14, color: context.appColors.muted),
+        ),
         Text(
           CurrencyUtils.formatRupiah(cost),
           style: TextStyle(

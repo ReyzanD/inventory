@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
+import '../../themes/app_colors.dart';
 
 class ReportTypeSelector extends StatelessWidget {
   final String selectedReport;
@@ -61,9 +62,7 @@ class ReportTypeSelector extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Use lighter green for selected state in dark theme
-    final selectedColor = isDark
-        ? Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
-        : Theme.of(context).primaryColor;
+    final selectedColor = context.appColors.accent;
 
     return Material(
       color: Colors.transparent,

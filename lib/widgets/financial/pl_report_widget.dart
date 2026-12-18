@@ -8,6 +8,7 @@ import 'expenses_category_chart.dart';
 import 'financial_tooltips.dart';
 import 'revenue_payment_chart.dart';
 import 'package:intl/intl.dart';
+import '../../themes/app_colors.dart';
 
 class PLReportWidget extends StatelessWidget {
   final double revenue;
@@ -64,7 +65,7 @@ class PLReportWidget extends StatelessWidget {
                           ) ??
                           'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
                     : allPeriods,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 14, color: context.appColors.muted),
               ),
             ],
           ),
@@ -78,6 +79,7 @@ class PLReportWidget extends StatelessWidget {
             child: Column(
               children: [
                 _buildPLRow(
+                context,
                   l10n?.revenue ?? 'Pendapatan',
                   revenue,
                   isHeader: true,
@@ -85,28 +87,33 @@ class PLReportWidget extends StatelessWidget {
                 ),
                 const Divider(),
                 _buildPLRow(
+                context,
                   l10n?.cogsFull ?? 'Harga Pokok Penjualan (HPP)',
                   cogs,
                   tooltip: FinancialTooltips.cogs(l10n),
                 ),
                 if (waste > 0)
                   _buildPLRow(
+                context,
                     l10n?.wasteReportTitle ?? 'Limbah',
                     waste,
                   ),
                 _buildPLRow(
+                context,
                   l10n?.grossProfitUpper ?? 'LABA KOTOR',
                   revenue - cogs - waste,
                   isSubtotal: true,
                   tooltip: FinancialTooltips.grossProfit(l10n),
                 ),
                 _buildPLRow(
+                context,
                   l10n?.expenses ?? 'Pengeluaran',
                   expenses,
                   tooltip: FinancialTooltips.expenses(l10n),
                 ),
                 const Divider(height: 2),
                 _buildPLRow(
+                context,
                   l10n?.netProfitUpper ?? 'LABA / RUGI BERSIH',
                   profit,
                   isTotal: true,
@@ -120,7 +127,7 @@ class PLReportWidget extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -139,8 +146,8 @@ class PLReportWidget extends StatelessWidget {
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: profitMargin >= 0
-                                ? Colors.green[700]
-                                : Colors.red[700],
+                                ? context.appColors.success
+                                : context.appColors.danger,
                           ),
                         ),
                       ],
@@ -193,7 +200,7 @@ class PLReportWidget extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: Colors.red[700],
+                      color: context.appColors.danger,
                     ),
                   ),
                 );
@@ -206,6 +213,7 @@ class PLReportWidget extends StatelessWidget {
   }
 
   Widget _buildPLRow(
+    BuildContext context,
     String label,
     double amount, {
     bool isHeader = false,
@@ -234,8 +242,10 @@ class PLReportWidget extends StatelessWidget {
               fontSize: isTotal ? 20 : 16,
               fontWeight: FontWeight.bold,
               color: isTotal
-                  ? (isPositive ? Colors.green[700] : Colors.red[700])
-                  : Colors.grey[800],
+                  ? (isPositive
+                        ? context.appColors.success
+                        : context.appColors.danger)
+                  : context.appColors.onSurface,
             ),
           ),
         ],

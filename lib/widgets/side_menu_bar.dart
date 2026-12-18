@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../themes/app_colors.dart';
 
 /// Satu entri menu samping. Daftar entri ditentukan oleh pemanggil supaya
 /// menu bisa berbeda untuk pemilik dan kasir.
@@ -123,9 +124,7 @@ class SideMenuBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Use lighter green for selected state in dark theme
-    final selectedColor = isDark
-        ? const Color(0xFF34D399) // Emerald-400 - lighter green for dark theme
-        : Theme.of(context).primaryColor;
+    final selectedColor = context.appColors.accent;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

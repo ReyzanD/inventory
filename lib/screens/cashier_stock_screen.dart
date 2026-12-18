@@ -7,6 +7,7 @@ import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Tampilan stok untuk kasir: hanya membaca jumlah bahan yang tersisa.
 /// Tidak ada tambah, ubah, atau hapus, dan harga modal tidak ditampilkan.
@@ -124,15 +125,15 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.15),
+                          color: context.appColors.warningSurface,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           '$lowStockCount stok menipis',
-                          style: const TextStyle(
-                            fontSize: 11,
+                          style: TextStyle(
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Colors.deepOrange,
+                            color: context.appColors.warning,
                           ),
                         ),
                       ),
@@ -159,12 +160,10 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
                               margin: EdgeInsets.zero,
                               child: ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).primaryColor.withValues(alpha: 0.12),
+                                  backgroundColor: context.appColors.accentSurface,
                                   child: Icon(
                                     Icons.inventory_2_outlined,
-                                    color: Theme.of(context).primaryColor,
+                                    color: context.appColors.accent,
                                     size: 20,
                                   ),
                                 ),
@@ -188,16 +187,16 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: isLow
-                                            ? Colors.deepOrange
-                                            : Theme.of(context).primaryColor,
+                                            ? context.appColors.warning
+                                            : context.appColors.accent,
                                       ),
                                     ),
                                     if (isLow)
-                                      const Text(
+                                      Text(
                                         'Stok menipis',
                                         style: TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.deepOrange,
+                                          fontSize: 12,
+                                          color: context.appColors.warning,
                                         ),
                                       ),
                                   ],
@@ -222,7 +221,11 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inventory_2_outlined, size: 56, color: Colors.grey),
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 56,
+              color: context.appColors.muted,
+            ),
             const SizedBox(height: 12),
             Text(
               hasItems ? 'Bahan tidak ditemukan' : 'Belum ada data stok',

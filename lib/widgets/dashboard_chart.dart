@@ -4,6 +4,7 @@ import '../models/inventory_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 import 'inventory/inventory_status_badge.dart';
+import '../themes/app_colors.dart';
 
 class DashboardCategoryChart extends StatelessWidget {
   final List<InventoryItem> items;
@@ -30,7 +31,7 @@ class DashboardCategoryChart extends StatelessWidget {
           child: Text(
             localizations?.noDataAvailableForChart ??
                 'Tidak ada data tersedia untuk grafik',
-            style: const TextStyle(fontSize: 14, color: Colors.grey),
+            style: TextStyle(fontSize: 14, color: context.appColors.muted),
           ),
         ),
       );
@@ -123,7 +124,7 @@ class DashboardCategoryChart extends StatelessWidget {
                     ),
                     Text(
                       '${data['percentage']}% • ${CurrencyUtils.formatRupiah(data['value'] as double)}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 12, color: context.appColors.muted),
                     ),
                   ],
                 ),

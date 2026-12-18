@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 
 class LoadingIndicator extends StatelessWidget {
   final String message;
@@ -16,7 +17,7 @@ class LoadingIndicator extends StatelessWidget {
         children: [
           CircularProgressIndicator(
             valueColor: AlwaysStoppedAnimation<Color>(
-              Theme.of(context).primaryColor,
+              context.appColors.accent,
             ),
           ),
           SizedBox(height: 16),
@@ -48,21 +49,25 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 80, color: Colors.red),
+            Icon(
+              Icons.error_outline,
+              size: 80,
+              color: context.appColors.danger,
+            ),
             SizedBox(height: 16),
             Text(
               'Something went wrong',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.red,
+                color: context.appColors.danger,
               ),
             ),
             SizedBox(height: 8),
             Text(
               _error.toString(),
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[600]),
+              style: TextStyle(color: context.appColors.muted),
             ),
             SizedBox(height: 16),
             ElevatedButton(

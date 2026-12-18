@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
+import '../themes/app_colors.dart';
 
 class DeductStockDialog extends StatefulWidget {
   final String itemName;
@@ -64,12 +65,11 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AlertDialog(
       title: Row(
         children: [
-          Icon(AppIcons.removeStock, color: Colors.orange[700]),
+          Icon(AppIcons.removeStock, color: context.appColors.warning),
           const SizedBox(width: 8),
           const Expanded(
             child: Text(
@@ -182,7 +182,7 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.orange[300] : Colors.orange[800],
+                  color: context.appColors.warning,
                 ),
               ),
               const SizedBox(height: 12),
@@ -221,8 +221,8 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.orange[700],
-            foregroundColor: Colors.white,
+            backgroundColor: context.appColors.warning,
+            foregroundColor: readableOn(context.appColors.warning),
           ),
           child: const Text('Kurangi'),
         ),

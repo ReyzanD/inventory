@@ -4,6 +4,7 @@ import '../../models/inventory_item.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 import 'inventory_status_badge.dart';
+import '../../themes/app_colors.dart';
 
 /// Desktop-optimized virtualized table view for inventory items.
 class InventoryTableView extends StatelessWidget {
@@ -206,7 +207,7 @@ class InventoryTableView extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         item.description,
-                        style: TextStyle(fontSize: 11.5, color: secondaryText),
+                        style: TextStyle(fontSize: 12, color: secondaryText),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -221,7 +222,7 @@ class InventoryTableView extends StatelessWidget {
                             'Supplier: ${supplierNames[item.supplierId] ?? 'tidak dikenal'}',
                         key: Key('inventory-supplier-${item.id}'),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontStyle: FontStyle.italic,
                           color: secondaryText,
                         ),
@@ -254,7 +255,7 @@ class InventoryTableView extends StatelessWidget {
                     child: Text(
                       inventoryCategoryLabel(item.category, l10n),
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: isDark ? Colors.white70 : Colors.grey[700],
                         fontWeight: FontWeight.w500,
                       ),
@@ -276,7 +277,7 @@ class InventoryTableView extends StatelessWidget {
                     quantity: item.quantity,
                     unit: item.unit,
                     lowStockThreshold: item.lowStockThreshold,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     statusFontSize: 10.5,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -308,7 +309,7 @@ class InventoryTableView extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Total: ${CurrencyUtils.formatRupiah(item.quantity * item.costPerUnit)}',
-                      style: TextStyle(fontSize: 11, color: secondaryText),
+                      style: TextStyle(fontSize: 12, color: secondaryText),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -335,9 +336,7 @@ class InventoryTableView extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? const Color(0xFF6EE7B7)
-                                  : Colors.green[700],
+                              color: context.appColors.success,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -350,19 +349,15 @@ class InventoryTableView extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0x2E10B981)
-                                    : Colors.green[50],
+                                color: context.appColors.successSurface,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 '${margin >= 0 ? '+' : ''}${CurrencyUtils.formatRupiah(margin)}/${item.unit}',
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? const Color(0xFFA7F3D0)
-                                      : Colors.green[700],
+                                  color: context.appColors.success,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -397,9 +392,7 @@ class InventoryTableView extends StatelessWidget {
                   _ActionIconButton(
                     icon: AppIcons.addStock,
                     tooltip: l10n?.addStockTooltip ?? 'Tambah Stok',
-                    color: isDark
-                        ? const Color(0xFF6EE7B7)
-                        : Colors.green[700]!,
+                    color: context.appColors.success,
                     onPressed: () => onAddStock(item),
                   ),
                   if (onDeductStock != null) ...[
@@ -408,7 +401,7 @@ class InventoryTableView extends StatelessWidget {
                       icon: AppIcons.removeStock,
                       tooltip:
                           l10n?.deductStockTooltip ?? 'Kurangi Stok',
-                      color: isDark ? Colors.orange[300]! : Colors.orange[700]!,
+                      color: context.appColors.warning,
                       onPressed: () => onDeductStock!(item),
                     ),
                   ],
@@ -416,14 +409,14 @@ class InventoryTableView extends StatelessWidget {
                   _ActionIconButton(
                     icon: AppIcons.edit,
                     tooltip: l10n?.edit ?? 'Edit',
-                    color: isDark ? Colors.lightBlue[300]! : Colors.blue[700]!,
+                    color: context.appColors.info,
                     onPressed: () => onEdit(item),
                   ),
                   const SizedBox(width: 2),
                   _ActionIconButton(
                     icon: AppIcons.delete,
                     tooltip: l10n?.delete ?? 'Hapus',
-                    color: isDark ? Colors.red[300]! : Colors.red[600]!,
+                    color: context.appColors.danger,
                     onPressed: () => onDelete(item),
                   ),
                 ],

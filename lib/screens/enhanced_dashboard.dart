@@ -309,7 +309,7 @@ class _EnhancedDashboardState extends State<EnhancedDashboard> {
           ),
         ),
         SizedBox(width: 4),
-        Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[700])),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[700])),
       ],
     );
   }

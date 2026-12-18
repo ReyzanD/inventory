@@ -642,7 +642,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             color: isDark ? Colors.white60 : Colors.grey[600],
           ),
           isDense: true,

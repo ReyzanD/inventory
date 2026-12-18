@@ -12,6 +12,7 @@ import '../widgets/transaction_history/transaction_detail_dialog.dart';
 import '../widgets/transaction_history/transaction_history_selection_bar.dart';
 import '../widgets/transaction_history/transaction_history_table.dart';
 import '../widgets/transaction_history/transaction_history_toolbar.dart';
+import '../themes/app_colors.dart';
 
 /// Injectable data access used by widget tests and previews.
 typedef TransactionHistoryLoader =
@@ -218,7 +219,11 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 54, color: Colors.red),
+              Icon(
+                Icons.error_outline,
+                size: 54,
+                color: context.appColors.danger,
+              ),
               const SizedBox(height: 16),
               Text(
                 AppLocalizations.of(context)?.historyLoadFailed ??

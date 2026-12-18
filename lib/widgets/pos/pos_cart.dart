@@ -4,6 +4,7 @@ import '../../models/discount_preset.dart';
 import '../../widgets/currency_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/app_icons.dart';
+import '../../themes/app_colors.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
 import 'package:toastification/toastification.dart';
@@ -134,13 +135,13 @@ class _POSCartState extends State<POSCart> {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+              color: context.appColors.accentSurface,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(
               AppIcons.cart,
               size: 18,
-              color: theme.colorScheme.primary,
+              color: context.appColors.accent,
             ),
           ),
           const SizedBox(width: 10),
@@ -177,7 +178,7 @@ class _POSCartState extends State<POSCart> {
                 key: const Key('pos-cart-manual-sale-button'),
                 onPressed: widget.onAddManualItem,
                 icon: const Icon(Icons.add_circle_outline, size: 19),
-                color: theme.colorScheme.primary,
+                color: context.appColors.accent,
                 visualDensity: VisualDensity.compact,
               ),
             ),
@@ -341,7 +342,7 @@ class _POSCartState extends State<POSCart> {
                   'Start a shift before completing a transaction.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -413,6 +414,7 @@ class _POSCartState extends State<POSCart> {
     bool isTotal = false,
   }) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -421,9 +423,7 @@ class _POSCartState extends State<POSCart> {
           style: theme.textTheme.bodyMedium?.copyWith(
             fontSize: isTotal ? 15 : 13,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w500,
-            color: isTotal
-                ? theme.colorScheme.onSurface
-                : theme.colorScheme.onSurfaceVariant,
+            color: isTotal ? colors.onSurface : colors.muted,
           ),
         ),
         RupiahText(
@@ -432,10 +432,10 @@ class _POSCartState extends State<POSCart> {
             fontSize: isTotal ? 20 : 13.5,
             fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600,
             color: isDiscount
-                ? const Color(0xFFEF4444)
+                ? colors.danger
                 : isTotal
-                ? theme.colorScheme.primary
-                : theme.colorScheme.onSurface,
+                ? colors.accent
+                : colors.onSurface,
           ),
         ),
       ],
@@ -523,7 +523,7 @@ class _POSCartState extends State<POSCart> {
               ActionChip(
                 label: Text(
                   preset.label,
-                  style: const TextStyle(fontSize: 11.5),
+                  style: const TextStyle(fontSize: 12),
                 ),
                 onPressed: () async {
                   final amount = preset.amountFor(subtotal);
@@ -577,25 +577,30 @@ class _POSCartState extends State<POSCart> {
       background: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: Colors.red,
+          color: context.appColors.danger,
           borderRadius: BorderRadius.circular(10),
         ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: Icon(AppIcons.delete, color: Colors.white, size: 24),
+        child: Icon(
+          AppIcons.delete,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF1A1C1B)
+              : Colors.white,
+          size: 24,
+        ),
       ),
       child: Builder(
         builder: (context) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           final theme = Theme.of(context);
+          final colors = context.appColors;
           return Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1F2F2C) : const Color(0xFFF7F9F8),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: colors.border),
             ),
             child: ListTile(
               dense: true,
@@ -607,14 +612,10 @@ class _POSCartState extends State<POSCart> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                  color: colors.accentSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(
-                  AppIcons.product,
-                  color: Theme.of(context).primaryColor,
-                  size: 20,
-                ),
+                child: Icon(AppIcons.product, color: colors.accent, size: 20),
               ),
               title: Row(
                 children: [
@@ -624,7 +625,7 @@ class _POSCartState extends State<POSCart> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13.5,
-                        color: isDark ? Colors.white : Colors.black87,
+                        color: colors.onSurface,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -645,7 +646,7 @@ class _POSCartState extends State<POSCart> {
                         AppLocalizations.of(context)?.manualSaleBadge ??
                             'Manual',
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: theme.colorScheme.onSecondaryContainer,
                         ),
@@ -661,10 +662,7 @@ class _POSCartState extends State<POSCart> {
                   children: [
                     Text(
                       '${CurrencyUtils.formatRupiah(item.unitPrice)} × ${item.quantity}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: isDark ? Colors.white70 : Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 12, color: colors.muted),
                     ),
                     if (item.addOnNames.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -678,16 +676,14 @@ class _POSCartState extends State<POSCart> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).primaryColor.withValues(alpha: 0.1),
+                              color: colors.accentSurface,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               '+ $addOnName',
                               style: TextStyle(
-                                fontSize: 10,
-                                color: Theme.of(context).primaryColor,
+                                fontSize: 12,
+                                color: colors.accent,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -714,7 +710,7 @@ class _POSCartState extends State<POSCart> {
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                         height: 1.1,
-                        color: isDark ? Colors.white : Colors.black87,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -754,9 +750,9 @@ class _POSCartState extends State<POSCart> {
                           child: Text(
                             '${item.quantity}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: colors.onSurface,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -801,7 +797,7 @@ class _POSCartState extends State<POSCart> {
                               child: Icon(
                                 AppIcons.delete,
                                 size: 14,
-                                color: Colors.red[300],
+                                color: colors.danger,
                               ),
                             ),
                           ),
@@ -823,22 +819,16 @@ class _POSCartState extends State<POSCart> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     return Material(
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.08)
-          : Colors.grey.withValues(alpha: 0.15),
+      color: colors.accentSurface,
       borderRadius: BorderRadius.circular(4),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(4),
         child: Padding(
           padding: const EdgeInsets.all(3),
-          child: Icon(
-            icon,
-            size: 13,
-            color: isDark ? Colors.white70 : Colors.grey[700],
-          ),
+          child: Icon(icon, size: 13, color: colors.accent),
         ),
       ),
     );

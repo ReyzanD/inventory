@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
 import 'package:intl/intl.dart';
+import '../../themes/app_colors.dart';
 
 class CashFlowReportWidget extends StatelessWidget {
   final double revenue;
@@ -48,7 +49,7 @@ class CashFlowReportWidget extends StatelessWidget {
                           ) ??
                           'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
                     : allPeriods,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 14, color: context.appColors.muted),
               ),
             ],
           ),
@@ -62,6 +63,7 @@ class CashFlowReportWidget extends StatelessWidget {
             child: Column(
               children: [
                 _buildCashFlowSection(
+                  context,
                   l10n?.cashFlowOperating ?? 'Arus Kas dari Operasi',
                   [
                     _CashFlowItem(l10n?.revenue ?? 'Pendapatan', revenue),
@@ -74,18 +76,21 @@ class CashFlowReportWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 _buildCashFlowSection(
+                  context,
                   l10n?.cashFlowInvesting ?? 'Arus Kas dari Investasi',
                   [],
                   investingCashFlow,
                 ),
                 const SizedBox(height: 24),
                 _buildCashFlowSection(
+                  context,
                   l10n?.cashFlowFinancing ?? 'Arus Kas dari Pendanaan',
                   [],
                   financingCashFlow,
                 ),
                 const Divider(height: 32),
                 _buildCashFlowRow(
+                  context,
                   l10n?.cashFlowChange ?? 'Kenaikan / Penurunan Kas Bersih',
                   netCashFlow,
                   isTotal: true,
@@ -99,6 +104,7 @@ class CashFlowReportWidget extends StatelessWidget {
   }
 
   Widget _buildCashFlowSection(
+    BuildContext context,
     String title,
     List<_CashFlowItem> items,
     double total,
@@ -128,12 +134,13 @@ class CashFlowReportWidget extends StatelessWidget {
             ),
           ),
         const Divider(),
-        _buildCashFlowRow('Total $title', total),
+        _buildCashFlowRow(context, 'Total $title', total),
       ],
     );
   }
 
   Widget _buildCashFlowRow(
+    BuildContext context,
     String label,
     double amount, {
     bool isTotal = false,
@@ -154,8 +161,10 @@ class CashFlowReportWidget extends StatelessWidget {
             fontSize: isTotal ? 20 : 16,
             fontWeight: FontWeight.bold,
             color: isTotal
-                ? (amount >= 0 ? Colors.green[700] : Colors.red[700])
-                : Colors.grey[800],
+                ? (amount >= 0
+                      ? context.appColors.success
+                      : context.appColors.danger)
+                : context.appColors.onSurface,
           ),
         ),
       ],

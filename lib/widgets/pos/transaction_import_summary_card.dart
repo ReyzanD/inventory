@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/pos_transaction.dart';
 import '../../utils/currency_utils.dart';
+import '../../themes/app_colors.dart';
 
 class TransactionImportSummaryCard extends StatelessWidget {
   final List<PosTransaction> transactions;
@@ -33,7 +34,7 @@ class TransactionImportSummaryCard extends StatelessWidget {
               'Total Value: ${CurrencyUtils.formatRupiah(totalValue)}',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).primaryColor,
+                color: context.appColors.accent,
               ),
             ),
           ],

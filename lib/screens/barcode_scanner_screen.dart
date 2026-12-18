@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../themes/app_colors.dart';
 
 class BarcodeScannerScreen extends StatefulWidget {
   const BarcodeScannerScreen({super.key});
@@ -48,11 +49,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Scan Barcode'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Scan Barcode')),
       body: _supportsCamera ? _buildCameraScanner() : _buildManualEntry(),
     );
   }
@@ -77,7 +74,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             height: 250,
             decoration: BoxDecoration(
               border: Border.all(
-                color: Theme.of(context).primaryColor,
+                color: context.appColors.accent,
                 width: 3,
               ),
               borderRadius: BorderRadius.circular(12),
@@ -110,7 +107,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.qr_code_scanner, size: 80, color: Colors.grey[400]),
+            Icon(
+              Icons.qr_code_scanner,
+              size: 80,
+              color: context.appColors.muted,
+            ),
             SizedBox(height: 16),
             Text(
               'Enter Barcode Manually',
@@ -141,8 +142,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Please enter a barcode'),
-                      backgroundColor: Colors.orange,
+                      content: const Text('Please enter a barcode'),
+                      backgroundColor: context.appColors.warning,
                     ),
                   );
                 }
@@ -153,7 +154,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             Text(
               'Note: Camera scanner is not supported on this platform',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 12, color: context.appColors.muted),
             ),
           ],
         ),

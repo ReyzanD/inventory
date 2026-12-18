@@ -161,7 +161,7 @@ class InventoryStatusBadge extends StatelessWidget {
     required this.unit,
     this.lowStockThreshold = 5.0,
     this.fontSize = 12,
-    this.statusFontSize = 11,
+    this.statusFontSize = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
   });
 

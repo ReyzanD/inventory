@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/product_photo_service.dart';
+import '../../themes/app_colors.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/error_handler.dart';
 
@@ -57,7 +58,7 @@ class ProductPhotoField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final hasPhoto = ProductPhotoService.exists(photoPath);
     final photoHint = _isDesktop
         ? l10n.productPhotoHintDesktop
@@ -96,10 +97,7 @@ class ProductPhotoField extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     photoHint,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white70 : Colors.grey[600],
-                    ),
+                    style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
               ),
@@ -122,8 +120,11 @@ class ProductPhotoField extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(BuildContext context) => Container(
-    color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-    child: Icon(AppIcons.product, color: Theme.of(context).primaryColor),
-  );
+  Widget _placeholder(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      color: colors.accentSurface,
+      child: Icon(AppIcons.product, color: colors.accent),
+    );
+  }
 }

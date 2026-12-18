@@ -10,6 +10,7 @@ import '../utils/error_handler.dart';
 import '../utils/provider_extensions.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Hitung stok fisik semua bahan sekaligus lalu sesuaikan selisihnya.
 ///
@@ -491,7 +492,7 @@ class _DifferenceLabel extends StatelessWidget {
       return Text(
         l10n.stockOpnameMatches,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: Colors.green.shade700,
+          color: context.appColors.success,
           fontWeight: FontWeight.w600,
         ),
       );
@@ -500,7 +501,9 @@ class _DifferenceLabel extends StatelessWidget {
     return Text(
       '${positive ? '+' : ''}${CurrencyUtils.formatQuantity(value)} $unit',
       style: theme.textTheme.bodyMedium?.copyWith(
-        color: positive ? Colors.green.shade700 : Colors.red.shade700,
+        color: positive
+            ? context.appColors.success
+            : context.appColors.danger,
         fontWeight: FontWeight.w700,
       ),
     );

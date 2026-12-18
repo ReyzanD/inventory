@@ -19,6 +19,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../themes/app_theme.dart';
 import 'package:uuid/uuid.dart';
+import '../themes/app_colors.dart';
 
 class AddProductScreen extends StatefulWidget {
   final Product? product; // Make product optional for editing
@@ -256,7 +257,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                       Icon(
                                         Icons.info_outline,
                                         size: 15,
-                                        color: Colors.orange.shade800,
+                                        color: context.appColors.warning,
                                       ),
                                       const SizedBox(width: 6),
                                       Expanded(
@@ -266,7 +267,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                           'entri terpisah.',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.orange.shade800,
+                                            color: context.appColors.warning,
                                           ),
                                         ),
                                       ),

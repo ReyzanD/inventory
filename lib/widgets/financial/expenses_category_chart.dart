@@ -75,7 +75,7 @@ class ExpensesCategoryChart extends StatelessWidget {
             color: color,
             radius: 58,
             titleStyle: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: _labelColor(color),
             ),

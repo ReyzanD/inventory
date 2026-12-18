@@ -6,6 +6,7 @@ import '../../utils/app_icons.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/settings_service.dart';
 import 'pos_product_card.dart';
+import '../../themes/app_colors.dart';
 
 class POSProductGrid extends StatefulWidget {
   final Function(Product) onProductTap;
@@ -88,7 +89,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                 Icon(
                   Icons.inventory_2_outlined,
                   size: 64,
-                  color: Colors.grey[400],
+                  color: context.appColors.muted,
                 ),
                 const SizedBox(height: 16),
                 Builder(
@@ -329,7 +330,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                           Icon(
                             AppIcons.empty,
                             size: 64,
-                            color: Colors.grey[400],
+                            color: context.appColors.muted,
                           ),
                           const SizedBox(height: 16),
                           Builder(
@@ -434,7 +435,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                                     'POSProductGrid: Stack trace: $stackTrace',
                                   );
                                   return Container(
-                                    color: Colors.red.withValues(alpha: 0.3),
+                                    color: context.appColors.dangerSurface,
                                     child: Center(
                                       child: Text(
                                         AppLocalizations.of(context)

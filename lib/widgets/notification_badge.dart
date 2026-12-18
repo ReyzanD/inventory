@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../themes/app_colors.dart';
 
 class NotificationBadge extends StatelessWidget {
   final int count;
@@ -27,16 +28,19 @@ class NotificationBadge extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: Colors.red,
+              color: context.appColors.danger,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(
+                color: readableOn(context.appColors.danger),
+                width: 2,
+              ),
             ),
             constraints: BoxConstraints(minWidth: 16, minHeight: 16),
             child: Text(
               count > 9 ? '9+' : '$count',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 10,
+                color: readableOn(context.appColors.danger),
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,

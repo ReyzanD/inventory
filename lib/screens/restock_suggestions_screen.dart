@@ -12,6 +12,7 @@ import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/supplier/restock_dialog.dart';
 import 'inventory_screen.dart';
+import '../themes/app_colors.dart';
 
 /// Saran belanja bahan dari resep dan penjualan 30 hari terakhir.
 class RestockSuggestionsScreen extends StatefulWidget {
@@ -166,7 +167,7 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
                                 context,
                                 '${_suggestions.length}',
                                 'Bahan perlu dibeli',
-                                theme.colorScheme.primary,
+                                context.appColors.accent,
                               ),
                             ),
                             Expanded(
@@ -259,7 +260,7 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -331,7 +332,7 @@ class _SuggestionCard extends StatelessWidget {
                 minHeight: 5,
                 backgroundColor: theme.dividerColor.withValues(alpha: 0.4),
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  coverage < 0.25 ? warning : theme.colorScheme.primary,
+                  coverage < 0.25 ? warning : context.appColors.accent,
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 import '../utils/app_icons.dart';
 import 'inventory/inventory_status_badge.dart';
+import '../themes/app_colors.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -335,16 +336,8 @@ class InventoryItemCard extends StatelessWidget {
       quantity: quantity,
       unit: unit,
       lowStockThreshold: lowStockThreshold,
-      fontSize: isWideScreen
-          ? 12
-          : isVerySmallScreen
-          ? 9
-          : 10,
-      statusFontSize: isWideScreen
-          ? 11
-          : isVerySmallScreen
-          ? 8
-          : 9,
+      fontSize: 12,
+      statusFontSize: 12,
       padding: EdgeInsets.symmetric(
         horizontal: isWideScreen
             ? 10
@@ -365,11 +358,7 @@ class InventoryItemCard extends StatelessWidget {
         Text(
           name,
           style: TextStyle(
-            fontSize: isWideScreen
-                ? 15.5
-                : isVerySmallScreen
-                ? 12
-                : 13,
+            fontSize: isWideScreen ? 15.5 : 13,
             fontWeight: FontWeight.w600,
             color: isDark ? Colors.white : Colors.grey[850],
             letterSpacing: -0.2,
@@ -418,11 +407,7 @@ class InventoryItemCard extends StatelessWidget {
           child: Text(
             description,
             style: TextStyle(
-              fontSize: isWideScreen
-                  ? 11
-                  : isVerySmallScreen
-                  ? 8
-                  : 9,
+              fontSize: 12,
               color: isDark ? Colors.white70 : Colors.grey[600],
               height: isWideScreen ? 1.2 : 1.1,
             ),
@@ -470,11 +455,7 @@ class InventoryItemCard extends StatelessWidget {
               AppLocalizations.of(context),
             ),
             style: TextStyle(
-              fontSize: isWideScreen
-                  ? 11
-                  : isVerySmallScreen
-                  ? 8
-                  : 9,
+              fontSize: 12,
               color: isDark ? Colors.white70 : Colors.grey[700],
               height: isWideScreen ? null : 1.1,
             ),
@@ -512,11 +493,7 @@ class InventoryItemCard extends StatelessWidget {
               Text(
                 CurrencyUtils.formatRupiah(quantity * costPerUnit),
                 style: TextStyle(
-                  fontSize: isWideScreen
-                      ? 14
-                      : isVerySmallScreen
-                      ? 10
-                      : 11,
+                  fontSize: isWideScreen ? 14 : 12,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : Colors.grey[800],
                   height: isWideScreen ? null : 1.2,
@@ -529,11 +506,7 @@ class InventoryItemCard extends StatelessWidget {
               Text(
                 '${CurrencyUtils.formatRupiah(costPerUnit)}/$unit',
                 style: TextStyle(
-                  fontSize: isWideScreen
-                      ? 10
-                      : isVerySmallScreen
-                      ? 7
-                      : 8,
+                  fontSize: 12,
                   color: isDark ? Colors.white70 : Colors.grey[600],
                   height: isWideScreen ? null : 1.1,
                 ),
@@ -546,38 +519,40 @@ class InventoryItemCard extends StatelessWidget {
                 SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(
-                      'Jual: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/$unit',
-                      style: TextStyle(
-                        fontSize: isWideScreen ? 10 : 9,
-                        color: isDark
-                            ? const Color(0xFF6EE7B7)
-                            : Colors.green[600],
-                        fontWeight: FontWeight.w500,
+                    Flexible(
+                      child: Text(
+                        'Jual: ${CurrencyUtils.formatRupiah(sellingPricePerUnit!)}/$unit',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appColors.success,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (isWideScreen) ...[
                       SizedBox(width: 8),
-                      Container(
-                        key: const Key('inventory-margin-badge'),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0x2E10B981)
-                              : Colors.green[50],
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '+${CurrencyUtils.formatRupiah(sellingPricePerUnit! - costPerUnit)}/$unit',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: isDark
-                                ? const Color(0xFFA7F3D0)
-                                : Colors.green[700],
-                            fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Container(
+                          key: const Key('inventory-margin-badge'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.appColors.successSurface,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '+${CurrencyUtils.formatRupiah(sellingPricePerUnit! - costPerUnit)}/$unit',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.appColors.success,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
@@ -618,11 +593,7 @@ class InventoryItemCard extends StatelessWidget {
                 child: Text(
                   'Ditambahkan: ${formatInventoryDate(dateAdded)}',
                   style: TextStyle(
-                    fontSize: isWideScreen
-                        ? 9
-                        : isVerySmallScreen
-                        ? 6
-                        : 7,
+                    fontSize: 12,
                     color: isDark ? Colors.white60 : Colors.grey[500],
                     height: isWideScreen ? null : 1.1,
                   ),
@@ -668,7 +639,7 @@ class InventoryItemCard extends StatelessWidget {
                           Icon(
                             AppIcons.addStock,
                             size: 18,
-                            color: Colors.green,
+                            color: context.appColors.success,
                           ),
                           SizedBox(width: 8),
                           Text(
@@ -688,7 +659,7 @@ class InventoryItemCard extends StatelessWidget {
                           Icon(
                             AppIcons.removeStock,
                             size: 18,
-                            color: Colors.orange[700],
+                            color: context.appColors.warning,
                           ),
                           SizedBox(width: 8),
                           Text(
@@ -705,7 +676,11 @@ class InventoryItemCard extends StatelessWidget {
                     value: 'edit',
                     child: Row(
                       children: [
-                        Icon(AppIcons.edit, size: 18, color: Colors.blue),
+                        Icon(
+                          AppIcons.edit,
+                          size: 18,
+                          color: context.appColors.info,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           localizations?.edit ?? 'Edit',
@@ -720,7 +695,11 @@ class InventoryItemCard extends StatelessWidget {
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(AppIcons.delete, size: 18, color: Colors.red),
+                        Icon(
+                          AppIcons.delete,
+                          size: 18,
+                          color: context.appColors.danger,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           localizations?.delete ?? 'Hapus',

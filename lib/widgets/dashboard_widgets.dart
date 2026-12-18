@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 import 'financial/financial_tooltips.dart';
 import '../screens/inventory_screen.dart';
+import '../themes/app_colors.dart';
 
 class DashboardStatCard extends StatefulWidget {
   final String title;
@@ -37,6 +38,11 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Warna aksen kategoris (ungu, biru) terlalu gelap di tema malam;
+    // terangkan khusus untuk ikon dan angka, latar tetap memakai warna asli.
+    final foreground = isDark
+        ? Color.lerp(widget.color, Colors.white, 0.45)!
+        : widget.color;
     final gradientColors = [
       widget.color.withValues(alpha: 0.1),
       widget.color.withValues(alpha: 0.05),
@@ -82,7 +88,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                     color: widget.color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(widget.icon, color: widget.color, size: 18),
+                  child: Icon(widget.icon, color: foreground, size: 18),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -104,7 +110,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                   Icon(
                     Icons.chevron_right,
                     size: 18,
-                    color: widget.color.withValues(alpha: 0.8),
+                    color: foreground.withValues(alpha: 0.8),
                   ),
               ],
             ),
@@ -116,7 +122,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: widget.color,
+                        color: foreground,
                         letterSpacing: -0.4,
                       ),
                     )
@@ -125,7 +131,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: widget.color,
+                        color: foreground,
                         letterSpacing: -0.4,
                       ),
                     )
@@ -261,7 +267,7 @@ class DashboardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = accentColor ?? Theme.of(context).primaryColor;
+    final accent = accentColor ?? context.appColors.accent;
 
     return Container(
       decoration: BoxDecoration(
@@ -568,7 +574,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
                   child: Text(
                     '${isPositiveMargin ? '+' : ''}${marginPercent.toStringAsFixed(1)}%',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: marginFg,
                     ),
@@ -591,7 +597,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
           DashboardFinancialSummaryItem(
             title: 'HPP Penjualan Hari Ini',
             value: cogs!,
-            color: Colors.red,
+            color: context.appColors.danger,
             tooltip: FinancialTooltips.cogs(AppLocalizations.of(context)),
           ),
         ],
@@ -600,7 +606,9 @@ class DashboardFinancialCostSummary extends StatelessWidget {
           DashboardFinancialSummaryItem(
             title: 'Laba Kotor Hari Ini',
             value: grossProfit!,
-            color: grossProfit! >= 0 ? Colors.green : Colors.red,
+            color: grossProfit! >= 0
+                ? context.appColors.success
+                : context.appColors.danger,
             tooltip: FinancialTooltips.grossProfit(
               AppLocalizations.of(context),
             ),
@@ -726,7 +734,7 @@ class _PeriodCostTile extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               color: isDark ? Colors.white60 : Colors.grey[600],
               fontWeight: FontWeight.w500,
             ),
@@ -1031,8 +1039,8 @@ class DashboardTopProducts extends StatelessWidget {
             final cogs = _calculateProductCogs(product, inventoryItems);
             final profit = product.sellingPrice - cogs;
             final profitColor = profit >= 0
-                ? (isDark ? const Color(0xFF6EE7B7) : Colors.green[700]!)
-                : (isDark ? const Color(0xFFFCA5A5) : Colors.red[700]!);
+                ? context.appColors.success
+                : context.appColors.danger;
 
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

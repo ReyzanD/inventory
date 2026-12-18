@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../themes/app_colors.dart';
 
 /// A single row in the global search results.
 class GlobalSearchEntry {
@@ -198,7 +199,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                               child: Text(
                                 entry.category.toUpperCase(),
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.9,
                                   color: theme.colorScheme.onSurfaceVariant,
@@ -207,9 +208,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                             ),
                           Material(
                             color: selected
-                                ? theme.colorScheme.primary.withValues(
-                                    alpha: 0.10,
-                                  )
+                                ? context.appColors.accentSurface
                                 : Colors.transparent,
                             child: InkWell(
                               onTap: () => _open(entry),
@@ -261,7 +260,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                                       Icon(
                                         Icons.keyboard_return,
                                         size: 15,
-                                        color: theme.colorScheme.primary,
+                                        color: context.appColors.accent,
                                       ),
                                   ],
                                 ),
@@ -292,7 +291,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                   '↑↓ pilih · Enter buka · Esc tutup',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                 ),
               ),

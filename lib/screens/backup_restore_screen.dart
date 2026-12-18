@@ -20,6 +20,7 @@ import '../utils/app_icons.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
 import 'pos_transaction_import_preview_screen.dart';
+import '../themes/app_colors.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -37,7 +38,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   bool _isRestoring = false;
   bool _isImportingPos = false;
   String _statusMessage = '';
-  Color _statusColor = Colors.grey;
+  _StatusTone _statusTone = _StatusTone.neutral;
   DateTime? _lastBackupAt;
 
   @override
@@ -63,7 +64,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     setState(() {
       _isBackingUp = true;
       _statusMessage = localizations.backupInProgress;
-      _statusColor = Colors.blue;
+      _statusTone = _StatusTone.info;
     });
 
     try {
@@ -78,7 +79,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         if (!mounted) return;
         setState(() {
           _statusMessage = localizations.backupSavedTo(file.path);
-          _statusColor = Colors.green;
+          _statusTone = _StatusTone.success;
         });
         await _loadBackupStatus();
         return;
@@ -114,7 +115,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (action == null) {
         setState(() {
           _statusMessage = '';
-          _statusColor = Colors.grey;
+          _statusTone = _StatusTone.neutral;
         });
         return;
       }
@@ -132,13 +133,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           if (mounted) {
             setState(() {
               _statusMessage = '${localizations.fileSavedTo} ${savedUri.path}';
-              _statusColor = Colors.green;
+              _statusTone = _StatusTone.success;
             });
           }
         } else if (mounted) {
           setState(() {
             _statusMessage = '';
-            _statusColor = Colors.grey;
+            _statusTone = _StatusTone.neutral;
           });
         }
       } else {
@@ -156,13 +157,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           if (mounted) {
             setState(() {
               _statusMessage = localizations.backupCreatedSuccessfully;
-              _statusColor = Colors.green;
+              _statusTone = _StatusTone.success;
             });
           }
         } else if (mounted) {
           setState(() {
             _statusMessage = '';
-            _statusColor = Colors.grey;
+            _statusTone = _StatusTone.neutral;
           });
         }
       }
@@ -172,7 +173,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (!mounted) return;
       setState(() {
         _statusMessage = '${localizations.failedToCreateBackup}: $e';
-        _statusColor = Colors.red;
+        _statusTone = _StatusTone.danger;
       });
       ErrorHandler.showErrorSnackBar(
         context,
@@ -189,7 +190,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     setState(() {
       _isRestoring = true;
       _statusMessage = localizations.restoreInProgress;
-      _statusColor = Colors.blue;
+      _statusTone = _StatusTone.info;
     });
 
     try {
@@ -201,7 +202,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           if (mounted) {
             setState(() {
               _statusMessage = '';
-              _statusColor = Colors.grey;
+              _statusTone = _StatusTone.neutral;
             });
           }
           return;
@@ -216,7 +217,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         if (files.isEmpty || files.single.path == null) {
           setState(() {
             _statusMessage = '';
-            _statusColor = Colors.grey;
+            _statusTone = _StatusTone.neutral;
           });
           return;
         }
@@ -262,7 +263,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (confirmed != true) {
         setState(() {
           _statusMessage = '';
-          _statusColor = Colors.grey;
+          _statusTone = _StatusTone.neutral;
         });
         return;
       }
@@ -290,20 +291,20 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (mounted) {
         setState(() {
           _statusMessage = localizations.restoreReadyMessage;
-          _statusColor = Colors.green;
+          _statusTone = _StatusTone.success;
         });
       }
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() {
         _statusMessage = e.message;
-        _statusColor = Colors.red;
+        _statusTone = _StatusTone.danger;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _statusMessage = '${localizations.failedToRestoreBackup}: $e';
-        _statusColor = Colors.red;
+        _statusTone = _StatusTone.danger;
       });
       ErrorHandler.showErrorSnackBar(
         context,
@@ -399,7 +400,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     setState(() {
       _isImportingPos = true;
       _statusMessage = 'Please select a POS transaction file...';
-      _statusColor = Colors.blue;
+      _statusTone = _StatusTone.info;
     });
 
     try {
@@ -413,7 +414,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (files.isEmpty || files.single.path == null) {
         setState(() {
           _statusMessage = 'No file selected';
-          _statusColor = Colors.orange;
+          _statusTone = _StatusTone.warning;
           _isImportingPos = false;
         });
         return;
@@ -445,7 +446,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (transactions.isEmpty) {
         setState(() {
           _statusMessage = 'No valid transactions found in file';
-          _statusColor = Colors.orange;
+          _statusTone = _StatusTone.warning;
           _isImportingPos = false;
         });
         return;
@@ -465,7 +466,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (editedTransactions == null || editedTransactions.isEmpty) {
         setState(() {
           _statusMessage = 'Import cancelled or no transactions to import';
-          _statusColor = Colors.grey;
+          _statusTone = _StatusTone.neutral;
           _isImportingPos = false;
         });
         return;
@@ -499,7 +500,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       if (confirmed != true) {
         setState(() {
           _statusMessage = 'Import cancelled';
-          _statusColor = Colors.grey;
+          _statusTone = _StatusTone.neutral;
           _isImportingPos = false;
         });
         return;
@@ -581,9 +582,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
       setState(() {
         _statusMessage = statusMessage;
-        _statusColor = (skippedCount > 0 || failedCount > 0)
-            ? Colors.orange
-            : Colors.green;
+        _statusTone = (skippedCount > 0 || failedCount > 0)
+            ? _StatusTone.warning
+            : _StatusTone.success;
       });
 
       if (mounted) {
@@ -597,8 +598,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           SnackBar(
             content: Text(snackBarMessage),
             backgroundColor: (skippedCount > 0 || failedCount > 0)
-                ? Colors.orange
-                : Colors.green,
+                ? context.appColors.warning
+                : context.appColors.success,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -608,7 +609,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       final errorMessage = ErrorHandler.getUserFriendlyMessage(e);
       setState(() {
         _statusMessage = 'Import failed: $errorMessage';
-        _statusColor = Colors.red;
+        _statusTone = _StatusTone.danger;
       });
       ErrorHandler.showErrorSnackBar(
         context,
@@ -787,7 +788,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _statusMessage,
-                      style: TextStyle(color: _statusColor, fontSize: 14),
+                      style: TextStyle(
+                        color: _statusToneColor(context, _statusTone),
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -798,4 +802,17 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       ),
     );
   }
+}
+
+enum _StatusTone { neutral, info, success, warning, danger }
+
+Color _statusToneColor(BuildContext context, _StatusTone tone) {
+  final colors = context.appColors;
+  return switch (tone) {
+    _StatusTone.neutral => colors.muted,
+    _StatusTone.info => colors.info,
+    _StatusTone.success => colors.success,
+    _StatusTone.warning => colors.warning,
+    _StatusTone.danger => colors.danger,
+  };
 }

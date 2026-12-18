@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../services/product_photo_service.dart';
+import '../../themes/app_colors.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 
@@ -14,7 +15,7 @@ class POSProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
 
     return Material(
       color: Colors.transparent,
@@ -23,14 +24,9 @@ class POSProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark ? Color(0xFF2A3F3C) : Colors.white,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.15)
-                  : Colors.grey[300]!.withValues(alpha: 0.5),
-              width: 1,
-            ),
+            border: Border.all(color: colors.border, width: 1),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.05),
@@ -48,9 +44,7 @@ class POSProductCard extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: colors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -60,17 +54,10 @@ class POSProductCard extends StatelessWidget {
                           width: 56,
                           height: 56,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            AppIcons.product,
-                            size: 32,
-                            color: Theme.of(context).primaryColor,
-                          ),
+                          errorBuilder: (_, _, _) =>
+                              Icon(AppIcons.product, size: 32, color: colors.accent),
                         )
-                      : Icon(
-                          AppIcons.product,
-                          size: 32,
-                          color: Theme.of(context).primaryColor,
-                        ),
+                      : Icon(AppIcons.product, size: 32, color: colors.accent),
                 ),
                 const SizedBox(height: 12),
                 Flexible(
@@ -80,7 +67,7 @@ class POSProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      color: colors.onSurface,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -93,9 +80,7 @@ class POSProductCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: colors.accentSurface,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -103,7 +88,7 @@ class POSProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
+                      color: colors.accent,
                     ),
                   ),
                 ),

@@ -385,7 +385,7 @@ class _TransactionItemRow extends StatelessWidget {
                         '${CurrencyUtils.formatQuantity(inventoryItem.quantity)} '
                         '${inventoryItem.unit}',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

@@ -6,6 +6,7 @@ import '../models/inventory_item.dart';
 import '../models/product.dart';
 import '../utils/currency_utils.dart';
 import '../utils/form_preview_utils.dart';
+import '../themes/app_colors.dart';
 
 class ProductComponentsWidget extends StatefulWidget {
   final List<ProductComponent> components;
@@ -181,8 +182,6 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Tambah'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).primaryColor,
-                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 16,
@@ -193,7 +192,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                   )
                 : Text(
                     'Belum ada item inventori. Tambahkan item inventori terlebih dahulu.',
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: context.appColors.muted),
                   ),
           ),
         );
@@ -231,7 +230,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
             localizations?.pleaseSelectInventoryItem ??
                 'Silakan pilih item inventori',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: context.appColors.danger,
         ),
       );
       return;
@@ -240,9 +239,9 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     final quantity = double.tryParse(_quantityController.text.trim());
     if (quantity == null || quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Masukkan jumlah yang dibutuhkan'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: const Text('Masukkan jumlah yang dibutuhkan'),
+          backgroundColor: context.appColors.danger,
         ),
       );
       return;
@@ -255,9 +254,9 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
 
     if (alreadyAdded) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bahan ini sudah ditambahkan sebagai komponen'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: const Text('Bahan ini sudah ditambahkan sebagai komponen'),
+          backgroundColor: context.appColors.warning,
         ),
       );
       return;
@@ -352,7 +351,7 @@ class _InventoryItemSearchDialogState
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         'Tidak ada bahan yang cocok dengan pencarian.',
-                        style: TextStyle(color: Colors.grey[600]),
+                        style: TextStyle(color: context.appColors.muted),
                       ),
                     )
                   : ListView.builder(
@@ -368,7 +367,10 @@ class _InventoryItemSearchDialogState
                             '${localizedUnitName(item.unit)}',
                           ),
                           trailing: selected
-                              ? const Icon(Icons.check, color: Colors.green)
+                              ? Icon(
+                                  Icons.check,
+                                  color: context.appColors.success,
+                                )
                               : null,
                           selected: selected,
                           onTap: () => Navigator.pop(context, item.id),
@@ -436,13 +438,13 @@ class ProductComponentsList extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(Icons.edit, color: Colors.blue),
+              icon: Icon(Icons.edit, color: context.appColors.info),
               tooltip: 'Edit Komponen',
               onPressed: () => _showEditDialog(context, index, component),
             ),
             IconButton(
               key: Key('component-remove-$index'),
-              icon: const Icon(Icons.remove, color: Colors.red),
+              icon: Icon(Icons.remove, color: context.appColors.danger),
               tooltip: 'Hapus Komponen',
               onPressed: () => onComponentRemoved(index),
             ),

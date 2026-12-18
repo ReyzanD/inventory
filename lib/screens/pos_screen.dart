@@ -40,6 +40,7 @@ import 'add_product_screen.dart';
 import '../widgets/pos/product_variant_dialog.dart';
 import '../widgets/pos/product_addon_dialog.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 class POSScreen extends ConsumerStatefulWidget {
   const POSScreen({super.key});
@@ -552,7 +553,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         key: const Key('pos-start-shift-prompt-dialog'),
         icon: Icon(
           Icons.lock_clock_outlined,
-          color: Theme.of(dialogContext).colorScheme.primary,
+          color: dialogContext.appColors.accent,
         ),
         title: Text(l10n.startShiftPromptTitle),
         content: Text(l10n.startShiftPromptBody),
@@ -910,14 +911,12 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).primaryColor.withValues(alpha: 0.1),
+                      color: context.appColors.accentSurface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       AppIcons.payment,
-                      color: Theme.of(context).primaryColor,
+                      color: context.appColors.accent,
                       size: 28,
                     ),
                   ),
@@ -1701,7 +1700,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                         onPressed: () => Navigator.of(context).pop(true),
                         child: Text(
                           localizations.clearAll,
-                          style: TextStyle(color: Colors.red),
+                          style: TextStyle(color: context.appColors.danger),
                         ),
                       ),
                     ],
@@ -1752,11 +1751,15 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                 value: 'clear',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_sweep, size: 20, color: Colors.red),
+                    Icon(
+                      Icons.delete_sweep,
+                      size: 20,
+                      color: context.appColors.danger,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       localizations.clearAllProductsMenu,
-                      style: TextStyle(color: Colors.red),
+                      style: TextStyle(color: context.appColors.danger),
                     ),
                   ],
                 ),
@@ -2000,7 +2003,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                     CurrencyUtils.formatRupiah(total),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
+                      color: context.appColors.accent,
                     ),
                   ),
                 ],

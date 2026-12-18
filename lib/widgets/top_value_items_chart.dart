@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
 import '../services/analytics_service.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 
 class TopValueItemsChart extends StatelessWidget {
   final List<InventoryItem> items;
@@ -19,7 +20,7 @@ class TopValueItemsChart extends StatelessWidget {
         child: Text(
           localizations?.noInventoryValueDataAvailable ??
               'No inventory value data available',
-          style: TextStyle(fontSize: 14, color: Colors.grey),
+          style: TextStyle(fontSize: 14, color: context.appColors.muted),
         ),
       );
     }
@@ -78,7 +79,7 @@ class TopValueItemsChart extends StatelessWidget {
                           width: 84,
                           child: Text(
                             xAxisLabels[index],
-                            style: const TextStyle(fontSize: 9),
+                            style: const TextStyle(fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -96,12 +97,12 @@ class TopValueItemsChart extends StatelessWidget {
                     if (value >= 1000) {
                       return Text(
                         'Rp${(value / 1000).toStringAsFixed(1)}k',
-                        style: TextStyle(fontSize: 9),
+                        style: TextStyle(fontSize: 12),
                       );
                     }
                     return Text(
                       'Rp${value.toInt()}',
-                      style: TextStyle(fontSize: 9),
+                      style: TextStyle(fontSize: 12),
                     );
                   },
                 ),

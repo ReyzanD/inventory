@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/product_addon.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
+import '../../themes/app_colors.dart';
 
 class ProductAddOnDialog extends StatefulWidget {
   final List<ProductAddOn> addOns;
@@ -67,14 +68,12 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: context.appColors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     AppIcons.info,
-                    color: Theme.of(context).primaryColor,
+                    color: context.appColors.accent,
                     size: 28,
                   ),
                 ),
@@ -108,9 +107,7 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                       itemBuilder: (context, index) {
                         final addOn = widget.addOns[index];
                         final isSelected = _selectedIds.contains(addOn.id);
-                        final selectedColor = isDark
-                            ? const Color(0xFF34D399)
-                            : Theme.of(context).primaryColor;
+                        final selectedColor = context.appColors.accent;
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -182,7 +179,7 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                             '+${CurrencyUtils.formatRupiah(addOn.price)}',
                                             style: TextStyle(
                                               fontSize: 14,
-                                              color: Colors.green,
+                                              color: context.appColors.success,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -209,10 +206,6 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context, _selectedIds),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
                   child: const Text('Confirm'),
                 ),
               ],

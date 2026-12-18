@@ -34,6 +34,7 @@ import '../widgets/financial/expenses_category_chart.dart';
 import '../widgets/financial/profit_target_card.dart';
 import '../widgets/financial/operational_action_queue.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 class FinancialDashboardScreen extends StatefulWidget {
   /// Optional service used by widget tests and previews. Production screens
@@ -668,7 +669,7 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
               Icon(
                 Icons.date_range_outlined,
                 size: 16,
-                color: colorScheme.primary,
+                color: context.appColors.accent,
               ),
               const SizedBox(width: 6),
               Text(

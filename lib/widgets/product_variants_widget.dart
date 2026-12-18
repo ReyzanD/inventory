@@ -4,6 +4,7 @@ import '../models/product_variant.dart';
 import '../utils/currency_utils.dart';
 import '../utils/rupiah_input_formatter.dart';
 import 'product_components_widget.dart';
+import '../themes/app_colors.dart';
 
 class ProductVariantsWidget extends StatefulWidget {
   final List<ProductVariant> variants;
@@ -77,7 +78,10 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
               });
               Navigator.pop(context);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.appColors.danger,
+              foregroundColor: readableOn(context.appColors.danger),
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -114,7 +118,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                 child: Text(
                   'Belum ada varian. Klik + untuk menambahkan varian.',
                   style: TextStyle(
-                    color: Colors.grey[600],
+                    color: context.appColors.muted,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -143,8 +147,8 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                             'Selisih Harga: $modifierLabel',
                             style: TextStyle(
                               color: variant.priceModifier >= 0
-                                  ? Colors.green
-                                  : Colors.red,
+                                  ? context.appColors.success
+                                  : context.appColors.danger,
                             ),
                           ),
                           if (variant.components.isNotEmpty)
@@ -152,7 +156,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                               '${variant.components.length} komponen',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey[600],
+                                color: context.appColors.muted,
                               ),
                             ),
                         ],
@@ -169,7 +173,7 @@ class _ProductVariantsWidgetState extends State<ProductVariantsWidget> {
                             icon: const Icon(Icons.delete, size: 20),
                             onPressed: () => _deleteVariant(index),
                             tooltip: 'Hapus Varian',
-                            color: Colors.red,
+                            color: context.appColors.danger,
                           ),
                         ],
                       ),

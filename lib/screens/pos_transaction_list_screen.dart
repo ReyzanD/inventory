@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 import '../widgets/transaction_history/transaction_adjustment_actions.dart';
+import '../themes/app_colors.dart';
 
 class PosTransactionListScreen extends StatefulWidget {
   const PosTransactionListScreen({super.key});
@@ -99,10 +100,10 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Transaksi berhasil dibatalkan'),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: const Text('Transaksi berhasil dibatalkan'),
+            backgroundColor: context.appColors.warning,
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -137,11 +138,15 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                  Icon(
+                    Icons.error_outline,
+                    size: 64,
+                    color: context.appColors.danger,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     _error!,
-                    style: TextStyle(color: Colors.red[700]),
+                    style: TextStyle(color: context.appColors.danger),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -240,13 +245,13 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  color: context.appColors.accentSurface,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
                   Icons.receipt_long,
                   size: 19,
-                  color: theme.colorScheme.primary,
+                  color: context.appColors.accent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -260,9 +265,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                         Text(
                           '#$number',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
+                            color: context.appColors.accent,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -312,7 +317,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     Text(
                       transaction.isVoided ? 'VOID' : 'REFUND',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: theme.colorScheme.error,
                       ),
@@ -475,9 +480,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue[50],
+                      color: context.appColors.infoSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue[200]!),
+                      border: Border.all(color: context.appColors.info),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,15 +492,15 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                             Icon(
                               Icons.shopping_cart,
                               size: 18,
-                              color: Colors.blue[700],
+                              color: context.appColors.info,
                             ),
                             const SizedBox(width: 8),
-                            const Text(
+                            Text(
                               'Produk yang Dijual:',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.blue,
+                                color: context.appColors.info,
                               ),
                             ),
                           ],
@@ -561,9 +566,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.orange[50],
+                        color: context.appColors.warningSurface,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.orange[200]!),
+                        border: Border.all(color: context.appColors.warning),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,15 +578,15 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                               Icon(
                                 Icons.inventory_2,
                                 size: 18,
-                                color: Colors.orange[700],
+                                color: context.appColors.warning,
                               ),
                               const SizedBox(width: 8),
-                              const Text(
+                              Text(
                                 'Item Inventory yang Digunakan:',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.orange,
+                                  color: context.appColors.warning,
                                 ),
                               ),
                             ],
@@ -604,7 +609,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                       Icon(
                                         Icons.remove_circle_outline,
                                         size: 18,
-                                        color: Colors.red[700],
+                                        color: context.appColors.danger,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -623,7 +628,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                             Text(
                                               'Digunakan dari inventory',
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: 12,
                                                 color: Theme.of(
                                                   context,
                                                 ).colorScheme.onSurfaceVariant,
@@ -638,7 +643,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.red[700],
+                                          color: context.appColors.danger,
                                         ),
                                       ),
                                     ],
@@ -690,7 +695,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                         icon: const Icon(Icons.undo, size: 18),
                         label: const Text('Hapus Transaksi'),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.red,
+                          foregroundColor: context.appColors.danger,
                         ),
                       ),
                     ],
@@ -725,7 +730,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               fontSize: isTotal ? 18 : 14,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
               color: isTotal
-                  ? theme.colorScheme.primary
+                  ? context.appColors.accent
                   : theme.colorScheme.onSurface,
             ),
           ),

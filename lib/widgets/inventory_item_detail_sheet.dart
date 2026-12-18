@@ -6,6 +6,7 @@ import '../services/cost_history_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
 import 'package:intl/intl.dart';
+import '../themes/app_colors.dart';
 
 class InventoryItemDetailSheet extends StatefulWidget {
   final InventoryItem item;
@@ -78,7 +79,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal memuat riwayat: ${e.toString()}'),
-          backgroundColor: Colors.red,
+          backgroundColor: context.appColors.danger,
         ),
       );
     }
@@ -372,7 +373,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                       value:
                                           '${_calculateTotalAdded().toStringAsFixed(2)} ${widget.item.unit}',
                                       valueAmount: _calculateTotalValueAdded(),
-                                      color: Colors.green,
+                                      color: context.appColors.success,
                                       icon: Icons.add_circle,
                                     ),
                                   ),
@@ -384,7 +385,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                           '${_calculateTotalReduced().toStringAsFixed(2)} ${widget.item.unit}',
                                       valueAmount:
                                           _calculateTotalValueReduced(),
-                                      color: Colors.red,
+                                      color: context.appColors.danger,
                                       icon: Icons.remove_circle,
                                     ),
                                   ),
@@ -397,9 +398,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                   widget.item.quantity *
                                       widget.item.costPerUnit,
                                 ),
-                                color: theme.colorScheme.primary,
-                                background: theme.colorScheme.primary
-                                    .withValues(alpha: 0.1),
+                                color: context.appColors.accent,
+                                background: context.appColors.accentSurface,
                                 icon: Icons.inventory_2_outlined,
                               ),
                               const SizedBox(height: 12),
@@ -410,8 +410,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 value: CurrencyUtils.formatRupiah(
                                   _calculateTotalValueAdded(),
                                 ),
-                                color: Colors.blue[700]!,
-                                background: Colors.blue.withValues(alpha: 0.1),
+                                color: context.appColors.info,
+                                background: context.appColors.infoSurface,
                                 icon: Icons.account_balance_wallet,
                               ),
                             ],
@@ -448,7 +448,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 Icon(
                                   Icons.history,
                                   size: 56,
-                                  color: Colors.grey[400],
+                                  color: context.appColors.muted,
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
@@ -614,7 +614,7 @@ class _StatCard extends StatelessWidget {
           Text(
             CurrencyUtils.formatRupiah(valueAmount),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: isDark ? Colors.grey[400] : Colors.grey[600],
             ),
           ),
@@ -632,15 +632,15 @@ class _UsageItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = summary.isAddition ? Colors.green : Colors.red;
-    final titleColor = isDark ? Colors.grey[100] : Colors.grey[850];
+    final colors = context.appColors;
+    final color = summary.isAddition ? colors.success : colors.danger;
+    final titleColor = colors.onSurface;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey[850] : Colors.grey[50],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
       ),
@@ -700,8 +700,8 @@ class _UsageItem extends StatelessWidget {
               Text(
                 'Total Nilai',
                 style: TextStyle(
-                  fontSize: 11,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  fontSize: 12,
+                  color: colors.muted,
                 ),
               ),
             ],

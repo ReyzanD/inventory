@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/supplier.dart';
 import '../../utils/app_icons.dart';
+import '../../themes/app_colors.dart';
 
 class SupplierCard extends StatelessWidget {
   final Supplier supplier;
@@ -34,8 +35,8 @@ class SupplierCard extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: theme.primaryColor.withValues(alpha: 0.12),
-          child: Icon(AppIcons.supplier, color: theme.primaryColor),
+          backgroundColor: context.appColors.accentSurface,
+          child: Icon(AppIcons.supplier, color: context.appColors.accent),
         ),
         title: Row(
           children: [
@@ -56,7 +57,7 @@ class SupplierCard extends StatelessWidget {
                 ),
                 child: Text(
                   'Nonaktif',
-                  style: TextStyle(fontSize: 10.5, color: muted),
+                  style: TextStyle(fontSize: 12, color: muted),
                 ),
               ),
             ],
@@ -76,7 +77,7 @@ class SupplierCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: Text(
                   '$itemCount item',
-                  style: TextStyle(fontSize: 11.5, color: muted),
+                  style: TextStyle(fontSize: 12, color: muted),
                 ),
               ),
             Icon(AppIcons.arrowRight, size: 18, color: muted),

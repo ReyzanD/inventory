@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../themes/app_theme.dart';
 import 'shell_models.dart';
+import '../../themes/app_colors.dart';
 
 /// Grouped, collapsible left rail for the desktop shell.
 ///
@@ -52,9 +53,7 @@ class AppSidebar extends StatelessWidget {
         color: surface,
         border: Border(
           right: BorderSide(
-            color: theme.colorScheme.primary.withValues(
-              alpha: isDark ? 0.22 : 0.14,
-            ),
+            color: context.appColors.border,
           ),
         ),
       ),
@@ -131,7 +130,6 @@ class AppSidebar extends StatelessWidget {
 
   Widget _buildGroupLabel(BuildContext context, String label) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     if (collapsed) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -146,12 +144,10 @@ class AppSidebar extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: theme.textTheme.labelSmall?.copyWith(
-          fontSize: 10.5,
+          fontSize: 12,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.1,
-          color: theme.colorScheme.primary.withValues(
-            alpha: isDark ? 0.9 : 0.72,
-          ),
+          color: context.appColors.accent,
         ),
       ),
     );
@@ -183,7 +179,7 @@ class AppSidebar extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           hoverColor: selected
               ? Colors.white.withValues(alpha: 0.10)
-              : theme.colorScheme.primary.withValues(alpha: 0.07),
+              : context.appColors.accent.withValues(alpha: 0.07),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
@@ -278,8 +274,8 @@ class AppSidebar extends StatelessWidget {
               child: Text(
                 'v$appVersion',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.72),
-                  fontSize: 11,
+                  color: context.appColors.accent,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),

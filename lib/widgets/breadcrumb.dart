@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../themes/app_colors.dart';
 
 class Breadcrumb extends StatelessWidget {
   final List<BreadcrumbItem> items;
@@ -13,7 +14,7 @@ class Breadcrumb extends StatelessWidget {
       padding: EdgeInsets.all(16),
       child: Row(
         children: [
-          Icon(Icons.home, size: 18, color: Theme.of(context).primaryColor),
+          Icon(Icons.home, size: 18, color: context.appColors.accent),
           SizedBox(width: 8),
           ...List.generate(items.length, (index) {
             final item = items[index];
@@ -25,7 +26,7 @@ class Breadcrumb extends StatelessWidget {
                   item.title,
                   style: TextStyle(
                     color: isLast
-                        ? Theme.of(context).primaryColor
+                        ? context.appColors.accent
                         : Theme.of(context).textTheme.bodyMedium?.color,
                     fontWeight: isLast ? FontWeight.bold : FontWeight.normal,
                   ),

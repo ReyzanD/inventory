@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/currency_utils.dart';
 import '../utils/type_converter.dart';
+import '../themes/app_colors.dart';
 
 enum NotificationType {
   lowStock,
@@ -142,13 +143,13 @@ class InventoryNotification {
   Color getColor(BuildContext context) {
     switch (type) {
       case NotificationType.lowStock:
-        return Colors.red;
+        return context.appColors.danger;
       case NotificationType.expiry:
-        return Colors.orange;
+        return context.appColors.warning;
       case NotificationType.margin:
-        return const Color(0xFFB45309);
+        return context.appColors.warning;
       default:
-        return Theme.of(context).primaryColor;
+        return context.appColors.accent;
     }
   }
 }

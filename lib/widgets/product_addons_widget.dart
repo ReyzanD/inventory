@@ -4,6 +4,7 @@ import '../models/product_addon.dart';
 import '../utils/currency_utils.dart';
 import '../utils/rupiah_input_formatter.dart';
 import 'product_components_widget.dart';
+import '../themes/app_colors.dart';
 
 class ProductAddOnsWidget extends StatefulWidget {
   final List<ProductAddOn> addOns;
@@ -75,7 +76,10 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
               });
               Navigator.pop(context);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.appColors.danger,
+              foregroundColor: readableOn(context.appColors.danger),
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -112,7 +116,7 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
                 child: Text(
                   'Belum ada tambahan. Klik + untuk menambahkan item.',
                   style: TextStyle(
-                    color: Colors.grey[600],
+                    color: context.appColors.muted,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -136,14 +140,16 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
                         children: [
                           Text(
                             'Harga: ${CurrencyUtils.formatRupiah(addOn.price)}',
-                            style: const TextStyle(color: Colors.green),
+                            style: TextStyle(
+                              color: context.appColors.success,
+                            ),
                           ),
                           if (addOn.components.isNotEmpty)
                             Text(
                               '${addOn.components.length} komponen',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey[600],
+                                color: context.appColors.muted,
                               ),
                             ),
                         ],
@@ -160,7 +166,7 @@ class _ProductAddOnsWidgetState extends State<ProductAddOnsWidget> {
                             icon: const Icon(Icons.delete, size: 20),
                             onPressed: () => _deleteAddOn(index),
                             tooltip: 'Hapus Tambahan',
-                            color: Colors.red,
+                            color: context.appColors.danger,
                           ),
                         ],
                       ),

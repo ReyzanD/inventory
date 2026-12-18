@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
+import 'package:inventory/themes/app_colors.dart';
 import 'package:inventory/themes/app_theme.dart';
 import 'package:inventory/widgets/inventory_item_card.dart';
 
@@ -85,14 +86,14 @@ void main() {
     final sellText = tester.widget<Text>(
       find.textContaining('Jual:').first,
     );
-    expect(sellText.style?.color, const Color(0xFF6EE7B7));
+    expect(sellText.style?.color, AppColors.dark.success);
 
     final badge = tester.widget<Container>(
       find.byKey(const Key('inventory-margin-badge')),
     );
     expect(
       (badge.decoration as BoxDecoration).color,
-      const Color(0x2E10B981),
+      AppColors.dark.successSurface,
     );
 
     final badgeText = tester.widget<Text>(
@@ -101,6 +102,6 @@ void main() {
         matching: find.byType(Text),
       ),
     );
-    expect(badgeText.style?.color, const Color(0xFFA7F3D0));
+    expect(badgeText.style?.color, AppColors.dark.success);
   });
 }

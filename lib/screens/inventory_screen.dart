@@ -31,6 +31,7 @@ import '../services/local_database_service.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/waste_log_dialog.dart';
 import '../services/settings_service.dart';
+import '../themes/app_colors.dart';
 
 class InventoryScreen extends StatefulWidget {
   /// Buka layar langsung dalam mode "hanya stok menipis". Dipakai oleh kartu
@@ -481,7 +482,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               },
               child: Text(
                 localizations.delete,
-                style: const TextStyle(color: Colors.red),
+                style: TextStyle(color: context.appColors.danger),
               ),
             ),
           ],
@@ -622,18 +623,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  color: Colors.red.withValues(alpha: 0.1),
+                  color: context.appColors.dangerSurface,
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      Icon(AppIcons.error, color: Colors.red),
+                      Icon(AppIcons.error, color: context.appColors.danger),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           ErrorHandler.getUserFriendlyMessage(
                             provider.inventoryError,
                           ),
-                          style: TextStyle(color: Colors.red),
+                          style: TextStyle(color: context.appColors.danger),
                         ),
                       ),
                       TextButton(
@@ -649,7 +650,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   child: Center(
                     child: Text(
                       localizations.unableToLoadInventory,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: TextStyle(color: context.appColors.muted),
                     ),
                   ),
                 ),
@@ -758,18 +759,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.14),
+                    color: context.appColors.warningSurface,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.amber.withValues(alpha: 0.45),
-                    ),
+                    border: Border.all(color: context.appColors.warning),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         AppIcons.lowStock,
                         size: 18,
-                        color: Colors.amber[800],
+                        color: context.appColors.warning,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -777,10 +776,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           localizations.lowStockFilterActive,
                           style: TextStyle(
                             fontSize: 12,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFFDE68A)
-                                : Colors.amber[900],
+                            color: context.appColors.warning,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -789,9 +785,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         icon: Icon(
                           Icons.close,
                           size: 18,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFFDE68A)
-                              : Colors.amber[800],
+                          color: context.appColors.warning,
                         ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),

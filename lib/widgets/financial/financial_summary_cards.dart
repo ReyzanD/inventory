@@ -306,7 +306,7 @@ class _KpiCard extends StatelessWidget {
                   subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: labelColor),
+                  style: TextStyle(fontSize: 12, color: labelColor),
                 ),
               ],
               if (delta != null) ...[
@@ -340,7 +340,7 @@ class _DeltaChip extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     if (delta.isFlat || delta.isNew) {
-      return Text(delta.label, style: TextStyle(fontSize: 10.5, color: muted));
+      return Text(delta.label, style: TextStyle(fontSize: 12, color: muted));
     }
 
     final isGood = delta.isUp == isGoodWhenUp;
@@ -363,7 +363,7 @@ class _DeltaChip extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
             ),

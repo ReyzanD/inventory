@@ -513,8 +513,6 @@ class _ResponsiveDashboardScreenState
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 52,
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
         title: const Text(
           'BonInv',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

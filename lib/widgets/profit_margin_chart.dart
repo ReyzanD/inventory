@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../models/inventory_item.dart';
 import '../services/analytics_service.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 
 class ProfitMarginChart extends StatelessWidget {
   final List<InventoryItem> items;
@@ -22,7 +23,7 @@ class ProfitMarginChart extends StatelessWidget {
         child: Text(
           localizations?.noProfitMarginDataAvailable ??
               'No profit margin data available',
-          style: TextStyle(fontSize: 14, color: Colors.grey),
+          style: TextStyle(fontSize: 14, color: context.appColors.muted),
         ),
       );
     }
@@ -85,7 +86,7 @@ class ProfitMarginChart extends StatelessWidget {
                           width: 84,
                           child: Text(
                             xAxisLabels[index],
-                            style: const TextStyle(fontSize: 9),
+                            style: const TextStyle(fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -102,7 +103,7 @@ class ProfitMarginChart extends StatelessWidget {
                   getTitlesWidget: (value, meta) {
                     return Text(
                       'Rp${value.toInt()}',
-                      style: TextStyle(fontSize: 10),
+                      style: TextStyle(fontSize: 12),
                     );
                   },
                 ),

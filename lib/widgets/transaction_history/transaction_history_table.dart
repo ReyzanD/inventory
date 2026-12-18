@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/transaction_history_utils.dart';
 import 'transaction_type_badge.dart';
+import '../../themes/app_colors.dart';
 
 /// Desktop stock-history table: one audit event per row, with the affected
 /// item, signed quantity, local timestamp, short reference, and row actions.
@@ -172,13 +173,12 @@ class TransactionHistoryTable extends StatelessWidget {
     required Color borderColor,
   }) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final isSelected = selectedReferences.contains(entry.referenceId);
     final rowColor = isSelected
-        ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.14 : 0.06)
+        ? context.appColors.accentSurface
         : Colors.transparent;
-    final primaryText = isDark ? Colors.white : Colors.black87;
-    final secondaryText = theme.colorScheme.onSurfaceVariant;
+    final primaryText = context.appColors.onSurface;
+    final secondaryText = context.appColors.muted;
 
     String? secondaryLabel;
     if (entry.additionalItemsLabel != null) {
@@ -203,7 +203,7 @@ class TransactionHistoryTable extends StatelessWidget {
             border: Border(
               left: BorderSide(
                 color: isSelected
-                    ? theme.colorScheme.primary
+                    ? context.appColors.accent
                     : Colors.transparent,
                 width: 3,
               ),
@@ -264,7 +264,7 @@ class TransactionHistoryTable extends StatelessWidget {
                         secondaryLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: secondaryText),
+                        style: TextStyle(fontSize: 12, color: secondaryText),
                       ),
                     ],
                   ],

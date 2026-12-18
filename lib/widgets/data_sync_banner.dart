@@ -65,7 +65,7 @@ class DataSyncBanner extends ConsumerWidget {
                   Text(
                     l10n.dataStaleWarning,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

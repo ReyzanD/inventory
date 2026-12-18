@@ -4,6 +4,7 @@ import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
 import 'package:intl/intl.dart';
 import 'receipt_actions.dart';
+import '../../themes/app_colors.dart';
 
 class TransactionReceiptDialog extends StatelessWidget {
   final PosTransaction transaction;
@@ -36,10 +37,14 @@ class TransactionReceiptDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
+                    color: context.appColors.successSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(AppIcons.success, color: Colors.green, size: 28),
+                  child: Icon(
+                    AppIcons.success,
+                    color: context.appColors.success,
+                    size: 28,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -56,7 +61,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         dateFormat.format(transaction.transactionDate),
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 12, color: context.appColors.muted),
                       ),
                     ],
                   ),
@@ -75,7 +80,7 @@ class TransactionReceiptDialog extends StatelessWidget {
               children: [
                 Text(
                   'Transaction ID: ',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: context.appColors.muted),
                 ),
                 Expanded(
                   child: Text(
@@ -96,7 +101,7 @@ class TransactionReceiptDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[800],
+                color: context.appColors.onSurface,
               ),
             ),
             const SizedBox(height: 8),
@@ -126,7 +131,7 @@ class TransactionReceiptDialog extends StatelessWidget {
                                 '${item.quantity}x ${CurrencyUtils.formatRupiah(item.unitPrice)}',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[600],
+                                  color: context.appColors.muted,
                                 ),
                               ),
                             ],
@@ -149,14 +154,15 @@ class TransactionReceiptDialog extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 16),
             // Summary
-            _buildSummaryRow('Subtotal', transaction.subtotal),
+            _buildSummaryRow(context, 'Subtotal', transaction.subtotal),
             if (transaction.tax > 0) ...[
               const SizedBox(height: 8),
-              _buildSummaryRow('Tax', transaction.tax, isSecondary: true),
+              _buildSummaryRow(context, 'Tax', transaction.tax, isSecondary: true),
             ],
             if (transaction.discount > 0) ...[
               const SizedBox(height: 8),
               _buildSummaryRow(
+                context,
                 'Discount',
                 -transaction.discount,
                 isSecondary: true,
@@ -166,16 +172,20 @@ class TransactionReceiptDialog extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(),
             const SizedBox(height: 12),
-            _buildSummaryRow('TOTAL', transaction.total, isTotal: true),
+            _buildSummaryRow(context, 'TOTAL', transaction.total, isTotal: true),
             const SizedBox(height: 16),
             // Payment method
             Row(
               children: [
-                Icon(Icons.payment, size: 16, color: Colors.grey[600]),
+                Icon(
+                  Icons.payment,
+                  size: 16,
+                  color: context.appColors.muted,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Payment: ${paymentMethodNames[transaction.paymentMethod] ?? 'Unknown'}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: context.appColors.muted),
                 ),
               ],
             ),
@@ -198,7 +208,9 @@ class TransactionReceiptDialog extends StatelessWidget {
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.undo, size: 18),
                   label: const Text('Undo Transaction'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.appColors.danger,
+                  ),
                 ),
               ],
             ),
@@ -209,6 +221,7 @@ class TransactionReceiptDialog extends StatelessWidget {
   }
 
   Widget _buildSummaryRow(
+    BuildContext context,
     String label,
     double amount, {
     bool isSecondary = false,
@@ -223,7 +236,9 @@ class TransactionReceiptDialog extends StatelessWidget {
           style: TextStyle(
             fontSize: isTotal ? 16 : 14,
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
-            color: isSecondary ? Colors.grey[600] : Colors.grey[800],
+            color: isSecondary
+                ? context.appColors.muted
+                : context.appColors.onSurface,
           ),
         ),
         Text(
@@ -232,10 +247,10 @@ class TransactionReceiptDialog extends StatelessWidget {
             fontSize: isTotal ? 18 : 14,
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
             color: isDiscount
-                ? Colors.red[600]
+                ? context.appColors.danger
                 : isTotal
-                ? Colors.green[700]
-                : Colors.grey[800],
+                ? context.appColors.accent
+                : context.appColors.onSurface,
           ),
         ),
       ],

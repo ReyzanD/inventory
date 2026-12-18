@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/inventory_provider.dart';
 import '../services/inventory_cost_service.dart';
 import '../utils/currency_utils.dart';
+import '../themes/app_colors.dart';
 
 class InventoryCostTrackingScreen extends StatefulWidget {
   const InventoryCostTrackingScreen({super.key});
@@ -93,7 +94,7 @@ class _InventoryCostTrackingScreenState
                   children: [
                     Expanded(
                       child: Card(
-                        color: Colors.blue[50],
+                        color: context.appColors.infoSurface,
                         child: Padding(
                           padding: EdgeInsets.all(16),
                           child: Column(
@@ -102,7 +103,7 @@ class _InventoryCostTrackingScreenState
                                 'Total Cost',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[600],
+                                  color: context.appColors.muted,
                                 ),
                               ),
                               SizedBox(height: 8),
@@ -111,7 +112,7 @@ class _InventoryCostTrackingScreenState
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue[700],
+                                  color: context.appColors.info,
                                 ),
                               ),
                             ],
@@ -122,7 +123,7 @@ class _InventoryCostTrackingScreenState
                     SizedBox(width: 16),
                     Expanded(
                       child: Card(
-                        color: Colors.green[50],
+                        color: context.appColors.successSurface,
                         child: Padding(
                           padding: EdgeInsets.all(16),
                           child: Column(
@@ -131,7 +132,7 @@ class _InventoryCostTrackingScreenState
                                 'Average',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[600],
+                                  color: context.appColors.muted,
                                 ),
                               ),
                               SizedBox(height: 8),
@@ -140,7 +141,7 @@ class _InventoryCostTrackingScreenState
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.green[700],
+                                  color: context.appColors.success,
                                 ),
                               ),
                             ],
@@ -162,14 +163,14 @@ class _InventoryCostTrackingScreenState
                             Icon(
                               Icons.inventory_2_outlined,
                               size: 64,
-                              color: Colors.grey,
+                              color: context.appColors.muted,
                             ),
                             SizedBox(height: 16),
                             Text(
                               'No data available',
                               style: TextStyle(
                                 fontSize: 16,
-                                color: Colors.grey,
+                                color: context.appColors.muted,
                               ),
                             ),
                           ],
@@ -184,10 +185,10 @@ class _InventoryCostTrackingScreenState
                             margin: EdgeInsets.only(bottom: 8),
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: Colors.blue[100],
+                                backgroundColor: context.appColors.accentSurface,
                                 child: Icon(
                                   Icons.inventory_2,
-                                  color: Colors.blue,
+                                  color: context.appColors.accent,
                                 ),
                               ),
                               title: Text(entry.key),
@@ -197,7 +198,7 @@ class _InventoryCostTrackingScreenState
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue[700],
+                                  color: context.appColors.info,
                                 ),
                               ),
                             ),

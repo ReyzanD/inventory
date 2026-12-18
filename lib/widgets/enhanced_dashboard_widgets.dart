@@ -157,7 +157,7 @@ class EnhancedInventoryLevelsChart extends StatelessWidget {
                           width: 84,
                           child: Text(
                             xAxisLabels[index],
-                            style: const TextStyle(fontSize: 10),
+                            style: const TextStyle(fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -238,7 +238,7 @@ class EnhancedLowStockList extends StatelessWidget {
             ),
             subtitle: Text(
               '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
-              style: TextStyle(fontSize: 10),
+              style: TextStyle(fontSize: 12),
             ),
             trailing: Text(
               '< ${CurrencyUtils.formatQuantity(item.lowStockThreshold)} '
@@ -246,7 +246,7 @@ class EnhancedLowStockList extends StatelessWidget {
               style: TextStyle(
                 color: Colors.red,
                 fontWeight: FontWeight.bold,
-                fontSize: 10,
+                fontSize: 12,
               ),
             ),
           );

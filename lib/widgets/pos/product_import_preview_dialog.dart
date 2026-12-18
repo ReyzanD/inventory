@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
+import '../../themes/app_colors.dart';
 
 class ProductImportPreviewDialog extends StatelessWidget {
   final List<Product> products;
@@ -34,14 +35,12 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: context.appColors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     Icons.upload_file,
-                    color: Theme.of(context).primaryColor,
+                    color: context.appColors.accent,
                     size: 28,
                   ),
                 ),
@@ -60,7 +59,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${products.length} product(s) ready to import',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 14, color: context.appColors.muted),
                       ),
                     ],
                   ),
@@ -72,7 +71,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -83,7 +82,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey[800],
+                      color: context.appColors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -91,6 +90,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _buildSummaryItem(
+                          context,
                           'Total Products',
                           '${products.length}',
                           Icons.inventory_2,
@@ -98,6 +98,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       ),
                       Expanded(
                         child: _buildSummaryItem(
+                          context,
                           'Categories',
                           '${categories.length}',
                           Icons.category,
@@ -116,7 +117,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey[700],
+                  color: context.appColors.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
@@ -127,9 +128,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                   final count = categoryCounts[category] ?? 0;
                   return Chip(
                     label: Text('$category ($count)'),
-                    backgroundColor: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    backgroundColor: context.appColors.accentSurface,
                   );
                 }).toList(),
               ),
@@ -139,7 +138,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
             Flexible(
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey[300]!),
+                  border: Border.all(color: context.appColors.border),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: ListView.builder(
@@ -150,13 +149,11 @@ class ProductImportPreviewDialog extends StatelessWidget {
                     return ListTile(
                       dense: true,
                       leading: CircleAvatar(
-                        backgroundColor: Theme.of(
-                          context,
-                        ).primaryColor.withValues(alpha: 0.1),
+                        backgroundColor: context.appColors.accentSurface,
                         child: Icon(
                           Icons.shopping_bag,
                           size: 20,
-                          color: Theme.of(context).primaryColor,
+                          color: context.appColors.accent,
                         ),
                       ),
                       title: Text(
@@ -165,14 +162,14 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       ),
                       subtitle: Text(
                         product.category,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: TextStyle(fontSize: 12, color: context.appColors.muted),
                       ),
                       trailing: Text(
                         CurrencyUtils.formatRupiah(product.sellingPrice),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Theme.of(context).primaryColor,
+                          color: context.appColors.accent,
                         ),
                       ),
                     );
@@ -187,7 +184,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                   '... and ${products.length - 10} more products',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: context.appColors.muted,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -204,10 +201,6 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 const SizedBox(width: 12),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
                   child: const Text('Import'),
                 ),
               ],
@@ -218,24 +211,29 @@ class ProductImportPreviewDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryItem(String label, String value, IconData icon) {
+  Widget _buildSummaryItem(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+  ) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: Colors.grey[600]),
+        Icon(icon, size: 20, color: context.appColors.muted),
         const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 12, color: context.appColors.muted),
             ),
             Text(
               value,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[800],
+                color: context.appColors.onSurface,
               ),
             ),
           ],

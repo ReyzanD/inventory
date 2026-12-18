@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:toastification/toastification.dart';
+import '../themes/app_theme.dart';
+import '../themes/app_colors.dart';
 
 /// Utility class for handling and displaying errors in a user-friendly way
 class ErrorHandler {
@@ -185,12 +187,12 @@ class ErrorHandler {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.error_outline, color: Colors.red),
+            Icon(Icons.error_outline, color: context.appColors.danger),
             SizedBox(width: 8),
             Expanded(
               child: Text(
                 title ?? 'Error',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: context.appColors.danger),
               ),
             ),
           ],
@@ -204,8 +206,8 @@ class ErrorHandler {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: context.appColors.danger,
+              foregroundColor: readableOn(context.appColors.danger),
             ),
             child: Text(retryText),
           ),
@@ -238,7 +240,11 @@ class ErrorHandler {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: confirmColor ?? Theme.of(context).primaryColor,
+              backgroundColor:
+                  confirmColor ??
+                  (Theme.of(context).brightness == Brightness.dark
+                      ? InventoryTheme.primaryGreenDarkMode
+                      : InventoryTheme.primaryGreen),
               foregroundColor: Colors.white,
             ),
             child: Text(confirmText),

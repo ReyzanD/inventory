@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/product_variant.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
+import '../../themes/app_colors.dart';
 
 class ProductVariantDialog extends StatelessWidget {
   final List<ProductVariant> variants;
@@ -44,14 +45,12 @@ class ProductVariantDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.1),
+                    color: context.appColors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     AppIcons.info,
-                    color: Theme.of(context).primaryColor,
+                    color: context.appColors.accent,
                     size: 28,
                   ),
                 ),
@@ -85,9 +84,7 @@ class ProductVariantDialog extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final variant = variants[index];
                         final isSelected = variant.id == selectedVariantId;
-                        final selectedColor = isDark
-                            ? const Color(0xFF34D399)
-                            : Theme.of(context).primaryColor;
+                        final selectedColor = context.appColors.accent;
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -164,8 +161,8 @@ class ProductVariantDialog extends StatelessWidget {
                                             style: TextStyle(
                                               fontSize: 14,
                                               color: variant.priceModifier >= 0
-                                                  ? Colors.green
-                                                  : Colors.red,
+                                                  ? context.appColors.success
+                                                  : context.appColors.danger,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),

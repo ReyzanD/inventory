@@ -15,6 +15,7 @@ import '../utils/validation_utils.dart';
 import '../widgets/financial/expenses_category_chart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
+import '../themes/app_colors.dart';
 
 class AddEditExpenseScreen extends StatefulWidget {
   final Expense? expense;
@@ -176,7 +177,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                   : (AppLocalizations.of(context)?.expenseAdded ??
                         'Pengeluaran berhasil ditambahkan'),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: context.appColors.success,
           ),
         );
       }
@@ -329,7 +330,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 onTap: _selectDate,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: Colors.grey[300]!),
+                  side: BorderSide(color: context.appColors.border),
                 ),
               ),
               const SizedBox(height: 16),
@@ -357,7 +358,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: Colors.grey[300]!),
+                    side: BorderSide(color: context.appColors.border),
                   ),
                   leading: Icon(
                     _receiptPath == null

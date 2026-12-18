@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../themes/app_colors.dart';
 
 class AsyncStateBuilder<T> extends StatelessWidget {
   final Future<T> future;
@@ -38,11 +39,15 @@ class AsyncStateBuilder<T> extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: context.appColors.danger,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Error: ${snapshot.error}',
-                  style: const TextStyle(color: Colors.red),
+                  style: TextStyle(color: context.appColors.danger),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -55,13 +60,20 @@ class AsyncStateBuilder<T> extends StatelessWidget {
           if (empty != null) {
             return empty!(context);
           }
-          return const Center(
+          return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+                Icon(
+                  Icons.inbox_outlined,
+                  size: 64,
+                  color: context.appColors.muted,
+                ),
                 SizedBox(height: 16),
-                Text('No data available', style: TextStyle(color: Colors.grey)),
+                Text(
+                  'No data available',
+                  style: TextStyle(color: context.appColors.muted),
+                ),
               ],
             ),
           );

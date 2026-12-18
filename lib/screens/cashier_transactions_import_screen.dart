@@ -17,6 +17,7 @@ import '../utils/shift_reconciliation.dart';
 import '../widgets/financial/revenue_payment_chart.dart';
 import 'pos_transaction_import_preview_screen.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Pemilik: impor file shift yang dikirim kasir saat tutup toko.
 class CashierTransactionsImportScreen extends StatefulWidget {
@@ -389,7 +390,7 @@ class _CashierTransactionsImportScreenState
                     children: [
                       Icon(
                         Icons.file_download_outlined,
-                        color: Theme.of(context).primaryColor,
+                        color: context.appColors.accent,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -434,7 +435,7 @@ class _CashierTransactionsImportScreenState
           if (_lastResult != null) ...[
             const SizedBox(height: 16),
             Card(
-              color: Colors.green.withValues(alpha: 0.08),
+              color: context.appColors.successSurface,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(

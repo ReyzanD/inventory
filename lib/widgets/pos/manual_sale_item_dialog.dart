@@ -5,6 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
+import '../../themes/app_colors.dart';
 
 /// Isian item penjualan yang ditambahkan kasir langsung di POS.
 ///
@@ -361,7 +362,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         key: const Key('manual-sale-subtotal-preview'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
+                          color: context.appColors.accent,
                         ),
                       ),
                     ],

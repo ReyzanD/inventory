@@ -7,6 +7,7 @@ import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/screens/inventory_screen.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
+import 'package:inventory/themes/app_colors.dart';
 import 'package:inventory/themes/app_theme.dart';
 import 'package:inventory/widgets/inventory/inventory_filter_toolbar.dart';
 import 'package:inventory/widgets/inventory/inventory_status_badge.dart';
@@ -210,7 +211,7 @@ void main() {
 
       // Dark mode WCAG AA selling price color
       final sellText = tester.widget<Text>(find.textContaining('Jual:').first);
-      expect(sellText.style?.color, const Color(0xFF6EE7B7));
+      expect(sellText.style?.color, AppColors.dark.success);
 
       // Inline quick action buttons (3 per row * 3 rows = 9 IconButtons)
       expect(find.byTooltip('Tambah Stok'), findsNWidgets(3));

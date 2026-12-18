@@ -4,6 +4,7 @@ import '../../services/profit_target_service.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/profit_target.dart';
 import '../notification_badge.dart';
+import '../../themes/app_colors.dart';
 
 /// Persistent top bar of the desktop shell: global search, notifications and
 /// the current store/role context.
@@ -50,9 +51,7 @@ class AppTopBar extends StatelessWidget {
         color: surface,
         border: Border(
           bottom: BorderSide(
-            color: theme.colorScheme.primary.withValues(
-              alpha: isDark ? 0.22 : 0.12,
-            ),
+            color: context.appColors.border,
           ),
         ),
       ),
@@ -97,7 +96,7 @@ class AppTopBar extends StatelessWidget {
     final progress = targetProgress!;
     final ratio = (progress.profit / progress.target).clamp(0.0, 1.0);
     final reached = progress.profit >= progress.target;
-    final accent = isDark ? const Color(0xFF6EE7B7) : theme.colorScheme.primary;
+    final accent = context.appColors.accent;
 
     final details =
         'Target keuntungan ${profitTargetRangeLabel(progress.period)}: '
@@ -165,7 +164,7 @@ class AppTopBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final fill = isDark
         ? const Color(0xFF1C2A27)
-        : theme.colorScheme.primary.withValues(alpha: 0.055);
+        : context.appColors.accent.withValues(alpha: 0.055);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
@@ -221,7 +220,7 @@ class AppTopBar extends StatelessWidget {
                   child: Text(
                     'Ctrl K',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -239,7 +238,7 @@ class AppTopBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final accent = isCashier
         ? (isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB))
-        : (isDark ? const Color(0xFF34D399) : theme.colorScheme.primary);
+        : context.appColors.accent;
 
     final block = Row(
       mainAxisSize: MainAxisSize.min,
@@ -278,7 +277,7 @@ class AppTopBar extends StatelessWidget {
                   Text(
                     roleLabel,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: accent,
                       letterSpacing: 0.2,

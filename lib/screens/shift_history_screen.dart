@@ -11,6 +11,7 @@ import '../utils/error_handler.dart';
 import '../widgets/financial/revenue_payment_chart.dart'
     show paymentMethodLabel;
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Daftar rekap shift yang sudah ditutup, lengkap dengan selisih kas.
 ///
@@ -137,7 +138,7 @@ class _ShiftHistoryScreenState extends State<ShiftHistoryScreen> {
                 context,
                 '${_reports.length}',
                 'Shift ditutup',
-                theme.colorScheme.primary,
+                context.appColors.accent,
               ),
             ),
             Expanded(
@@ -192,7 +193,7 @@ class _ShiftHistoryScreenState extends State<ShiftHistoryScreen> {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -253,7 +254,7 @@ class _ShiftReportCard extends StatelessWidget {
           '${dateFormat.format(report.closedAt)} · '
           '${report.transactionCount} transaksi',
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
@@ -264,7 +265,7 @@ class _ShiftReportCard extends StatelessWidget {
             Text(
               varianceLabel,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: varianceColor,
               ),

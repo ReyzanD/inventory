@@ -3,6 +3,7 @@ import '../widgets/currency_widgets.dart';
 import '../utils/currency_utils.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
+import '../themes/app_colors.dart';
 
 class ProductCard extends StatelessWidget {
   final String name;
@@ -71,7 +72,7 @@ class ProductCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).primaryColor,
+                color: context.appColors.accent,
               ),
             ),
           ],
@@ -129,8 +130,8 @@ class ProductCard extends StatelessWidget {
                         icon: Icon(AppIcons.edit, size: 16),
                         label: Text(localizations?.edit ?? 'Edit'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber,
-                          foregroundColor: Colors.black,
+                          backgroundColor: context.appColors.warning,
+                          foregroundColor: readableOn(context.appColors.warning),
                         ),
                       ),
                     ),
@@ -141,8 +142,8 @@ class ProductCard extends StatelessWidget {
                         icon: Icon(AppIcons.delete, size: 16),
                         label: Text(localizations?.delete ?? 'Delete'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.appColors.danger,
+                          foregroundColor: readableOn(context.appColors.danger),
                         ),
                       ),
                     ),

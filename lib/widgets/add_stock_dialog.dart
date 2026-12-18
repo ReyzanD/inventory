@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 
 class AddStockDialog extends StatefulWidget {
   final String itemName;
@@ -36,7 +37,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.add_circle, color: Colors.green),
+          Icon(Icons.add_circle, color: context.appColors.success),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -111,7 +112,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Colors.green[700],
+                  color: context.appColors.success,
                 ),
               ),
               SizedBox(height: 16),
@@ -151,8 +152,8 @@ class _AddStockDialogState extends State<AddStockDialog> {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green,
-            foregroundColor: Colors.white,
+            backgroundColor: context.appColors.success,
+            foregroundColor: readableOn(context.appColors.success),
           ),
           child: Text(localizations?.add ?? 'Tambah'),
         ),

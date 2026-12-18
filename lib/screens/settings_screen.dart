@@ -15,6 +15,7 @@ import '../widgets/settings/other_settings_section.dart';
 import '../widgets/settings/receipt_settings_section.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   /// Saat true, halaman langsung bergulir ke bagian Target Keuntungan.
@@ -114,7 +115,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)!.resetSuccessfully),
-            backgroundColor: Colors.green,
+            backgroundColor: context.appColors.success,
           ),
         );
       }

@@ -13,6 +13,7 @@ import 'add_edit_expense_screen.dart';
 import '../widgets/financial/expenses_category_chart.dart';
 import '../widgets/shell/shell_models.dart';
 import 'package:intl/intl.dart';
+import '../themes/app_colors.dart';
 
 class ExpenseManagementScreen extends StatefulWidget {
   const ExpenseManagementScreen({super.key});
@@ -208,7 +209,10 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.appColors.danger,
+              foregroundColor: readableOn(context.appColors.danger),
+            ),
             child: Text(AppLocalizations.of(context)?.delete ?? 'Hapus'),
           ),
         ],
@@ -228,7 +232,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                 AppLocalizations.of(context)?.expenseDeleted ??
                     'Pengeluaran berhasil dihapus',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: context.appColors.success,
             ),
           );
         }
@@ -302,7 +306,6 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     // Teks sekunder harus memakai warna skema, bukan abu-abu tetap: abu-abu
     // gelap menghilang di atas kartu gelap tema malam.
     final secondaryText = theme.colorScheme.onSurfaceVariant;
@@ -337,9 +340,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                     margin: const EdgeInsets.all(16),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF1D3330)
-                          : theme.primaryColor.withValues(alpha: 0.1),
+                      color: context.appColors.accentSurface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -357,11 +358,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            // Hijau tua menghilang di tema malam; pakai nada
-                            // terang yang sama dengan tabel produk.
-                            color: isDark
-                                ? const Color(0xFF6EE7B7)
-                                : theme.primaryColor,
+                            color: context.appColors.accent,
                           ),
                         ),
                         if (_startDate != null ||
@@ -565,7 +562,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                                               .toString(),
                                                         ) ??
                                                         'Berulang tiap ${expense.recurringIntervalDays} hari',
-                                                color: theme.primaryColor,
+                                                color: context.appColors.accent,
                                               ),
                                             if (expense.recurringSourceId !=
                                                 null)
@@ -582,7 +579,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                                 label:
                                                     l10n?.receiptLabel ??
                                                     'Struk',
-                                                color: theme.primaryColor,
+                                                color: context.appColors.accent,
                                                 onTap: () =>
                                                     _showReceipt(expense),
                                               ),
@@ -606,9 +603,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.bold,
-                                            color: isDark
-                                                ? const Color(0xFFFCA5A5)
-                                                : Colors.red,
+                                            color: context.appColors.danger,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -632,9 +627,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                             icon: Icon(
                                               AppIcons.delete,
                                               size: 16,
-                                              color: isDark
-                                                  ? const Color(0xFFFCA5A5)
-                                                  : Colors.red,
+                                              color: context.appColors.danger,
                                             ),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(
@@ -686,7 +679,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -727,11 +720,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           Builder(
             builder: (context) {
               final isDark = Theme.of(context).brightness == Brightness.dark;
-              final selectedColor = isDark
-                  ? Color(
-                      0xFF34D399,
-                    ) // Emerald-400 - lighter green for dark theme
-                  : Theme.of(context).primaryColor;
+              final selectedColor = context.appColors.accent;
 
               return Wrap(
                 spacing: 8,

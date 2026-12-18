@@ -13,6 +13,7 @@ import '../services/stock_adjustment_service.dart';
 import '../services/store_handoff_service.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 /// Pemilik: bagikan katalog produk + stok ke perangkat kasir.
 /// Kasir: terima dan simpan katalog tersebut di perangkatnya.
@@ -169,7 +170,7 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
                     children: [
                       Icon(
                         Icons.storefront,
-                        color: Theme.of(context).primaryColor,
+                        color: context.appColors.accent,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -262,7 +263,7 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
+                          color: context.appColors.successSurface,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -313,7 +314,7 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
   ) {
     return Column(
       children: [
-        Icon(icon, color: Theme.of(context).primaryColor),
+        Icon(icon, color: context.appColors.accent),
         const SizedBox(height: 4),
         Text(
           value,

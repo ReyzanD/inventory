@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/pos_transaction.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import '../../themes/app_colors.dart';
 
 class TransactionItemEditor extends StatelessWidget {
   final PosTransactionItem item;
@@ -23,7 +24,7 @@ class TransactionItemEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      color: Colors.grey[100],
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: ListTile(
         title: Text(
           item.productName,
@@ -51,12 +52,12 @@ class TransactionItemEditor extends StatelessWidget {
               tooltip: 'Edit Quantity',
             ),
             IconButton(
-              icon: Icon(AppIcons.swap, color: Colors.blue),
+              icon: Icon(AppIcons.swap, color: context.appColors.info),
               onPressed: () => onSelectProduct(itemIndex, item),
               tooltip: 'Change Product',
             ),
             IconButton(
-              icon: Icon(AppIcons.delete, color: Colors.red),
+              icon: Icon(AppIcons.delete, color: context.appColors.danger),
               onPressed: () => onRemoveItem(itemIndex),
               tooltip: 'Remove Item',
             ),

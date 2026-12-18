@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/owner_pin_service.dart';
+import '../../themes/app_colors.dart';
 
 /// Meminta PIN pemilik sebelum transaksi dihapus.
 ///
@@ -497,7 +498,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                color: context.appColors.accentSurface,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -506,7 +507,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
                   Icon(
                     Icons.info_outline,
                     size: 16,
-                    color: theme.colorScheme.primary,
+                    color: context.appColors.accent,
                   ),
                   const SizedBox(width: 8),
                   Expanded(

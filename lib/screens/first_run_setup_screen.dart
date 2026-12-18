@@ -8,6 +8,7 @@ import '../services/owner_pin_service.dart';
 import '../themes/app_theme.dart';
 import '../widgets/security/owner_pin_dialog.dart';
 import 'main_dashboard_screen.dart';
+import '../themes/app_colors.dart';
 
 /// Wizard awal: peran perangkat, nama toko, nama kasir, dan PIN opsional.
 ///
@@ -315,12 +316,12 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: selected
-                ? theme.colorScheme.primary
+                ? context.appColors.accent
                 : theme.colorScheme.outlineVariant,
             width: selected ? 2 : 1,
           ),
           color: selected
-              ? theme.colorScheme.primary.withValues(alpha: 0.06)
+              ? context.appColors.accentSurface
               : null,
         ),
         child: Row(
@@ -354,7 +355,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                   : Icons.radio_button_unchecked,
               size: 18,
               color: selected
-                  ? theme.colorScheme.primary
+                  ? context.appColors.accent
                   : theme.colorScheme.outline,
             ),
           ],

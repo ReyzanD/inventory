@@ -26,6 +26,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'dart:convert';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({super.key});
@@ -177,18 +178,18 @@ class _ProductScreenState extends State<ProductScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  color: Colors.red.withValues(alpha: 0.1),
+                  color: context.appColors.dangerSurface,
                   padding: EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      Icon(Icons.error, color: Colors.red),
+                      Icon(Icons.error, color: context.appColors.danger),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           ErrorHandler.getUserFriendlyMessage(
                             provider.productsError,
                           ),
-                          style: TextStyle(color: Colors.red),
+                          style: TextStyle(color: context.appColors.danger),
                         ),
                       ),
                       TextButton(
@@ -204,7 +205,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   child: Center(
                     child: Text(
                       localizations.unableToLoadProducts,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: TextStyle(color: context.appColors.muted),
                     ),
                   ),
                 ),
@@ -618,9 +619,9 @@ class _ProductScreenState extends State<ProductScreen> {
 
       if (products.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tidak ada produk untuk diekspor'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: const Text('Tidak ada produk untuk diekspor'),
+            backgroundColor: context.appColors.warning,
           ),
         );
         return;
@@ -727,7 +728,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('File disimpan di: ${savedUri.path}'),
-                backgroundColor: Colors.green,
+                backgroundColor: context.appColors.success,
               ),
             );
           }
@@ -749,7 +750,7 @@ class _ProductScreenState extends State<ProductScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Berhasil mengekspor ${products.length} produk'),
-              backgroundColor: Colors.green,
+              backgroundColor: context.appColors.success,
             ),
           );
         }

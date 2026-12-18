@@ -6,6 +6,7 @@ import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/unit_converter.dart';
 import '../inventory/inventory_status_badge.dart';
+import '../../themes/app_colors.dart';
 
 /// Structured, expandable desktop table for products with recipe breakdown,
 /// missing-recipe action cues, and sanitized margin formatting.
@@ -215,7 +216,7 @@ class _ProductTableViewState extends State<ProductTableView> {
                           Text(
                             product.description,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: secondaryText,
                             ),
                             maxLines: 1,
@@ -247,7 +248,7 @@ class _ProductTableViewState extends State<ProductTableView> {
                         child: Text(
                           inventoryCategoryLabel(product.category),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: isDark ? Colors.white70 : Colors.grey[700],
                             fontWeight: FontWeight.w500,
                           ),
@@ -389,18 +390,14 @@ class _ProductTableViewState extends State<ProductTableView> {
                       _RowActionIcon(
                         icon: AppIcons.edit,
                         tooltip: 'Edit',
-                        color: isDark
-                            ? Colors.lightBlue[300]!
-                            : Colors.blue[700]!,
+                        color: context.appColors.info,
                         onPressed: () => widget.onEdit(product),
                       ),
                       const SizedBox(width: 2),
                       _RowActionIcon(
                         icon: Icons.archive_outlined,
                         tooltip: 'Arsipkan',
-                        color: isDark
-                            ? Colors.amber[300]!
-                            : Colors.orange[700]!,
+                        color: context.appColors.warning,
                         onPressed: () => widget.onArchive(product),
                       ),
                     ],
@@ -488,16 +485,17 @@ class _ProductTableViewState extends State<ProductTableView> {
     }
 
     final isPositive = profit >= 0;
+    final colors = context.appColors;
     final pillBg = isLowCogsWarning
-        ? (isDark ? const Color(0x33F59E0B) : const Color(0xFFFEF3C7))
+        ? colors.warningSurface
         : isPositive
-        ? (isDark ? const Color(0x2E10B981) : Colors.green[50]!)
-        : (isDark ? const Color(0x33EF4444) : Colors.red[50]!);
+        ? colors.successSurface
+        : colors.dangerSurface;
     final pillFg = isLowCogsWarning
-        ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
+        ? colors.warning
         : isPositive
-        ? (isDark ? const Color(0xFFA7F3D0) : Colors.green[700]!)
-        : (isDark ? const Color(0xFFFCA5A5) : Colors.red[700]!);
+        ? colors.success
+        : colors.danger;
 
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -515,7 +513,7 @@ class _ProductTableViewState extends State<ProductTableView> {
           Text(
             pctLabel,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: pillFg,
             ),
@@ -534,8 +532,8 @@ class _ProductTableViewState extends State<ProductTableView> {
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: isPositive
-                  ? (isDark ? const Color(0xFF6EE7B7) : Colors.green[700]!)
-                  : (isDark ? const Color(0xFFFCA5A5) : Colors.red[700]!),
+                  ? context.appColors.success
+                  : context.appColors.danger,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -581,7 +579,7 @@ class _ProductTableViewState extends State<ProductTableView> {
                 Icon(
                   Icons.warning_amber_rounded,
                   size: 18,
-                  color: isDark ? const Color(0xFFFDE68A) : Colors.amber[800],
+                  color: context.appColors.warning,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -635,12 +633,8 @@ class _ProductTableViewState extends State<ProductTableView> {
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: unitProfit >= 0
-                            ? (isDark
-                                  ? const Color(0xFF6EE7B7)
-                                  : Colors.green[700]!)
-                            : (isDark
-                                  ? const Color(0xFFFCA5A5)
-                                  : Colors.red[700]!),
+                            ? context.appColors.success
+                            : context.appColors.danger,
                       ),
                     ),
                     if (hasMargin)
@@ -755,7 +749,7 @@ class _TargetWarningBadge extends StatelessWidget {
               child: Text(
                 'Tak capai target',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: fg,
                 ),
@@ -790,7 +784,7 @@ class _MissingRecipeBadge extends StatelessWidget {
       ),
       child: Text(
         'Belum ada resep',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

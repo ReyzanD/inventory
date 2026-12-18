@@ -3048,4 +3048,61 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportVoided => 'Void';
+
+  @override
+  String get posFavoritesRecent => 'Favorit / Terbaru';
+
+  @override
+  String get posSearchShortcutHint => 'Tekan Ctrl+K untuk mencari';
+
+  @override
+  String get posDecreaseQty => 'Kurangi jumlah';
+
+  @override
+  String get posIncreaseQty => 'Tambah jumlah';
+
+  @override
+  String get posAddTaxDiscount => 'Tambah diskon / pajak';
+
+  @override
+  String get posEditTaxDiscount => 'Ubah diskon / pajak';
+
+  @override
+  String get posCashReceived => 'Uang diterima';
+
+  @override
+  String get posChange => 'Kembalian';
+
+  @override
+  String get posShortfall => 'Kurang';
+
+  @override
+  String get posExactAmount => 'Uang pas';
+
+  @override
+  String get posConfirmPayment => 'Konfirmasi Pembayaran';
+
+  @override
+  String get posNonCashHint =>
+      'Nomor referensi dapat diisi setelah konfirmasi.';
+
+  @override
+  String posItemRemoved(Object name) {
+    return '$name dihapus dari keranjang';
+  }
+
+  @override
+  String get posActionManualSale => 'Jual Manual';
+
+  @override
+  String get posActionExpense => 'Pengeluaran';
+
+  @override
+  String get posActionHistory => 'Riwayat';
+
+  @override
+  String get posActionImport => 'Impor';
+
+  @override
+  String get posActionExport => 'Ekspor';
 }

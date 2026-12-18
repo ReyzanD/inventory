@@ -1,17 +1,27 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pos_product_provider.dart';
+import '../../models/app_settings.dart';
 import '../../models/product.dart';
 import '../../utils/app_icons.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/settings_service.dart';
 import 'pos_product_card.dart';
+import 'product_avatar.dart';
 import '../../themes/app_colors.dart';
+import '../../utils/currency_utils.dart';
 
 class POSProductGrid extends StatefulWidget {
   final Function(Product) onProductTap;
+  final FocusNode? searchFocusNode;
 
-  const POSProductGrid({super.key, required this.onProductTap});
+  const POSProductGrid({
+    super.key,
+    required this.onProductTap,
+    this.searchFocusNode,
+  });
 
   @override
   State<POSProductGrid> createState() => _POSProductGridState();
@@ -19,14 +29,22 @@ class POSProductGrid extends StatefulWidget {
 
 class _POSProductGridState extends State<POSProductGrid> {
   final TextEditingController _searchController = TextEditingController();
+  late final FocusNode _searchFocusNode;
+  late final bool _ownsFocusNode;
   String _searchQuery = '';
   String? _selectedCategory;
   Set<String> _favoriteIds = {};
+  AppSettings? _settings;
   bool _favoritesOnly = false;
+
+  bool get _isDesktop =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
   @override
   void initState() {
     super.initState();
+    _searchFocusNode = widget.searchFocusNode ?? FocusNode();
+    _ownsFocusNode = widget.searchFocusNode == null;
     _loadFavorites();
   }
 
@@ -34,6 +52,7 @@ class _POSProductGridState extends State<POSProductGrid> {
     final settings = await SettingsService().loadSettings();
     if (!mounted) return;
     setState(() {
+      _settings = settings;
       _favoriteIds = settings.favoriteProductIds
           .split(',')
           .map((id) => id.trim())
@@ -42,9 +61,29 @@ class _POSProductGridState extends State<POSProductGrid> {
     });
   }
 
+  Future<void> _toggleFavorite(Product product) async {
+    final settings = _settings ?? await SettingsService().loadSettings();
+    final updated = Set<String>.from(_favoriteIds);
+    if (!updated.add(product.id)) {
+      updated.remove(product.id);
+    }
+    final updatedSettings = settings.copyWith(
+      favoriteProductIds: updated.join(','),
+    );
+    await SettingsService().saveSettings(updatedSettings);
+    if (!mounted) return;
+    setState(() {
+      _settings = updatedSettings;
+      _favoriteIds = updated;
+    });
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
+    if (_ownsFocusNode) {
+      _searchFocusNode.dispose();
+    }
     super.dispose();
   }
 
@@ -52,36 +91,24 @@ class _POSProductGridState extends State<POSProductGrid> {
   Widget build(BuildContext context) {
     return Consumer<PosProductProvider>(
       builder: (context, posProvider, child) {
-        // Debug: Log provider state
-        debugPrint(
-          'POSProductGrid: isLoading=${posProvider.isLoading}, productCount=${posProvider.importedProducts.length}',
-        );
-
-        // Show loading state
         if (posProvider.isLoading) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
                 Text(
                   AppLocalizations.of(context)?.loadingProducts ??
                       'Loading products...',
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white70
-                        : Colors.grey[600],
-                  ),
+                  style: TextStyle(color: context.appColors.muted),
                 ),
               ],
             ),
           );
         }
 
-        // Show empty state if no products imported
         if (posProvider.importedProducts.isEmpty) {
-          debugPrint('POSProductGrid: No products found, showing empty state');
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -94,8 +121,6 @@ class _POSProductGridState extends State<POSProductGrid> {
                 const SizedBox(height: 16),
                 Builder(
                   builder: (context) {
-                    final isDark =
-                        Theme.of(context).brightness == Brightness.dark;
                     final localizations = AppLocalizations.of(context);
                     return Column(
                       children: [
@@ -105,7 +130,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white70 : Colors.grey[700],
+                            color: context.appColors.onSurface,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -115,13 +140,12 @@ class _POSProductGridState extends State<POSProductGrid> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
-                            color: isDark ? Colors.white60 : Colors.grey[600],
+                            color: context.appColors.muted,
                           ),
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
                           onPressed: () {
-                            // Trigger import - this will be handled by parent POS screen
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -135,13 +159,13 @@ class _POSProductGridState extends State<POSProductGrid> {
                               ),
                             );
                           },
-                          icon: Icon(Icons.download),
+                          icon: const Icon(Icons.download),
                           label: Text(
                             localizations?.importProductsButton ??
                                 'Import Products',
                           ),
                           style: ElevatedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                               horizontal: 24,
                               vertical: 12,
                             ),
@@ -191,102 +215,138 @@ class _POSProductGridState extends State<POSProductGrid> {
                 return a.name.compareTo(b.name);
               });
 
-        // Debug: Log filtered products
-        debugPrint(
-          'POSProductGrid: filteredProducts count=${filteredProducts.length}, searchQuery="$_searchQuery"',
-        );
+        final favoriteProducts =
+            posProvider.importedProducts
+                .where((product) => _favoriteIds.contains(product.id))
+                .toList()
+              ..sort((a, b) => a.name.compareTo(b.name));
+        final recentProducts = List<Product>.from(posProvider.importedProducts)
+          ..sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
+        final quickPicks = <Product>[];
+        final seenQuickIds = <String>{};
+        for (final product in [...favoriteProducts, ...recentProducts]) {
+          if (seenQuickIds.add(product.id)) {
+            quickPicks.add(product);
+          }
+          if (quickPicks.length >= 8) break;
+        }
+        final showQuickPicks =
+            _searchQuery.isEmpty &&
+            _selectedCategory == null &&
+            !_favoritesOnly &&
+            quickPicks.isNotEmpty;
+
+        final l10n = AppLocalizations.of(context);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Search bar
-            Builder(
-              builder: (context) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: isDark ? Color(0xFF2F4542) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.2 : 0.05,
-                        ),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: context.appColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: context.appColors.border),
+              ),
+              child: TextField(
+                key: const Key('pos-product-search-field'),
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                textInputAction: TextInputAction.search,
+                style: TextStyle(color: context.appColors.onSurface),
+                decoration: InputDecoration(
+                  hintText: l10n?.searchProducts ?? 'Search products...',
+                  hintStyle: TextStyle(color: context.appColors.muted),
+                  prefixIcon: Icon(
+                    AppIcons.search,
+                    color: context.appColors.muted,
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black87,
-                    ),
-                    decoration: InputDecoration(
-                      hintText:
-                          AppLocalizations.of(context)?.searchProducts ??
-                          'Search products...',
-                      hintStyle: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.grey[600],
-                      ),
-                      prefixIcon: Icon(
-                        AppIcons.search,
-                        color: isDark ? Colors.white70 : Colors.grey[600],
-                      ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.clear,
-                                size: 20,
-                                color: isDark
-                                    ? Colors.white70
-                                    : Colors.grey[600],
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: l10n?.clear ?? 'Hapus',
+                          icon: Icon(
+                            Icons.clear,
+                            size: 20,
+                            color: context.appColors.muted,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                            });
+                          },
+                        )
+                      : _isDesktop
+                      ? Tooltip(
+                          message:
+                              l10n?.posSearchShortcutHint ??
+                              'Press Ctrl+K to search',
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.appColors.accentSurface,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Ctrl K',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: context.appColors.accent,
+                                  ),
+                                ),
                               ),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                });
-                              },
-                            )
-                          : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: Colors
-                          .transparent, // Use transparent since container already has background
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
+                            ),
+                          ),
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
                   ),
-                );
-              },
+                  filled: true,
+                  fillColor: Colors.transparent,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
+                onSubmitted: (_) {
+                  if (filteredProducts.isNotEmpty) {
+                    widget.onProductTap(filteredProducts.first);
+                  }
+                },
+              ),
             ),
+            // Favorit / Terbaru: produk yang sering dipakai kasir.
+            if (showQuickPicks) _buildQuickPicks(context, quickPicks),
             // Kategori dan favorit: target sentuh besar, bisa digeser.
             if (categories.isNotEmpty || _favoriteIds.isNotEmpty)
               SizedBox(
-                height: 40,
+                height: 48,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 4),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(
-                          AppLocalizations.of(context)?.allCategories ?? 'Semua',
-                        ),
+                        label: Text(l10n?.allCategories ?? 'Semua'),
                         selected: _selectedCategory == null,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
                         onSelected: (_) =>
                             setState(() => _selectedCategory = null),
                       ),
@@ -295,11 +355,9 @@ class _POSProductGridState extends State<POSProductGrid> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: FilterChip(
-                          label: Text(
-                            AppLocalizations.of(context)?.favoritesOnly ??
-                                'Favorit',
-                          ),
+                          label: Text(l10n?.favoritesOnly ?? 'Favorit'),
                           selected: _favoritesOnly,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
                           onSelected: (value) =>
                               setState(() => _favoritesOnly = value),
                         ),
@@ -310,6 +368,7 @@ class _POSProductGridState extends State<POSProductGrid> {
                         child: ChoiceChip(
                           label: Text(category),
                           selected: _selectedCategory == category,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
                           onSelected: (selected) => setState(
                             () => _selectedCategory = selected
                                 ? category
@@ -333,141 +392,52 @@ class _POSProductGridState extends State<POSProductGrid> {
                             color: context.appColors.muted,
                           ),
                           const SizedBox(height: 16),
-                          Builder(
-                            builder: (context) {
-                              final isDark =
-                                  Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              final localizations = AppLocalizations.of(
-                                context,
-                              );
-                              return Text(
-                                _searchQuery.isEmpty
-                                    ? (localizations?.noProductsAvailable ??
-                                          'No products available')
-                                    : (localizations?.noProductsFound ??
-                                          'No products found'),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.grey[600],
-                                ),
-                              );
-                            },
+                          Text(
+                            _searchQuery.isEmpty
+                                ? (l10n?.noProductsAvailable ??
+                                      'No products available')
+                                : (l10n?.noProductsFound ??
+                                      'No products found'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: context.appColors.muted,
+                            ),
                           ),
                         ],
                       ),
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {
-                        final crossAxisCount = (constraints.maxWidth / 180)
+                        final crossAxisCount = (constraints.maxWidth / 190)
                             .clamp(2, 6)
                             .toInt();
-                        debugPrint(
-                          'POSProductGrid: LayoutBuilder - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}, crossAxisCount=$crossAxisCount, itemCount=${filteredProducts.length}',
-                        );
-                        if (constraints.maxWidth <= 0 ||
-                            constraints.maxHeight <= 0) {
-                          debugPrint(
-                            'POSProductGrid: Invalid constraints - maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
-                          );
-                          return Center(
-                            child: Text(
-                              AppLocalizations.of(context)
-                                      ?.invalidLayoutConstraints ??
-                                  'Invalid layout constraints',
-                            ),
-                          );
-                        }
-
-                        // Debug: Show constraint info
-                        debugPrint(
-                          'POSProductGrid: GridView will render with maxWidth=${constraints.maxWidth}, maxHeight=${constraints.maxHeight}',
-                        );
-
-                        // Debug: Add a visible test widget to verify rendering
-                        return Stack(
-                          children: [
-                            GridView.builder(
-                              key: ValueKey(
-                                'pos_products_grid_${filteredProducts.length}',
+                        return GridView.builder(
+                          key: ValueKey(
+                            'pos_products_grid_${filteredProducts.length}',
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                // Tinggi tetap supaya kartu tidak mepet
+                                // dan teks tidak terpotong di ponsel.
+                                mainAxisExtent: 196,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: crossAxisCount,
-                                    // Tinggi tetap supaya kartu tidak mepet
-                                    // dan teks tidak terpotong di ponsel.
-                                    mainAxisExtent: 188,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                  ),
-                              itemCount: filteredProducts.length,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              addAutomaticKeepAlives: true,
-                              addRepaintBoundaries: true,
-                              itemBuilder: (context, index) {
-                                if (index >= filteredProducts.length) {
-                                  debugPrint(
-                                    'POSProductGrid: Index out of bounds - index=$index, length=${filteredProducts.length}',
-                                  );
-                                  return SizedBox.shrink();
-                                }
-                                final product = filteredProducts[index];
-                                debugPrint(
-                                  'POSProductGrid: Building card for product ${product.name} at index $index',
-                                );
-                                try {
-                                  final card = POSProductCard(
-                                    product: product,
-                                    onTap: () => widget.onProductTap(product),
-                                  );
-                                  debugPrint(
-                                    'POSProductGrid: Card built successfully for ${product.name}',
-                                  );
-                                  return card;
-                                } catch (e, stackTrace) {
-                                  debugPrint(
-                                    'POSProductGrid: Error building card for ${product.name}: $e',
-                                  );
-                                  debugPrint(
-                                    'POSProductGrid: Stack trace: $stackTrace',
-                                  );
-                                  return Container(
-                                    color: context.appColors.dangerSurface,
-                                    child: Center(
-                                      child: Text(
-                                        AppLocalizations.of(context)
-                                                ?.productErrorLabel(
-                                                  product.name,
-                                                ) ??
-                                            'Error: ${product.name}',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                            // Debug: Show a visible indicator that GridView is rendering
-                            // Temporarily commented out to check if it's blocking cards
-                            // Positioned(
-                            //   top: 0,
-                            //   right: 0,
-                            //   child: Container(
-                            //     padding: EdgeInsets.all(4),
-                            //     color: Colors.red.withOpacity(0.7),
-                            //     child: Text(
-                            //       '${filteredProducts.length} products',
-                            //       style: TextStyle(
-                            //         color: Colors.white,
-                            //         fontSize: 10,
-                            //         fontWeight: FontWeight.bold,
-                            //       ),
-                            //     ),
-                            //   ),
-                            // ),
-                          ],
+                          itemCount: filteredProducts.length,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          addAutomaticKeepAlives: true,
+                          addRepaintBoundaries: true,
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+                            return POSProductCard(
+                              product: product,
+                              isFavorite: _favoriteIds.contains(product.id),
+                              onToggleFavorite: () => _toggleFavorite(product),
+                              onTap: () => widget.onProductTap(product),
+                            );
+                          },
                         );
                       },
                     ),
@@ -475,6 +445,135 @@ class _POSProductGridState extends State<POSProductGrid> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildQuickPicks(BuildContext context, List<Product> products) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            l10n?.posFavoritesRecent ?? 'Favorit / Terbaru',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.appColors.onSurface,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 64,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 8),
+            itemCount: products.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final product = products[index];
+              return _QuickProductChip(
+                product: product,
+                isFavorite: _favoriteIds.contains(product.id),
+                onTap: () => widget.onProductTap(product),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickProductChip extends StatelessWidget {
+  final Product product;
+  final bool isFavorite;
+  final VoidCallback onTap;
+
+  const _QuickProductChip({
+    required this.product,
+    required this.isFavorite,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 200, minHeight: 44),
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: Key('pos-quick-product-${product.id}'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ProductAvatar(
+                  name: product.name,
+                  seed: product.id,
+                  photoPath: product.photoPath,
+                  size: 36,
+                  radius: 9,
+                  fontSize: 16,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              product.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (isFavorite) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: colors.warning,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        CurrencyUtils.formatRupiah(product.sellingPrice),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colors.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Consumer, Provider;
 import 'package:provider/provider.dart';
 import '../models/pos_transaction.dart';
@@ -23,6 +24,7 @@ import '../widgets/pos/manual_expense_dialog.dart';
 import '../widgets/pos/manual_sale_item_dialog.dart';
 import '../widgets/pos/product_import_preview_dialog.dart';
 import '../widgets/pos/transaction_receipt_dialog.dart';
+import '../widgets/pos/payment_dialog.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/pos/start_shift_dialog.dart';
@@ -65,6 +67,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   final PosExportService _exportService = PosExportService();
   final BackupRestoreService _backupService = BackupRestoreService();
   final BarcodeService _barcodeService = BarcodeService();
+  final FocusNode _searchFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -76,6 +79,18 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         _refreshOpenBills();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _focusProductSearch() {
+    if (!_searchFocusNode.hasFocus) {
+      _searchFocusNode.requestFocus();
+    }
   }
 
   Future<void> _refreshOpenBills() async {
@@ -594,8 +609,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     }
 
     // Show payment method selection dialog
-    final paymentMethod = await _showPaymentMethodDialog();
-    if (paymentMethod == null) return; // User cancelled
+    final payment = await _showPaymentMethodDialog();
+    if (payment == null) return; // User cancelled
+    final paymentMethod = payment.method;
     if (!mounted) return;
 
     // QRIS ditampilkan penuh sebelum pelanggan membayar.
@@ -886,187 +902,14 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     return result;
   }
 
-  Future<PaymentMethod?> _showPaymentMethodDialog() async {
-    final localizations = AppLocalizations.of(context);
+  Future<PaymentSelection?> _showPaymentMethodDialog() async {
     final transaction = PosTransaction.create(
       id: '',
       items: _cart,
       taxRate: _taxRate / 100,
       discount: _discount,
     );
-
-    return await showDialog<PaymentMethod>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: context.appColors.accentSurface,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      AppIcons.payment,
-                      color: context.appColors.accent,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Builder(
-                          builder: (context) {
-                            final isDark =
-                                Theme.of(context).brightness == Brightness.dark;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  localizations?.selectPaymentMethod ??
-                                      'Select Payment Method',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${localizations?.total ?? 'Total'}: ${CurrencyUtils.formatRupiah(transaction.total)}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : Colors.grey[600],
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              ...PaymentMethod.values.map((method) {
-                String methodName;
-                IconData icon;
-                Color color;
-                switch (method) {
-                  case PaymentMethod.cash:
-                    methodName = localizations?.paymentMethodCash ?? 'Cash';
-                    icon = AppIcons.money;
-                    color = Colors.green;
-                    break;
-                  case PaymentMethod.card:
-                    methodName = localizations?.paymentMethodCard ?? 'Card';
-                    icon = AppIcons.payment;
-                    color = Colors.blue;
-                    break;
-                  case PaymentMethod.transfer:
-                    methodName =
-                        localizations?.paymentMethodTransfer ?? 'Transfer';
-                    icon = AppIcons.money;
-                    color = Colors.orange;
-                    break;
-                  case PaymentMethod.eWallet:
-                    methodName =
-                        localizations?.paymentMethodEWallet ?? 'E-Wallet';
-                    icon = AppIcons.payment;
-                    color = Colors.purple;
-                    break;
-                  case PaymentMethod.other:
-                    methodName = localizations?.paymentMethodOther ?? 'Other';
-                    icon = AppIcons.money;
-                    color = Colors.grey;
-                    break;
-                }
-                return Builder(
-                  builder: (context) {
-                    final isDark =
-                        Theme.of(context).brightness == Brightness.dark;
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => Navigator.pop(context, method),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: isDark ? Color(0xFF2A3F3C) : Colors.white,
-                              border: Border.all(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.15)
-                                    : Colors.grey[300]!,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(icon, color: color, size: 24),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Text(
-                                    methodName,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 16,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : Colors.grey[400],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              }),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(localizations?.cancel ?? 'Cancel'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return PaymentDialog.show(context, total: transaction.total);
   }
 
   Future<void> _exportTransactions() async {
@@ -1546,290 +1389,444 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     final localizations = AppLocalizations.of(context)!;
     final hasScanner = AppFlavorConfig.hasBarcodeScanner;
     final shiftActive = ref.watch(settingsProvider).shiftStartedAtMillis > 0;
-    final showShiftLabel = MediaQuery.sizeOf(context).width >= 800;
+    final width = MediaQuery.sizeOf(context).width;
+    final showShiftLabel = width >= 800;
+    final showActionLabels = width >= 1180;
+    final compactHeader = width < 760;
 
-    // Debug: Log the scanner availability
-    debugPrint('🔍 POSScreen: hasBarcodeScanner = $hasScanner');
-
-    return Scaffold(
-      appBar: PageHeader(
-        title: localizations.posSystem,
-        subtitle: localizations.posSubtitle,
-        actions: [
-          if (!shiftActive)
-            showShiftLabel
-                ? FilledButton.icon(
-                    key: const Key('pos-start-shift-button'),
-                    onPressed: _startShift,
-                    icon: const Icon(Icons.lock_open, size: 18),
-                    label: Text(localizations.startShiftTitle),
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                  )
-                : IconButton.filled(
-                    key: const Key('pos-start-shift-button'),
-                    onPressed: _startShift,
-                    icon: const Icon(Icons.lock_open),
-                    tooltip: localizations.startShiftTitle,
-                  ),
-          if (shiftActive)
-            showShiftLabel
-                ? OutlinedButton.icon(
-                    key: const Key('pos-close-shift-button'),
-                    onPressed: _openCloseShift,
-                    icon: const Icon(Icons.lock_outline, size: 18),
-                    label: Text(localizations.shiftClose),
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                  )
-                : IconButton.outlined(
-                    key: const Key('pos-close-shift-button'),
-                    onPressed: _openCloseShift,
-                    icon: const Icon(Icons.lock_outline),
-                    tooltip: localizations.shiftClose,
-                  ),
-          // Only show scanner button in PRO flavor
-          if (hasScanner) ...[
-            IconButton(
-              icon: Icon(Icons.qr_code_scanner),
-              onPressed: _handleBarcodeScan,
-              tooltip: localizations.scanBarcode,
-            ),
-          ],
-          IconButton(
-            key: const Key('pos-manual-sale-button'),
-            icon: const Icon(Icons.add_shopping_cart_outlined),
-            onPressed: _addManualSaleItem,
-            tooltip: localizations.manualSaleTooltip,
-          ),
-          IconButton(
-            key: const Key('pos-manual-expense-button'),
-            icon: const Icon(Icons.price_change_outlined),
-            onPressed: _addManualExpense,
-            tooltip: localizations.manualExpenseTooltip,
-          ),
-          IconButton(
-            icon: Icon(Icons.receipt_long),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => PosTransactionListScreen(),
-                ),
-              );
-            },
-            tooltip: localizations.transactionList,
-          ),
-          IconButton(
-            icon: _isImporting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(Icons.download),
-            onPressed: _isImporting ? null : _importProducts,
-            tooltip: localizations.importProducts,
-          ),
-          IconButton(
-            icon: _isExporting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(AppIcons.export),
-            onPressed: _isExporting ? null : _exportTransactions,
-            tooltip: localizations.exportTransactionsTooltip,
-          ),
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert),
-            tooltip: localizations.moreOptions,
-            onSelected: (value) async {
-              final posProvider = Provider.of<PosProductProvider>(
-                context,
-                listen: false,
-              );
-
-              if (value == 'refresh') {
-                _refreshProducts();
-                ErrorHandler.showInfoToast(
-                  context,
-                  localizations.posProductsRefreshed,
-                );
-              } else if (value == 'sync') {
-                try {
-                  await posProvider.syncWithInventory();
-                  if (!context.mounted) return;
-                  ErrorHandler.showSuccessSnackBar(
-                    context,
-                    localizations.posProductsSynced,
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  ErrorHandler.showErrorSnackBar(
-                    context,
-                    e,
-                    customMessage: '${localizations.failedToSync} $e',
-                  );
-                }
-              } else if (value == 'clear') {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(localizations.clearAllProducts),
-                    content: Text(
-                      '${localizations.clearAllProductsConfirmation} ${localizations.clearAllProductsDescription}',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(localizations.cancel),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: Text(
-                          localizations.clearAll,
-                          style: TextStyle(color: context.appColors.danger),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _focusProductSearch,
+        const SingleActivator(LogicalKeyboardKey.f2): _processTransaction,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          appBar: PageHeader(
+            title: localizations.posSystem,
+            subtitle: localizations.posSubtitle,
+            actions: [
+              if (!shiftActive)
+                showShiftLabel
+                    ? FilledButton.icon(
+                        key: const Key('pos-start-shift-button'),
+                        onPressed: _startShift,
+                        icon: const Icon(Icons.lock_open, size: 18),
+                        label: Text(localizations.startShiftTitle),
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                        ),
+                      )
+                    : IconButton.filled(
+                        key: const Key('pos-start-shift-button'),
+                        onPressed: _startShift,
+                        icon: const Icon(Icons.lock_open),
+                        tooltip: localizations.startShiftTitle,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(44, 44),
                         ),
                       ),
-                    ],
-                  ),
-                );
+              if (shiftActive)
+                showShiftLabel
+                    ? OutlinedButton.icon(
+                        key: const Key('pos-close-shift-button'),
+                        onPressed: _openCloseShift,
+                        icon: const Icon(Icons.lock_outline, size: 18),
+                        label: Text(localizations.shiftClose),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                        ),
+                      )
+                    : IconButton.outlined(
+                        key: const Key('pos-close-shift-button'),
+                        onPressed: _openCloseShift,
+                        icon: const Icon(Icons.lock_outline),
+                        tooltip: localizations.shiftClose,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                        ),
+                      ),
+              if (!compactHeader) _buildActionGroup(showActionLabels),
+              _buildOverflowMenu(
+                localizations,
+                hasScanner: hasScanner,
+                compactHeader: compactHeader,
+              ),
+            ],
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Di layar sempit, keranjang tidak muat di samping produk.
+                    // Produk ditampilkan penuh dan keranjang dibuka sebagai
+                    // bottom sheet.
+                    final isCompact = constraints.maxWidth < 760;
+                    return Consumer<PosProductProvider>(
+                      builder: (context, posProvider, child) {
+                        final shiftBanner = shiftActive
+                            ? null
+                            : _buildShiftNotStartedBanner(context);
 
-                if (confirmed == true) {
-                  try {
-                    await posProvider.clearProducts();
-                    if (!context.mounted) return;
-                    ErrorHandler.showSuccessSnackBar(
-                      context,
-                      localizations.allPosProductsCleared,
+                        if (!isCompact) {
+                          return Column(
+                            children: [
+                              if (shiftBanner != null) shiftBanner,
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    // Product selection section (left side)
+                                    Expanded(
+                                      flex: 2,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(20),
+                                        child: POSProductGrid(
+                                          searchFocusNode: _searchFocusNode,
+                                          onProductTap: _addToCart,
+                                        ),
+                                      ),
+                                    ),
+                                    // Cart section (right side) — fixed width so
+                                    // totals and the pay button stay put on wide
+                                    // desktop windows.
+                                    _buildCartPanel(
+                                      width: 384,
+                                      checkoutEnabled: shiftActive,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Column(
+                          children: [
+                            if (shiftBanner != null) shiftBanner,
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                                child: POSProductGrid(
+                                  searchFocusNode: _searchFocusNode,
+                                  onProductTap: _addToCart,
+                                ),
+                              ),
+                            ),
+                            _buildMobileCartBar(context),
+                          ],
+                        );
+                      },
                     );
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ErrorHandler.showErrorSnackBar(
-                      context,
-                      e,
-                      customMessage: '${localizations.failedToClear} $e',
-                    );
-                  }
-                }
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'refresh',
-                child: Row(
-                  children: [
-                    Icon(Icons.refresh, size: 20),
-                    SizedBox(width: 8),
-                    Text(localizations.refreshProducts),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'sync',
-                child: Row(
-                  children: [
-                    Icon(Icons.sync, size: 20),
-                    SizedBox(width: 8),
-                    Text(localizations.syncWithInventory),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'clear',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.delete_sweep,
-                      size: 20,
-                      color: context.appColors.danger,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      localizations.clearAllProductsMenu,
-                      style: TextStyle(color: context.appColors.danger),
-                    ),
-                  ],
+                  },
                 ),
               ),
             ],
           ),
-        ],
+        ),
       ),
-      body: Column(
+    );
+  }
+
+  Widget _buildActionGroup(bool showLabels) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Di layar sempit, keranjang tidak muat di samping produk. Produk
-          // ditampilkan penuh dan keranjang dibuka sebagai bottom sheet.
-          final isCompact = constraints.maxWidth < 760;
-          return Consumer<PosProductProvider>(
-            builder: (context, posProvider, child) {
-              final shiftBanner = shiftActive
-                  ? null
-                  : _buildShiftNotStartedBanner(context);
-
-              if (!isCompact) {
-                return Column(
-                  children: [
-                    if (shiftBanner != null) shiftBanner,
-                    Expanded(
-                      child: Row(
-                        children: [
-                          // Product selection section (left side)
-                          Expanded(
-                            flex: 2,
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: POSProductGrid(onProductTap: _addToCart),
-                            ),
-                          ),
-                          // Cart section (right side) — fixed width so totals and
-                          // the pay button stay put on wide desktop windows.
-                          _buildCartPanel(
-                            width: 384,
-                            checkoutEnabled: shiftActive,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }
-
-              return Column(
-                children: [
-                  if (shiftBanner != null) shiftBanner,
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                      child: POSProductGrid(onProductTap: _addToCart),
-                    ),
-                  ),
-                  _buildMobileCartBar(context),
-                ],
-              );
-            },
-          );
-        },
-            ),
+          _buildHeaderAction(
+            key: const Key('pos-manual-sale-button'),
+            icon: Icons.add_shopping_cart_outlined,
+            label: l10n.posActionManualSale,
+            tooltip: l10n.manualSaleTooltip,
+            showLabel: showLabels,
+            onPressed: _addManualSaleItem,
+          ),
+          const SizedBox(width: 3),
+          _buildHeaderAction(
+            key: const Key('pos-manual-expense-button'),
+            icon: Icons.price_change_outlined,
+            label: l10n.posActionExpense,
+            tooltip: l10n.manualExpenseTooltip,
+            showLabel: showLabels,
+            onPressed: _addManualExpense,
+          ),
+          const SizedBox(width: 3),
+          _buildHeaderAction(
+            key: const Key('pos-transaction-list-button'),
+            icon: Icons.receipt_long,
+            label: l10n.posActionHistory,
+            tooltip: l10n.transactionList,
+            showLabel: showLabels,
+            onPressed: _openTransactionList,
+          ),
+          const SizedBox(width: 3),
+          _buildHeaderAction(
+            key: const Key('pos-import-products-button'),
+            icon: Icons.download,
+            label: l10n.posActionImport,
+            tooltip: l10n.importProducts,
+            showLabel: showLabels,
+            loading: _isImporting,
+            onPressed: _isImporting ? null : _importProducts,
+          ),
+          const SizedBox(width: 3),
+          _buildHeaderAction(
+            key: const Key('pos-export-transactions-button'),
+            icon: AppIcons.export,
+            label: l10n.posActionExport,
+            tooltip: l10n.exportTransactionsTooltip,
+            showLabel: showLabels,
+            loading: _isExporting,
+            onPressed: _isExporting ? null : _exportTransactions,
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildHeaderAction({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required bool showLabel,
+    required VoidCallback? onPressed,
+    bool loading = false,
+  }) {
+    final iconWidget = loading
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(icon, size: 18);
+    if (showLabel) {
+      return Tooltip(
+        message: tooltip,
+        child: TextButton.icon(
+          key: key,
+          onPressed: onPressed,
+          icon: iconWidget,
+          label: Text(label),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
+        ),
+      );
+    }
+    return Tooltip(
+      message: tooltip,
+      child: IconButton(
+        key: key,
+        onPressed: onPressed,
+        icon: iconWidget,
+        style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+      ),
+    );
+  }
+
+  void _openTransactionList() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => PosTransactionListScreen()),
+    );
+  }
+
+  Widget _buildOverflowMenu(
+    AppLocalizations l10n, {
+    required bool hasScanner,
+    required bool compactHeader,
+  }) {
+    final colors = context.appColors;
+    return PopupMenuButton<String>(
+      key: const Key('pos-overflow-menu'),
+      icon: const Icon(Icons.more_vert),
+      tooltip: l10n.moreOptions,
+      onSelected: _handleOverflowAction,
+      itemBuilder: (context) => [
+        if (compactHeader) ...[
+          PopupMenuItem(
+            value: 'manualSale',
+            child: _menuRow(
+              Icons.add_shopping_cart_outlined,
+              l10n.manualSaleTooltip,
+            ),
+          ),
+          PopupMenuItem(
+            value: 'manualExpense',
+            child: _menuRow(
+              Icons.price_change_outlined,
+              l10n.manualExpenseTooltip,
+            ),
+          ),
+          PopupMenuItem(
+            value: 'history',
+            child: _menuRow(Icons.receipt_long, l10n.transactionList),
+          ),
+          PopupMenuItem(
+            value: 'import',
+            enabled: !_isImporting,
+            child: _menuRow(Icons.download, l10n.importProducts),
+          ),
+          PopupMenuItem(
+            value: 'export',
+            enabled: !_isExporting,
+            child: _menuRow(
+              AppIcons.export,
+              l10n.exportTransactionsTooltip,
+            ),
+          ),
+          const PopupMenuDivider(),
+        ],
+        if (hasScanner)
+          PopupMenuItem(
+            value: 'scan',
+            child: _menuRow(Icons.qr_code_scanner, l10n.scanBarcode),
+          ),
+        PopupMenuItem(
+          value: 'refresh',
+          child: _menuRow(Icons.refresh, l10n.refreshProducts),
+        ),
+        PopupMenuItem(
+          value: 'sync',
+          child: _menuRow(Icons.sync, l10n.syncWithInventory),
+        ),
+        PopupMenuItem(
+          value: 'clear',
+          child: _menuRow(
+            Icons.delete_sweep,
+            l10n.clearAllProductsMenu,
+            color: colors.danger,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _menuRow(IconData icon, String text, {Color? color}) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 8),
+        Text(text, style: color == null ? null : TextStyle(color: color)),
+      ],
+    );
+  }
+
+  Future<void> _handleOverflowAction(String value) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (value == 'manualSale') {
+      await _addManualSaleItem();
+      return;
+    }
+    if (value == 'manualExpense') {
+      await _addManualExpense();
+      return;
+    }
+    if (value == 'history') {
+      _openTransactionList();
+      return;
+    }
+    if (value == 'import') {
+      if (!_isImporting) await _importProducts();
+      return;
+    }
+    if (value == 'export') {
+      if (!_isExporting) await _exportTransactions();
+      return;
+    }
+    if (value == 'scan') {
+      await _handleBarcodeScan();
+      return;
+    }
+
+    final posProvider = Provider.of<PosProductProvider>(
+      context,
+      listen: false,
+    );
+
+    if (value == 'refresh') {
+      _refreshProducts();
+      ErrorHandler.showInfoToast(context, l10n.posProductsRefreshed);
+    } else if (value == 'sync') {
+      try {
+        await posProvider.syncWithInventory();
+        if (!mounted) return;
+        ErrorHandler.showSuccessSnackBar(context, l10n.posProductsSynced);
+      } catch (e) {
+        if (!mounted) return;
+        ErrorHandler.showErrorSnackBar(
+          context,
+          e,
+          customMessage: '${l10n.failedToSync} $e',
+        );
+      }
+    } else if (value == 'clear') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.clearAllProducts),
+          content: Text(
+            '${l10n.clearAllProductsConfirmation} ${l10n.clearAllProductsDescription}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(
+                l10n.clearAll,
+                style: TextStyle(color: context.appColors.danger),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        try {
+          await posProvider.clearProducts();
+          if (!mounted) return;
+          ErrorHandler.showSuccessSnackBar(
+            context,
+            l10n.allPosProductsCleared,
+          );
+        } catch (e) {
+          if (!mounted) return;
+          ErrorHandler.showErrorSnackBar(
+            context,
+            e,
+            customMessage: '${l10n.failedToClear} $e',
+          );
+        }
+      }
+    }
   }
 
   Widget _buildShiftNotStartedBanner(BuildContext context) {
@@ -2051,14 +2048,20 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(20),
                 ),
-                child: _buildCartPanel(
-                  checkoutEnabled: checkoutEnabled,
-                  width: double.infinity,
-                  setSheetState: setSheetState,
-                  onCheckout: () {
-                    Navigator.of(context).pop();
-                    _processTransaction();
-                  },
+                child: ScaffoldMessenger(
+                  child: Scaffold(
+                    backgroundColor: Colors.transparent,
+                    resizeToAvoidBottomInset: false,
+                    body: _buildCartPanel(
+                      checkoutEnabled: checkoutEnabled,
+                      width: double.infinity,
+                      setSheetState: setSheetState,
+                      onCheckout: () {
+                        Navigator.of(context).pop();
+                        _processTransaction();
+                      },
+                    ),
+                  ),
                 ),
               ),
             );

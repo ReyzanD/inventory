@@ -5743,6 +5743,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Void'**
   String get reportVoided;
+
+  /// No description provided for @posFavoritesRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites / Recent'**
+  String get posFavoritesRecent;
+
+  /// No description provided for @posSearchShortcutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Ctrl+K to search'**
+  String get posSearchShortcutHint;
+
+  /// No description provided for @posDecreaseQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease quantity'**
+  String get posDecreaseQty;
+
+  /// No description provided for @posIncreaseQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase quantity'**
+  String get posIncreaseQty;
+
+  /// No description provided for @posAddTaxDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add discount / tax'**
+  String get posAddTaxDiscount;
+
+  /// No description provided for @posEditTaxDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit discount / tax'**
+  String get posEditTaxDiscount;
+
+  /// No description provided for @posCashReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received'**
+  String get posCashReceived;
+
+  /// No description provided for @posChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get posChange;
+
+  /// No description provided for @posShortfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortfall'**
+  String get posShortfall;
+
+  /// No description provided for @posExactAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact amount'**
+  String get posExactAmount;
+
+  /// No description provided for @posConfirmPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Payment'**
+  String get posConfirmPayment;
+
+  /// No description provided for @posNonCashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can enter a reference number after confirmation.'**
+  String get posNonCashHint;
+
+  /// No description provided for @posItemRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from cart'**
+  String posItemRemoved(Object name);
+
+  /// No description provided for @posActionManualSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Sale'**
+  String get posActionManualSale;
+
+  /// No description provided for @posActionExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get posActionExpense;
+
+  /// No description provided for @posActionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get posActionHistory;
+
+  /// No description provided for @posActionImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get posActionImport;
+
+  /// No description provided for @posActionExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get posActionExport;
 }
 
 class _AppLocalizationsDelegate

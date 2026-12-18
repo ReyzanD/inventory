@@ -895,11 +895,13 @@ void main() {
         await tapText(tester, 'Es Kopi Susu');
         await tapText(tester, 'PROSES TRANSAKSI');
         await tapText(tester, 'Tunai');
+        await tapKey(tester, 'pos-payment-confirm');
       },
       'pos-referensi-pembayaran': () async {
         await tapText(tester, 'Es Kopi Susu');
         await tapText(tester, 'PROSES TRANSAKSI');
         await tapText(tester, 'Transfer');
+        await tapKey(tester, 'pos-payment-confirm');
       },
       'pos-mulai-shift': () async {},
       'inventori-buang-stok': () async {

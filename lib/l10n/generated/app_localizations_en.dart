@@ -3037,4 +3037,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportVoided => 'Void';
+
+  @override
+  String get posFavoritesRecent => 'Favorites / Recent';
+
+  @override
+  String get posSearchShortcutHint => 'Press Ctrl+K to search';
+
+  @override
+  String get posDecreaseQty => 'Decrease quantity';
+
+  @override
+  String get posIncreaseQty => 'Increase quantity';
+
+  @override
+  String get posAddTaxDiscount => 'Add discount / tax';
+
+  @override
+  String get posEditTaxDiscount => 'Edit discount / tax';
+
+  @override
+  String get posCashReceived => 'Cash received';
+
+  @override
+  String get posChange => 'Change';
+
+  @override
+  String get posShortfall => 'Shortfall';
+
+  @override
+  String get posExactAmount => 'Exact amount';
+
+  @override
+  String get posConfirmPayment => 'Confirm Payment';
+
+  @override
+  String get posNonCashHint =>
+      'You can enter a reference number after confirmation.';
+
+  @override
+  String posItemRemoved(Object name) {
+    return '$name removed from cart';
+  }
+
+  @override
+  String get posActionManualSale => 'Manual Sale';
+
+  @override
+  String get posActionExpense => 'Expense';
+
+  @override
+  String get posActionHistory => 'History';
+
+  @override
+  String get posActionImport => 'Import';
+
+  @override
+  String get posActionExport => 'Export';
 }

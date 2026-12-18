@@ -149,7 +149,7 @@ void main() {
     );
     expect(before!.quantity, closeTo(3.0, 0.000001));
 
-    await tester.tap(find.text('Kopi'));
+    await tester.tap(find.text('Kopi').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('PROSES TRANSAKSI'), findsOneWidget);
 
@@ -159,7 +159,7 @@ void main() {
       () async => find.text('Tunai').evaluate().isNotEmpty,
     );
 
-    await tester.tap(find.text('Tunai'));
+    await tester.tap(find.byKey(const Key('pos-payment-confirm')));
     await pumpUntil(
       tester,
       () async => find.text('Transaction Completed').evaluate().isNotEmpty,
@@ -294,14 +294,14 @@ void main() {
       () async => find.text('Rusak').evaluate().isNotEmpty,
     );
 
-    await tester.tap(find.text('Rusak'));
+    await tester.tap(find.text('Rusak').first);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('PROSES TRANSAKSI'));
     await pumpUntil(
       tester,
       () async => find.text('Tunai').evaluate().isNotEmpty,
     );
-    await tester.tap(find.text('Tunai'));
+    await tester.tap(find.byKey(const Key('pos-payment-confirm')));
     await pumpUntil(
       tester,
       () async =>
@@ -360,7 +360,7 @@ void main() {
       () async => find.text('Kopi').evaluate().isNotEmpty,
     );
 
-    await tester.tap(find.text('Kopi'));
+    await tester.tap(find.text('Kopi').first);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('PROSES TRANSAKSI'));
     await tester.pump(const Duration(milliseconds: 400));

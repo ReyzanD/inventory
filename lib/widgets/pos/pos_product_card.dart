@@ -1,97 +1,129 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product.dart';
-import '../../services/product_photo_service.dart';
 import '../../themes/app_colors.dart';
-import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import 'product_avatar.dart';
 
 class POSProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
-  const POSProductCard({super.key, required this.product, required this.onTap});
+  const POSProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.isFavorite = false,
+    this.onToggleFavorite,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final l10n = AppLocalizations.of(context);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colors.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+    return Semantics(
+      button: true,
+      label: product.name,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Stack(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: colors.accentSurface,
-                    borderRadius: BorderRadius.circular(12),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ProductAvatar(
+                        name: product.name,
+                        seed: product.id,
+                        photoPath: product.photoPath,
+                        size: 64,
+                        radius: 14,
+                        fontSize: 26,
+                      ),
+                      const SizedBox(height: 10),
+                      Flexible(
+                        child: Text(
+                          product.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurface,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accentSurface,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          CurrencyUtils.formatRupiah(product.sellingPrice),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ProductPhotoService.exists(product.photoPath)
-                      ? Image.file(
-                          File(product.photoPath),
-                          width: 56,
-                          height: 56,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              Icon(AppIcons.product, size: 32, color: colors.accent),
-                        )
-                      : Icon(AppIcons.product, size: 32, color: colors.accent),
                 ),
-                const SizedBox(height: 12),
-                Flexible(
-                  child: Text(
-                    product.name,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
+                if (onToggleFavorite != null)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Tooltip(
+                      message:
+                          isFavorite
+                              ? (l10n?.favoriteRemove ?? 'Hapus favorit')
+                              : (l10n?.favoriteAdd ?? 'Tandai favorit'),
+                      child: IconButton(
+                        key: Key('pos-favorite-${product.id}'),
+                        onPressed: onToggleFavorite,
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          size: 20,
+                          color: isFavorite ? colors.warning : colors.muted,
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(40, 40),
+                          padding: EdgeInsets.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.accentSurface,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    CurrencyUtils.formatRupiah(product.sellingPrice),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: colors.accent,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

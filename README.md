@@ -12,8 +12,19 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.4.md](docs/RILIS_1.7.4.md)**). This README is for
+(current: **[docs/RILIS_1.7.5.md](docs/RILIS_1.7.5.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.5
+
+- **UI/UX pass**: clearer POS cart and payment dialog, keyboard shortcuts in
+  POS and forms, thousand-separator currency input, fixed recipe units and
+  photo hint, removed the duplicate POS banner.
+- **Theme and shell**: semantic colour tokens, better dark-mode contrast,
+  visible disabled buttons, minimum text size, grouped scrollable sidebar,
+  and store name plus role chip in the top bar.
+
+Details: `docs/RILIS_1.7.5.md`.
 
 ## What is in 1.7.4
 
@@ -94,7 +105,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.4` (`version: 1.7.4+14` in `pubspec.yaml`) |
+| Version | `1.7.5` (`version: 1.7.5+15` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

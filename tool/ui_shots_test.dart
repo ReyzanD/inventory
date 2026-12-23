@@ -131,7 +131,7 @@ Future<void> _seed(LocalDatabaseService db) async {
     InventoryItem(
       id: 'inv-2',
       name: 'Biji Kopi Arabika',
-      description: 'Roasted beans 1 kg',
+      description: 'Kopi sangrai kemasan 1 kg',
       quantity: 3,
       unit: 'kg',
       costPerUnit: 145000,
@@ -483,8 +483,9 @@ void main() {
       cashierName: 'Rizal',
       storeRole: role,
       setupCompleted: true,
-      shiftStartedAtMillis:
-          shiftOpen ? DateTime.now().millisecondsSinceEpoch : 0,
+      shiftStartedAtMillis: shiftOpen
+          ? DateTime.now().millisecondsSinceEpoch
+          : 0,
       shiftOpeningCash: 100000,
     );
     final container = ProviderContainer(
@@ -530,17 +531,14 @@ void main() {
   }
 
   Future<void> shot(WidgetTester tester, String path) async {
-    await expectLater(
-      find.byKey(const Key('shot')),
-      matchesGoldenFile(path),
-    );
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile(path));
   }
 
   Future<void> openMenu(WidgetTester tester, String label) async {
     Finder item() => find.descendant(
-          of: find.byType(AppSidebar),
-          matching: find.text(label),
-        );
+      of: find.byType(AppSidebar),
+      matching: find.text(label),
+    );
     var tries = 0;
     while (item().evaluate().isEmpty && tries < 8) {
       await tester.dragFrom(const Offset(140, 650), const Offset(0, -250));
@@ -711,12 +709,7 @@ void main() {
     bool shiftOpen = true,
   }) async {
     for (final dark in [false, true]) {
-      await pumpShell(
-        tester,
-        dark: dark,
-        role: role,
-        shiftOpen: shiftOpen,
-      );
+      await pumpShell(tester, dark: dark, role: role, shiftOpen: shiftOpen);
       if (menuLabel != 'Dashboard') {
         await openMenu(tester, menuLabel);
       }
@@ -777,7 +770,7 @@ void main() {
     final item = InventoryItem(
       id: 'inv-2',
       name: 'Biji Kopi Arabika',
-      description: 'Roasted beans 1 kg',
+      description: 'Kopi sangrai kemasan 1 kg',
       quantity: 3,
       unit: 'kg',
       costPerUnit: 18000,

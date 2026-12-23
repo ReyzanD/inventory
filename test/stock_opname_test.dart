@@ -11,6 +11,7 @@ import 'package:inventory/models/inventory_item.dart';
 import 'package:inventory/models/inventory_transaction.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/screens/stock_opname_screen.dart';
+import 'package:inventory/services/cache_service.dart';
 import 'package:inventory/services/inventory_service.dart';
 import 'package:inventory/services/local_database_service.dart';
 
@@ -67,6 +68,9 @@ void main() {
   });
 
   setUp(() async {
+    // The provider caches the inventory list between tests; start clean so
+    // each test sees the quantities seeded below.
+    CacheService().clearAll();
     dir = await Directory.systemTemp.createTemp('boninv_stock_opname');
     await databaseFactory.setDatabasesPath(dir.path);
     database = LocalDatabaseService();
@@ -260,8 +264,83 @@ void main() {
     );
     expect(find.text('Search ingredients'), findsOneWidget);
     expect(find.text('Physical stock'), findsWidgets);
-    expect(find.textContaining('System stock:'), findsWidgets);
+    expect(find.text('System stock'), findsWidgets);
     expect(find.text('0 / 4 ingredients'), findsOneWidget);
+    expect(find.text('Not counted'), findsNWidgets(4));
+
+    // Save starts disabled with a count indicator.
+    expect(find.text('Save (0)'), findsOneWidget);
+    final saveButton = tester.widget<FilledButton>(
+      find.byKey(const Key('stock-opname-save-button')),
+    );
+    expect(saveButton.onPressed, isNull);
+
+    // Units are consistent: kg, pcs, and liter shown as L.
+    expect(find.text('3 kg', findRichText: true), findsOneWidget);
+    expect(find.text('10 pcs', findRichText: true), findsOneWidget);
+    expect(find.text('4 L', findRichText: true), findsOneWidget);
+
+    // "Match" fills physical stock with system stock and updates the row.
+    await tester.tap(find.byKey(const Key('stock-opname-match-beans')));
+    await tester.pump();
+    final beansField = tester.widget<TextField>(
+      find.byKey(const Key('stock-opname-count-beans')),
+    );
+    expect(beansField.controller!.text, '3');
+    expect(find.text('Matches'), findsOneWidget);
+    expect(find.text('0 kg'), findsOneWidget);
+    expect(find.text('Save (1)'), findsOneWidget);
+    expect(find.text('1 / 4 ingredients'), findsOneWidget);
+
+    await pumpAsync(tester, rounds: 20);
+    await tester.pump(const Duration(seconds: 3));
+    await pumpAsync(tester, rounds: 10);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpAsync(tester, rounds: 10);
+    provider.dispose();
+  });
+
+  testWidgets('stock opname rows stack and stay readable on a narrow window', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(620, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final provider = InventoryProvider.forTesting(InventoryService());
+    await tester.runAsync(() => provider.init());
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const StockOpnameScreen(),
+        ),
+      ),
+    );
+
+    await pumpUntil(
+      tester,
+      () async => find.text('Biji Kopi').evaluate().isNotEmpty,
+    );
+
+    // Stacked layout: no overflow, row labels visible, save still gated.
+    expect(tester.takeException(), isNull);
+    expect(find.text('Simpan (0)'), findsOneWidget);
+    expect(find.text('Stok sistem'), findsNWidgets(4));
+    expect(find.byKey(const Key('stock-opname-match-beans')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('stock-opname-count-beans')),
+      '2',
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('−1 kg'), findsOneWidget);
+    expect(find.text('Simpan (1)'), findsOneWidget);
 
     await pumpAsync(tester, rounds: 20);
     await tester.pump(const Duration(seconds: 3));

@@ -1040,6 +1040,43 @@ class AppLocalizationsId extends AppLocalizations {
   String get stockOpnameSaveFailed => 'Gagal menyimpan stock opname';
 
   @override
+  String stockOpnameSaveCount(int count) {
+    return 'Simpan ($count)';
+  }
+
+  @override
+  String get stockOpnameSaveNoCountTooltip =>
+      'Isi minimal satu stok fisik untuk menyimpan.';
+
+  @override
+  String get stockOpnameSaveNoDifferenceTooltip =>
+      'Stok fisik sama dengan stok sistem. Tidak ada selisih untuk disimpan.';
+
+  @override
+  String get stockOpnameMatch => 'Samakan';
+
+  @override
+  String get stockOpnameClearSearch => 'Hapus pencarian';
+
+  @override
+  String get stockOpnameColumnItem => 'Bahan';
+
+  @override
+  String get stockOpnameColumnSystem => 'Stok sistem';
+
+  @override
+  String get stockOpnameColumnPhysical => 'Stok fisik';
+
+  @override
+  String get stockOpnameColumnDifference => 'Selisih';
+
+  @override
+  String get stockOpnameColumnStatus => 'Status';
+
+  @override
+  String get stockOpnameDifferent => 'Selisih';
+
+  @override
   String get startShiftTitle => 'Mulai Shift';
 
   @override
@@ -2327,6 +2364,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get deductStockTooltip => 'Kurangi Stok';
 
   @override
+  String get viaRecipe => 'Via resep';
+
+  @override
+  String get deleteMaterialAction => 'Hapus bahan';
+
+  @override
+  String get deleteMaterialTitle => 'Hapus bahan?';
+
+  @override
+  String get moreActionsTooltip => 'Aksi lainnya';
+
+  @override
+  String get toggleThemeToLight => 'Mode terang';
+
+  @override
+  String get toggleThemeToDark => 'Mode gelap';
+
+  @override
   String get statusSafe => 'Aman';
 
   @override
@@ -2636,7 +2691,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get reasonOther => 'Lainnya';
 
   @override
-  String get wasteAction => 'Catat limbah';
+  String get wasteAction => 'Catat Limbah';
 
   @override
   String get wasteTitle => 'Catat limbah';
@@ -3105,4 +3160,338 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get posActionExport => 'Ekspor';
+
+  @override
+  String get chatbotTitle => 'Tanya BonInv';
+
+  @override
+  String get chatbotSubtitle =>
+      'Jawaban dari data di perangkat ini, tanpa internet.';
+
+  @override
+  String get chatbotNavDescription => 'Tanya jawab data toko tanpa internet';
+
+  @override
+  String get chatbotGreeting =>
+      'Halo! Saya bisa menjawab pertanyaan tentang toko dari data di perangkat ini. Pilih pertanyaan di bawah.';
+
+  @override
+  String get chatbotSuggested => 'Pertanyaan yang bisa dijawab';
+
+  @override
+  String get chatbotAnswerError => 'Maaf, data gagal dibaca. Coba lagi.';
+
+  @override
+  String get chatQuestionSalesToday => 'Penjualan hari ini';
+
+  @override
+  String get chatQuestionTopProducts => 'Produk terlaris hari ini';
+
+  @override
+  String get chatQuestionPayments => 'Pembayaran hari ini';
+
+  @override
+  String get chatQuestionShiftSummary => 'Ringkasan shift aktif';
+
+  @override
+  String get chatQuestionShiftItems => 'Barang terjual di shift ini';
+
+  @override
+  String get chatQuestionExpectedCash => 'Uang kas seharusnya';
+
+  @override
+  String get chatQuestionLowStock => 'Stok menipis';
+
+  @override
+  String get chatQuestionInventoryValue => 'Nilai inventori';
+
+  @override
+  String get chatQuestionExpensesToday => 'Pengeluaran hari ini';
+
+  @override
+  String get chatQuestionRecentTransactions => 'Transaksi terakhir';
+
+  @override
+  String chatAnswerSalesToday(String revenue, int transactions, int items) {
+    return 'Penjualan hari ini $revenue dari $transactions transaksi ($items item terjual).';
+  }
+
+  @override
+  String get chatAnswerNoSalesToday => 'Belum ada penjualan hari ini.';
+
+  @override
+  String get chatAnswerNoSalesPeriod => 'Belum ada penjualan pada periode ini.';
+
+  @override
+  String chatAnswerTopProducts(String lines) {
+    return 'Produk terlaris hari ini:\n$lines';
+  }
+
+  @override
+  String chatAnswerTopProductLine(int index, String name, int qty) {
+    return '$index. $name — $qty terjual';
+  }
+
+  @override
+  String chatAnswerPaymentsToday(String lines) {
+    return 'Pembayaran hari ini:\n$lines';
+  }
+
+  @override
+  String chatAnswerPaymentLine(String method, String total) {
+    return '$method: $total';
+  }
+
+  @override
+  String get chatAnswerShiftInactive => 'Belum ada shift aktif.';
+
+  @override
+  String chatAnswerShiftSummary(
+    String time,
+    String revenue,
+    int transactions,
+    int items,
+  ) {
+    return 'Shift aktif sejak $time. Penjualan $revenue dari $transactions transaksi ($items item terjual).';
+  }
+
+  @override
+  String get chatAnswerShiftNoItems => 'Belum ada barang terjual di shift ini.';
+
+  @override
+  String chatAnswerShiftItems(String lines) {
+    return 'Barang terjual di shift ini:\n$lines';
+  }
+
+  @override
+  String chatAnswerExpectedCash(
+    String expected,
+    String opening,
+    String cashSales,
+    String drawerExpenses,
+  ) {
+    return 'Uang kas seharusnya $expected. Modal awal $opening + penjualan tunai $cashSales − pengeluaran kas $drawerExpenses.';
+  }
+
+  @override
+  String get chatAnswerNoLowStock => 'Tidak ada bahan yang stoknya menipis.';
+
+  @override
+  String chatAnswerLowStock(String lines) {
+    return 'Bahan yang stoknya menipis:\n$lines';
+  }
+
+  @override
+  String chatAnswerLowStockLine(
+    int index,
+    String name,
+    String qty,
+    String unit,
+  ) {
+    return '$index. $name — $qty $unit';
+  }
+
+  @override
+  String chatAnswerInventoryValue(String value, int count) {
+    return 'Nilai inventori $value dari $count bahan.';
+  }
+
+  @override
+  String chatAnswerExpensesToday(String total, int count) {
+    return 'Pengeluaran hari ini $total dari $count catatan.';
+  }
+
+  @override
+  String get chatAnswerNoTransactions => 'Belum ada transaksi.';
+
+  @override
+  String chatAnswerRecentTransactions(String lines) {
+    return 'Transaksi terakhir:\n$lines';
+  }
+
+  @override
+  String chatAnswerTransactionLine(
+    String time,
+    String method,
+    String total,
+    String items,
+  ) {
+    return '$time · $method · $total — $items';
+  }
+
+  @override
+  String get chatQuestionSalesLast7Days => 'Penjualan 7 hari terakhir';
+
+  @override
+  String get chatQuestionSalesThisMonth => 'Penjualan bulan ini';
+
+  @override
+  String get chatQuestionTopProductsThisMonth => 'Produk terlaris bulan ini';
+
+  @override
+  String get chatQuestionAverageSaleToday => 'Rata-rata per transaksi';
+
+  @override
+  String get chatQuestionDiscountToday => 'Diskon hari ini';
+
+  @override
+  String get chatQuestionGrossProfitToday => 'Laba kotor hari ini';
+
+  @override
+  String get chatQuestionExpensesThisMonth => 'Pengeluaran bulan ini';
+
+  @override
+  String get chatQuestionWasteThisMonth => 'Limbah bulan ini';
+
+  @override
+  String get chatQuestionExpiringSoon => 'Bahan mendekati kedaluwarsa';
+
+  @override
+  String chatAnswerSalesLast7Days(String revenue, int transactions, int items) {
+    return 'Penjualan 7 hari terakhir $revenue dari $transactions transaksi ($items item terjual).';
+  }
+
+  @override
+  String chatAnswerSalesThisMonth(String revenue, int transactions, int items) {
+    return 'Penjualan bulan ini $revenue dari $transactions transaksi ($items item terjual).';
+  }
+
+  @override
+  String chatAnswerTopProductsThisMonth(String lines) {
+    return 'Produk terlaris bulan ini:\n$lines';
+  }
+
+  @override
+  String chatAnswerAverageSaleToday(String average, int transactions) {
+    return 'Rata-rata penjualan per transaksi hari ini $average dari $transactions transaksi.';
+  }
+
+  @override
+  String get chatAnswerNoDiscountToday => 'Tidak ada diskon hari ini.';
+
+  @override
+  String chatAnswerDiscountToday(String total, int count) {
+    return 'Total diskon hari ini $total dari $count transaksi.';
+  }
+
+  @override
+  String chatAnswerGrossProfitToday(
+    String gross,
+    String revenue,
+    String cogs,
+    String waste,
+  ) {
+    return 'Laba kotor hari ini $gross. Penjualan $revenue − HPP $cogs − limbah $waste.';
+  }
+
+  @override
+  String chatAnswerExpensesThisMonth(String total, int count) {
+    return 'Pengeluaran bulan ini $total dari $count catatan.';
+  }
+
+  @override
+  String get chatAnswerNoWasteThisMonth => 'Tidak ada limbah bulan ini.';
+
+  @override
+  String chatAnswerWasteThisMonth(String total, int count) {
+    return 'Limbah bulan ini $total dari $count catatan.';
+  }
+
+  @override
+  String get chatAnswerNoExpiringSoon =>
+      'Tidak ada bahan yang mendekati kedaluwarsa.';
+
+  @override
+  String chatAnswerExpiringSoon(String lines) {
+    return 'Bahan yang mendekati atau lewat kedaluwarsa:\n$lines';
+  }
+
+  @override
+  String chatAnswerExpiringLine(int index, String name, String date) {
+    return '$index. $name — $date';
+  }
+
+  @override
+  String get updateAvailableTitle => 'Pembaruan tersedia';
+
+  @override
+  String updateAvailableMessage(String version, String current) {
+    return 'Versi $version tersedia. Anda memakai $current.';
+  }
+
+  @override
+  String get updateNotesTitle => 'Yang baru';
+
+  @override
+  String get updateInstallNow => 'Unduh & Pasang';
+
+  @override
+  String get updateLater => 'Nanti';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Mengunduh pembaruan… $percent%';
+  }
+
+  @override
+  String get updateVerifying => 'Memeriksa file yang diunduh…';
+
+  @override
+  String get updateInstalling =>
+      'Memasang pembaruan. Aplikasi akan tertutup dan terbuka lagi sendiri.';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return 'Gagal mengunduh pembaruan: $error';
+  }
+
+  @override
+  String updateInstallFailed(String error) {
+    return 'Gagal menjalankan installer: $error';
+  }
+
+  @override
+  String get updateClose => 'Tutup';
+
+  @override
+  String get updateRetry => 'Coba lagi';
+
+  @override
+  String get updateCheckUpToDate => 'Anda memakai versi terbaru.';
+
+  @override
+  String get updateCheckFailed =>
+      'Gagal memeriksa pembaruan. Periksa koneksi internet.';
+
+  @override
+  String get updateCheckTooltip => 'Periksa pembaruan';
+
+  @override
+  String get readOnlyBadge => 'Hanya baca';
+
+  @override
+  String get readOnlyReportNote => 'Halaman ini hanya untuk melihat data.';
+
+  @override
+  String get productSalesReportSubtitle =>
+      'Diurutkan dari unit yang benar-benar terjual dalam 30 hari terakhir.';
+
+  @override
+  String get topInventoryReportSubtitle =>
+      'Diurutkan dari stok bahan terbanyak.';
+
+  @override
+  String get soldColumn => 'Terjual';
+
+  @override
+  String get estimatedValueColumn => 'Estimasi Nilai';
+
+  @override
+  String get totalUnitsSoldLabel => 'Total Unit Terjual';
+
+  @override
+  String get totalEstimatedValueLabel => 'Total Estimasi Nilai';
+
+  @override
+  String get topSellingProductLabel => 'Produk Paling Laku';
 }

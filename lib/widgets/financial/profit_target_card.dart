@@ -44,14 +44,76 @@ class ProfitTargetCard extends StatelessWidget {
         ? '${(achieved / target * 100).clamp(0, 999).toStringAsFixed(0)}%'
         : '';
 
+    if (!hasTarget) {
+      // Keadaan kosong dibuat satu baris ramping agar tidak memakan tinggi
+      // kartu saat target belum diatur.
+      return Container(
+        key: const Key('profit-target-card'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          key: const Key('profit-target-empty-state'),
+          children: [
+            Icon(Icons.flag_outlined, size: 18, color: accent),
+            const SizedBox(width: 8),
+            Text(
+              l10n?.profitTarget ?? 'Target Keuntungan',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                l10n?.noProfitTarget ?? 'Belum ada target keuntungan.',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+            ),
+            if (periodLabel.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  periodLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ),
+            ],
+            if (onConfigureTarget != null) ...[
+              const SizedBox(width: 4),
+              TextButton(
+                key: const Key('profit-target-configure'),
+                onPressed: onConfigureTarget,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Text(l10n?.setTarget ?? 'Atur Target →'),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     // Rata-rata laba bersih per unit yang terjual pada periode ini. Dipakai
     // untuk menjawab "berapa produk lagi yang harus dijual?".
     final avgProfitPerUnit = soldUnits > 0 && achieved > 0
         ? achieved / soldUnits
         : 0.0;
     final remaining = target - achieved;
-    final unitsNeeded =
-        hasTarget && !reached && remaining > 0 && avgProfitPerUnit > 0
+    final unitsNeeded = !reached && remaining > 0 && avgProfitPerUnit > 0
         ? (remaining / avgProfitPerUnit).ceil()
         : null;
 
@@ -81,28 +143,7 @@ class ProfitTargetCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          if (!hasTarget)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n?.noProfitTarget ?? 'Belum ada target keuntungan.',
-                    style: TextStyle(fontSize: 13, color: muted),
-                  ),
-                ),
-                if (onConfigureTarget != null)
-                  TextButton(
-                    key: const Key('profit-target-configure'),
-                    onPressed: onConfigureTarget,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: Text(l10n?.setTarget ?? 'Atur Target →'),
-                  ),
-              ],
-            )
-          else ...[
+          ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -151,8 +192,8 @@ class ProfitTargetCard extends StatelessWidget {
                   ? (l10n?.targetReached ??
                         'Target tercapai — laba periode ini sudah melewati target.')
                   : (l10n?.targetRemaining(
-                        CurrencyUtils.formatRupiah(remaining),
-                      ) ??
+                          CurrencyUtils.formatRupiah(remaining),
+                        ) ??
                         'Kurang ${CurrencyUtils.formatRupiah(remaining)} lagi '
                             'untuk mencapai target.'),
               style: TextStyle(fontSize: 12, color: muted),

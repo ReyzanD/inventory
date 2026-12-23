@@ -5,12 +5,48 @@ import 'package:provider/provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/inventory_item.dart';
 import '../providers/inventory_provider.dart';
+import '../themes/app_colors.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../utils/provider_extensions.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/shell/shell_models.dart';
-import '../themes/app_colors.dart';
+
+/// Tabular figures keep quantities and values aligned between rows.
+const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
+
+/// Column widths shared by the header row and the counting rows.
+const double _systemCol = 104;
+const double _physicalCol = 212;
+const double _deltaCol = 92;
+const double _statusCol = 118;
+const double _colGap = 12;
+const double _rowPadH = 20;
+
+/// Below this width the rows switch to a stacked layout.
+const double _compactBreakpoint = 820;
+
+/// Compact unit label so system stock, physical stock, and the delta all use
+/// the same short form (`kg`, `L`, `pcs`).
+String _unitLabel(String raw) {
+  final unit = raw.trim();
+  return switch (unit.toLowerCase()) {
+    'liter' || 'litre' || 'l' => 'L',
+    'kilogram' || 'kg' => 'kg',
+    'gram' || 'g' => 'g',
+    'miligram' || 'milligram' || 'mg' => 'mg',
+    'mililiter' || 'milliliter' || 'millilitre' || 'ml' => 'ml',
+    'pcs' || 'piece' || 'pieces' => 'pcs',
+    _ => unit,
+  };
+}
+
+/// Quantity without the trailing `.00` padding: `3.00` → `3`, `2.50` → `2.5`.
+String _formatQty(double value) {
+  final raw = CurrencyUtils.formatQuantity(value);
+  if (!raw.contains('.')) return raw;
+  return raw.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+}
 
 /// Hitung stok fisik semua bahan sekaligus lalu sesuaikan selisihnya.
 ///
@@ -150,9 +186,11 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
           item.category.toLowerCase().contains(query);
     }).toList();
 
+    final counted = counts.length;
     final changed = items.where((item) {
-      final counted = counts[item.id];
-      return counted != null && (counted - item.quantity).abs() > 0.0000001;
+      final countedValue = counts[item.id];
+      return countedValue != null &&
+          (countedValue - item.quantity).abs() > 0.0000001;
     }).toList();
     final differenceValue = changed.fold<double>(
       0,
@@ -164,74 +202,154 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
       return raw.isNotEmpty && _parseQuantity(raw) == null;
     });
 
+    final disabledReason = hasInvalidInput
+        ? l10n.stockOpnameInvalidInput
+        : counted == 0
+        ? l10n.stockOpnameSaveNoCountTooltip
+        : changed.isEmpty
+        ? l10n.stockOpnameSaveNoDifferenceTooltip
+        : null;
+    final canSave = disabledReason == null && !_isSaving;
+
+    Widget saveButton = FilledButton.icon(
+      key: const Key('stock-opname-save-button'),
+      onPressed: canSave ? () => _save(counts, changed, differenceValue) : null,
+      icon: _isSaving
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.save_outlined, size: 18),
+      label: Text(l10n.stockOpnameSaveCount(counted)),
+    );
+    if (disabledReason != null) {
+      saveButton = Tooltip(message: disabledReason, child: saveButton);
+    }
+
     return Scaffold(
       appBar: PageHeader(
         title: 'Stock Opname',
         subtitle: l10n.stockOpnameSubtitle,
-        actions: [
-          FilledButton.icon(
-            key: const Key('stock-opname-save-button'),
-            onPressed: _isSaving || changed.isEmpty || hasInvalidInput
-                ? null
-                : () => _save(counts, changed, differenceValue),
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined, size: 18),
-            label: Text(l10n.save),
-          ),
-        ],
+        actions: [saveButton],
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                child: Column(
-                  children: [
-                    TextField(
-                      key: const Key('stock-opname-search-field'),
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: l10n.stockOpnameSearchLabel,
-                        prefixIcon: const Icon(Icons.search),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < _compactBreakpoint;
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildControls(l10n, compact),
+                        const SizedBox(height: 12),
+                        _SummaryStrip(
+                          counted: counted,
+                          total: items.length,
+                          changed: changed.length,
+                          differenceValue: differenceValue,
+                        ),
+                        if (hasInvalidInput) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                size: 16,
+                                color: context.appColors.danger,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  l10n.stockOpnameInvalidInput,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: context.appColors.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    _SummaryCard(
-                      counted: counts.length,
-                      total: items.length,
-                      changed: changed.length,
-                      differenceValue: differenceValue,
-                      hasInvalidInput: hasInvalidInput,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('stock-opname-note'),
-                      controller: _noteController,
-                      decoration: InputDecoration(
-                        labelText: l10n.stockOpnameNoteLabel,
-                        hintText: l10n.stockOpnameNoteHint,
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(child: _buildList(provider, items, filtered)),
-            ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _buildList(provider, items, filtered, compact),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildControls(AppLocalizations l10n, bool compact) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    const fieldPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 12);
+
+    final search = TextField(
+      key: const Key('stock-opname-search-field'),
+      controller: _searchController,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        hintText: l10n.stockOpnameSearchLabel,
+        hintStyle: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        suffixIcon: _searchController.text.isEmpty
+            ? null
+            : IconButton(
+                key: const Key('stock-opname-search-clear'),
+                tooltip: l10n.stockOpnameClearSearch,
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {});
+                },
+                icon: const Icon(Icons.close, size: 18),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              ),
+        isDense: true,
+        contentPadding: fieldPadding,
+      ),
+    );
+
+    final note = TextField(
+      key: const Key('stock-opname-note'),
+      controller: _noteController,
+      decoration: InputDecoration(
+        hintText: l10n.stockOpnameNoteLabel,
+        hintStyle: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+        prefixIcon: const Icon(Icons.sticky_note_2_outlined, size: 20),
+        prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        isDense: true,
+        contentPadding: fieldPadding,
+      ),
+    );
+
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [search, const SizedBox(height: 10), note],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(flex: 2, child: search),
+        const SizedBox(width: _colGap),
+        Expanded(flex: 3, child: note),
+      ],
     );
   }
 
@@ -239,6 +357,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
     InventoryProvider provider,
     List<InventoryItem> items,
     List<InventoryItem> filtered,
+    bool compact,
   ) {
     if (provider.isLoadingInventory && items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -258,10 +377,10 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
         subtitle: l10n.stockOpnameNoResultsSubtitle,
       );
     }
-    return ListView.separated(
+    final list = ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       itemCount: filtered.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final item = filtered[index];
         return _StockOpnameRow(
@@ -269,68 +388,121 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
           controller: _controllerFor(item.id),
           parseQuantity: _parseQuantity,
           onChanged: () => setState(() {}),
+          compact: compact,
         );
       },
+    );
+    if (compact) return list;
+    return Column(
+      children: [
+        const _ColumnHeader(),
+        Expanded(child: list),
+      ],
     );
   }
 }
 
-class _SummaryCard extends StatelessWidget {
+class _ColumnHeader extends StatelessWidget {
+  const _ColumnHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final style = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: context.appColors.muted,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20 + _rowPadH, 0, 20 + _rowPadH, 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(l10n.stockOpnameColumnItem, style: style)),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _systemCol,
+            child: Text(l10n.stockOpnameColumnSystem, style: style),
+          ),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _physicalCol,
+            child: Text(l10n.stockOpnameColumnPhysical, style: style),
+          ),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _deltaCol,
+            child: Text(
+              l10n.stockOpnameColumnDifference,
+              style: style,
+              textAlign: TextAlign.right,
+            ),
+          ),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _statusCol,
+            child: Text(l10n.stockOpnameColumnStatus, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryStrip extends StatelessWidget {
   final int counted;
   final int total;
   final int changed;
   final double differenceValue;
-  final bool hasInvalidInput;
 
-  const _SummaryCard({
+  const _SummaryStrip({
     required this.counted,
     required this.total,
     required this.changed,
     required this.differenceValue,
-    required this.hasInvalidInput,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final diffColor = differenceValue > 0
+        ? colors.success
+        : differenceValue < 0
+        ? colors.danger
+        : colors.onSurface;
+    final divider = Container(width: 1, height: 34, color: colors.border);
+
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
         children: [
-          Wrap(
-            spacing: 28,
-            runSpacing: 10,
-            children: [
-              _SummaryMetric(
-                label: l10n.stockOpnameCountedLabel,
-                value: l10n.stockOpnameCountedValue(counted, total),
-              ),
-              _SummaryMetric(
-                label: l10n.stockOpnameChangedLabel,
-                value: l10n.stockOpnameChangedValue(changed),
-              ),
-              _SummaryMetric(
-                label: l10n.stockOpnameDifferenceValueLabel,
-                value: CurrencyUtils.formatRupiah(differenceValue),
-              ),
-            ],
-          ),
-          if (hasInvalidInput) ...[
-            const SizedBox(height: 10),
-            Text(
-              l10n.stockOpnameInvalidInput,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+          Expanded(
+            child: _SummaryMetric(
+              label: l10n.stockOpnameCountedLabel,
+              value: l10n.stockOpnameCountedValue(counted, total),
             ),
-          ],
+          ),
+          divider,
+          Expanded(
+            child: _SummaryMetric(
+              label: l10n.stockOpnameChangedLabel,
+              value: l10n.stockOpnameChangedValue(changed),
+              valueColor: changed > 0 ? colors.warning : null,
+            ),
+          ),
+          divider,
+          Expanded(
+            child: _SummaryMetric(
+              label: l10n.stockOpnameDifferenceValueLabel,
+              value: CurrencyUtils.formatRupiah(differenceValue),
+              valueColor: diffColor,
+            ),
+          ),
         ],
       ),
     );
@@ -340,171 +512,368 @@ class _SummaryCard extends StatelessWidget {
 class _SummaryMetric extends StatelessWidget {
   final String label;
   final String value;
+  final Color? valueColor;
 
-  const _SummaryMetric({required this.label, required this.value});
+  const _SummaryMetric({required this.label, required this.value, this.valueColor});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: TextStyle(fontSize: 13, color: colors.muted)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? colors.onSurface,
+              fontFeatures: _tabular,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
+
+enum _RowStatus { notCounted, match, different }
 
 class _StockOpnameRow extends StatelessWidget {
   final InventoryItem item;
   final TextEditingController controller;
   final double? Function(String) parseQuantity;
   final VoidCallback onChanged;
+  final bool compact;
 
   const _StockOpnameRow({
     required this.item,
     required this.controller,
     required this.parseQuantity,
     required this.onChanged,
+    required this.compact,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = context.appColors;
     final raw = controller.text.trim();
     final counted = parseQuantity(raw);
     final hasError = raw.isNotEmpty && counted == null;
+    final unit = _unitLabel(item.unit);
+    final systemQty = item.quantity;
+    final difference = counted == null ? null : counted - systemQty;
+    final matches = difference != null && difference.abs() < 0.0000001;
+    final status = counted == null
+        ? _RowStatus.notCounted
+        : matches
+        ? _RowStatus.match
+        : _RowStatus.different;
 
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           item.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurface,
           ),
         ),
         const SizedBox(height: 2),
         Text(
-          '${l10n.stockOpnameSystemStock(CurrencyUtils.formatQuantity(item.quantity), item.unit)}'
-          '${item.category.isEmpty ? '' : ' · ${item.category}'}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          item.category.isEmpty ? '—' : item.category,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 13, color: colors.muted),
         ),
       ],
     );
 
-    final field = TextField(
+    final systemValue = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: _formatQty(systemQty),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+              fontFeatures: _tabular,
+            ),
+          ),
+          TextSpan(
+            text: ' $unit',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.muted,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    final input = TextField(
       key: Key('stock-opname-count-${item.id}'),
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       onChanged: (_) => onChanged(),
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: colors.onSurface,
+        fontFeatures: _tabular,
+      ),
       decoration: InputDecoration(
-        labelText: l10n.stockOpnamePhysicalStock,
-        suffixText: item.unit,
+        hintText: l10n.stockOpnamePhysicalStock,
+        hintStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: colors.muted,
+        ),
+        // suffixIcon (not suffixText) stays visible while the field is empty.
+        suffixIcon: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(
+            unit,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.muted,
+            ),
+          ),
+        ),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 0,
+          minHeight: 0,
+        ),
         isDense: true,
-        border: const OutlineInputBorder(),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         errorText: hasError ? l10n.stockOpnameInvalidNumber : null,
+        errorStyle: TextStyle(fontSize: 12, color: colors.danger),
       ),
     );
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 560;
-            final difference = _DifferenceLabel(
-              difference: counted == null ? null : counted - item.quantity,
-              unit: item.unit,
-            );
-            if (compact) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  info,
-                  const SizedBox(height: 10),
-                  field,
-                  const SizedBox(height: 8),
-                  Align(alignment: Alignment.centerRight, child: difference),
-                ],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: info),
-                const SizedBox(width: 16),
-                SizedBox(width: 170, child: field),
-                const SizedBox(width: 16),
-                SizedBox(
-                  width: 140,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: difference,
-                  ),
+    final matchButton = TextButton(
+      key: Key('stock-opname-match-${item.id}'),
+      onPressed: () {
+        controller.text = _formatQty(systemQty);
+        controller.selection = TextSelection.collapsed(
+          offset: controller.text.length,
+        );
+        onChanged();
+      },
+      style: TextButton.styleFrom(
+        foregroundColor: colors.accent,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        minimumSize: const Size(0, 34),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      child: Text(
+        l10n.stockOpnameMatch,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    );
+
+    final delta = _DeltaText(difference: difference, unit: unit);
+    final pill = _StatusPill(status: status, l10n: l10n);
+
+    final Widget content;
+    if (compact) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: info),
+              const SizedBox(width: 10),
+              pill,
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.stockOpnameColumnSystem,
+                      style: TextStyle(fontSize: 13, color: colors.muted),
+                    ),
+                    const SizedBox(height: 2),
+                    systemValue,
+                  ],
                 ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    l10n.stockOpnameColumnDifference,
+                    style: TextStyle(fontSize: 13, color: colors.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  delta,
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: input),
+              const SizedBox(width: 6),
+              matchButton,
+            ],
+          ),
+        ],
+      );
+    } else {
+      content = Row(
+        children: [
+          Expanded(child: info),
+          const SizedBox(width: _colGap),
+          SizedBox(width: _systemCol, child: systemValue),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _physicalCol,
+            child: Row(
+              children: [
+                Expanded(child: input),
+                const SizedBox(width: 4),
+                matchButton,
               ],
-            );
-          },
+            ),
+          ),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _deltaCol,
+            child: Align(alignment: Alignment.centerRight, child: delta),
+          ),
+          const SizedBox(width: _colGap),
+          SizedBox(
+            width: _statusCol,
+            child: Align(alignment: Alignment.centerLeft, child: pill),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: _rowPadH, vertical: 12),
+      child: content,
+    );
+  }
+}
+
+class _DeltaText extends StatelessWidget {
+  final double? difference;
+  final String unit;
+
+  const _DeltaText({required this.difference, required this.unit});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final value = difference;
+    if (value == null) {
+      return Text(
+        '—',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: colors.muted,
         ),
+      );
+    }
+    final isZero = value.abs() < 0.0000001;
+    final color = isZero
+        ? colors.muted
+        : value > 0
+        ? colors.success
+        : colors.danger;
+    final sign = isZero ? '' : (value > 0 ? '+' : '−');
+    return Text(
+      '$sign${_formatQty(value.abs())} $unit',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: color,
+        fontFeatures: _tabular,
       ),
     );
   }
 }
 
-class _DifferenceLabel extends StatelessWidget {
-  final double? difference;
-  final String unit;
+class _StatusPill extends StatelessWidget {
+  final _RowStatus status;
+  final AppLocalizations l10n;
 
-  const _DifferenceLabel({required this.difference, required this.unit});
+  const _StatusPill({required this.status, required this.l10n});
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final value = difference;
-    if (value == null) {
-      return Text(
+    final colors = context.appColors;
+    final (label, background, foreground) = switch (status) {
+      _RowStatus.notCounted => (
         l10n.stockOpnameNotCounted,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      );
-    }
-    if (value.abs() < 0.0000001) {
-      return Text(
+        colors.disabledSurface,
+        colors.disabledForeground,
+      ),
+      _RowStatus.match => (
         l10n.stockOpnameMatches,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: context.appColors.success,
+        colors.successSurface,
+        colors.success,
+      ),
+      _RowStatus.different => (
+        l10n.stockOpnameDifferent,
+        colors.warningSurface,
+        colors.warning,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13,
           fontWeight: FontWeight.w600,
+          color: foreground,
         ),
-      );
-    }
-    final positive = value > 0;
-    return Text(
-      '${positive ? '+' : ''}${CurrencyUtils.formatQuantity(value)} $unit',
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: positive
-            ? context.appColors.success
-            : context.appColors.danger,
-        fontWeight: FontWeight.w700,
       ),
     );
   }

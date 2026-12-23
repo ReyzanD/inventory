@@ -61,6 +61,12 @@ class DashboardCategoryChart extends StatelessWidget {
     final sortedCategories = categoryValues.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
+    // Satu kategori berarti donut selalu 100% dan tidak menambah informasi.
+    // Tampilkan ringkasan ramping agar kartu tidak makan ruang vertikal.
+    if (sortedCategories.length == 1) {
+      return _buildSingleCategorySummary(context, sortedCategories.first);
+    }
+
     for (var entry in sortedCategories) {
       final category = entry.key;
       final value = entry.value;
@@ -124,7 +130,10 @@ class DashboardCategoryChart extends StatelessWidget {
                     ),
                     Text(
                       '${data['percentage']}% • ${CurrencyUtils.formatRupiah(data['value'] as double)}',
-                      style: TextStyle(fontSize: 12, color: context.appColors.muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.appColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -184,6 +193,75 @@ class DashboardCategoryChart extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSingleCategorySummary(
+    BuildContext context,
+    MapEntry<String, double> entry,
+  ) {
+    final theme = Theme.of(context);
+    final valueColor = theme.colorScheme.onSurface;
+    final label = inventoryCategoryLabel(entry.key);
+    final barColor = Colors.blue;
+
+    return Padding(
+      key: const Key('dashboard-category-summary-bar'),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: barColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '100%',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                CurrencyUtils.formatRupiah(entry.value),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: valueColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Container(height: 8, color: barColor),
+          ),
+        ],
+      ),
     );
   }
 }

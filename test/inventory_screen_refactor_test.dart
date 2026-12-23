@@ -156,7 +156,11 @@ void main() {
             matching: find.byType(Container),
           ),
         )
-        .where((c) => c.decoration is BoxDecoration && (c.decoration as BoxDecoration).border != null)
+        .where(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).border != null,
+        )
         .toList();
 
     expect(containers.length, 3);
@@ -207,16 +211,17 @@ void main() {
       expect(find.text('Umum'), findsOneWidget);
       expect(find.text('Minuman'), findsOneWidget);
       expect(find.text('Makanan'), findsOneWidget);
-      expect(find.text('04/03/2026'), findsOneWidget);
+      expect(find.text('4 Mar 2026'), findsOneWidget);
 
       // Dark mode WCAG AA selling price color
       final sellText = tester.widget<Text>(find.textContaining('Jual:').first);
       expect(sellText.style?.color, AppColors.dark.success);
 
-      // Inline quick action buttons (3 per row * 3 rows = 9 IconButtons)
+      // Compact stock stepper, inline Edit button, and overflow menu per row.
       expect(find.byTooltip('Tambah Stok'), findsNWidgets(3));
-      expect(find.byTooltip('Edit'), findsNWidgets(3));
-      expect(find.byTooltip('Hapus'), findsNWidgets(3));
+      expect(find.byTooltip('Aksi lainnya'), findsNWidgets(3));
+      expect(find.byKey(const Key('inventory-edit-1')), findsOneWidget);
+      expect(find.byKey(const Key('inventory-delete-1')), findsNothing);
     },
   );
 
@@ -287,9 +292,6 @@ void main() {
                       currentMax = max ?? 10000;
                     });
                   },
-                  startDate: null,
-                  endDate: null,
-                  onDateRangeChanged: (_, _) {},
                   selectedSort: 'Name A-Z',
                   onSortChanged: (_) {},
                   isTableView: true,

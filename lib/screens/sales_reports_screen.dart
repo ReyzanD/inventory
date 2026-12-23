@@ -939,6 +939,13 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
     return totals;
   }
 
+  /// Barang terjual per metode pembayaran. Rekap baru memakai salinan yang
+  /// disimpan saat shift ditutup; rekap lama dihitung dari transaksinya.
+  Map<String, Map<String, int>> get _itemsByPayment {
+    if (widget.report.hasItemsByPayment) return widget.report.itemsByPayment;
+    return ShiftReport.itemsByPaymentFromTransactions(_shiftTransactions);
+  }
+
   double _sumTax() => _shiftTransactions
       .where((t) => !t.isVoided)
       .fold(0.0, (sum, t) => sum + t.tax);
@@ -993,11 +1000,16 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
       ),
       ShiftReportPdfLine(l10n.reportPaymentMethods, heading: true),
       if (_showMethods)
-        for (final method in PaymentMethod.values)
+        for (final method in PaymentMethod.values) ...[
           ShiftReportPdfLine(
             paymentMethodLabel(method, l10n),
             value: CurrencyUtils.formatRupiah(_paymentTotals[method] ?? 0),
           ),
+          for (final item in ShiftReport.sortedItems(
+            _itemsByPayment[method.name] ?? const {},
+          ))
+            ShiftReportPdfLine('   • ${item.key}', value: '×${item.value}'),
+        ],
       if (_showCustomer) ...[
         ShiftReportPdfLine(l10n.reportForCustomer, heading: true),
         ShiftReportPdfLine(
@@ -1244,11 +1256,42 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                     ),
                     if (_showMethods) ...[
                       const SizedBox(height: 6),
-                      for (final method in PaymentMethod.values)
+                      for (final method in PaymentMethod.values) ...[
                         _row(
                           paymentMethodLabel(method, l10n),
                           _paymentTotals[method] ?? 0,
                         ),
+                        for (final item in ShiftReport.sortedItems(
+                          _itemsByPayment[method.name] ?? const {},
+                        ))
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              left: 14,
+                              bottom: 4,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.key,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '×${item.value}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ],
                     const Divider(height: 24),
                     Text(

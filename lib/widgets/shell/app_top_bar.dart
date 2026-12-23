@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../services/profit_target_service.dart';
+import '../../themes/app_theme.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/profit_target.dart';
 import '../notification_badge.dart';
@@ -11,6 +13,7 @@ import '../../themes/app_colors.dart';
 class AppTopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
+  final VoidCallback? onToggleTheme;
   final VoidCallback? onRoleTap;
   final String storeName;
   final String roleLabel;
@@ -28,6 +31,7 @@ class AppTopBar extends StatelessWidget {
     super.key,
     required this.onSearch,
     required this.onNotifications,
+    this.onToggleTheme,
     required this.storeName,
     required this.roleLabel,
     required this.isCashier,
@@ -41,30 +45,47 @@ class AppTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF14201E) : Colors.white;
+    final surface = isDark ? InventoryTheme.darkRail : Colors.white;
     final muted = theme.colorScheme.onSurfaceVariant;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
+      key: const Key('app-top-bar'),
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: surface,
-        border: Border(
-          bottom: BorderSide(
-            color: context.appColors.border,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: context.appColors.border)),
       ),
       child: Row(
         children: [
-          // Flexible: kotak cari menyusut lebih dulu saat top bar sempit,
-          // supaya chip target dan notifikasi tidak meluber.
-          Flexible(child: _buildSearch(context)),
-          const Spacer(),
+          // Expanded + Align: kotak cari tetap di kiri dan menyusut saat top
+          // bar sempit, tanpa sisa ruang yang mendorong tombol kanan menjauh
+          // dari tepi kanan.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _buildSearch(context),
+            ),
+          ),
           if (targetProgress != null && targetProgress!.hasTarget) ...[
             _buildTargetChip(context),
             const SizedBox(width: 8),
           ],
+          Tooltip(
+            message: isDark
+                ? (l10n?.toggleThemeToLight ?? 'Mode terang')
+                : (l10n?.toggleThemeToDark ?? 'Mode gelap'),
+            child: IconButton(
+              key: const Key('top-bar-theme-toggle'),
+              onPressed: onToggleTheme,
+              icon: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                size: 20,
+              ),
+              color: muted,
+            ),
+          ),
           Tooltip(
             message: 'Notifikasi',
             child: IconButton(
@@ -163,7 +184,7 @@ class AppTopBar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final fill = isDark
-        ? const Color(0xFF1C2A27)
+        ? InventoryTheme.darkSurface
         : context.appColors.accent.withValues(alpha: 0.055);
 
     return ConstrainedBox(

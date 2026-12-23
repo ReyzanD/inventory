@@ -65,4 +65,43 @@ void main() {
       expect(restored.paymentBreakdown, {'cash': 150000, 'card': 75000});
     });
   });
+
+  group('ShiftReport items by payment', () {
+    test('round-trips items per payment method through toMap/fromMap', () {
+      final report = ShiftReport.fromMap(
+        ShiftReport(
+          id: 'shift_1',
+          startedAt: DateTime(2026, 12, 12, 8),
+          closedAt: DateTime(2026, 12, 12, 17),
+          cashierName: 'Sari',
+          storeName: 'Toko Sari',
+          transactionCount: 2,
+          totalSales: 75000,
+          cashSales: 50000,
+          drawerExpenses: 0,
+          openingCash: 0,
+          expectedCash: 50000,
+          countedCash: 50000,
+          cogs: 0,
+          grossProfit: 75000,
+          itemsByPayment: const {
+            'cash': {'Kopi': 2, 'Teh': 1},
+            'transfer': {'Kopi': 1},
+          },
+        ).toMap(),
+      );
+
+      expect(report.hasItemsByPayment, isTrue);
+      expect(report.itemsByPayment, {
+        'cash': {'Kopi': 2, 'Teh': 1},
+        'transfer': {'Kopi': 1},
+      });
+    });
+
+    test('old reports without items stay empty', () {
+      final restored = ShiftReport.fromMap(_report().toMap());
+      expect(restored.itemsByPayment, isEmpty);
+      expect(restored.hasItemsByPayment, isFalse);
+    });
+  });
 }

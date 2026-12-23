@@ -26,11 +26,14 @@ import 'sales_analytics_screen.dart';
 import 'cashier_stock_screen.dart';
 import 'cashier_closing_screen.dart';
 import 'cashier_transactions_import_screen.dart';
+import 'chatbot_screen.dart';
 import '../models/app_settings.dart';
 import '../providers/app_info_provider.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/profit_target_service.dart';
+import '../services/update_service.dart';
+import '../widgets/update_dialog.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/shell/app_sidebar.dart';
 import '../widgets/shell/app_top_bar.dart';
@@ -65,10 +68,36 @@ class _ResponsiveDashboardScreenState
   DateTime? _financialInitialStart;
   DateTime? _financialInitialEnd;
 
+  /// Ensures the startup update check runs once per app start.
+  bool _startupUpdateCheckStarted = false;
+
   @override
   void initState() {
     super.initState();
     _loadTargetProgress();
+    if (UpdateService.isSupported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_checkForUpdateOnStartup());
+      });
+    }
+  }
+
+  /// Silent check a few seconds after opening, so startup and the splash
+  /// screen are not held up by the network. Offline is fine.
+  Future<void> _checkForUpdateOnStartup() async {
+    if (_startupUpdateCheckStarted) return;
+    _startupUpdateCheckStarted = true;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    final version = ref.read(appVersionProvider);
+    if (version.isEmpty) return;
+    await checkForUpdateOnStartup(context, currentVersion: version);
+  }
+
+  Future<void> _checkForUpdatesManually() async {
+    final version = ref.read(appVersionProvider);
+    if (version.isEmpty) return;
+    await runManualUpdateCheck(context, currentVersion: version);
   }
 
   Future<void> _loadTargetProgress() async {
@@ -204,6 +233,12 @@ class _ResponsiveDashboardScreenState
       ShellNavGroup(
         label: 'Sistem',
         items: [
+          ShellDestination(
+            icon: Icons.chat_bubble_outline,
+            label: l10n.chatbotTitle,
+            description: l10n.chatbotNavDescription,
+            screen: const ChatbotScreen(),
+          ),
           ShellDestination(
             icon: Icons.notifications_none,
             label: l10n.notifications,
@@ -389,10 +424,9 @@ class _ResponsiveDashboardScreenState
     if (_selectedIndex >= flat.length) _selectedIndex = 0;
     final current = flat[_selectedIndex];
 
-    final notificationCount = provider.Provider.of<InventoryProvider>(context)
-        .notifications
-        .where((n) => !n.isRead)
-        .length;
+    final notificationCount = provider.Provider.of<InventoryProvider>(
+      context,
+    ).notifications.where((n) => !n.isRead).length;
     final roleLabel = isCashier ? 'Kasir' : 'Pemilik';
     final settingsIndex = flat.indexWhere((d) => d.screen is SettingsScreen);
     final financialIndex = flat.indexWhere(
@@ -470,12 +504,22 @@ class _ResponsiveDashboardScreenState
           collapsed: collapsed,
           onToggleCollapsed: _toggleSidebar,
           appVersion: ref.watch(appVersionProvider),
+          onCheckUpdate: UpdateService.isSupported
+              ? _checkForUpdatesManually
+              : null,
         ),
         Expanded(
           child: Column(
             children: [
               AppTopBar(
                 onSearch: () => _openGlobalSearch(groups),
+                onToggleTheme: () {
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  ref
+                      .read(settingsProvider.notifier)
+                      .updateThemeMode(isDark ? 'light' : 'dark');
+                },
                 onNotifications: () {
                   final index = _flatten(
                     groups,
@@ -544,6 +588,9 @@ class _ResponsiveDashboardScreenState
               collapsed: false,
               onToggleCollapsed: () => Navigator.pop(drawerContext),
               appVersion: ref.watch(appVersionProvider),
+              onCheckUpdate: UpdateService.isSupported
+                  ? _checkForUpdatesManually
+                  : null,
             ),
           ),
         ),

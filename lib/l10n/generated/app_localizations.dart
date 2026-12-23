@@ -2036,6 +2036,72 @@ abstract class AppLocalizations {
   /// **'Failed to save stock opname'**
   String get stockOpnameSaveFailed;
 
+  /// No description provided for @stockOpnameSaveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ({count})'**
+  String stockOpnameSaveCount(int count);
+
+  /// No description provided for @stockOpnameSaveNoCountTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one physical stock to save.'**
+  String get stockOpnameSaveNoCountTooltip;
+
+  /// No description provided for @stockOpnameSaveNoDifferenceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical stock matches system stock. Nothing to save.'**
+  String get stockOpnameSaveNoDifferenceTooltip;
+
+  /// No description provided for @stockOpnameMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get stockOpnameMatch;
+
+  /// No description provided for @stockOpnameClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get stockOpnameClearSearch;
+
+  /// No description provided for @stockOpnameColumnItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient'**
+  String get stockOpnameColumnItem;
+
+  /// No description provided for @stockOpnameColumnSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System stock'**
+  String get stockOpnameColumnSystem;
+
+  /// No description provided for @stockOpnameColumnPhysical.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical stock'**
+  String get stockOpnameColumnPhysical;
+
+  /// No description provided for @stockOpnameColumnDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get stockOpnameColumnDifference;
+
+  /// No description provided for @stockOpnameColumnStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get stockOpnameColumnStatus;
+
+  /// No description provided for @stockOpnameDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get stockOpnameDifferent;
+
   /// No description provided for @startShiftTitle.
   ///
   /// In en, this message translates to:
@@ -4388,6 +4454,42 @@ abstract class AppLocalizations {
   /// **'Deduct Stock'**
   String get deductStockTooltip;
 
+  /// No description provided for @viaRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Via recipe'**
+  String get viaRecipe;
+
+  /// No description provided for @deleteMaterialAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete material'**
+  String get deleteMaterialAction;
+
+  /// No description provided for @deleteMaterialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete material?'**
+  String get deleteMaterialTitle;
+
+  /// No description provided for @moreActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActionsTooltip;
+
+  /// No description provided for @toggleThemeToLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light mode'**
+  String get toggleThemeToLight;
+
+  /// No description provided for @toggleThemeToDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get toggleThemeToDark;
+
   /// No description provided for @statusSafe.
   ///
   /// In en, this message translates to:
@@ -4961,7 +5063,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasteAction.
   ///
   /// In en, this message translates to:
-  /// **'Log waste'**
+  /// **'Log Waste'**
   String get wasteAction;
 
   /// No description provided for @wasteTitle.
@@ -5851,6 +5953,523 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export'**
   String get posActionExport;
+
+  /// No description provided for @chatbotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask BonInv'**
+  String get chatbotTitle;
+
+  /// No description provided for @chatbotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers from data on this device, no internet.'**
+  String get chatbotSubtitle;
+
+  /// No description provided for @chatbotNavDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about store data without internet'**
+  String get chatbotNavDescription;
+
+  /// No description provided for @chatbotGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! I can answer questions about the store from data on this device. Pick a question below.'**
+  String get chatbotGreeting;
+
+  /// No description provided for @chatbotSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions you can ask'**
+  String get chatbotSuggested;
+
+  /// No description provided for @chatbotAnswerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, data could not be read. Try again.'**
+  String get chatbotAnswerError;
+
+  /// No description provided for @chatQuestionSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales today'**
+  String get chatQuestionSalesToday;
+
+  /// No description provided for @chatQuestionTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers today'**
+  String get chatQuestionTopProducts;
+
+  /// No description provided for @chatQuestionPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments today'**
+  String get chatQuestionPayments;
+
+  /// No description provided for @chatQuestionShiftSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Active shift summary'**
+  String get chatQuestionShiftSummary;
+
+  /// No description provided for @chatQuestionShiftItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items sold in this shift'**
+  String get chatQuestionShiftItems;
+
+  /// No description provided for @chatQuestionExpectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected cash'**
+  String get chatQuestionExpectedCash;
+
+  /// No description provided for @chatQuestionLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get chatQuestionLowStock;
+
+  /// No description provided for @chatQuestionInventoryValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory value'**
+  String get chatQuestionInventoryValue;
+
+  /// No description provided for @chatQuestionExpensesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses today'**
+  String get chatQuestionExpensesToday;
+
+  /// No description provided for @chatQuestionRecentTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent transactions'**
+  String get chatQuestionRecentTransactions;
+
+  /// No description provided for @chatAnswerSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales today are {revenue} from {transactions} transactions ({items} items sold).'**
+  String chatAnswerSalesToday(String revenue, int transactions, int items);
+
+  /// No description provided for @chatAnswerNoSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales today yet.'**
+  String get chatAnswerNoSalesToday;
+
+  /// No description provided for @chatAnswerNoSalesPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in this period.'**
+  String get chatAnswerNoSalesPeriod;
+
+  /// No description provided for @chatAnswerTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers today:\n{lines}'**
+  String chatAnswerTopProducts(String lines);
+
+  /// No description provided for @chatAnswerTopProductLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{index}. {name} — {qty} sold'**
+  String chatAnswerTopProductLine(int index, String name, int qty);
+
+  /// No description provided for @chatAnswerPaymentsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments today:\n{lines}'**
+  String chatAnswerPaymentsToday(String lines);
+
+  /// No description provided for @chatAnswerPaymentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{method}: {total}'**
+  String chatAnswerPaymentLine(String method, String total);
+
+  /// No description provided for @chatAnswerShiftInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active shift.'**
+  String get chatAnswerShiftInactive;
+
+  /// No description provided for @chatAnswerShiftSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Active since {time}. Sales are {revenue} from {transactions} transactions ({items} items sold).'**
+  String chatAnswerShiftSummary(
+    String time,
+    String revenue,
+    int transactions,
+    int items,
+  );
+
+  /// No description provided for @chatAnswerShiftNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items sold in this shift yet.'**
+  String get chatAnswerShiftNoItems;
+
+  /// No description provided for @chatAnswerShiftItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items sold in this shift:\n{lines}'**
+  String chatAnswerShiftItems(String lines);
+
+  /// No description provided for @chatAnswerExpectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected cash is {expected}. Opening cash {opening} + cash sales {cashSales} − cash expenses {drawerExpenses}.'**
+  String chatAnswerExpectedCash(
+    String expected,
+    String opening,
+    String cashSales,
+    String drawerExpenses,
+  );
+
+  /// No description provided for @chatAnswerNoLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'No low-stock ingredients.'**
+  String get chatAnswerNoLowStock;
+
+  /// No description provided for @chatAnswerLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-stock ingredients:\n{lines}'**
+  String chatAnswerLowStock(String lines);
+
+  /// No description provided for @chatAnswerLowStockLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{index}. {name} — {qty} {unit}'**
+  String chatAnswerLowStockLine(
+    int index,
+    String name,
+    String qty,
+    String unit,
+  );
+
+  /// No description provided for @chatAnswerInventoryValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory value is {value} from {count} ingredients.'**
+  String chatAnswerInventoryValue(String value, int count);
+
+  /// No description provided for @chatAnswerExpensesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses today are {total} from {count} entries.'**
+  String chatAnswerExpensesToday(String total, int count);
+
+  /// No description provided for @chatAnswerNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get chatAnswerNoTransactions;
+
+  /// No description provided for @chatAnswerRecentTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent transactions:\n{lines}'**
+  String chatAnswerRecentTransactions(String lines);
+
+  /// No description provided for @chatAnswerTransactionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {method} · {total} — {items}'**
+  String chatAnswerTransactionLine(
+    String time,
+    String method,
+    String total,
+    String items,
+  );
+
+  /// No description provided for @chatQuestionSalesLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales in the last 7 days'**
+  String get chatQuestionSalesLast7Days;
+
+  /// No description provided for @chatQuestionSalesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales this month'**
+  String get chatQuestionSalesThisMonth;
+
+  /// No description provided for @chatQuestionTopProductsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers this month'**
+  String get chatQuestionTopProductsThisMonth;
+
+  /// No description provided for @chatQuestionAverageSaleToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per transaction'**
+  String get chatQuestionAverageSaleToday;
+
+  /// No description provided for @chatQuestionDiscountToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts today'**
+  String get chatQuestionDiscountToday;
+
+  /// No description provided for @chatQuestionGrossProfitToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit today'**
+  String get chatQuestionGrossProfitToday;
+
+  /// No description provided for @chatQuestionExpensesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses this month'**
+  String get chatQuestionExpensesThisMonth;
+
+  /// No description provided for @chatQuestionWasteThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste this month'**
+  String get chatQuestionWasteThisMonth;
+
+  /// No description provided for @chatQuestionExpiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring soon'**
+  String get chatQuestionExpiringSoon;
+
+  /// No description provided for @chatAnswerSalesLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales in the last 7 days are {revenue} from {transactions} transactions ({items} items sold).'**
+  String chatAnswerSalesLast7Days(String revenue, int transactions, int items);
+
+  /// No description provided for @chatAnswerSalesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales this month are {revenue} from {transactions} transactions ({items} items sold).'**
+  String chatAnswerSalesThisMonth(String revenue, int transactions, int items);
+
+  /// No description provided for @chatAnswerTopProductsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers this month:\n{lines}'**
+  String chatAnswerTopProductsThisMonth(String lines);
+
+  /// No description provided for @chatAnswerAverageSaleToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Average sale per transaction today is {average} from {transactions} transactions.'**
+  String chatAnswerAverageSaleToday(String average, int transactions);
+
+  /// No description provided for @chatAnswerNoDiscountToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No discounts today.'**
+  String get chatAnswerNoDiscountToday;
+
+  /// No description provided for @chatAnswerDiscountToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Total discounts today are {total} from {count} transactions.'**
+  String chatAnswerDiscountToday(String total, int count);
+
+  /// No description provided for @chatAnswerGrossProfitToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit today is {gross}. Sales {revenue} − cost {cogs} − waste {waste}.'**
+  String chatAnswerGrossProfitToday(
+    String gross,
+    String revenue,
+    String cogs,
+    String waste,
+  );
+
+  /// No description provided for @chatAnswerExpensesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses this month are {total} from {count} entries.'**
+  String chatAnswerExpensesThisMonth(String total, int count);
+
+  /// No description provided for @chatAnswerNoWasteThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No waste this month.'**
+  String get chatAnswerNoWasteThisMonth;
+
+  /// No description provided for @chatAnswerWasteThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste this month is {total} from {count} entries.'**
+  String chatAnswerWasteThisMonth(String total, int count);
+
+  /// No description provided for @chatAnswerNoExpiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients are near expiry.'**
+  String get chatAnswerNoExpiringSoon;
+
+  /// No description provided for @chatAnswerExpiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients near or past expiry:\n{lines}'**
+  String chatAnswerExpiringSoon(String lines);
+
+  /// No description provided for @chatAnswerExpiringLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{index}. {name} — {date}'**
+  String chatAnswerExpiringLine(int index, String name, String date);
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get updateAvailableTitle;
+
+  /// No description provided for @updateAvailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available. You are using {current}.'**
+  String updateAvailableMessage(String version, String current);
+
+  /// No description provided for @updateNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is new'**
+  String get updateNotesTitle;
+
+  /// No description provided for @updateInstallNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Download & Install'**
+  String get updateInstallNow;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the downloaded file…'**
+  String get updateVerifying;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing the update. The app will close and open again by itself.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the update: {error}'**
+  String updateDownloadFailed(String error);
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the installer: {error}'**
+  String updateInstallFailed(String error);
+
+  /// No description provided for @updateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get updateClose;
+
+  /// No description provided for @updateRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateRetry;
+
+  /// No description provided for @updateCheckUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You are using the latest version.'**
+  String get updateCheckUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Check the internet connection.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCheckTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheckTooltip;
+
+  /// No description provided for @readOnlyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get readOnlyBadge;
+
+  /// No description provided for @readOnlyReportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is view-only.'**
+  String get readOnlyReportNote;
+
+  /// No description provided for @productSalesReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by units actually sold in the last 30 days.'**
+  String get productSalesReportSubtitle;
+
+  /// No description provided for @topInventoryReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by highest ingredient stock.'**
+  String get topInventoryReportSubtitle;
+
+  /// No description provided for @soldColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get soldColumn;
+
+  /// No description provided for @estimatedValueColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated Value'**
+  String get estimatedValueColumn;
+
+  /// No description provided for @totalUnitsSoldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Units Sold'**
+  String get totalUnitsSoldLabel;
+
+  /// No description provided for @totalEstimatedValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Estimated Value'**
+  String get totalEstimatedValueLabel;
+
+  /// No description provided for @topSellingProductLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Best-Selling Product'**
+  String get topSellingProductLabel;
 }
 
 class _AppLocalizationsDelegate

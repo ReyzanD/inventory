@@ -22,7 +22,11 @@ class AppSidebar extends StatelessWidget {
   /// Build version shown in the footer (e.g. `1.2.0`), empty while unknown.
   final String appVersion;
 
-  static const double expandedWidth = 248;
+  /// Opens the update checker. Null hides the check button (platforms
+  /// without the in-app updater).
+  final VoidCallback? onCheckUpdate;
+
+  static const double expandedWidth = 240;
   static const double collapsedWidth = 76;
 
   const AppSidebar({
@@ -33,6 +37,7 @@ class AppSidebar extends StatelessWidget {
     required this.collapsed,
     required this.onToggleCollapsed,
     this.appVersion = '',
+    this.onCheckUpdate,
   });
 
   @override
@@ -40,22 +45,19 @@ class AppSidebar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final surface = isDark
-        ? const Color(0xFF14201E)
+        ? InventoryTheme.darkRail
         : InventoryTheme.sidebarLight;
 
     var index = 0;
 
     return AnimatedContainer(
+      key: const Key('app-sidebar'),
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       width: collapsed ? collapsedWidth : expandedWidth,
       decoration: BoxDecoration(
         color: surface,
-        border: Border(
-          right: BorderSide(
-            color: context.appColors.border,
-          ),
-        ),
+        border: Border(right: BorderSide(color: context.appColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,7 +120,9 @@ class AppSidebar extends StatelessWidget {
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
-                  color: isDark ? Colors.white : InventoryTheme.primaryGreen,
+                  color: isDark
+                      ? InventoryTheme.brandEmerald
+                      : InventoryTheme.primaryGreen,
                 ),
               ),
             ),
@@ -147,7 +151,9 @@ class AppSidebar extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.1,
-          color: context.appColors.accent,
+          color: theme.brightness == Brightness.dark
+              ? InventoryTheme.brandEmerald
+              : const Color(0xFF047857),
         ),
       ),
     );
@@ -161,13 +167,14 @@ class AppSidebar extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    // A filled deep-green pill makes the current destination obvious without
-    // tinting the whole rail. White content keeps the label readable.
+    // A filled emerald pill makes the current destination obvious without
+    // tinting the whole rail. Dark ink on emerald keeps the label legible.
     final selectedFill = isDark
-        ? const Color(0xFF0E7A4F)
-        : theme.colorScheme.primary;
+        ? InventoryTheme.brandEmerald
+        : const Color(0xFF047857);
+    final selectedForeground = isDark ? const Color(0xFF04231A) : Colors.white;
     final labelColor = selected
-        ? Colors.white
+        ? selectedForeground
         : theme.colorScheme.onSurface.withValues(alpha: 0.82);
 
     final item = Padding(
@@ -209,7 +216,7 @@ class AppSidebar extends StatelessWidget {
                   destination.icon,
                   size: 20,
                   color: selected
-                      ? Colors.white
+                      ? selectedForeground
                       : theme.colorScheme.onSurfaceVariant,
                 ),
                 if (!collapsed) ...[
@@ -269,16 +276,35 @@ class AppSidebar extends StatelessWidget {
           // version to show yet.
           if (!collapsed && appVersion.isEmpty) const Spacer(),
           if (!collapsed && appVersion.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: Text(
-                'v$appVersion',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: context.appColors.accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(
+                    'v$appVersion',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: context.appColors.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
+                if (onCheckUpdate != null)
+                  IconButton(
+                    onPressed: onCheckUpdate,
+                    tooltip: 'Periksa pembaruan',
+                    icon: const Icon(Icons.system_update_alt),
+                    iconSize: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                  ),
+              ],
             ),
           Tooltip(
             message: collapsed ? 'Perluas menu' : 'Sembunyikan menu',
@@ -303,6 +329,9 @@ class AppSidebar extends StatelessWidget {
 
 /// Scrollbar dan ListView berbagi satu [ScrollController] agar Scrollbar tidak
 /// jatuh ke PrimaryScrollController yang tidak terpasang pada daftar ini.
+///
+/// Saat gulungan berhenti, daftar dirapikan ke batas baris supaya tidak ada
+/// baris menu yang terpotong di bawah header logo.
 class _SidebarScrollView extends StatefulWidget {
   final List<Widget> children;
 
@@ -313,7 +342,11 @@ class _SidebarScrollView extends StatefulWidget {
 }
 
 class _SidebarScrollViewState extends State<_SidebarScrollView> {
+  static const double _listTopPadding = 2;
+
   final ScrollController _controller = ScrollController();
+  final Map<int, GlobalKey> _entryKeys = {};
+  bool _snapping = false;
 
   @override
   void dispose() {
@@ -323,16 +356,67 @@ class _SidebarScrollViewState extends State<_SidebarScrollView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scrollbar(
-      controller: _controller,
-      thumbVisibility: true,
-      thickness: 6,
-      radius: const Radius.circular(8),
-      child: ListView(
+    final wrapped = <Widget>[];
+    for (var i = 0; i < widget.children.length; i++) {
+      wrapped.add(
+        KeyedSubtree(
+          key: _entryKeys.putIfAbsent(i, GlobalKey.new),
+          child: widget.children[i],
+        ),
+      );
+    }
+
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (notification) {
+        _snapTopEdge();
+        return false;
+      },
+      child: Scrollbar(
         controller: _controller,
-        padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-        children: widget.children,
+        thumbVisibility: true,
+        thickness: 6,
+        radius: const Radius.circular(8),
+        child: ListView(
+          controller: _controller,
+          padding: const EdgeInsets.fromLTRB(12, _listTopPadding, 12, 8),
+          children: wrapped,
+        ),
       ),
     );
+  }
+
+  /// After a scroll stops, line the list up on a row edge so no menu row is
+  /// left cut off right under the brand header.
+  void _snapTopEdge() {
+    if (_snapping || !mounted || !_controller.hasClients) return;
+    final position = _controller.position;
+    if (position.pixels <= 0.5) return;
+    final viewport = context.findRenderObject() as RenderBox?;
+    if (viewport == null || !viewport.hasSize) return;
+
+    for (var i = 0; i < widget.children.length; i++) {
+      final entry = _entryKeys[i]?.currentContext?.findRenderObject();
+      if (entry is! RenderBox || !entry.hasSize) continue;
+      final top = entry.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      final bottom = top + entry.size.height;
+      if (bottom <= 0.5) continue; // fully above the viewport
+      if (entry.size.height < 10) continue; // spacer between groups
+      if (top < _listTopPadding - 0.5) {
+        final target = (position.pixels + top - _listTopPadding).clamp(
+          0.0,
+          position.maxScrollExtent,
+        );
+        if ((target - position.pixels).abs() < 0.5) return;
+        _snapping = true;
+        _controller
+            .animateTo(
+              target,
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+            )
+            .whenComplete(() => _snapping = false);
+      }
+      return;
+    }
   }
 }

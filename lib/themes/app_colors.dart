@@ -72,16 +72,17 @@ class AppColors extends ThemeExtension<AppColors> {
     info: Color(0xFF1D5FBF),
     infoSurface: Color(0xFFE8F1FC),
     disabledSurface: Color(0xFFE4EAE7),
-    disabledForeground: Color(0xFF6B7772),
+    // #55635E on #E4EAE7 ≈ 5.1:1, so disabled button text still passes AA.
+    disabledForeground: Color(0xFF55635E),
     border: Color(0xFFD8E0DC),
   );
 
   static const dark = AppColors(
-    surface: Color(0xFF2A3F3C),
+    surface: Color(0xFF162622),
     onSurface: Color(0xFFE6ECEA),
     muted: Color(0xFFA8B8B3),
-    accent: Color(0xFF34D399),
-    accentSurface: Color(0xFF1C4436),
+    accent: Color(0xFF10B981),
+    accentSurface: Color(0xFF12382C),
     success: Color(0xFF4ADE80),
     successSurface: Color(0xFF173D2C),
     warning: Color(0xFFFBBF24),

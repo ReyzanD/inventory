@@ -50,8 +50,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
   String _selectedSort = 'Name A-Z';
   double? _minStock;
   double? _maxStock;
-  DateTime? _startDate;
-  DateTime? _endDate;
   late bool _showLowStockOnly;
   bool? _userSelectedTableView;
   bool _isInitialized = false;
@@ -309,10 +307,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             category: ExpenseCategory.supplies,
             expenseDate: DateTime.now(),
             notes:
-                l10n?.stockRestockNote(
-                  quantityToAdd.toString(),
-                  item.unit,
-                ) ??
+                l10n?.stockRestockNote(quantityToAdd.toString(), item.unit) ??
                 'Restok $quantityToAdd ${item.unit}',
             dateCreated: DateTime.now(),
           );
@@ -325,10 +320,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
       if (mounted) {
         ErrorHandler.showSuccessSnackBar(
           context,
-          AppLocalizations.of(context)?.stockAdded(
-                quantityToAdd.toStringAsFixed(2),
-                item.unit,
-              ) ??
+          AppLocalizations.of(
+                context,
+              )?.stockAdded(quantityToAdd.toStringAsFixed(2), item.unit) ??
               'Stok berhasil ditambahkan: +${quantityToAdd.toStringAsFixed(2)} ${item.unit}',
         );
       }
@@ -416,7 +410,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: Text(localizations.deleteItem),
+          title: Text(localizations.deleteMaterialTitle),
           content: Text(
             '${localizations.areYouSure} ${localizations.thisActionCannotBeUndone}\n\n${item.name}?',
           ),
@@ -440,9 +434,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         content: Text(localizations.itemDeleted),
                         action: SnackBarAction(
                           label:
-                              AppLocalizations.of(
-                                context,
-                              )?.undoAction ??
+                              AppLocalizations.of(context)?.undoAction ??
                               'Urungkan',
                           onPressed: () async {
                             await Provider.of<InventoryProvider>(
@@ -594,8 +586,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
             icon: Icon(AppIcons.add, size: 18),
             label: Text(localizations.addMaterial),
             style: ElevatedButton.styleFrom(
-              backgroundColor: InventoryTheme.primaryGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? InventoryTheme.brandEmerald
+                  : InventoryTheme.primaryGreen,
+              foregroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF04231A)
+                  : Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -682,8 +678,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
               category: _selectedCategory,
               minStock: _minStock,
               maxStock: _maxStock,
-              startDate: _startDate,
-              endDate: _endDate,
               lowStockOnly: _showLowStockOnly,
             );
 
@@ -724,14 +718,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   SafeStateHelper.safeSetState(this, () {
                     _minStock = min;
                     _maxStock = max;
-                  });
-                },
-                startDate: _startDate,
-                endDate: _endDate,
-                onDateRangeChanged: (start, end) {
-                  SafeStateHelper.safeSetState(this, () {
-                    _startDate = start;
-                    _endDate = end;
                   });
                 },
                 selectedSort: _selectedSort,

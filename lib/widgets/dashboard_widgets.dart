@@ -37,12 +37,17 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     // Warna aksen kategoris (ungu, biru) terlalu gelap di tema malam;
-    // terangkan khusus untuk ikon dan angka, latar tetap memakai warna asli.
+    // terangkan khusus untuk ikon, latar tetap memakai warna asli. Nilai KPI
+    // selalu memakai satu warna teks kontras tinggi di kedua tema.
     final foreground = isDark
         ? Color.lerp(widget.color, Colors.white, 0.45)!
         : widget.color;
+    final valueColor = colorScheme.onSurface;
+    final labelColor = colorScheme.onSurfaceVariant;
     final gradientColors = [
       widget.color.withValues(alpha: 0.1),
       widget.color.withValues(alpha: 0.05),
@@ -97,9 +102,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.72),
+                      color: labelColor,
                       letterSpacing: 0.2,
                     ),
                     maxLines: 1,
@@ -122,7 +125,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: foreground,
+                        color: valueColor,
                         letterSpacing: -0.4,
                       ),
                     )
@@ -131,7 +134,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: foreground,
+                        color: valueColor,
                         letterSpacing: -0.4,
                       ),
                     )
@@ -141,7 +144,7 @@ class _DashboardStatCardState extends State<DashboardStatCard> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: widget.color,
+                  color: valueColor,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -493,32 +496,53 @@ class DashboardFinancialCostSummary extends StatelessWidget {
         ? (isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46))
         : (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B));
 
+    final theme = Theme.of(context);
+    final sectionStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w600,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final hasTodaySection = cogs != null || grossProfit != null;
+
     final periodItems = [
       (
+        id: 'today',
         label: localizations?.today ?? 'Hari Ini',
         amount: todayCost,
-        color: Colors.blue,
       ),
       (
+        id: 'week',
         label: localizations?.thisWeek ?? 'Minggu Ini',
         amount: weekCost,
-        color: Colors.green,
       ),
       (
+        id: 'month',
         label: localizations?.thisMonth ?? 'Bulan Ini',
         amount: monthCost,
-        color: Colors.orange,
       ),
       (
+        id: 'year',
         label: localizations?.thisYear ?? 'Tahun Ini',
         amount: yearCost,
-        color: Colors.purple,
       ),
     ];
+
+    Widget periodTile(int index) => _PeriodCostTile(
+      id: periodItems[index].id,
+      label: periodItems[index].label,
+      amount: periodItems[index].amount,
+      isDark: isDark,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Potensial',
+          key: const Key('dashboard-potential-section'),
+          style: sectionStyle,
+        ),
+        const SizedBox(height: 4),
         DashboardFinancialSummaryItem(
           title: localizations?.totalInventoryCost ?? 'Total Biaya Inventori',
           value: totalInventoryCost,
@@ -592,37 +616,36 @@ class DashboardFinancialCostSummary extends StatelessWidget {
             ),
           ),
         ),
-        if (cogs != null) ...[
-          const Divider(height: 14),
-          DashboardFinancialSummaryItem(
-            title: 'HPP Penjualan Hari Ini',
-            value: cogs!,
-            color: context.appColors.danger,
-            tooltip: FinancialTooltips.cogs(AppLocalizations.of(context)),
+        if (hasTodaySection) ...[
+          const Divider(height: 22),
+          Text(
+            localizations?.today ?? 'Hari Ini',
+            key: const Key('dashboard-today-section'),
+            style: sectionStyle,
           ),
-        ],
-        if (grossProfit != null) ...[
-          const Divider(height: 14),
-          DashboardFinancialSummaryItem(
-            title: 'Laba Kotor Hari Ini',
-            value: grossProfit!,
-            color: grossProfit! >= 0
-                ? context.appColors.success
-                : context.appColors.danger,
-            tooltip: FinancialTooltips.grossProfit(
-              AppLocalizations.of(context),
+          const SizedBox(height: 4),
+          if (cogs != null)
+            DashboardFinancialSummaryItem(
+              title: 'HPP Penjualan Hari Ini',
+              value: cogs!,
+              color: context.appColors.danger,
+              tooltip: FinancialTooltips.cogs(AppLocalizations.of(context)),
             ),
-          ),
+          if (cogs != null && grossProfit != null) const Divider(height: 14),
+          if (grossProfit != null)
+            DashboardFinancialSummaryItem(
+              title: 'Laba Kotor Hari Ini',
+              value: grossProfit!,
+              color: grossProfit! >= 0
+                  ? context.appColors.success
+                  : context.appColors.danger,
+              tooltip: FinancialTooltips.grossProfit(
+                AppLocalizations.of(context),
+              ),
+            ),
         ],
         const Divider(height: 22),
-        Text(
-          'Biaya Pembelian per Periode',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white70 : Colors.grey[700],
-          ),
-        ),
+        Text('Biaya Pembelian per Periode', style: sectionStyle),
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -631,14 +654,7 @@ class DashboardFinancialCostSummary extends StatelessWidget {
               return Row(
                 children: [
                   for (int i = 0; i < periodItems.length; i++) ...[
-                    Expanded(
-                      child: _PeriodCostTile(
-                        label: periodItems[i].label,
-                        amount: periodItems[i].amount,
-                        color: periodItems[i].color,
-                        isDark: isDark,
-                      ),
-                    ),
+                    Expanded(child: periodTile(i)),
                     if (i < periodItems.length - 1) const SizedBox(width: 10),
                   ],
                 ],
@@ -649,45 +665,17 @@ class DashboardFinancialCostSummary extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: _PeriodCostTile(
-                        label: periodItems[0].label,
-                        amount: periodItems[0].amount,
-                        color: periodItems[0].color,
-                        isDark: isDark,
-                      ),
-                    ),
+                    Expanded(child: periodTile(0)),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: _PeriodCostTile(
-                        label: periodItems[1].label,
-                        amount: periodItems[1].amount,
-                        color: periodItems[1].color,
-                        isDark: isDark,
-                      ),
-                    ),
+                    Expanded(child: periodTile(1)),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(
-                      child: _PeriodCostTile(
-                        label: periodItems[2].label,
-                        amount: periodItems[2].amount,
-                        color: periodItems[2].color,
-                        isDark: isDark,
-                      ),
-                    ),
+                    Expanded(child: periodTile(2)),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: _PeriodCostTile(
-                        label: periodItems[3].label,
-                        amount: periodItems[3].amount,
-                        color: periodItems[3].color,
-                        isDark: isDark,
-                      ),
-                    ),
+                    Expanded(child: periodTile(3)),
                   ],
                 ),
               ],
@@ -700,20 +688,21 @@ class DashboardFinancialCostSummary extends StatelessWidget {
 }
 
 class _PeriodCostTile extends StatelessWidget {
+  final String id;
   final String label;
   final double amount;
-  final Color color;
   final bool isDark;
 
   const _PeriodCostTile({
+    required this.id,
     required this.label,
     required this.amount,
-    required this.color,
     required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
@@ -733,9 +722,10 @@ class _PeriodCostTile extends StatelessWidget {
         children: [
           Text(
             label,
+            key: Key('dashboard-period-label-$id'),
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.white60 : Colors.grey[600],
+              color: colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
             maxLines: 1,
@@ -744,10 +734,11 @@ class _PeriodCostTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             CurrencyUtils.formatRupiah(amount),
+            key: Key('dashboard-period-value-$id'),
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : color,
+              color: colorScheme.onSurface,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -900,10 +891,14 @@ class DashboardTopProducts extends StatelessWidget {
   final List<Product> products;
   final List<InventoryItem> inventoryItems;
 
+  /// Jumlah unit terjual per productId (30 hari terakhir).
+  final Map<String, int> salesMix;
+
   const DashboardTopProducts({
     super.key,
     required this.products,
     required this.inventoryItems,
+    this.salesMix = const {},
   });
 
   double _calculateProductCogs(Product product, List<InventoryItem> items) {
@@ -992,7 +987,27 @@ class DashboardTopProducts extends StatelessWidget {
       );
     }
 
-    final topProducts = products.take(5).toList();
+    final ranked =
+        products.map((product) {
+          final units = salesMix[product.id] ?? 0;
+          final cogs = _calculateProductCogs(product, inventoryItems);
+          final unitProfit = product.sellingPrice - cogs;
+          return (
+            product: product,
+            units: units,
+            unitProfit: unitProfit,
+            estimatedProfit: unitProfit * units,
+          );
+        }).toList()..sort((a, b) {
+          final bySold = b.units.compareTo(a.units);
+          if (bySold != 0) return bySold;
+          final byUnitProfit = b.unitProfit.compareTo(a.unitProfit);
+          if (byUnitProfit != 0) return byUnitProfit;
+          return a.product.name.toLowerCase().compareTo(
+            b.product.name.toLowerCase(),
+          );
+        });
+    final topProducts = ranked.take(5).toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -1015,9 +1030,9 @@ class DashboardTopProducts extends StatelessWidget {
                   child: Text('Nama Produk', style: headerStyle),
                 ),
                 Expanded(
-                  flex: 3,
+                  flex: 2,
                   child: Text(
-                    'Harga Jual',
+                    'Terjual',
                     textAlign: TextAlign.right,
                     style: headerStyle,
                   ),
@@ -1035,14 +1050,14 @@ class DashboardTopProducts extends StatelessWidget {
           ),
           ...topProducts.asMap().entries.map((entry) {
             final index = entry.key;
-            final product = entry.value;
-            final cogs = _calculateProductCogs(product, inventoryItems);
-            final profit = product.sellingPrice - cogs;
-            final profitColor = profit >= 0
+            final item = entry.value;
+            final product = item.product;
+            final profitColor = item.estimatedProfit >= 0
                 ? context.appColors.success
                 : context.appColors.danger;
 
             return Container(
+              key: Key('dashboard-top-product-${product.id}'),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 border: index < topProducts.length - 1
@@ -1054,7 +1069,7 @@ class DashboardTopProducts extends StatelessWidget {
                   Expanded(
                     flex: 5,
                     child: Text(
-                      product.name,
+                      '${index + 1}. ${product.name}',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -1064,13 +1079,16 @@ class DashboardTopProducts extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    flex: 3,
+                    flex: 2,
                     child: Text(
-                      CurrencyUtils.formatRupiah(product.sellingPrice),
+                      '${item.units}',
+                      key: Key('dashboard-top-product-sold-${product.id}'),
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
                         color: isDark ? Colors.white70 : Colors.grey[700],
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1079,12 +1097,13 @@ class DashboardTopProducts extends StatelessWidget {
                   Expanded(
                     flex: 4,
                     child: Text(
-                      CurrencyUtils.formatRupiah(profit),
+                      CurrencyUtils.formatRupiah(item.estimatedProfit),
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: profitColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1132,8 +1151,7 @@ class DashboardBestSellers extends StatelessWidget {
     final bestSellers =
         products.where((product) => (salesMix[product.id] ?? 0) > 0).toList()
           ..sort(
-            (a, b) =>
-                (salesMix[b.id] ?? 0).compareTo(salesMix[a.id] ?? 0),
+            (a, b) => (salesMix[b.id] ?? 0).compareTo(salesMix[a.id] ?? 0),
           );
 
     if (bestSellers.isEmpty) {

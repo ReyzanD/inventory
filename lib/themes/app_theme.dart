@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 class InventoryTheme {
+  // Emerald brand accent & high-contrast dark slate surfaces (revised shell).
+  static const Color brandEmerald = Color(0xFF10B981);
+  static const Color darkBackground = Color(0xFF0B1311);
+  static const Color darkRail = Color(0xFF111D1A);
+  static const Color darkSurface = Color(0xFF162622);
+
   // Bonanno Coffee logo green & white palette
   static const Color primaryGreen = Color(
     0xFF014D2F,
@@ -175,9 +181,9 @@ class InventoryTheme {
   static ThemeData get darkTheme {
     const colors = AppColors.dark;
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: primaryGreenDarkMode,
+      seedColor: brandEmerald,
       brightness: Brightness.dark,
-      primary: primaryGreenDarkMode,
+      primary: brandEmerald,
       secondary: Color(0xFF14B8A6), // Teal-500 - lighter for dark mode
       tertiary: Color(0xFF34D399), // Emerald-400 for accents
     );
@@ -186,12 +192,10 @@ class InventoryTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       extensions: const [colors],
-      scaffoldBackgroundColor: const Color(
-        0xFF0D1B1A,
-      ), // Dark green-tinted background
+      scaffoldBackgroundColor: darkBackground,
       cardColor: colors.surface,
       appBarTheme: AppBarTheme(
-        backgroundColor: primaryGreenDarkMode, // Use green instead of grey
+        backgroundColor: darkRail, // Use rail slate instead of grey
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,

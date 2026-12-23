@@ -282,7 +282,7 @@ class _ShiftReportCard extends StatelessWidget {
         ),
         children: [
           _row(context, 'Pendapatan shift', report.totalSales),
-          if (report.hasPaymentBreakdown) ...[
+          if (report.hasPaymentBreakdown || report.hasItemsByPayment) ...[
             const SizedBox(height: 8),
             Text(
               l10n.paymentMethodBreakdown,
@@ -290,12 +290,21 @@ class _ShiftReportCard extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            for (final entry in _sortedBreakdown(report.paymentBreakdown))
-              _row(
-                context,
-                _paymentLabel(entry.key, l10n),
-                entry.value,
-              ),
+            for (final key in ShiftReport.sortedPaymentKeys({
+              ...report.paymentBreakdown.keys,
+              ...report.itemsByPayment.keys,
+            })) ...[
+              if (report.paymentBreakdown[key] != null)
+                _row(
+                  context,
+                  _paymentLabel(key, l10n),
+                  report.paymentBreakdown[key]!,
+                ),
+              for (final item in ShiftReport.sortedItems(
+                report.itemsByPayment[key] ?? const {},
+              ))
+                _itemRow(context, item.key, item.value),
+            ],
             const SizedBox(height: 4),
           ],
           _row(context, 'Penjualan tunai', report.cashSales),
@@ -312,20 +321,28 @@ class _ShiftReportCard extends StatelessWidget {
     );
   }
 
-  List<MapEntry<String, double>> _sortedBreakdown(
-    Map<String, double> breakdown,
-  ) {
-    final order = PaymentMethod.values.map((method) => method.name).toList();
-    final entries = breakdown.entries.toList();
-    entries.sort((a, b) {
-      final indexA = order.indexOf(a.key);
-      final indexB = order.indexOf(b.key);
-      if (indexA == -1 && indexB == -1) return a.key.compareTo(b.key);
-      if (indexA == -1) return 1;
-      if (indexB == -1) return -1;
-      return indexA.compareTo(indexB);
-    });
-    return entries;
+  Widget _itemRow(BuildContext context, String name, int qty) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, top: 1, bottom: 1),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              style: TextStyle(
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Text(
+            '×$qty',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
   }
 
   String _paymentLabel(String key, AppLocalizations l10n) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../themes/app_theme.dart';
 
 /// Destination shown inside the desktop sidebar.
 class ShellDestination {
@@ -60,7 +61,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF0D1B1A) : Colors.white;
+    final surface = isDark ? InventoryTheme.darkBackground : Colors.white;
 
     final canPop = Navigator.of(context).canPop();
 

@@ -3,6 +3,10 @@ name: Flutter CI
 on:
   push:
     branches: [ main, master ]
+    # Mendorong tag rilis (contoh: v1.7.6) membuat GitHub Release berisi
+    # installer Windows + sha256 + APK. Aplikasi Windows membaca release itu
+    # untuk pembaruan otomatis (lib/services/update_service.dart).
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   # Supaya setup exe Windows bisa dibuat dari tab Actions tanpa mesin Windows.
@@ -226,3 +230,52 @@ jobs:
           name: BonInv-${{ env.APP_VERSION }}-android-apk
           path: handoff/BonInv-${{ env.APP_VERSION }}-android.apk
           if-no-files-found: error
+
+  # Rilis publik untuk pembaruan otomatis aplikasi Windows: aplikasi membaca
+  # release terbaru di https://api.github.com/repos/ReyzanD/inventory/releases/latest
+  # lalu mengunduh aset *-windows-setup.exe beserta file .sha256-nya.
+  # Hanya berjalan bila yang didorong adalah tag vX.Y.Z.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ test, windows-installer, android-apk ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          setup="BonInv-${version}-windows-setup.exe"
+          apk="BonInv-${version}-android.apk"
+          if [ ! -f "release-files/$setup" ]; then
+            echo "::error::Installer Windows tidak ditemukan: release-files/$setup"
+            ls -R release-files
+            exit 1
+          fi
+          # Aplikasi memeriksa file .sha256 ini setelah mengunduh installer.
+          (cd release-files && sha256sum "$setup" > "$setup.sha256")
+          files=("release-files/$setup" "release-files/$setup.sha256")
+          if [ -f "release-files/$apk" ]; then
+            files+=("release-files/$apk")
+          fi
+          notes_file="docs/RILIS_${version}.md"
+          if [ -f "$notes_file" ]; then
+            notes_args=(--notes-file "$notes_file")
+          else
+            notes_args=(--notes "BonInv ${version}")
+          fi
+          gh release create "v${version}" "${files[@]}" \
+            --title "BonInv ${version}" \
+            "${notes_args[@]}"

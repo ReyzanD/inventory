@@ -13,9 +13,9 @@ import '../services/profit_target_service.dart';
 import '../utils/profit_target.dart';
 import '../widgets/financial/profit_target_card.dart';
 import 'inventory_cost_tracking_screen.dart';
-import 'inventory_screen.dart';
 import 'pdf_report_generator.dart';
-import 'product_screen.dart';
+import 'product_sales_report_screen.dart';
+import 'top_inventory_items_report_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/app_icons.dart';
 import '../utils/currency_utils.dart';
@@ -197,116 +197,150 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
               ),
             ],
           ),
-          body: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. Top KPI Summary Cards (4-Column Grid)
-                  DashboardStatsRow(
-                    inventoryItems: analyticsData['totalInventoryItems'],
-                    products: analyticsData['totalProducts'],
-                    totalValue: analyticsData['totalInventoryValue'],
-                    lowStockItems: analyticsData['lowStockItems'],
-                  ),
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 1. Top KPI Summary Cards (4-Column Grid)
+                        DashboardStatsRow(
+                          inventoryItems: analyticsData['totalInventoryItems'],
+                          products: analyticsData['totalProducts'],
+                          totalValue: analyticsData['totalInventoryValue'],
+                          lowStockItems: analyticsData['lowStockItems'],
+                        ),
 
-                  if (_targetProgress != null) ...[
-                    const SizedBox(height: 20),
-                    ProfitTargetCard(
-                      target: _targetProgress!.target,
-                      achieved: _targetProgress!.profit,
-                      soldUnits: _targetProgress!.soldUnits,
-                      periodLabel: profitTargetRangeLabel(
-                        _targetProgress!.period,
+                        if (_targetProgress != null) ...[
+                          const SizedBox(height: 20),
+                          ProfitTargetCard(
+                            target: _targetProgress!.target,
+                            achieved: _targetProgress!.profit,
+                            soldUnits: _targetProgress!.soldUnits,
+                            periodLabel: profitTargetRangeLabel(
+                              _targetProgress!.period,
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 20),
+
+                        // 2. Mid-Section: 2-Column Bento Layout (Chart 5/12 + Financials 7/12)
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth >= 960;
+                            final distributionCard = _buildDistributionCard(
+                              context,
+                              localizations,
+                              analyticsData,
+                              provider,
+                            );
+                            final financialCard = _buildFinancialAndCostCard(
+                              context,
+                              analyticsData,
+                              provider,
+                            );
+
+                            if (isWide) {
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(flex: 5, child: distributionCard),
+                                  const SizedBox(width: 20),
+                                  Expanded(flex: 7, child: financialCard),
+                                ],
+                              );
+                            }
+
+                            return Column(
+                              children: [
+                                distributionCard,
+                                const SizedBox(height: 20),
+                                financialCard,
+                              ],
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // 3. Bottom Section: 2-Column Side-by-Side Tables
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth >= 960;
+                            final topInventoryCard = _buildTopInventoryCard(
+                              context,
+                              localizations,
+                              provider,
+                            );
+                            final topProductsCard = _buildTopProductsCard(
+                              context,
+                              localizations,
+                              provider,
+                            );
+
+                            if (isWide) {
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: topInventoryCard),
+                                  const SizedBox(width: 20),
+                                  Expanded(child: topProductsCard),
+                                ],
+                              );
+                            }
+
+                            return Column(
+                              children: [
+                                topInventoryCard,
+                                const SizedBox(height: 20),
+                                topProductsCard,
+                              ],
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // 4. Produk terlaris 30 hari, dari sales mix transaksi POS.
+                        _buildBestSellersCard(context, provider),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Pudarkan konten yang bergulir tepat di bawah PageHeader agar
+              // kartu (mis. donut) tidak terpotong tajam oleh header.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const Key('dashboard-scroll-edge-fade'),
+                    height: 18,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF0D1B1A)
+                              : Colors.white,
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF0D1B1A)
+                                  : Colors.white)
+                              .withValues(alpha: 0),
+                        ],
                       ),
                     ),
-                  ],
-
-                  const SizedBox(height: 20),
-
-                  // 2. Mid-Section: 2-Column Bento Layout (Chart 5/12 + Financials 7/12)
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final isWide = constraints.maxWidth >= 960;
-                      final distributionCard = _buildDistributionCard(
-                        context,
-                        localizations,
-                        analyticsData,
-                        provider,
-                      );
-                      final financialCard = _buildFinancialAndCostCard(
-                        context,
-                        analyticsData,
-                        provider,
-                      );
-
-                      if (isWide) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 5, child: distributionCard),
-                            const SizedBox(width: 20),
-                            Expanded(flex: 7, child: financialCard),
-                          ],
-                        );
-                      }
-
-                      return Column(
-                        children: [
-                          distributionCard,
-                          const SizedBox(height: 20),
-                          financialCard,
-                        ],
-                      );
-                    },
                   ),
-
-                  const SizedBox(height: 20),
-
-                  // 3. Bottom Section: 2-Column Side-by-Side Tables
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final isWide = constraints.maxWidth >= 960;
-                      final topInventoryCard = _buildTopInventoryCard(
-                        context,
-                        localizations,
-                        provider,
-                      );
-                      final topProductsCard = _buildTopProductsCard(
-                        context,
-                        localizations,
-                        provider,
-                      );
-
-                      if (isWide) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: topInventoryCard),
-                            const SizedBox(width: 20),
-                            Expanded(child: topProductsCard),
-                          ],
-                        );
-                      }
-
-                      return Column(
-                        children: [
-                          topInventoryCard,
-                          const SizedBox(height: 20),
-                          topProductsCard,
-                        ],
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // 4. Produk terlaris 30 hari, dari sales mix transaksi POS.
-                  _buildBestSellersCard(context, provider),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },
@@ -403,11 +437,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       title: localizations.topInventoryItems,
       accentColor: Colors.orange,
       trailing: _HeaderLinkButton(
+        key: const Key('dashboard-top-inventory-link'),
         label: 'Lihat Semua →',
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const InventoryScreen()),
+            MaterialPageRoute(
+              builder: (context) => const TopInventoryItemsReportScreen(),
+            ),
           );
         },
       ),
@@ -424,11 +461,17 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       title: 'Produk Terlaris (30 Hari)',
       accentColor: Colors.indigo,
       trailing: _HeaderLinkButton(
+        key: const Key('dashboard-best-sellers-link'),
         label: 'Lihat Produk →',
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const ProductScreen()),
+            MaterialPageRoute(
+              builder: (context) => ProductSalesReportScreen(
+                title: 'Produk Terlaris (30 Hari)',
+                initialSalesMix: _salesMix,
+              ),
+            ),
           );
         },
       ),
@@ -449,17 +492,24 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       title: localizations.topProducts,
       accentColor: Colors.teal,
       trailing: _HeaderLinkButton(
+        key: const Key('dashboard-top-products-link'),
         label: 'Lihat Semua →',
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const ProductScreen()),
+            MaterialPageRoute(
+              builder: (context) => ProductSalesReportScreen(
+                title: localizations.topProducts,
+                initialSalesMix: _salesMix,
+              ),
+            ),
           );
         },
       ),
       child: DashboardTopProducts(
         products: provider.products,
         inventoryItems: provider.inventoryItems,
+        salesMix: _salesMix,
       ),
     );
   }
@@ -469,7 +519,11 @@ class _HeaderLinkButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  const _HeaderLinkButton({required this.label, required this.onPressed});
+  const _HeaderLinkButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {

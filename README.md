@@ -12,8 +12,25 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.5.md](docs/RILIS_1.7.5.md)**). This README is for
+(current: **[docs/RILIS_1.7.6.md](docs/RILIS_1.7.6.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.6
+
+- **Tutup shift**: rincian barang per metode pembayaran in the close-shift
+  screen, cashier report, PDF, and shift history.
+- **Tanya BonInv**: an offline owner-only chatbot with 19 ready-made questions
+  answered from local data.
+- **Windows auto-update**: the app checks GitHub Releases at startup, verifies
+  the installer checksum, and can update itself; CI publishes releases on `v*`
+  tags.
+- **Inventory and stock opname**: redesigned inventory table/filter toolbar
+  with pinned headers and Light/Dark support, plus a rebuilt stock opname
+  screen.
+- **Dashboard reports**: top products are ranked by actual units sold, and the
+  dashboard cards open read-only reports instead of editable management forms.
+
+Details: `docs/RILIS_1.7.6.md`.
 
 ## What is in 1.7.5
 
@@ -105,7 +122,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.5` (`version: 1.7.5+15` in `pubspec.yaml`) |
+| Version | `1.7.6` (`version: 1.7.6+16` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

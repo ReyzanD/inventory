@@ -84,8 +84,44 @@ folder itu secara manual hanya bila data benar-benar ingin dibuang.
 
 ## Update ke versi berikutnya
 
-Jalankan installer versi baru; folder instalasi yang sama akan ditimpa dan data
-toko tetap. Tutup aplikasi sebelum memasang versi baru.
+Mulai versi yang memuat fitur pembaruan otomatis, BonInv di Windows bisa
+memperbarui dirinya sendiri:
+
+1. Saat aplikasi dibuka, BonInv memeriksa rilis terbaru di GitHub
+   (`ReyzanD/inventory`). Bila ada versi lebih baru, muncul dialog
+   **Pembaruan tersedia**.
+2. Tekan **Unduh & Pasang**. Aplikasi mengunduh installer, memeriksa
+   checksum-nya, menjalankan installer tanpa pertanyaan, lalu terbuka lagi
+dalam versi baru. Data toko tetap.
+3. Untuk memeriksa manual, tekan ikon ⬇ di samping nomor versi (`v1.7.6`) di
+   kiri bawah bilah menu.
+
+Bila komputer tidak terhubung internet, pemeriksaan dilewati dan aplikasi
+berjalan seperti biasa.
+
+Versi yang sudah terpasang sebelum fitur ini ada belum bisa memperbarui
+dirinya sendiri. Kirim installer satu kali lagi (versi yang memuat fitur ini);
+setelah itu pembaruan berjalan otomatis.
+
+### Untuk pengembang: menerbitkan rilis baru
+
+1. Naikkan nomor versi di `pubspec.yaml`, contoh `1.7.5+15` menjadi
+   `1.7.6+16`.
+2. Tambahkan catatan rilis di `docs/RILIS_1.7.6.md` (dipakai sebagai catatan
+   rilis dan ditampilkan di dialog pembaruan).
+3. Commit, lalu dorong tag: `git tag v1.7.6 && git push origin v1.7.6`.
+4. GitHub Actions membangun installer Windows dan APK, lalu membuat
+   **GitHub Release** berisi `BonInv-1.7.6-windows-setup.exe`, file
+   `.sha256`-nya, dan APK. Aplikasi klien membaca release itu.
+
+Rilis juga bisa dibuat manual di GitHub: tab **Releases** → **Draft a new
+release**, unggah installer dengan nama `BonInv-<versi>-windows-setup.exe`
+(opsional: file `.sha256` dengan nama `<nama installer>.sha256`) dan tandai
+sebagai **latest release**.
+
+Cara lama tetap bisa: jalankan installer versi baru secara manual; folder
+instalasi yang sama akan ditimpa dan data toko tetap. Tutup aplikasi sebelum
+memasang versi baru.
 
 ## Catatan untuk membangun installer
 

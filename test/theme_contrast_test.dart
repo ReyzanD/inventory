@@ -45,7 +45,7 @@ void main() {
 
     test('dark theme', () {
       const c = AppColors.dark;
-      const page = Color(0xFF0D1B1A);
+      const page = Color(0xFF0B1311);
       _expectAA('onSurface on surface', c.onSurface, c.surface);
       _expectAA('muted on surface', c.muted, c.surface);
       _expectAA('muted on page', c.muted, page);

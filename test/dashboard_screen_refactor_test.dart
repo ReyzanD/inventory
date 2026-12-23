@@ -268,7 +268,13 @@ void main() {
       expect(find.textContaining('Total Inventory Value:'), findsNothing);
       expect(find.text('Ringkasan Keuangan & Biaya'), findsOneWidget);
       expect(find.byKey(const Key('dashboard-margin-pill')), findsOneWidget);
+      // Tanpa data HPP hari ini, hanya kartu periode "Hari Ini" yang tampil.
       expect(find.text('Hari Ini'), findsOneWidget);
+      expect(find.byKey(const Key('dashboard-today-section')), findsNothing);
+      expect(
+        find.byKey(const Key('dashboard-scroll-edge-fade')),
+        findsOneWidget,
+      );
       expect(find.text('Minggu Ini'), findsOneWidget);
       expect(find.text('Bulan Ini'), findsOneWidget);
       expect(find.text('Tahun Ini'), findsOneWidget);
@@ -286,7 +292,7 @@ void main() {
       expect(find.text('Stok'), findsOneWidget);
       expect(find.text('Total Nilai'), findsNWidgets(2)); // KPI + table header
       expect(find.text('Nama Produk'), findsOneWidget);
-      expect(find.text('Harga Jual'), findsOneWidget);
+      expect(find.text('Terjual'), findsOneWidget);
       expect(find.text('Estimasi Laba'), findsOneWidget);
       expect(find.text('Lihat Semua →'), findsNWidgets(2));
 

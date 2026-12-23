@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 26;
+  static const int databaseVersion = 27;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -406,7 +406,8 @@ class LocalDatabaseService {
         cogs REAL NOT NULL DEFAULT 0,
         grossProfit REAL NOT NULL DEFAULT 0,
         wasteTotal REAL NOT NULL DEFAULT 0,
-        paymentBreakdown TEXT
+        paymentBreakdown TEXT,
+        itemsByPayment TEXT
       )
     ''');
     await db.execute('''
@@ -1112,6 +1113,18 @@ class LocalDatabaseService {
         if (hasColumn) continue;
         await db.execute(
           "ALTER TABLE $table ADD COLUMN photoPath TEXT NOT NULL DEFAULT ''",
+        );
+      }
+    }
+    if (oldVersion < 27) {
+      // Barang terjual per metode pembayaran pada rekap shift.
+      final shiftTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableShiftReports],
+      );
+      if (shiftTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tableShiftReports ADD COLUMN itemsByPayment TEXT',
         );
       }
     }

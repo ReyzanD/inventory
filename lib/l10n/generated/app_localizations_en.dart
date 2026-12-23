@@ -1032,6 +1032,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockOpnameSaveFailed => 'Failed to save stock opname';
 
   @override
+  String stockOpnameSaveCount(int count) {
+    return 'Save ($count)';
+  }
+
+  @override
+  String get stockOpnameSaveNoCountTooltip =>
+      'Enter at least one physical stock to save.';
+
+  @override
+  String get stockOpnameSaveNoDifferenceTooltip =>
+      'Physical stock matches system stock. Nothing to save.';
+
+  @override
+  String get stockOpnameMatch => 'Match';
+
+  @override
+  String get stockOpnameClearSearch => 'Clear search';
+
+  @override
+  String get stockOpnameColumnItem => 'Ingredient';
+
+  @override
+  String get stockOpnameColumnSystem => 'System stock';
+
+  @override
+  String get stockOpnameColumnPhysical => 'Physical stock';
+
+  @override
+  String get stockOpnameColumnDifference => 'Difference';
+
+  @override
+  String get stockOpnameColumnStatus => 'Status';
+
+  @override
+  String get stockOpnameDifferent => 'Difference';
+
+  @override
   String get startShiftTitle => 'Start Shift';
 
   @override
@@ -2312,6 +2349,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deductStockTooltip => 'Deduct Stock';
 
   @override
+  String get viaRecipe => 'Via recipe';
+
+  @override
+  String get deleteMaterialAction => 'Delete material';
+
+  @override
+  String get deleteMaterialTitle => 'Delete material?';
+
+  @override
+  String get moreActionsTooltip => 'More actions';
+
+  @override
+  String get toggleThemeToLight => 'Light mode';
+
+  @override
+  String get toggleThemeToDark => 'Dark mode';
+
+  @override
   String get statusSafe => 'Safe';
 
   @override
@@ -2621,7 +2676,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reasonOther => 'Other';
 
   @override
-  String get wasteAction => 'Log waste';
+  String get wasteAction => 'Log Waste';
 
   @override
   String get wasteTitle => 'Log waste';
@@ -3094,4 +3149,337 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posActionExport => 'Export';
+
+  @override
+  String get chatbotTitle => 'Ask BonInv';
+
+  @override
+  String get chatbotSubtitle =>
+      'Answers from data on this device, no internet.';
+
+  @override
+  String get chatbotNavDescription => 'Ask about store data without internet';
+
+  @override
+  String get chatbotGreeting =>
+      'Hi! I can answer questions about the store from data on this device. Pick a question below.';
+
+  @override
+  String get chatbotSuggested => 'Questions you can ask';
+
+  @override
+  String get chatbotAnswerError => 'Sorry, data could not be read. Try again.';
+
+  @override
+  String get chatQuestionSalesToday => 'Sales today';
+
+  @override
+  String get chatQuestionTopProducts => 'Best sellers today';
+
+  @override
+  String get chatQuestionPayments => 'Payments today';
+
+  @override
+  String get chatQuestionShiftSummary => 'Active shift summary';
+
+  @override
+  String get chatQuestionShiftItems => 'Items sold in this shift';
+
+  @override
+  String get chatQuestionExpectedCash => 'Expected cash';
+
+  @override
+  String get chatQuestionLowStock => 'Low stock';
+
+  @override
+  String get chatQuestionInventoryValue => 'Inventory value';
+
+  @override
+  String get chatQuestionExpensesToday => 'Expenses today';
+
+  @override
+  String get chatQuestionRecentTransactions => 'Recent transactions';
+
+  @override
+  String chatAnswerSalesToday(String revenue, int transactions, int items) {
+    return 'Sales today are $revenue from $transactions transactions ($items items sold).';
+  }
+
+  @override
+  String get chatAnswerNoSalesToday => 'No sales today yet.';
+
+  @override
+  String get chatAnswerNoSalesPeriod => 'No sales in this period.';
+
+  @override
+  String chatAnswerTopProducts(String lines) {
+    return 'Best sellers today:\n$lines';
+  }
+
+  @override
+  String chatAnswerTopProductLine(int index, String name, int qty) {
+    return '$index. $name — $qty sold';
+  }
+
+  @override
+  String chatAnswerPaymentsToday(String lines) {
+    return 'Payments today:\n$lines';
+  }
+
+  @override
+  String chatAnswerPaymentLine(String method, String total) {
+    return '$method: $total';
+  }
+
+  @override
+  String get chatAnswerShiftInactive => 'No active shift.';
+
+  @override
+  String chatAnswerShiftSummary(
+    String time,
+    String revenue,
+    int transactions,
+    int items,
+  ) {
+    return 'Active since $time. Sales are $revenue from $transactions transactions ($items items sold).';
+  }
+
+  @override
+  String get chatAnswerShiftNoItems => 'No items sold in this shift yet.';
+
+  @override
+  String chatAnswerShiftItems(String lines) {
+    return 'Items sold in this shift:\n$lines';
+  }
+
+  @override
+  String chatAnswerExpectedCash(
+    String expected,
+    String opening,
+    String cashSales,
+    String drawerExpenses,
+  ) {
+    return 'Expected cash is $expected. Opening cash $opening + cash sales $cashSales − cash expenses $drawerExpenses.';
+  }
+
+  @override
+  String get chatAnswerNoLowStock => 'No low-stock ingredients.';
+
+  @override
+  String chatAnswerLowStock(String lines) {
+    return 'Low-stock ingredients:\n$lines';
+  }
+
+  @override
+  String chatAnswerLowStockLine(
+    int index,
+    String name,
+    String qty,
+    String unit,
+  ) {
+    return '$index. $name — $qty $unit';
+  }
+
+  @override
+  String chatAnswerInventoryValue(String value, int count) {
+    return 'Inventory value is $value from $count ingredients.';
+  }
+
+  @override
+  String chatAnswerExpensesToday(String total, int count) {
+    return 'Expenses today are $total from $count entries.';
+  }
+
+  @override
+  String get chatAnswerNoTransactions => 'No transactions yet.';
+
+  @override
+  String chatAnswerRecentTransactions(String lines) {
+    return 'Recent transactions:\n$lines';
+  }
+
+  @override
+  String chatAnswerTransactionLine(
+    String time,
+    String method,
+    String total,
+    String items,
+  ) {
+    return '$time · $method · $total — $items';
+  }
+
+  @override
+  String get chatQuestionSalesLast7Days => 'Sales in the last 7 days';
+
+  @override
+  String get chatQuestionSalesThisMonth => 'Sales this month';
+
+  @override
+  String get chatQuestionTopProductsThisMonth => 'Best sellers this month';
+
+  @override
+  String get chatQuestionAverageSaleToday => 'Average per transaction';
+
+  @override
+  String get chatQuestionDiscountToday => 'Discounts today';
+
+  @override
+  String get chatQuestionGrossProfitToday => 'Gross profit today';
+
+  @override
+  String get chatQuestionExpensesThisMonth => 'Expenses this month';
+
+  @override
+  String get chatQuestionWasteThisMonth => 'Waste this month';
+
+  @override
+  String get chatQuestionExpiringSoon => 'Expiring soon';
+
+  @override
+  String chatAnswerSalesLast7Days(String revenue, int transactions, int items) {
+    return 'Sales in the last 7 days are $revenue from $transactions transactions ($items items sold).';
+  }
+
+  @override
+  String chatAnswerSalesThisMonth(String revenue, int transactions, int items) {
+    return 'Sales this month are $revenue from $transactions transactions ($items items sold).';
+  }
+
+  @override
+  String chatAnswerTopProductsThisMonth(String lines) {
+    return 'Best sellers this month:\n$lines';
+  }
+
+  @override
+  String chatAnswerAverageSaleToday(String average, int transactions) {
+    return 'Average sale per transaction today is $average from $transactions transactions.';
+  }
+
+  @override
+  String get chatAnswerNoDiscountToday => 'No discounts today.';
+
+  @override
+  String chatAnswerDiscountToday(String total, int count) {
+    return 'Total discounts today are $total from $count transactions.';
+  }
+
+  @override
+  String chatAnswerGrossProfitToday(
+    String gross,
+    String revenue,
+    String cogs,
+    String waste,
+  ) {
+    return 'Gross profit today is $gross. Sales $revenue − cost $cogs − waste $waste.';
+  }
+
+  @override
+  String chatAnswerExpensesThisMonth(String total, int count) {
+    return 'Expenses this month are $total from $count entries.';
+  }
+
+  @override
+  String get chatAnswerNoWasteThisMonth => 'No waste this month.';
+
+  @override
+  String chatAnswerWasteThisMonth(String total, int count) {
+    return 'Waste this month is $total from $count entries.';
+  }
+
+  @override
+  String get chatAnswerNoExpiringSoon => 'No ingredients are near expiry.';
+
+  @override
+  String chatAnswerExpiringSoon(String lines) {
+    return 'Ingredients near or past expiry:\n$lines';
+  }
+
+  @override
+  String chatAnswerExpiringLine(int index, String name, String date) {
+    return '$index. $name — $date';
+  }
+
+  @override
+  String get updateAvailableTitle => 'Update available';
+
+  @override
+  String updateAvailableMessage(String version, String current) {
+    return 'Version $version is available. You are using $current.';
+  }
+
+  @override
+  String get updateNotesTitle => 'What is new';
+
+  @override
+  String get updateInstallNow => 'Download & Install';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading update… $percent%';
+  }
+
+  @override
+  String get updateVerifying => 'Checking the downloaded file…';
+
+  @override
+  String get updateInstalling =>
+      'Installing the update. The app will close and open again by itself.';
+
+  @override
+  String updateDownloadFailed(String error) {
+    return 'Could not download the update: $error';
+  }
+
+  @override
+  String updateInstallFailed(String error) {
+    return 'Could not start the installer: $error';
+  }
+
+  @override
+  String get updateClose => 'Close';
+
+  @override
+  String get updateRetry => 'Try again';
+
+  @override
+  String get updateCheckUpToDate => 'You are using the latest version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not check for updates. Check the internet connection.';
+
+  @override
+  String get updateCheckTooltip => 'Check for updates';
+
+  @override
+  String get readOnlyBadge => 'Read only';
+
+  @override
+  String get readOnlyReportNote => 'This page is view-only.';
+
+  @override
+  String get productSalesReportSubtitle =>
+      'Ranked by units actually sold in the last 30 days.';
+
+  @override
+  String get topInventoryReportSubtitle =>
+      'Ranked by highest ingredient stock.';
+
+  @override
+  String get soldColumn => 'Sold';
+
+  @override
+  String get estimatedValueColumn => 'Estimated Value';
+
+  @override
+  String get totalUnitsSoldLabel => 'Total Units Sold';
+
+  @override
+  String get totalEstimatedValueLabel => 'Total Estimated Value';
+
+  @override
+  String get topSellingProductLabel => 'Best-Selling Product';
 }

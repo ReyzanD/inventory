@@ -82,11 +82,24 @@ String inventoryCategoryLabel(String value, [AppLocalizations? l10n]) {
   return labels[normalized] ?? trimmed;
 }
 
-/// Formats a [DateTime] as `DD/MM/YYYY`.
+/// Formats a [DateTime] as a readable Indonesian date, e.g. `23 Nov 2026`.
 String formatInventoryDate(DateTime date) {
-  final day = date.day.toString().padLeft(2, '0');
-  final month = date.month.toString().padLeft(2, '0');
-  return '$day/$month/${date.year}';
+  const monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final month = monthNames[date.month - 1];
+  return '${date.day} $month ${date.year}';
 }
 
 /// Color tokens for [InventoryStatusBadge], tuned for WCAG AA contrast.
@@ -185,21 +198,20 @@ class InventoryStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: Text(
-              '${CurrencyUtils.formatQuantity(quantity)} $unit',
-              style: TextStyle(
-                color: colors.foreground,
-                fontSize: fontSize,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.1,
-                height: 1.15,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          Text(
+            '${CurrencyUtils.formatQuantity(quantity)} $unit',
+            style: TextStyle(
+              color: colors.foreground,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.1,
+              height: 1.15,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
+            maxLines: 1,
+            softWrap: false,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Container(
             width: 3,
             height: 3,
@@ -208,7 +220,7 @@ class InventoryStatusBadge extends StatelessWidget {
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               label,

@@ -26,6 +26,8 @@ import '../utils/error_handler.dart';
 import 'shift_history_screen.dart';
 import '../utils/list_extensions.dart';
 import '../widgets/security/owner_pin_dialog.dart';
+import '../widgets/financial/revenue_payment_chart.dart'
+    show paymentMethodLabel;
 import '../widgets/shell/shell_models.dart';
 import '../themes/app_colors.dart';
 
@@ -171,6 +173,10 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     return totals;
   }
 
+  /// Barang terjual pada tiap metode pembayaran selama shift ini.
+  Map<String, Map<String, int>> get _itemsByPayment =>
+      ShiftReport.itemsByPaymentFromTransactions(_transactions);
+
   /// Uang tunai yang keluar dari kasir untuk pengeluaran selama shift.
   double get _drawerExpenseTotal =>
       _drawerExpenses.fold(0.0, (sum, expense) => sum + expense.amount);
@@ -255,6 +261,8 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         grossProfit: _grossProfit,
         cashSales: _cashSales,
         drawerExpenseTotal: _drawerExpenseTotal,
+        paymentBreakdown: _paymentBreakdown,
+        itemsByPayment: _itemsByPayment,
       ),
     );
   }
@@ -282,6 +290,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
           grossProfit: _grossProfit,
           wasteTotal: _wasteTotal,
           paymentBreakdown: _paymentBreakdown,
+          itemsByPayment: _itemsByPayment,
         ),
       );
       return true;
@@ -578,6 +587,53 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     );
   }
 
+  /// Baris total per metode pembayaran, lalu barang yang dibayar dengan metode
+  /// itu di bawahnya.
+  List<Widget> _paymentItemRows(
+    BuildContext context,
+    Map<String, double> totals,
+    Map<String, Map<String, int>> itemsByPayment,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final keys = <String>{
+      ...itemsByPayment.keys,
+      for (final entry in totals.entries)
+        if (entry.value != 0) entry.key,
+    };
+    return [
+      for (final key in ShiftReport.sortedPaymentKeys(keys)) ...[
+        _recapRow(_paymentLabel(key, l10n), totals[key] ?? 0, bold: true),
+        for (final item in ShiftReport.sortedItems(
+          itemsByPayment[key] ?? const {},
+        ))
+          Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(item.key, style: theme.textTheme.bodySmall),
+                ),
+                Text(
+                  '×${item.value}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ];
+  }
+
+  String _paymentLabel(String key, AppLocalizations l10n) {
+    for (final method in PaymentMethod.values) {
+      if (method.name == key) return paymentMethodLabel(method, l10n);
+    }
+    return key;
+  }
+
   Future<void> _shareShift() async {
     final l10n = AppLocalizations.of(context)!;
     if (_transactions.isEmpty) {
@@ -839,6 +895,21 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                     -_drawerExpenseTotal,
                   ),
                 _recapRow(l10n.shiftExpectedCashLabel, _expectedCash),
+                if (_itemsByPayment.isNotEmpty) ...[
+                  const Divider(height: 24),
+                  Text(
+                    l10n.paymentMethodBreakdown,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  ..._paymentItemRows(
+                    context,
+                    _paymentBreakdown,
+                    _itemsByPayment,
+                  ),
+                ],
               ],
             ],
           ),
@@ -922,6 +993,8 @@ class _CountedCashDialog extends StatefulWidget {
   final double grossProfit;
   final double cashSales;
   final double drawerExpenseTotal;
+  final Map<String, double> paymentBreakdown;
+  final Map<String, Map<String, int>> itemsByPayment;
 
   const _CountedCashDialog({
     required this.openingCash,
@@ -931,6 +1004,8 @@ class _CountedCashDialog extends StatefulWidget {
     required this.grossProfit,
     required this.cashSales,
     required this.drawerExpenseTotal,
+    this.paymentBreakdown = const {},
+    this.itemsByPayment = const {},
   });
 
   @override
@@ -975,6 +1050,55 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
     );
   }
 
+  String _paymentLabel(String key, AppLocalizations l10n) {
+    for (final method in PaymentMethod.values) {
+      if (method.name == key) return paymentMethodLabel(method, l10n);
+    }
+    return key;
+  }
+
+  /// Total per metode pembayaran beserta barang yang dibayar dengan metode
+  /// itu, supaya kasir tahu apa saja yang terjual sebelum menutup shift.
+  List<Widget> _paymentRows(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final keys = <String>{
+      ...widget.itemsByPayment.keys,
+      for (final entry in widget.paymentBreakdown.entries)
+        if (entry.value != 0) entry.key,
+    };
+    if (keys.isEmpty) return const [];
+    return [
+      const Divider(height: 20),
+      Text(
+        l10n.paymentMethodBreakdown,
+        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 4),
+      for (final key in ShiftReport.sortedPaymentKeys(keys)) ...[
+        _row(_paymentLabel(key, l10n), widget.paymentBreakdown[key] ?? 0),
+        for (final item in ShiftReport.sortedItems(
+          widget.itemsByPayment[key] ?? const {},
+        ))
+          Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(item.key, style: theme.textTheme.bodySmall),
+                ),
+                Text(
+                  '×${item.value}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1000,6 +1124,7 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
             if (widget.drawerExpenseTotal > 0)
               _row(l10n.shiftDrawerExpensesLabel, -widget.drawerExpenseTotal),
             _row(l10n.shiftExpectedCashLabel, widget.expectedCash, bold: true),
+            ..._paymentRows(context, l10n),
             const SizedBox(height: 12),
             TextField(
               key: const Key('shift-counted-cash-field'),

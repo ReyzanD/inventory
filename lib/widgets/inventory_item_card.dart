@@ -4,6 +4,7 @@ import '../utils/currency_utils.dart';
 import '../utils/app_icons.dart';
 import 'inventory/inventory_status_badge.dart';
 import '../themes/app_colors.dart';
+import '../themes/app_theme.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -450,10 +451,7 @@ class InventoryItemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            inventoryCategoryLabel(
-              category,
-              AppLocalizations.of(context),
-            ),
+            inventoryCategoryLabel(category, AppLocalizations.of(context)),
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.white70 : Colors.grey[700],
@@ -602,7 +600,7 @@ class InventoryItemCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton(
-                color: isDark ? Color(0xFF1A2E2B) : null,
+                color: isDark ? InventoryTheme.darkSurface : null,
                 padding: EdgeInsets.zero,
                 // `child` dipakai (bukan `icon`) supaya tombol tidak mewarisi
                 // ukuran minimum 48px IconButton yang membuat kartu meluap.
@@ -663,8 +661,7 @@ class InventoryItemCard extends StatelessWidget {
                           ),
                           SizedBox(width: 8),
                           Text(
-                            localizations?.deductStockTooltip ??
-                                'Kurangi Stok',
+                            localizations?.deductStockTooltip ?? 'Kurangi Stok',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),
@@ -702,7 +699,7 @@ class InventoryItemCard extends StatelessWidget {
                         ),
                         SizedBox(width: 8),
                         Text(
-                          localizations?.delete ?? 'Hapus',
+                          localizations?.deleteMaterialAction ?? 'Hapus bahan',
                           style: TextStyle(
                             color: isDark ? Colors.white70 : Colors.black87,
                           ),

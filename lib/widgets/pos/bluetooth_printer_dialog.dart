@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/pos_transaction.dart';
+import '../../models/receipt.dart';
 import '../../services/bluetooth_printer_service.dart';
 
 /// Terjemahan kode kegagalan printer menjadi pesan untuk kasir.
@@ -28,11 +29,13 @@ String bluetoothPrinterMessage(AppLocalizations l10n, String code) {
 /// Dialog mengembalikan `true` bila struk terkirim ke printer.
 class BluetoothPrinterDialog extends StatefulWidget {
   final PosTransaction transaction;
+  final ReceiptCopy copy;
   final BluetoothPrinterService? service;
 
   const BluetoothPrinterDialog({
     super.key,
     required this.transaction,
+    this.copy = ReceiptCopy.customer,
     this.service,
   });
 
@@ -101,7 +104,11 @@ class _BluetoothPrinterDialogState extends State<BluetoothPrinterDialog> {
       _errorCode = null;
     });
     try {
-      await _service.printTransaction(widget.transaction, device: device);
+      await _service.printTransaction(
+        widget.transaction,
+        device: device,
+        copy: widget.copy,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on PrinterException catch (error) {
@@ -138,7 +145,9 @@ class _BluetoothPrinterDialogState extends State<BluetoothPrinterDialog> {
                   if (_errorCode != null) ...[
                     Text(
                       bluetoothPrinterMessage(l10n, _errorCode!),
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -154,8 +163,7 @@ class _BluetoothPrinterDialogState extends State<BluetoothPrinterDialog> {
                               key: Key('printer-${device.macAddress}'),
                               selected:
                                   device.macAddress == _selected?.macAddress,
-                              onTap: () =>
-                                  setState(() => _selected = device),
+                              onTap: () => setState(() => _selected = device),
                               leading: Icon(
                                 device.macAddress == _selected?.macAddress
                                     ? Icons.radio_button_checked

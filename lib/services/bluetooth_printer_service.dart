@@ -5,6 +5,7 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/pos_transaction.dart';
+import '../models/receipt.dart';
 import 'linux_bluetooth_printer_transport.dart';
 import 'receipt_output_service.dart';
 import 'windows_bluetooth_printer_transport.dart';
@@ -166,13 +167,14 @@ class BluetoothPrinterService {
   Future<void> printTransaction(
     PosTransaction transaction, {
     PrinterDevice? device,
+    ReceiptCopy copy = ReceiptCopy.customer,
   }) async {
     final printer = device ?? await savedPrinter();
     if (printer == null || !printer.isValid) {
       throw const PrinterException('noSavedPrinter');
     }
 
-    final bytes = await _receipts.buildEscPos(transaction);
+    final bytes = await _receipts.buildEscPos(transaction, copy: copy);
     await printBytes(bytes, printer: printer);
   }
 

@@ -52,48 +52,55 @@ void main() {
     expect(parsed.products.single.components.single.unit, 'g');
   });
 
-  test('shift file round-trips transactions with payment method and add-ons',
-      () {
-    final transaction = PosTransaction(
-      id: 'trx-1',
-      items: [
-        PosTransactionItem(
-          productId: 'prod-1',
-          productName: 'Espresso',
-          quantity: 2,
-          unitPrice: 18000,
-          totalItemPrice: 36000,
-          variantId: 'var-1',
-          variantName: 'Large',
-          addOnIds: const ['add-1'],
-          addOnNames: const ['Extra Shot'],
-        ),
-      ],
-      subtotal: 36000,
-      tax: 3600,
-      discount: 1000,
-      total: 38600,
-      paymentMethod: PaymentMethod.eWallet,
-      transactionDate: DateTime(2026, 2, 3, 14, 30),
-    );
+  test(
+    'shift file round-trips transactions with payment method and add-ons',
+    () {
+      final transaction = PosTransaction(
+        id: 'trx-1',
+        orderNumber: 4,
+        items: [
+          PosTransactionItem(
+            productId: 'prod-1',
+            productName: 'Espresso',
+            quantity: 2,
+            unitPrice: 18000,
+            totalItemPrice: 36000,
+            variantId: 'var-1',
+            variantName: 'Large',
+            addOnIds: const ['add-1'],
+            addOnNames: const ['Extra Shot'],
+          ),
+        ],
+        subtotal: 36000,
+        tax: 3600,
+        discount: 1000,
+        total: 38600,
+        paymentMethod: PaymentMethod.eWallet,
+        transactionDate: DateTime(2026, 2, 3, 14, 30),
+      );
 
-    final json = service.buildShiftJson(
-      storeName: 'Kopi Senja',
-      cashierName: 'Rina',
-      shiftStartedAt: DateTime(2026, 2, 3, 8),
-      transactions: [transaction],
-    );
-    final parsed = service.tryParseShift(json);
+      final json = service.buildShiftJson(
+        storeName: 'Kopi Senja',
+        cashierName: 'Rina',
+        shiftStartedAt: DateTime(2026, 2, 3, 8),
+        transactions: [transaction],
+      );
+      final parsed = service.tryParseShift(json);
 
-    expect(parsed, isNotNull);
-    expect(parsed!.cashierName, 'Rina');
-    expect(parsed.transactions.single.id, 'trx-1');
-    expect(parsed.transactions.single.total, 38600);
-    expect(parsed.transactions.single.paymentMethod, PaymentMethod.eWallet);
-    expect(parsed.transactions.single.items.single.variantName, 'Large');
-    expect(parsed.transactions.single.items.single.addOnNames, ['Extra Shot']);
-    expect(parsed.total, 38600);
-  });
+      expect(parsed, isNotNull);
+      expect(parsed!.cashierName, 'Rina');
+      expect(parsed.transactions.single.id, 'trx-1');
+      expect(parsed.transactions.single.orderNumber, 4);
+      expect(parsed.transactions.single.receiptNumber, '#004');
+      expect(parsed.transactions.single.total, 38600);
+      expect(parsed.transactions.single.paymentMethod, PaymentMethod.eWallet);
+      expect(parsed.transactions.single.items.single.variantName, 'Large');
+      expect(parsed.transactions.single.items.single.addOnNames, [
+        'Extra Shot',
+      ]);
+      expect(parsed.total, 38600);
+    },
+  );
 
   test('a catalog file is not mistaken for a shift file', () {
     final json = service.buildCatalogJson(

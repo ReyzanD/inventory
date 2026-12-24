@@ -28,10 +28,14 @@ class ReceiptOutputService {
   Future<Receipt> buildReceipt(
     PosTransaction transaction, {
     double paid = 0,
+    ReceiptCopy copy = ReceiptCopy.customer,
   }) async {
     final settings = await _settingsService.loadSettings();
-    final logoBytes = await _readValidImage(settings.receiptLogoPath);
-    final qrisBytes = settings.showQrisOnReceipt
+    final isCustomer = copy == ReceiptCopy.customer;
+    final logoBytes = isCustomer
+        ? await _readValidImage(settings.receiptLogoPath)
+        : null;
+    final qrisBytes = isCustomer && settings.showQrisOnReceipt
         ? await _readValidImage(settings.qrisImagePath)
         : null;
     return Receipt.fromTransaction(
@@ -43,6 +47,7 @@ class ReceiptOutputService {
       qrisBytes: qrisBytes,
       cashierName: settings.cashierName,
       paid: paid,
+      copy: copy,
     );
   }
 
@@ -65,22 +70,31 @@ class ReceiptOutputService {
   }
 
   /// Baris teks struk untuk pratinjau.
-  Future<List<String>> previewLines(PosTransaction transaction) async {
-    final receipt = await buildReceipt(transaction);
+  Future<List<String>> previewLines(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    final receipt = await buildReceipt(transaction, copy: copy);
     return EscPosBuilder(paperWidthMm: await paperWidth()).buildLines(receipt);
   }
 
   /// Byte ESC/POS untuk printer thermal (dipakai driver Bluetooth/USB di luar
   /// layanan ini).
-  Future<Uint8List> buildEscPos(PosTransaction transaction) async {
-    final receipt = await buildReceipt(transaction);
+  Future<Uint8List> buildEscPos(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    final receipt = await buildReceipt(transaction, copy: copy);
     return Uint8List.fromList(
       EscPosBuilder(paperWidthMm: await paperWidth()).buildBytes(receipt),
     );
   }
 
-  Future<Uint8List> buildPdf(PosTransaction transaction) async {
-    final receipt = await buildReceipt(transaction);
+  Future<Uint8List> buildPdf(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    final receipt = await buildReceipt(transaction, copy: copy);
     final width = await paperWidth();
     final builder = EscPosBuilder(paperWidthMm: width);
     final lines = builder.buildLines(receipt);
@@ -157,25 +171,36 @@ class ReceiptOutputService {
   }
 
   /// Cetak lewat dialog cetak sistem (USB, jaringan, atau "Save as PDF").
-  Future<void> printReceipt(PosTransaction transaction) async {
-    final bytes = await buildPdf(transaction);
+  Future<void> printReceipt(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    final bytes = await buildPdf(transaction, copy: copy);
     await Printing.layoutPdf(
       onLayout: (_) async => bytes,
-      name: 'Struk ${transaction.id}',
+      name: '${_receiptLabel(copy)} ${transaction.receiptNumber}',
     );
   }
 
   /// Bagikan struk sebagai PDF, misalnya ke WhatsApp.
-  Future<void> shareReceipt(PosTransaction transaction) async {
-    final bytes = await buildPdf(transaction);
+  Future<void> shareReceipt(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    final bytes = await buildPdf(transaction, copy: copy);
     final directory = await getApplicationDocumentsDirectory();
-    final file = File('${directory.path}/struk_${transaction.id}.pdf');
+    final suffix = copy == ReceiptCopy.barista ? '_barista' : '';
+    final file = File('${directory.path}/struk${suffix}_${transaction.id}.pdf');
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],
-        text: 'Struk ${transaction.id}',
+        text: '${_receiptLabel(copy)} ${transaction.receiptNumber}',
       ),
     );
+  }
+
+  String _receiptLabel(ReceiptCopy copy) {
+    return copy == ReceiptCopy.barista ? 'Tiket barista' : 'Struk';
   }
 }

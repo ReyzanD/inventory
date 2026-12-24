@@ -5198,6 +5198,24 @@ abstract class AppLocalizations {
   /// **'Share receipt'**
   String get receiptShare;
 
+  /// No description provided for @receiptCopyCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get receiptCopyCustomer;
+
+  /// No description provided for @receiptCopyBarista.
+  ///
+  /// In en, this message translates to:
+  /// **'Barista'**
+  String get receiptCopyBarista;
+
+  /// No description provided for @receiptNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction No.'**
+  String get receiptNumberLabel;
+
   /// No description provided for @printFailed.
   ///
   /// In en, this message translates to:

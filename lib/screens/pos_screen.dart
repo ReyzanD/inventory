@@ -200,10 +200,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         builder: (dialogContext) => AlertDialog(
           title: Text(l10n?.replaceCartTitle ?? 'Ganti keranjang?'),
           content: Text(
-            l10n?.replaceCartBody(
-                  _cart.length.toString(),
-                  bill.label,
-                ) ??
+            l10n?.replaceCartBody(_cart.length.toString(), bill.label) ??
                 'Keranjang saat ini berisi ${_cart.length} item. '
                     'Membuka "${bill.label}" akan menggantinya.',
           ),
@@ -460,10 +457,10 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   Future<void> _addManualSaleItem() async {
     List<Product> products;
     try {
-      products = Provider.of<PosProductProvider>(context, listen: false)
-          .importedProducts
-          .where((product) => !product.isArchived)
-          .toList();
+      products = Provider.of<PosProductProvider>(
+        context,
+        listen: false,
+      ).importedProducts.where((product) => !product.isArchived).toList();
     } catch (_) {
       // Provider tidak tersedia (mis. mode POS mandiri): hanya isian manual.
       products = const [];
@@ -655,23 +652,27 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       );
     }).toList();
 
-    // Process transaction - no inventory check now
-    final transaction = PosTransaction.create(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      // Salin list: _cart dikosongkan setelah transaksi, dan kalau referensinya
-      // ikut tersimpan, struk serta data transaksi jadi tanpa item.
-      items: items,
-      taxRate: _taxRate / 100,
-      discount: _discount,
-      paymentMethod: paymentMethod,
-    ).copyWith(paymentReference: paymentReference);
-
     // Baris yang stoknya sudah terpotong, untuk dikembalikan bila penyimpanan
     // transaksi gagal di tengah jalan.
     final deductedItems = <PosTransactionItem>[];
 
     try {
       final posService = await _databaseService.posTransactionService;
+      final now = DateTime.now();
+      final orderNumber = await posService.nextOrderNumberForDate(now);
+      // Process transaction - no inventory check now
+      final transaction = PosTransaction.create(
+        id: now.millisecondsSinceEpoch.toString(),
+        orderNumber: orderNumber,
+        transactionDate: now,
+        // Salin list: _cart dikosongkan setelah transaksi, dan kalau
+        // referensinya ikut tersimpan, struk serta data transaksi jadi tanpa
+        // item.
+        items: items,
+        taxRate: _taxRate / 100,
+        discount: _discount,
+        paymentMethod: paymentMethod,
+      ).copyWith(paymentReference: paymentReference);
 
       // Potong stok lebih dulu. Bila salah satu baris gagal, penjualan tidak
       // disimpan sehingga tidak ada transaksi tanpa potongan stok.
@@ -1517,7 +1518,12 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                             if (shiftBanner != null) shiftBanner,
                             Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  12,
+                                  12,
+                                  4,
+                                ),
                                 child: POSProductGrid(
                                   searchFocusNode: _searchFocusNode,
                                   onProductTap: _addToCart,
@@ -1695,10 +1701,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
           PopupMenuItem(
             value: 'export',
             enabled: !_isExporting,
-            child: _menuRow(
-              AppIcons.export,
-              l10n.exportTransactionsTooltip,
-            ),
+            child: _menuRow(AppIcons.export, l10n.exportTransactionsTooltip),
           ),
           const PopupMenuDivider(),
         ],
@@ -1764,10 +1767,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       return;
     }
 
-    final posProvider = Provider.of<PosProductProvider>(
-      context,
-      listen: false,
-    );
+    final posProvider = Provider.of<PosProductProvider>(context, listen: false);
 
     if (value == 'refresh') {
       _refreshProducts();
@@ -1813,10 +1813,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         try {
           await posProvider.clearProducts();
           if (!mounted) return;
-          ErrorHandler.showSuccessSnackBar(
-            context,
-            l10n.allPosProductsCleared,
-          );
+          ErrorHandler.showSuccessSnackBar(context, l10n.allPosProductsCleared);
         } catch (e) {
           if (!mounted) return;
           ErrorHandler.showErrorSnackBar(
@@ -2010,9 +2007,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
               key: const Key('pos-mobile-open-bills'),
               tooltip: _openBills.isEmpty
                   ? localizations.openBillsLabel
-                  : localizations.billsOpenCount(
-                      _openBills.length.toString(),
-                    ),
+                  : localizations.billsOpenCount(_openBills.length.toString()),
               onPressed: _showOpenBills,
               icon: Badge(
                 isLabelVisible: _openBills.isNotEmpty,

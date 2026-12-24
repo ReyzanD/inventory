@@ -2,6 +2,10 @@ import 'dart:typed_data';
 
 import 'pos_transaction.dart';
 
+/// Jenis salinan struk: struk lengkap untuk pelanggan, atau tiket produksi
+/// untuk pekerja (mis. barista) yang tidak memuat harga dan pembayaran.
+enum ReceiptCopy { customer, barista }
+
 /// Satu baris barang pada struk.
 class ReceiptLine {
   final String name;
@@ -9,11 +13,15 @@ class ReceiptLine {
   final double unitPrice;
   final double total;
 
+  /// Add-on yang dipilih, ditampilkan di bawah nama barang.
+  final List<String> addOnNames;
+
   const ReceiptLine({
     required this.name,
     required this.quantity,
     required this.unitPrice,
     required this.total,
+    this.addOnNames = const [],
   });
 }
 
@@ -30,6 +38,9 @@ class Receipt {
 
   /// Gambar QRIS di bagian bawah struk, bila ada.
   final Uint8List? qrisBytes;
+
+  /// Pelanggan (lengkap) atau barista (tiket produksi tanpa harga).
+  final ReceiptCopy copy;
 
   final String number;
   final DateTime date;
@@ -59,6 +70,7 @@ class Receipt {
     this.cashierName = '',
     required this.lines,
     required this.subtotal,
+    this.copy = ReceiptCopy.customer,
     this.discount = 0,
     this.tax = 0,
     required this.total,
@@ -80,6 +92,7 @@ class Receipt {
     Uint8List? qrisBytes,
     String cashierName = '',
     double paid = 0,
+    ReceiptCopy copy = ReceiptCopy.customer,
   }) {
     final lines = transaction.effectiveItems
         .map(
@@ -90,6 +103,7 @@ class Receipt {
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             total: item.totalItemPrice,
+            addOnNames: item.addOnNames,
           ),
         )
         .toList();
@@ -107,7 +121,8 @@ class Receipt {
       footer: footer,
       logoBytes: logoBytes,
       qrisBytes: qrisBytes,
-      number: transaction.id,
+      number: transaction.receiptNumber,
+      copy: copy,
       date: transaction.transactionDate,
       cashierName: cashierName,
       lines: lines,

@@ -19,35 +19,17 @@ class EscPosBuilder {
 
   /// Baris teks struk. Dipakai juga oleh pratinjau dan PDF.
   List<String> buildLines(Receipt receipt) {
+    return receipt.copy == ReceiptCopy.barista
+        ? _buildBaristaLines(receipt)
+        : _buildCustomerLines(receipt);
+  }
+
+  List<String> _buildCustomerLines(Receipt receipt) {
     final lines = <String>[];
-    void center(String text) {
-      final clean = text.trim();
-      if (clean.isEmpty) return;
-      if (clean.length >= columns) {
-        lines.add(clean.substring(0, columns));
-        return;
-      }
-      final pad = (columns - clean.length) ~/ 2;
-      lines.add('${' ' * pad}$clean');
-    }
-
-    void row(String left, String right) {
-      final rightText = right.length > columns ~/ 2
-          ? right.substring(0, columns ~/ 2)
-          : right;
-      final maxLeft = columns - rightText.length - 1;
-      final leftText = left.length > maxLeft
-          ? left.substring(0, maxLeft < 0 ? 0 : maxLeft)
-          : left;
-      lines.add(
-        '$leftText${' ' * (columns - leftText.length - rightText.length)}$rightText',
-      );
-    }
-
     lines.add('=' * columns);
-    center(receipt.storeName);
+    _center(lines, receipt.storeName);
     for (final line in receipt.header.split('\n')) {
-      center(line);
+      _center(lines, line);
     }
     lines.add('-' * columns);
     lines.add(DateFormat('dd/MM/yyyy HH:mm').format(receipt.date));
@@ -65,36 +47,97 @@ class EscPosBuilder {
 
     for (final line in receipt.lines) {
       lines.add(_clip(line.name));
-      row(
+      for (final addOn in line.addOnNames) {
+        lines.add(_clip('  + $addOn'));
+      }
+      _row(
+        lines,
         '  ${line.quantity} x ${CurrencyUtils.formatRupiah(line.unitPrice)}',
         CurrencyUtils.formatRupiah(line.total),
       );
     }
 
     lines.add('-' * columns);
-    row('Subtotal', CurrencyUtils.formatRupiah(receipt.subtotal));
+    _row(lines, 'Subtotal', CurrencyUtils.formatRupiah(receipt.subtotal));
     if (receipt.discount > 0) {
-      row('Diskon', '-${CurrencyUtils.formatRupiah(receipt.discount)}');
+      _row(lines, 'Diskon', '-${CurrencyUtils.formatRupiah(receipt.discount)}');
     }
     if (receipt.tax > 0) {
-      row('Pajak', CurrencyUtils.formatRupiah(receipt.tax));
+      _row(lines, 'Pajak', CurrencyUtils.formatRupiah(receipt.tax));
     }
-    row('TOTAL', CurrencyUtils.formatRupiah(receipt.total));
-    row('Bayar', receipt.paymentMethod);
+    _row(lines, 'TOTAL', CurrencyUtils.formatRupiah(receipt.total));
+    _row(lines, 'Bayar', receipt.paymentMethod);
     if (receipt.paymentReference != null &&
         receipt.paymentReference!.isNotEmpty) {
-      row('Ref', receipt.paymentReference!);
+      _row(lines, 'Ref', receipt.paymentReference!);
     }
     if (receipt.paid > 0) {
-      row('Tunai', CurrencyUtils.formatRupiah(receipt.paid));
-      row('Kembali', CurrencyUtils.formatRupiah(receipt.change));
+      _row(lines, 'Tunai', CurrencyUtils.formatRupiah(receipt.paid));
+      _row(lines, 'Kembali', CurrencyUtils.formatRupiah(receipt.change));
     }
     lines.add('-' * columns);
     for (final line in receipt.footer.split('\n')) {
-      center(line);
+      _center(lines, line);
     }
     lines.add('=' * columns);
     return lines;
+  }
+
+  /// Tiket barista: nomor transaksi dan rincian barang saja, tanpa harga,
+  /// pembayaran, logo, QRIS, header, atau footer pelanggan.
+  List<String> _buildBaristaLines(Receipt receipt) {
+    final lines = <String>[];
+    lines.add('=' * columns);
+    _center(lines, receipt.storeName);
+    _center(lines, 'TIKET BARISTA');
+    lines.add('-' * columns);
+    lines.add(DateFormat('dd/MM/yyyy HH:mm').format(receipt.date));
+    lines.add('No: ${receipt.number}');
+    if (receipt.cashierName.isNotEmpty) {
+      lines.add('Kasir: ${receipt.cashierName}');
+    }
+    if (receipt.statusLabel != null) {
+      lines.add('*** ${receipt.statusLabel} ***');
+      if (receipt.statusReason != null) {
+        lines.add('Alasan: ${receipt.statusReason}');
+      }
+    }
+    lines.add('-' * columns);
+
+    for (final line in receipt.lines) {
+      lines.add(_clip('${line.quantity}x ${line.name}'));
+      for (final addOn in line.addOnNames) {
+        lines.add(_clip('   + $addOn'));
+      }
+    }
+
+    lines.add('-' * columns);
+    lines.add('=' * columns);
+    return lines;
+  }
+
+  void _center(List<String> lines, String text) {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    if (clean.length >= columns) {
+      lines.add(clean.substring(0, columns));
+      return;
+    }
+    final pad = (columns - clean.length) ~/ 2;
+    lines.add('${' ' * pad}$clean');
+  }
+
+  void _row(List<String> lines, String left, String right) {
+    final rightText = right.length > columns ~/ 2
+        ? right.substring(0, columns ~/ 2)
+        : right;
+    final maxLeft = columns - rightText.length - 1;
+    final leftText = left.length > maxLeft
+        ? left.substring(0, maxLeft < 0 ? 0 : maxLeft)
+        : left;
+    lines.add(
+      '$leftText${' ' * (columns - leftText.length - rightText.length)}$rightText',
+    );
   }
 
   String _clip(String text) {
@@ -111,14 +154,19 @@ class EscPosBuilder {
     bytes.addAll([0x1B, 0x40]); // ESC @ (init)
     bytes.addAll([0x1B, 0x61, 0x01]); // rata tengah
 
-    final logo = _rasterize(receipt.logoBytes, maxHeight: 160);
+    final isCustomer = receipt.copy == ReceiptCopy.customer;
+    final logo = isCustomer
+        ? _rasterize(receipt.logoBytes, maxHeight: 160)
+        : null;
     if (logo != null) {
       bytes.addAll(logo);
       bytes.addAll([0x0A]);
     }
 
     final lines = buildLines(receipt);
-    final qris = _rasterize(receipt.qrisBytes, maxHeight: 384);
+    final qris = isCustomer
+        ? _rasterize(receipt.qrisBytes, maxHeight: 384)
+        : null;
     for (var i = 0; i < lines.length; i++) {
       // QRIS diletakkan setelah footer, sebelum garis penutup struk.
       if (i == lines.length - 1 && qris != null) {
@@ -126,9 +174,11 @@ class EscPosBuilder {
         bytes.addAll([0x0A]);
       }
       final line = lines[i];
-      // Judul toko dan total dicetak tebal.
+      // Judul toko, tiket barista, dan total dicetak tebal.
       final bold =
-          line == receipt.storeName || line.trimLeft().startsWith('TOTAL');
+          line == receipt.storeName ||
+          line.trim() == 'TIKET BARISTA' ||
+          line.trimLeft().startsWith('TOTAL');
       if (bold) bytes.addAll([0x1B, 0x45, 0x01]);
       bytes.addAll(_encode(line));
       bytes.addAll([0x0A]);

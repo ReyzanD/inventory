@@ -2746,6 +2746,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptShare => 'Share receipt';
 
   @override
+  String get receiptCopyCustomer => 'Customer';
+
+  @override
+  String get receiptCopyBarista => 'Barista';
+
+  @override
+  String get receiptNumberLabel => 'Transaction No.';
+
+  @override
   String get printFailed =>
       'Could not print the receipt. The sale is still saved.';
 

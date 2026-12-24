@@ -2761,6 +2761,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get receiptShare => 'Bagikan struk';
 
   @override
+  String get receiptCopyCustomer => 'Pelanggan';
+
+  @override
+  String get receiptCopyBarista => 'Barista';
+
+  @override
+  String get receiptNumberLabel => 'No. Transaksi';
+
+  @override
   String get printFailed => 'Gagal mencetak struk. Penjualan tetap tersimpan.';
 
   @override

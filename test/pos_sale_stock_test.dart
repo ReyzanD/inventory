@@ -165,6 +165,9 @@ void main() {
       () async => find.text('Transaction Completed').evaluate().isNotEmpty,
     );
 
+    // Struk dan dialog memakai nomor transaksi harian yang mudah dibaca.
+    expect(find.text('#001'), findsOneWidget);
+
     final stored = await tester.runAsync(
       () => database.getInventoryItemById('beans'),
     );
@@ -189,7 +192,9 @@ void main() {
       final service = await database.posTransactionService;
       return service.getAllPosTransactions();
     });
-    expect(transactions!.single.items.single.unitCogs, closeTo(2160, 0.0001));
+    expect(transactions!.single.orderNumber, 1);
+    expect(transactions.single.receiptNumber, '#001');
+    expect(transactions.single.items.single.unitCogs, closeTo(2160, 0.0001));
 
     final cogsBefore = await tester.runAsync(() async {
       final financial = FinancialService(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/pos_transaction.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
@@ -13,6 +14,7 @@ class TransactionReceiptDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm:ss');
     final paymentMethodNames = {
       PaymentMethod.cash: 'Tunai',
@@ -61,7 +63,10 @@ class TransactionReceiptDialog extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         dateFormat.format(transaction.transactionDate),
-                        style: TextStyle(fontSize: 12, color: context.appColors.muted),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -75,16 +80,19 @@ class TransactionReceiptDialog extends StatelessWidget {
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 16),
-            // Transaction ID
+            // Transaction number
             Row(
               children: [
                 Text(
-                  'Transaction ID: ',
-                  style: TextStyle(fontSize: 12, color: context.appColors.muted),
+                  '${l10n.receiptNumberLabel}: ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.appColors.muted,
+                  ),
                 ),
                 Expanded(
                   child: Text(
-                    transaction.id,
+                    transaction.receiptNumber,
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -157,7 +165,12 @@ class TransactionReceiptDialog extends StatelessWidget {
             _buildSummaryRow(context, 'Subtotal', transaction.subtotal),
             if (transaction.tax > 0) ...[
               const SizedBox(height: 8),
-              _buildSummaryRow(context, 'Tax', transaction.tax, isSecondary: true),
+              _buildSummaryRow(
+                context,
+                'Tax',
+                transaction.tax,
+                isSecondary: true,
+              ),
             ],
             if (transaction.discount > 0) ...[
               const SizedBox(height: 8),
@@ -172,20 +185,24 @@ class TransactionReceiptDialog extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(),
             const SizedBox(height: 12),
-            _buildSummaryRow(context, 'TOTAL', transaction.total, isTotal: true),
+            _buildSummaryRow(
+              context,
+              'TOTAL',
+              transaction.total,
+              isTotal: true,
+            ),
             const SizedBox(height: 16),
             // Payment method
             Row(
               children: [
-                Icon(
-                  Icons.payment,
-                  size: 16,
-                  color: context.appColors.muted,
-                ),
+                Icon(Icons.payment, size: 16, color: context.appColors.muted),
                 const SizedBox(width: 8),
                 Text(
                   'Payment: ${paymentMethodNames[transaction.paymentMethod] ?? 'Unknown'}',
-                  style: TextStyle(fontSize: 12, color: context.appColors.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.appColors.muted,
+                  ),
                 ),
               ],
             ),

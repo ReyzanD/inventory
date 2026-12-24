@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/models/pos_transaction.dart';
+import 'package:inventory/models/receipt.dart';
 import 'package:inventory/services/bluetooth_printer_service.dart';
 import 'package:inventory/services/receipt_output_service.dart';
 import 'package:inventory/widgets/pos/bluetooth_printer_dialog.dart';
@@ -51,9 +52,16 @@ class _FakeTransport implements BluetoothPrinterTransport {
 }
 
 class _StubReceiptOutput extends ReceiptOutputService {
+  ReceiptCopy? lastCopy;
+
   @override
-  Future<Uint8List> buildEscPos(PosTransaction transaction) async =>
-      Uint8List.fromList([0x1B, 0x40, 0x0A]);
+  Future<Uint8List> buildEscPos(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    lastCopy = copy;
+    return Uint8List.fromList([0x1B, 0x40, 0x0A]);
+  }
 }
 
 PosTransaction _sale() => PosTransaction(
@@ -76,14 +84,16 @@ Widget _wrap(Widget child) => MaterialApp(
 
 void main() {
   late _FakeTransport transport;
+  late _StubReceiptOutput receiptOutput;
   late BluetoothPrinterService service;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     transport = _FakeTransport();
+    receiptOutput = _StubReceiptOutput();
     service = BluetoothPrinterService(
       transport: transport,
-      receiptOutput: _StubReceiptOutput(),
+      receiptOutput: receiptOutput,
     );
   });
 
@@ -98,8 +108,10 @@ void main() {
             onPressed: () async {
               result = await showDialog<bool>(
                 context: context,
-                builder: (_) =>
-                    BluetoothPrinterDialog(transaction: _sale(), service: service),
+                builder: (_) => BluetoothPrinterDialog(
+                  transaction: _sale(),
+                  service: service,
+                ),
               );
             },
             child: const Text('open'),
@@ -123,6 +135,38 @@ void main() {
     expect(result, isTrue);
     expect(transport.written, [0x1B, 0x40, 0x0A]);
     expect((await service.savedPrinter())!.macAddress, 'AA:BB:CC:DD:EE:02');
+  });
+
+  testWidgets('prints the barista copy selected for the dialog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () {
+              showDialog<bool>(
+                context: context,
+                builder: (_) => BluetoothPrinterDialog(
+                  transaction: _sale(),
+                  copy: ReceiptCopy.barista,
+                  service: service,
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bluetooth-print-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(receiptOutput.lastCopy, ReceiptCopy.barista);
+    expect(transport.written, isNotNull);
   });
 
   testWidgets('shows a clear message when bluetooth is off', (tester) async {

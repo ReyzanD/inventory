@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 27;
+  static const int databaseVersion = 28;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -300,7 +300,8 @@ class LocalDatabaseService {
         refundAt INTEGER,
         refundBy TEXT,
         refundAmount REAL NOT NULL DEFAULT 0,
-        paymentReference TEXT
+        paymentReference TEXT,
+        orderNumber INTEGER
       )
     ''');
 
@@ -1143,6 +1144,18 @@ class LocalDatabaseService {
         CREATE INDEX IF NOT EXISTS idx_ingredient_prices_item
         ON $tableIngredientPrices(inventoryItemId, purchasedAt)
       ''');
+    }
+    if (oldVersion < 28) {
+      // Nomor transaksi harian yang dicetak di struk pelanggan dan barista.
+      final posTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tablePosTransactions],
+      );
+      if (posTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN orderNumber INTEGER',
+        );
+      }
     }
   }
 

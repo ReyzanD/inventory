@@ -47,6 +47,7 @@ class PosTransactionDatabaseService {
 
   Map<String, dynamic> _transactionRow(PosTransaction transaction) => {
     'id': transaction.id,
+    'orderNumber': transaction.orderNumber,
     'subtotal': transaction.subtotal,
     'tax': transaction.tax,
     'discount': transaction.discount,
@@ -184,7 +185,9 @@ class PosTransactionDatabaseService {
         if (decoded is List) {
           refundLines = decoded
               .whereType<Map>()
-              .map((line) => RefundLine.fromMap(Map<String, dynamic>.from(line)))
+              .map(
+                (line) => RefundLine.fromMap(Map<String, dynamic>.from(line)),
+              )
               .toList();
         }
       } catch (_) {
@@ -196,6 +199,7 @@ class PosTransactionDatabaseService {
 
     return PosTransaction(
       id: row['id'] as String,
+      orderNumber: (row['orderNumber'] as num?)?.toInt(),
       items: items,
       subtotal: (row['subtotal'] as num).toDouble(),
       tax: (row['tax'] as num).toDouble(),
@@ -221,6 +225,20 @@ class PosTransactionDatabaseService {
       refundBy: row['refundBy'] as String?,
       paymentReference: row['paymentReference'] as String?,
     );
+  }
+
+  /// Nomor transaksi harian berikutnya untuk tanggal [date] (waktu lokal).
+  Future<int> nextOrderNumberForDate(DateTime date) async {
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
+    final rows = await _database.rawQuery(
+      'SELECT MAX(orderNumber) AS maxNumber FROM '
+      '${LocalDatabaseService.tablePosTransactions} '
+      'WHERE transactionDate >= ? AND transactionDate < ?',
+      [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+    );
+    final maxNumber = rows.first['maxNumber'] as int?;
+    return (maxNumber ?? 0) + 1;
   }
 
   /// Get a POS transaction by ID
@@ -283,8 +301,7 @@ class PosTransactionDatabaseService {
 
     final rows = await _database.query(
       LocalDatabaseService.tablePosTransactions,
-      where:
-          'transactionDate >= ? AND status != ?',
+      where: 'transactionDate >= ? AND status != ?',
       whereArgs: [cutoffMs, TransactionStatus.voided.name],
     );
     if (rows.isEmpty) return {};

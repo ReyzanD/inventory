@@ -45,16 +45,7 @@ class _PosTransactionImportPreviewScreenState
     final subtotal = items.fold(0.0, (sum, item) => sum + item.totalItemPrice);
     final total = subtotal + transaction.tax - transaction.discount;
 
-    return PosTransaction(
-      id: transaction.id,
-      items: items,
-      subtotal: subtotal,
-      tax: transaction.tax,
-      discount: transaction.discount,
-      total: total,
-      paymentMethod: transaction.paymentMethod,
-      transactionDate: transaction.transactionDate,
-    );
+    return transaction.copyWith(items: items, subtotal: subtotal, total: total);
   }
 
   Future<void> _selectProduct(
@@ -319,15 +310,9 @@ class _PosTransactionImportPreviewScreenState
       );
       if (transactionIndex != -1) {
         final transaction = _editedTransactions[transactionIndex];
-        final updatedTransaction = PosTransaction(
-          id: transaction.id,
-          items: transaction.items,
-          subtotal: transaction.subtotal,
+        final updatedTransaction = transaction.copyWith(
           tax: tax,
-          discount: transaction.discount,
           total: transaction.subtotal + tax - transaction.discount,
-          paymentMethod: transaction.paymentMethod,
-          transactionDate: transaction.transactionDate,
         );
         _editedTransactions[transactionIndex] = updatedTransaction;
       }
@@ -341,15 +326,9 @@ class _PosTransactionImportPreviewScreenState
       );
       if (transactionIndex != -1) {
         final transaction = _editedTransactions[transactionIndex];
-        final updatedTransaction = PosTransaction(
-          id: transaction.id,
-          items: transaction.items,
-          subtotal: transaction.subtotal,
-          tax: transaction.tax,
+        final updatedTransaction = transaction.copyWith(
           discount: discount,
           total: transaction.subtotal + transaction.tax - discount,
-          paymentMethod: transaction.paymentMethod,
-          transactionDate: transaction.transactionDate,
         );
         _editedTransactions[transactionIndex] = updatedTransaction;
       }
@@ -439,21 +418,8 @@ class _PosTransactionImportPreviewScreenState
               );
 
               // Recalculate transaction totals
-              final updatedTransaction = PosTransaction(
-                id: transaction.id,
-                items: updatedItems,
-                subtotal: 0.0, // Will be recalculated
-                tax: transaction.tax,
-                discount: transaction.discount,
-                total: 0.0, // Will be recalculated
-                paymentMethod: transaction.paymentMethod,
-                transactionDate: transaction.transactionDate,
-              );
               _editedTransactions[transactionIndex] =
-                  _recalculateTransactionTotal(
-                    updatedTransaction,
-                    updatedItems,
-                  );
+                  _recalculateTransactionTotal(transaction, updatedItems);
             }
           });
         }

@@ -1,6 +1,6 @@
 # Daftar pekerjaan BonInv
 
-Keadaan per 29 Desember 2026, versi `1.7.6+16`.
+Keadaan per 29 Desember 2026, versi `1.7.7+17`.
 
 Berkas ini menggantikan daftar lama. Daftar lama menyebut `firebase_auth`,
 WebSocket, dan layanan server sebagai "selesai", padahal aplikasi ini

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../models/inventory_item.dart';
 import '../models/extensions/inventory_item_extensions.dart';
 import '../providers/inventory_provider.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../utils/unit_format.dart';
 import '../widgets/shell/shell_models.dart';
 import '../themes/app_colors.dart';
 
@@ -37,7 +39,9 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal memuat stok',
+        customMessage:
+            AppLocalizations.of(context)?.failedLoadStock ??
+            'Gagal memuat stok',
       );
     }
   }
@@ -58,6 +62,7 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
+        final l10n = AppLocalizations.of(context);
         if (provider.isLoadingInventory && provider.inventoryItems.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -69,11 +74,13 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
 
         return Scaffold(
           appBar: PageHeader(
-            title: 'Stok Tersisa',
-            subtitle: 'Jumlah bahan yang masih bisa dijual (hanya lihat).',
+            title: l10n?.cashierStockTitle ?? 'Stok Tersisa',
+            subtitle:
+                l10n?.cashierStockSubtitle ??
+                'Jumlah bahan yang masih bisa dijual (hanya lihat).',
             actions: [
               IconButton(
-                tooltip: 'Muat ulang',
+                tooltip: l10n?.reloadTooltip ?? 'Muat ulang',
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -81,131 +88,184 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
           ),
           body: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Cari bahan...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    isDense: true,
-                  ),
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
+              // Header pencarian dan ringkasan tetap di atas; daftar di
+              // bawahnya dipotong rapi oleh viewport sendiri.
+              Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Column(
+                  key: const Key('cashier-stock-header'),
                   children: [
-                    Expanded(
-                      child: Text(
-                        '${provider.inventoryItems.length} bahan',
-                        style: Theme.of(context).textTheme.bodySmall,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText:
+                              l10n?.cashierStockSearchHint ?? 'Cari bahan...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          isDense: true,
+                        ),
+                        onChanged: (value) => setState(() => _query = value),
                       ),
                     ),
-                    if (lowStockCount > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.appColors.warningSurface,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '$lowStockCount stok menipis',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: context.appColors.warning,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n?.cashierStockCount(
+                                    '${provider.inventoryItems.length}',
+                                  ) ??
+                                  '${provider.inventoryItems.length} bahan',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    fontSize: 13,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                            ),
                           ),
-                        ),
+                          if (lowStockCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.appColors.warningSurface,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                l10n?.cashierStockLowStockCount(
+                                      '$lowStockCount',
+                                    ) ??
+                                    '$lowStockCount stok menipis',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.appColors.warning,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                    Divider(
+                      height: 1,
+                      color: Theme.of(
+                        context,
+                      ).dividerColor.withValues(alpha: 0.5),
+                    ),
                   ],
                 ),
               ),
               Expanded(
-                child: items.isEmpty
-                    ? _emptyState(
-                        context,
-                        hasItems: provider.inventoryItems.isNotEmpty,
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _refresh,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                          itemCount: items.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final item = items[index];
-                            final isLow = item.isLowStock;
-                            return Card(
-                              margin: EdgeInsets.zero,
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: context.appColors.accentSurface,
-                                  child: Icon(
-                                    Icons.inventory_2_outlined,
-                                    color: context.appColors.accent,
-                                    size: 20,
+                child: ClipRect(
+                  child: items.isEmpty
+                      ? _emptyState(
+                          context,
+                          hasItems: provider.inventoryItems.isNotEmpty,
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _refresh,
+                          child: ListView.separated(
+                            key: const Key('cashier-stock-list'),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                            itemCount: items.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final item = items[index];
+                              final isLow = item.isLowStock;
+                              final unit = formatUnitLabel(item.unit);
+                              return Card(
+                                margin: EdgeInsets.zero,
+                                clipBehavior: Clip.antiAlias,
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
                                   ),
-                                ),
-                                title: Text(
-                                  item.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  item.category.isEmpty
-                                      ? item.unit
-                                      : '${item.category} • ${item.unit}',
-                                ),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: isLow
-                                            ? context.appColors.warning
-                                            : context.appColors.accent,
-                                      ),
+                                  leading: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: context.appColors.accentSurface,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                                    if (isLow)
+                                    child: Icon(
+                                      Icons.inventory_2_outlined,
+                                      color: context.appColors.accent,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  title: Text(
+                                    item.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    item.category.isEmpty
+                                        ? unit
+                                        : '${item.category} • $unit',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: context.appColors.muted,
+                                    ),
+                                  ),
+                                  trailing: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
                                       Text(
-                                        'Stok menipis',
+                                        '${CurrencyUtils.formatQuantity(item.quantity)} $unit',
                                         style: TextStyle(
-                                          fontSize: 12,
-                                          color: context.appColors.warning,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: isLow
+                                              ? context.appColors.warning
+                                              : context.appColors.accent,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                       ),
-                                  ],
+                                      if (isLow)
+                                        Text(
+                                          l10n?.shiftSummaryLowStock ??
+                                              'Stok menipis',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: context.appColors.warning,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                      ),
+                ),
               ),
             ],
           ),
@@ -215,6 +275,7 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
   }
 
   Widget _emptyState(BuildContext context, {required bool hasItems}) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -228,14 +289,17 @@ class _CashierStockScreenState extends State<CashierStockScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              hasItems ? 'Bahan tidak ditemukan' : 'Belum ada data stok',
+              hasItems
+                  ? (l10n?.ingredientNotFound ?? 'Bahan tidak ditemukan')
+                  : (l10n?.cashierStockEmptyTitle ?? 'Belum ada data stok'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
               hasItems
-                  ? 'Coba kata kunci lain.'
-                  : 'Impor data toko dari pemilik di menu Data Toko.',
+                  ? (l10n?.cashierStockNoResults ?? 'Coba kata kunci lain.')
+                  : (l10n?.cashierStockEmptyHint ??
+                        'Impor data toko dari pemilik di menu Data Toko.'),
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),

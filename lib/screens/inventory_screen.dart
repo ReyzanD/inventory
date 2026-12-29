@@ -102,6 +102,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   Future<void> _importInventoryItems() async {
     if (_isImporting) return;
+    final l10n = AppLocalizations.of(context);
 
     setState(() {
       _isImporting = true;
@@ -113,8 +114,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         type: FileType.custom,
         allowedExtensions: ['csv'],
         dialogTitle:
-            AppLocalizations.of(context)?.inventoryCsvDialogTitle ??
-            'Pilih File CSV Inventori',
+            l10n?.inventoryCsvDialogTitle ?? 'Pilih File CSV Inventori',
       );
 
       if (files.isEmpty || files.single.path == null) {
@@ -130,7 +130,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
       // Validate CSV
       if (!_backupService.validateInventoryCsv(fileContent)) {
-        throw Exception('Format CSV tidak valid');
+        throw Exception(l10n?.invalidCsvFormat ?? 'Format CSV tidak valid');
       }
 
       // Parse CSV
@@ -259,7 +259,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   /// tidak tampil, bukan menggagalkan layar inventori.
   Future<void> _loadSupplierNames() async {
     try {
-      final suppliers = await LocalDatabaseService().getAllSuppliers();
+      final suppliers = await LocalDatabaseService.shared.getAllSuppliers();
       if (!mounted) return;
       setState(() {
         _supplierNames = {
@@ -296,7 +296,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
       if (recordAsExpense) {
         try {
-          final databaseService = LocalDatabaseService();
+          final databaseService = LocalDatabaseService.shared;
           final expenseService = await databaseService.expenseService;
           final expense = Expense(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -358,7 +358,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
       if (recordAsExpense) {
         try {
-          final databaseService = LocalDatabaseService();
+          final databaseService = LocalDatabaseService.shared;
           final expenseService = await databaseService.expenseService;
           final expense = Expense(
             id: DateTime.now().millisecondsSinceEpoch.toString(),

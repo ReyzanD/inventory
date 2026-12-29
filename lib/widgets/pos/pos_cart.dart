@@ -10,6 +10,8 @@ import '../../utils/rupiah_input_formatter.dart';
 import 'product_avatar.dart';
 import 'package:toastification/toastification.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 class POSCart extends StatefulWidget {
   final List<PosTransactionItem> cart;
   final double taxRate;
@@ -213,8 +215,9 @@ class _POSCartState extends State<POSCart> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontFeatures: _tabularFigures,
                   ),
                 ),
               ],
@@ -291,7 +294,7 @@ class _POSCartState extends State<POSCart> {
                   'Add products to start transaction',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12.5,
+                fontSize: 13,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -400,7 +403,7 @@ class _POSCartState extends State<POSCart> {
                   'Start a shift before completing a transaction.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -414,9 +417,10 @@ class _POSCartState extends State<POSCart> {
   Widget _buildBillActions(BuildContext context, bool isEmpty) {
     final hasHold = widget.onHoldBill != null;
     final hasOpen = widget.onOpenBills != null;
+    final l10n = AppLocalizations.of(context);
     final openLabel = widget.openBillCount > 0
         ? 'Bill (${widget.openBillCount})'
-        : 'Bill Terbuka';
+        : (l10n?.openBillsLabel ?? 'Bill Terbuka');
 
     return Row(
       children: [
@@ -426,8 +430,8 @@ class _POSCartState extends State<POSCart> {
               key: const Key('pos-hold-bill'),
               onPressed: isEmpty ? null : widget.onHoldBill,
               icon: const Icon(Icons.pause_circle_outline, size: 18),
-              label: const Text(
-                'Tahan Bill',
+              label: Text(
+                l10n?.holdBillTitle ?? 'Tahan Bill',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -479,7 +483,7 @@ class _POSCartState extends State<POSCart> {
         Text(
           label,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: isTotal ? 15 : 13,
+            fontSize: isTotal ? 15 : 13.5,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w500,
             color: isTotal ? colors.onSurface : colors.muted,
           ),
@@ -487,7 +491,7 @@ class _POSCartState extends State<POSCart> {
         RupiahText(
           amount: amount,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: isTotal ? 20 : 13.5,
+            fontSize: isTotal ? 22 : 14,
             fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600,
             color: isDiscount
                 ? colors.danger
@@ -617,7 +621,7 @@ class _POSCartState extends State<POSCart> {
                 ActionChip(
                   label: Text(
                     preset.label,
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   onPressed: () async {
                     final amount = preset.amountFor(subtotal);
@@ -694,7 +698,7 @@ class _POSCartState extends State<POSCart> {
                           item.productName,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
+                            fontSize: 14,
                             color: colors.onSurface,
                           ),
                           maxLines: 2,
@@ -727,7 +731,11 @@ class _POSCartState extends State<POSCart> {
                   const SizedBox(height: 2),
                   Text(
                     '${CurrencyUtils.formatRupiah(item.unitPrice)} × ${item.quantity}',
-                    style: TextStyle(fontSize: 12, color: colors.muted),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colors.muted,
+                      fontFeatures: _tabularFigures,
+                    ),
                   ),
                   if (item.addOnNames.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -767,7 +775,7 @@ class _POSCartState extends State<POSCart> {
                   amount: item.totalItemPrice,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: 14,
                     height: 1.1,
                     color: colors.onSurface,
                   ),
@@ -811,9 +819,10 @@ class _POSCartState extends State<POSCart> {
                       child: Text(
                         '${item.quantity}',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: colors.onSurface,
+                          fontFeatures: _tabularFigures,
                         ),
                         textAlign: TextAlign.center,
                       ),

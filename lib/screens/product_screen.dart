@@ -107,11 +107,12 @@ class _ProductScreenState extends State<ProductScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final localizations = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: PageHeader(
-        title: localizations!.products,
-        subtitle: 'Menu jual, komponen resep, dan margin keuntungan.',
+        title: localizations.products,
+        subtitle:
+            localizations.productsSubtitle,
         actions: [
           TextButton.icon(
             key: const Key('product-archive-button'),
@@ -126,8 +127,10 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             label: Text(
               _showArchived
-                  ? 'Kembali ke produk'
-                  : 'Arsip (${context.watch<InventoryProvider>().archivedProducts.length})',
+                  ? localizations.backToProducts
+                  : localizations.archiveTabWithCount(
+                      '${context.watch<InventoryProvider>().archivedProducts.length}',
+                    ),
             ),
           ),
           OutlinedButton.icon(
@@ -140,7 +143,9 @@ class _ProductScreenState extends State<ProductScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.upload_file, size: 18),
-            label: const Text('Ekspor ke POS'),
+            label: Text(
+              localizations.exportToPos,
+            ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -152,7 +157,9 @@ class _ProductScreenState extends State<ProductScreen> {
             key: const Key('product-add-button'),
             onPressed: () => _openAddOrEditProduct(),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Tambah Produk'),
+            label: Text(
+              localizations.addProductAction,
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: InventoryTheme.primaryGreen,
               foregroundColor: Colors.white,
@@ -376,6 +383,12 @@ class _ProductScreenState extends State<ProductScreen> {
                           product,
                           localizations,
                         ),
+                        onDelete: (product) => _confirmPermanentDelete(
+                          context,
+                          provider,
+                          product,
+                          localizations,
+                        ),
                       ),
               ),
             ],
@@ -394,11 +407,9 @@ class _ProductScreenState extends State<ProductScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Arsipkan ${product.name}?'),
-        content: const Text(
-          'Produk ini akan disembunyikan dari daftar produk dan POS, tetapi '
-          'resep dan riwayat penjualannya tetap tersimpan.\n\n'
-          'Anda bisa memulihkannya kapan saja dari daftar Arsip.',
+        title: Text(localizations.archiveProductTitle(product.name)),
+        content: Text(
+          localizations.archiveProductBody,
         ),
         actions: [
           TextButton(
@@ -407,7 +418,7 @@ class _ProductScreenState extends State<ProductScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Arsipkan'),
+            child: Text(localizations.archiveAction),
           ),
         ],
       ),
@@ -421,15 +432,16 @@ class _ProductScreenState extends State<ProductScreen> {
       if (!context.mounted) return;
       ErrorHandler.showInfoToast(
         context,
-        '${product.name} dipindahkan ke Arsip',
-        title: 'Produk diarsipkan',
+        localizations.productArchivedBody(product.name),
+        title: localizations.productArchivedTitle,
       );
     } catch (e) {
       if (!context.mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal mengarsipkan produk',
+        customMessage:
+            localizations.archiveProductFailed,
       );
     }
   }
@@ -439,6 +451,7 @@ class _ProductScreenState extends State<ProductScreen> {
     InventoryProvider provider,
     Product product,
   ) async {
+    final localizations = AppLocalizations.of(context);
     try {
       await provider.restoreProduct(product.id);
       if (!context.mounted) return;
@@ -446,15 +459,17 @@ class _ProductScreenState extends State<ProductScreen> {
       if (!context.mounted) return;
       ErrorHandler.showInfoToast(
         context,
-        '${product.name} kembali ke daftar produk dan POS',
-        title: 'Produk dipulihkan',
+        localizations?.productRestoredBody(product.name) ??
+            '${product.name} kembali ke daftar produk dan POS',
+        title: localizations?.productRestoredTitle ?? 'Produk dipulihkan',
       );
     } catch (e) {
       if (!context.mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal memulihkan produk',
+        customMessage:
+            localizations?.restoreProductFailed ?? 'Gagal memulihkan produk',
       );
     }
   }
@@ -468,10 +483,11 @@ class _ProductScreenState extends State<ProductScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Hapus permanen?'),
+        title: Text(
+          localizations.deletePermanentlyTitle,
+        ),
         content: Text(
-          'Resep ${product.name} akan dihapus dan tidak bisa dipulihkan. '
-          'Riwayat penjualan yang sudah tercatat tetap tersimpan.',
+          localizations.deleteProductBody(product.name),
         ),
         actions: [
           TextButton(
@@ -484,7 +500,9 @@ class _ProductScreenState extends State<ProductScreen> {
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
             ),
-            child: const Text('Hapus Permanen'),
+            child: Text(
+              localizations.deletePermanentlyAction,
+            ),
           ),
         ],
       ),
@@ -498,15 +516,16 @@ class _ProductScreenState extends State<ProductScreen> {
       if (!context.mounted) return;
       ErrorHandler.showInfoToast(
         context,
-        '${product.name} dihapus permanen',
-        title: 'Dihapus',
+        localizations.productDeletedBody(product.name),
+        title: localizations.deletedTitle,
       );
     } catch (e) {
       if (!context.mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal menghapus produk',
+        customMessage:
+            localizations.deleteProductFailed,
       );
     }
   }
@@ -533,11 +552,12 @@ class _ProductScreenState extends State<ProductScreen> {
       ..sort((a, b) => a.name.compareTo(b.name));
 
     if (archived.isEmpty) {
-      return const EmptyStateWidget(
+      return EmptyStateWidget(
         icon: Icons.archive_outlined,
-        title: 'Belum ada produk diarsipkan',
+        title:
+            localizations.noArchivedProductsTitle,
         subtitle:
-            'Produk yang diarsipkan menyimpan resep dan riwayat penjualannya.',
+            localizations.noArchivedProductsBody,
       );
     }
 
@@ -550,8 +570,7 @@ class _ProductScreenState extends State<ProductScreen> {
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              '${archived.length} produk diarsipkan. Resep dan riwayat '
-              'penjualannya tetap tersimpan.',
+              localizations.archivedProductsSummary('${archived.length}'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -579,17 +598,18 @@ class _ProductScreenState extends State<ProductScreen> {
             subtitle: Text(
               '${product.category} · '
               '${CurrencyUtils.formatRupiah(product.sellingPrice)}'
-              '${archivedDate != null ? ' · diarsipkan ${archivedDate.day}/${archivedDate.month}/${archivedDate.year}' : ''}',
+              '${archivedDate != null ? localizations.archivedOnSuffix('${archivedDate.day}/${archivedDate.month}/${archivedDate.year}') : ''}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextButton(
                   onPressed: () => _restoreProduct(context, provider, product),
-                  child: const Text('Pulihkan'),
+                  child: Text(localizations.restoreAction),
                 ),
                 IconButton(
-                  tooltip: 'Hapus permanen',
+                  tooltip:
+                      localizations.deletePermanentlyTooltip,
                   onPressed: () => _confirmPermanentDelete(
                     context,
                     provider,
@@ -608,6 +628,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Future<void> _exportProducts() async {
     if (_isExporting) return;
+    final localizations = AppLocalizations.of(context);
 
     setState(() {
       _isExporting = true;
@@ -620,7 +641,10 @@ class _ProductScreenState extends State<ProductScreen> {
       if (products.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Tidak ada produk untuk diekspor'),
+            content: Text(
+              localizations?.noProductsToExport ??
+                  'Tidak ada produk untuk diekspor',
+            ),
             backgroundColor: context.appColors.warning,
           ),
         );
@@ -631,20 +655,25 @@ class _ProductScreenState extends State<ProductScreen> {
       final format = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Format Ekspor'),
+          title: Text(localizations?.exportFormat ?? 'Format Ekspor'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
                 leading: const Icon(Icons.table_chart),
                 title: const Text('CSV'),
-                subtitle: const Text('Nilai dipisahkan koma'),
+                subtitle: Text(
+                  localizations?.csvDescription ?? 'Nilai dipisahkan koma',
+                ),
                 onTap: () => Navigator.pop(context, 'csv'),
               ),
               ListTile(
                 leading: const Icon(Icons.code),
                 title: const Text('JSON'),
-                subtitle: const Text('JavaScript Object Notation'),
+                subtitle: Text(
+                  localizations?.javascriptObjectNotation ??
+                      'JavaScript Object Notation',
+                ),
                 onTap: () => Navigator.pop(context, 'json'),
               ),
             ],
@@ -686,22 +715,27 @@ class _ProductScreenState extends State<ProductScreen> {
       final action = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Ekspor Produk'),
-          content: const Text('Pilih cara mengekspor file:'),
+          title: Text(
+            localizations?.exportProductsDialogTitle ?? 'Ekspor Produk',
+          ),
+          content: Text(
+            localizations?.chooseExportMethod ??
+                'Pilih cara mengekspor file:',
+          ),
           actions: [
             TextButton.icon(
               icon: const Icon(Icons.save),
-              label: const Text('Simpan File'),
+              label: Text(localizations?.saveFile ?? 'Simpan File'),
               onPressed: () => Navigator.pop(context, 'save'),
             ),
             TextButton.icon(
               icon: const Icon(Icons.share),
-              label: const Text('Bagikan'),
+              label: Text(localizations?.share ?? 'Bagikan'),
               onPressed: () => Navigator.pop(context, 'share'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
+              child: Text(localizations?.cancel ?? 'Batal'),
             ),
           ],
         ),
@@ -717,7 +751,9 @@ class _ProductScreenState extends State<ProductScreen> {
       if (action == 'save') {
         // Save file directly using file picker
         final savedUri = await FilePicker.saveFile(
-          dialogTitle: 'Simpan Ekspor Produk',
+          dialogTitle:
+              localizations?.saveProductExportDialogTitle ??
+              'Simpan Ekspor Produk',
           fileName: filename,
           bytes: utf8.encode(content),
           mimeType: fileExtension == 'csv' ? 'text/csv' : 'application/json',
@@ -727,7 +763,10 @@ class _ProductScreenState extends State<ProductScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('File disimpan di: ${savedUri.path}'),
+                content: Text(
+                  localizations?.fileSavedToPath(savedUri.path) ??
+                      'File disimpan di: ${savedUri.path}',
+                ),
                 backgroundColor: context.appColors.success,
               ),
             );
@@ -742,14 +781,19 @@ class _ProductScreenState extends State<ProductScreen> {
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile(file.path, mimeType: mimeType)],
-            text: 'Ekspor Produk untuk POS',
+            text:
+                localizations?.exportProductsShareText ??
+                'Ekspor Produk untuk POS',
           ),
         );
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Berhasil mengekspor ${products.length} produk'),
+              content: Text(
+                localizations?.productsExportedSuccess('${products.length}') ??
+                    'Berhasil mengekspor ${products.length} produk',
+              ),
               backgroundColor: context.appColors.success,
             ),
           );
@@ -760,7 +804,8 @@ class _ProductScreenState extends State<ProductScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal mengekspor produk',
+        customMessage:
+            localizations?.exportProductsFailed ?? 'Gagal mengekspor produk',
       );
     } finally {
       if (mounted) {

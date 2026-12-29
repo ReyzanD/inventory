@@ -77,6 +77,10 @@ class AppSettings {
   final String receiptHeader;
   final String receiptFooter;
 
+  /// Alamat dan nomor telepon toko, dicetak di bawah header struk.
+  final String storeAddress;
+  final String storePhone;
+
   /// Path gambar logo struk. Kosong berarti tanpa logo.
   final String receiptLogoPath;
 
@@ -129,6 +133,8 @@ class AppSettings {
     this.dataSyncWarningHours = 24,
     this.receiptHeader = '',
     this.receiptFooter = '',
+    this.storeAddress = '',
+    this.storePhone = '',
     this.receiptLogoPath = '',
     this.showQrisOnReceipt = false,
     this.printerAddress = '',
@@ -175,6 +181,8 @@ class AppSettings {
     int? dataSyncWarningHours,
     String? receiptHeader,
     String? receiptFooter,
+    String? storeAddress,
+    String? storePhone,
     String? receiptLogoPath,
     bool? showQrisOnReceipt,
     String? printerAddress,
@@ -224,6 +232,8 @@ class AppSettings {
       dataSyncWarningHours: dataSyncWarningHours ?? this.dataSyncWarningHours,
       receiptHeader: receiptHeader ?? this.receiptHeader,
       receiptFooter: receiptFooter ?? this.receiptFooter,
+      storeAddress: storeAddress ?? this.storeAddress,
+      storePhone: storePhone ?? this.storePhone,
       receiptLogoPath: receiptLogoPath ?? this.receiptLogoPath,
       showQrisOnReceipt: showQrisOnReceipt ?? this.showQrisOnReceipt,
       printerAddress: printerAddress ?? this.printerAddress,
@@ -270,6 +280,8 @@ class AppSettings {
       'dataSyncWarningHours': dataSyncWarningHours,
       'receiptHeader': receiptHeader,
       'receiptFooter': receiptFooter,
+      'storeAddress': storeAddress,
+      'storePhone': storePhone,
       'receiptLogoPath': receiptLogoPath,
       'showQrisOnReceipt': showQrisOnReceipt,
       'printerAddress': printerAddress,
@@ -319,6 +331,8 @@ class AppSettings {
       dataSyncWarningHours: map['dataSyncWarningHours'] ?? 24,
       receiptHeader: map['receiptHeader'] ?? '',
       receiptFooter: map['receiptFooter'] ?? '',
+      storeAddress: map['storeAddress'] ?? '',
+      storePhone: map['storePhone'] ?? '',
       receiptLogoPath: map['receiptLogoPath'] ?? '',
       showQrisOnReceipt: map['showQrisOnReceipt'] ?? false,
       printerAddress: map['printerAddress'] ?? '',

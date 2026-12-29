@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../themes/app_colors.dart';
 
 /// Shows the destructive confirmation required before removing stock history.
 /// Returns `true` only when the user explicitly confirms.
@@ -26,19 +27,12 @@ class DeleteTransactionHistoryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final destructive = isDark
-        ? const Color(0xFFFCA5A5)
-        : const Color(0xFFB91C1C);
-    final destructiveBorder = isDark
-        ? const Color(0xFF7F1D1D)
-        : const Color(0xFFFECACA);
+    final destructive = context.appColors.danger;
+    final destructiveBorder = destructive.withValues(alpha: 0.4);
 
     return AlertDialog(
       icon: Icon(Icons.warning_amber_rounded, color: destructive, size: 32),
-      title: Text(
-        l10n?.deleteHistoryTitle ?? 'Konfirmasi Hapus Riwayat',
-      ),
+      title: Text(l10n?.deleteHistoryTitle ?? 'Konfirmasi Hapus Riwayat'),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Text(

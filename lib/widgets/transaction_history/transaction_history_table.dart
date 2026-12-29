@@ -31,11 +31,9 @@ class TransactionHistoryTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.1)
-        : Colors.grey.shade200;
-    final surfaceColor = isDark ? const Color(0xFF152725) : Colors.white;
-    final headerBg = isDark ? const Color(0xFF1D3330) : const Color(0xFFF8FAFC);
+    final borderColor = context.appColors.border;
+    final surfaceColor = context.appColors.surface;
+    final headerBg = theme.colorScheme.surfaceContainerLow;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -47,7 +45,7 @@ class TransactionHistoryTable extends StatelessWidget {
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+              color: theme.colorScheme.shadow.withValues(alpha: isDark ? 0.22 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -108,10 +106,10 @@ class TransactionHistoryTable extends StatelessWidget {
   }) {
     final l10n = AppLocalizations.of(context);
     final style = TextStyle(
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.2,
-      color: isDark ? Colors.white70 : Colors.grey[700],
+      color: context.appColors.muted,
     );
 
     final allSelected =
@@ -227,9 +225,10 @@ class TransactionHistoryTable extends StatelessWidget {
                 child: Text(
                   formatTransactionTimestamp(entry.timestamp),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: primaryText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -253,7 +252,7 @@ class TransactionHistoryTable extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: primaryText,
                       ),
@@ -264,7 +263,7 @@ class TransactionHistoryTable extends StatelessWidget {
                         secondaryLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: secondaryText),
+                        style: TextStyle(fontSize: 13, color: secondaryText),
                       ),
                     ],
                   ],
@@ -281,7 +280,7 @@ class TransactionHistoryTable extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: secondaryText,
                         ),
@@ -321,7 +320,7 @@ class TransactionHistoryTable extends StatelessWidget {
                       children: [
                         Text(
                           l10n?.detailAction ?? 'Detail',
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: 13),
                         ),
                         Icon(Icons.chevron_right, size: 16),
                       ],

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_item.dart';
 import '../../themes/app_colors.dart';
-import '../../themes/app_theme.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
+import '../../utils/unit_format.dart';
 import 'inventory_status_badge.dart';
 
 const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
@@ -41,9 +41,11 @@ class InventoryTableView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = context.appColors.border;
-    final surfaceColor = isDark ? InventoryTheme.darkSurface : Colors.white;
-    final headerBg = isDark ? InventoryTheme.darkRail : const Color(0xFFF8FAFC);
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+    final borderColor = colors.border;
+    final surfaceColor = colors.surface;
+    final headerBg = scheme.surfaceContainerLow;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -55,7 +57,7 @@ class InventoryTableView extends StatelessWidget {
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+              color: scheme.shadow.withValues(alpha: isDark ? 0.22 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -125,7 +127,7 @@ class InventoryTableView extends StatelessWidget {
       fontSize: 12,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.2,
-      color: isDark ? context.appColors.muted : const Color(0xFF55635E),
+      color: context.appColors.muted,
     );
 
     return Container(
@@ -137,7 +139,9 @@ class InventoryTableView extends StatelessWidget {
         border: Border(bottom: BorderSide(color: borderColor)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+            color: Theme.of(
+              context,
+            ).colorScheme.shadow.withValues(alpha: isDark ? 0.35 : 0.06),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -216,17 +220,16 @@ class InventoryTableView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final primaryText = colors.onSurface;
-    final secondaryText = isDark ? colors.muted : const Color(0xFF55635E);
+    final secondaryText = colors.muted;
     final sellPrice = item.sellingPricePerUnit;
     final margin = sellPrice != null ? sellPrice - item.costPerUnit : null;
+    final unitLabel = formatUnitLabel(item.unit);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () => onRowTap(item),
-        hoverColor: isDark
-            ? Colors.white.withValues(alpha: 0.04)
-            : Colors.grey.withValues(alpha: 0.05),
+        hoverColor: colors.onSurface.withValues(alpha: 0.04),
         child: Container(
           decoration: BoxDecoration(
             border: isLast
@@ -299,9 +302,9 @@ class InventoryTableView extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.07)
-                            : Colors.grey[100],
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -349,7 +352,7 @@ class InventoryTableView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${CurrencyUtils.formatRupiah(item.costPerUnit)}/${item.unit}',
+                        '${CurrencyUtils.formatRupiah(item.costPerUnit)}/$unitLabel',
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           fontSize: 12.5,
@@ -389,9 +392,9 @@ class InventoryTableView extends StatelessWidget {
                             Text(
                               l10n?.sellLabel(
                                     CurrencyUtils.formatRupiah(sellPrice),
-                                    item.unit,
+                                    unitLabel,
                                   ) ??
-                                  'Jual: ${CurrencyUtils.formatRupiah(sellPrice)}/${item.unit}',
+                                  'Jual: ${CurrencyUtils.formatRupiah(sellPrice)}/$unitLabel',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -413,7 +416,7 @@ class InventoryTableView extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  '${margin >= 0 ? '+' : ''}${CurrencyUtils.formatRupiah(margin)}/${item.unit}',
+                                  '${margin >= 0 ? '+' : ''}${CurrencyUtils.formatRupiah(margin)}/$unitLabel',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -490,7 +493,7 @@ class InventoryTableView extends StatelessWidget {
                     PopupMenuButton<String>(
                       key: Key('inventory-row-menu-${item.id}'),
                       tooltip: l10n?.moreActionsTooltip ?? 'Aksi lainnya',
-                      color: isDark ? InventoryTheme.darkSurface : Colors.white,
+                      color: context.appColors.surface,
                       padding: EdgeInsets.zero,
                       position: PopupMenuPosition.under,
                       onSelected: (value) {
@@ -566,9 +569,7 @@ class _StockStepper extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor),
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.03)
-            : Colors.grey.withValues(alpha: 0.04),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

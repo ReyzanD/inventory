@@ -14,6 +14,8 @@ import '../widgets/supplier/restock_dialog.dart';
 import 'inventory_screen.dart';
 import '../themes/app_colors.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 /// Saran belanja bahan dari resep dan penjualan 30 hari terakhir.
 class RestockSuggestionsScreen extends StatefulWidget {
   const RestockSuggestionsScreen({super.key});
@@ -24,7 +26,7 @@ class RestockSuggestionsScreen extends StatefulWidget {
 }
 
 class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
-  final LocalDatabaseService _database = LocalDatabaseService();
+  final LocalDatabaseService _database = LocalDatabaseService.shared;
   late final SupplierRestockService _restockService = SupplierRestockService(
     database: _database,
   );
@@ -55,7 +57,9 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
       setState(() {
         _suggestions = suggestions;
         _itemsById = {for (final item in items) item.id: item};
-        _suppliersById = {for (final supplier in suppliers) supplier.id: supplier};
+        _suppliersById = {
+          for (final supplier in suppliers) supplier.id: supplier,
+        };
         _isLoading = false;
       });
     } catch (error) {
@@ -64,7 +68,9 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         error,
-        customMessage: 'Gagal menghitung saran restock',
+        customMessage:
+            AppLocalizations.of(context)?.restockCalcFailed ??
+            'Gagal menghitung saran restock',
       );
     }
   }
@@ -77,12 +83,15 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
   /// Catat pembelian bahan dari saran: stok bertambah dan pengeluaran ikut
   /// tercatat. Jumlah dan harga beli tetap bisa diubah sebelum disimpan.
   Future<void> _buy(RestockSuggestion suggestion) async {
+    final l10n = AppLocalizations.of(context);
     final item = _itemsById[suggestion.inventoryItemId];
     if (item == null) {
       ErrorHandler.showErrorSnackBar(
         context,
-        Exception('Item tidak ditemukan'),
-        customMessage: 'Item ${suggestion.name} tidak ditemukan di inventori',
+        Exception(l10n?.itemNotFound ?? 'Item tidak ditemukan'),
+        customMessage:
+            l10n?.restockItemNotFoundInInventory(suggestion.name) ??
+            'Item ${suggestion.name} tidak ditemukan di inventori',
       );
       return;
     }
@@ -93,7 +102,8 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
     final input = await RestockDialog.show(
       context,
       items: [item],
-      supplierName: supplier?.name ?? 'supplier umum',
+      supplierName:
+          supplier?.name ?? (l10n?.generalSupplierLabel ?? 'supplier umum'),
       initialItem: item,
       initialQuantity: suggestion.suggestedQuantity,
     );
@@ -111,18 +121,31 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
+      final expenseSuffix = result.expense != null
+          ? (l10n?.supplierRestockExpenseSuffix(
+                  CurrencyUtils.formatRupiah(result.expense!.amount),
+                ) ??
+                ', pengeluaran ${CurrencyUtils.formatRupiah(result.expense!.amount)} dicatat')
+          : '';
       ErrorHandler.showSuccessSnackBar(
         context,
-        '${result.item.name} bertambah ${_quantity(input.quantity)} '
-        '${result.item.unit}'
-        '${result.expense != null ? ', pengeluaran ${CurrencyUtils.formatRupiah(result.expense!.amount)} dicatat' : ''}.',
+        l10n?.supplierRestockAdded(
+              result.item.name,
+              _quantity(input.quantity),
+              result.item.unit,
+              expenseSuffix,
+            ) ??
+            '${result.item.name} bertambah ${_quantity(input.quantity)} '
+                '${result.item.unit}$expenseSuffix.',
       );
     } catch (error) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         error,
-        customMessage: 'Gagal mencatat pembelian stok',
+        customMessage:
+            l10n?.restockPurchaseRecordFailed ??
+            'Gagal mencatat pembelian stok',
       );
     }
   }
@@ -152,87 +175,134 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (_suggestions.isNotEmpty)
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _summary(
-                                context,
-                                '${_suggestions.length}',
-                                'Bahan perlu dibeli',
-                                context.appColors.accent,
-                              ),
-                            ),
-                            Expanded(
-                              child: _summary(
-                                context,
-                                CurrencyUtils.formatRupiah(totalCost),
-                                'Perkiraan belanja',
-                                theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (_suggestions.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 80),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.inventory_2_outlined,
-                            size: 48,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            l10n.restockSuggestionsEmpty,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.restockSuggestionsEmptyHint,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+              child: _suggestions.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        SizedBox(height: 24),
+                        _emptyState(context, l10n),
+                      ],
                     )
-                  else
-                    ..._suggestions.map(
-                      (suggestion) => Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: _SuggestionCard(
-                          suggestion: suggestion,
-                          quantityText: _quantity,
-                          onBuy: () => _buy(suggestion),
+                  : ListView(
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: _summary(
+                                            context,
+                                            '${_suggestions.length}',
+                                            l10n.restockItemsToBuy,
+                                            context.appColors.accent,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: _summary(
+                                            context,
+                                            CurrencyUtils.formatRupiah(
+                                              totalCost,
+                                            ),
+                                            l10n.restockEstimatedSpend,
+                                            theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ..._suggestions.map(
+                                  (suggestion) => Padding(
+                                    padding: const EdgeInsets.only(top: 12),
+                                    child: _SuggestionCard(
+                                      suggestion: suggestion,
+                                      quantityText: _quantity,
+                                      onBuy: () => _buy(suggestion),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Center(
+                                  child: SizedBox(
+                                    height: 40,
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const InventoryScreen(),
+                                            ),
+                                          ),
+                                      icon: const Icon(
+                                        Icons.inventory_2_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.restockOpenInventory),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  const SizedBox(height: 20),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const InventoryScreen(),
-                      ),
-                    ),
-                    icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                    label: Text(l10n.restockOpenInventory),
-                  ),
-                ],
-              ),
             ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.inventory_2_outlined, size: 56, color: muted),
+              const SizedBox(height: 12),
+              Text(
+                l10n.restockSuggestionsEmpty,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.restockSuggestionsEmptyHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 40,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const InventoryScreen()),
+                  ),
+                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                  label: Text(l10n.restockOpenInventory),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -249,9 +319,10 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
           child: Text(
             value,
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 20,
               fontWeight: FontWeight.w700,
               color: color,
+              fontFeatures: _tabularFigures,
             ),
           ),
         ),
@@ -260,7 +331,7 @@ class _RestockSuggestionsScreenState extends State<RestockSuggestionsScreen> {
           label,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -282,16 +353,16 @@ class _SuggestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final muted = theme.colorScheme.onSurfaceVariant;
-    final warning = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    final warning = context.appColors.warning;
     final coverage = suggestion.coverage;
 
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -301,7 +372,7 @@ class _SuggestionCard extends StatelessWidget {
                   child: Text(
                     suggestion.name,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -310,63 +381,78 @@ class _SuggestionCard extends StatelessWidget {
                   '${quantityText(suggestion.suggestedQuantity)} '
                   '${suggestion.unit}',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: warning,
+                    fontFeatures: _tabularFigures,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Text(
-              'Terpakai 30 hari: ${quantityText(suggestion.used)} '
-              '${suggestion.unit} · Stok: '
-              '${quantityText(suggestion.currentStock)} ${suggestion.unit}',
-              style: TextStyle(fontSize: 12, color: muted),
+              l10n?.restockUsageSummary(
+                    quantityText(suggestion.used),
+                    suggestion.unit,
+                    quantityText(suggestion.currentStock),
+                  ) ??
+                  'Terpakai 30 hari: ${quantityText(suggestion.used)} '
+                      '${suggestion.unit} · Stok: '
+                      '${quantityText(suggestion.currentStock)} '
+                      '${suggestion.unit}',
+              style: TextStyle(
+                fontSize: 13,
+                color: muted,
+                fontFeatures: _tabularFigures,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: coverage,
-                minHeight: 5,
+                minHeight: 6,
                 backgroundColor: theme.dividerColor.withValues(alpha: 0.4),
                 valueColor: AlwaysStoppedAnimation<Color>(
                   coverage < 0.25 ? warning : context.appColors.accent,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Perkiraan biaya',
-                    style: TextStyle(fontSize: 12, color: muted),
+                    AppLocalizations.of(context)?.restockEstimatedCost ??
+                        'Perkiraan biaya',
+                    style: TextStyle(fontSize: 13, color: muted),
                   ),
                 ),
                 Text(
                   CurrencyUtils.formatRupiah(suggestion.estimatedCost),
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
+                    fontFeatures: _tabularFigures,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                key: Key('restock-buy-${suggestion.inventoryItemId}'),
-                onPressed: onBuy,
-                icon: const Icon(Icons.add_box_outlined, size: 16),
-                label: const Text('Catat Pembelian'),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+              child: SizedBox(
+                height: 40,
+                child: OutlinedButton.icon(
+                  key: Key('restock-buy-${suggestion.inventoryItemId}'),
+                  onPressed: onBuy,
+                  icon: const Icon(Icons.add_box_outlined, size: 16),
+                  label: Text(
+                    AppLocalizations.of(context)?.restockRecordPurchase ??
+                        'Catat Pembelian',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
                 ),
               ),

@@ -20,7 +20,7 @@ class CostHistoryService {
   final LocalDatabaseService _database;
 
   CostHistoryService({LocalDatabaseService? database})
-    : _database = database ?? LocalDatabaseService();
+    : _database = database ?? LocalDatabaseService.shared;
 
   Future<void> record({
     required String inventoryItemId,

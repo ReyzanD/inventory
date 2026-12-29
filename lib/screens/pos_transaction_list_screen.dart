@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/pos_transaction.dart';
 import '../services/local_database_service.dart';
 import '../utils/currency_utils.dart';
@@ -13,6 +14,8 @@ import '../widgets/security/owner_pin_dialog.dart';
 import '../widgets/transaction_history/transaction_adjustment_actions.dart';
 import '../themes/app_colors.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 class PosTransactionListScreen extends StatefulWidget {
   const PosTransactionListScreen({super.key});
 
@@ -22,7 +25,7 @@ class PosTransactionListScreen extends StatefulWidget {
 }
 
 class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
   List<PosTransaction> _transactions = [];
   bool _isLoading = false;
   String? _error;
@@ -101,7 +104,10 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Transaksi berhasil dibatalkan'),
+            content: Text(
+              AppLocalizations.of(context)?.transactionCancelled ??
+                  'Transaksi berhasil dibatalkan',
+            ),
             backgroundColor: context.appColors.warning,
             duration: const Duration(seconds: 2),
           ),
@@ -112,22 +118,27 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal membatalkan transaksi',
+        customMessage:
+            AppLocalizations.of(context)?.failedCancelTransaction ??
+            'Gagal membatalkan transaksi',
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: PageHeader(
-        title: 'Daftar Transaksi POS',
-        subtitle: 'Penjualan yang tercatat di perangkat ini.',
+        title: l10n?.posTransactionListTitle ?? 'Daftar Transaksi POS',
+        subtitle:
+            l10n?.posTransactionListSubtitle ??
+            'Penjualan yang tercatat di perangkat ini.',
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadTransactions,
-            tooltip: 'Muat ulang',
+            tooltip: l10n?.reloadTooltip ?? 'Muat ulang',
           ),
         ],
       ),
@@ -152,7 +163,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _loadTransactions,
-                    child: const Text('Coba Lagi'),
+                    child: Text(l10n?.tryAgain ?? 'Coba Lagi'),
                   ),
                 ],
               ),
@@ -169,7 +180,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Belum ada transaksi',
+                    l10n?.noTransactionsYet ?? 'Belum ada transaksi',
                     style: TextStyle(
                       fontSize: 18,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -182,10 +193,19 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               onRefresh: _loadTransactions,
               child: ListView.builder(
                 itemCount: _transactions.length,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
                 itemBuilder: (context, index) {
                   final transaction = _transactions[index];
-                  return _buildTransactionCard(context, transaction, index);
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: _buildTransactionCard(
+                        context,
+                        transaction,
+                        index,
+                      ),
+                    ),
+                  );
                 },
               ),
             ),
@@ -196,19 +216,35 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
   /// Daftar dari database diurutkan tanggal terbaru lebih dulu.
   String _transactionLabel(PosTransaction transaction) {
     final index = _transactions.indexOf(transaction);
-    if (index < 0) return 'ini';
+    if (index < 0) {
+      return AppLocalizations.of(context)?.thisTransactionLabel ?? 'ini';
+    }
     return '#${_transactions.length - index}';
   }
 
   String _transactionSummary(PosTransaction transaction) {
-    if (transaction.items.isEmpty) return 'Tanpa item';
+    final l10n = AppLocalizations.of(context);
+    if (transaction.items.isEmpty) {
+      return l10n?.transactionSummaryEmpty ?? 'Tanpa barang';
+    }
     final shown = transaction.items.take(2).map((item) {
       return item.quantity > 1
           ? '${item.productName} ×${item.quantity}'
           : item.productName;
     });
     final remaining = transaction.items.length - 2;
-    return shown.join(', ') + (remaining > 0 ? ' +$remaining lainnya' : '');
+    final suffix = remaining > 0
+        ? ' ${l10n?.transactionSummaryOtherItems('$remaining') ?? '+$remaining barang lain'}'
+        : '';
+    return shown.join(', ') + suffix;
+  }
+
+  /// "Lain-lain" too vague in a payment column, so spell out what it means.
+  String _paymentLabel(PosTransaction transaction) {
+    return transaction.paymentMethod == PaymentMethod.other
+        ? (AppLocalizations.of(context)?.otherPaymentLabel ??
+              'Pembayaran lain')
+        : transaction.paymentMethodName;
   }
 
   Widget _buildTransactionCard(
@@ -224,9 +260,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
     ).format(transaction.transactionDate);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
-      color: isDark ? const Color(0xFF1C2A27) : Colors.white,
+      color: isDark ? theme.colorScheme.surface : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
@@ -286,28 +322,31 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '$date · ${transaction.paymentMethodName} · '
-                      '${transaction.items.length} item',
+                      '$date · ${_paymentLabel(transaction)} · '
+                      '${AppLocalizations.of(context)?.transactionItemsCount('${transaction.items.length}') ?? '${transaction.items.length} barang'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: theme.colorScheme.onSurfaceVariant,
+                        fontFeatures: _tabularFigures,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   RupiahText(
                     amount: transaction.total,
+                    textAlign: TextAlign.right,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
                       decoration: transaction.isVoided
                           ? TextDecoration.lineThrough
                           : null,
@@ -325,7 +364,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                 ],
               ),
               PopupMenuButton<String>(
-                tooltip: 'Aksi transaksi',
+                tooltip:
+                    AppLocalizations.of(context)?.transactionMenuTooltip ??
+                    'Aksi transaksi',
                 onSelected: (value) async {
                   if (value == 'void' || value == 'refund') {
                     final changed = await showVoidRefundFlow(
@@ -337,14 +378,26 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     await _undoTransaction(transaction);
                   }
                 },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'void', child: Text('Void')),
-                  const PopupMenuItem(value: 'refund', child: Text('Refund')),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Hapus permanen (perlu PIN)'),
-                  ),
-                ],
+                itemBuilder: (context) {
+                  final l10n = AppLocalizations.of(context);
+                  return [
+                    PopupMenuItem(
+                      value: 'void',
+                      child: Text(l10n?.voidLabel ?? 'Void'),
+                    ),
+                    PopupMenuItem(
+                      value: 'refund',
+                      child: Text(l10n?.refundLabel ?? 'Refund'),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        l10n?.deletePermanentlyMenuItem ??
+                            'Hapus permanen (perlu PIN)',
+                      ),
+                    ),
+                  ];
+                },
                 icon: const Icon(Icons.more_vert, size: 19),
               ),
             ],
@@ -439,8 +492,8 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Container(
-              padding: const EdgeInsets.all(24),
-              constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
+              padding: const EdgeInsets.all(20),
+              constraints: const BoxConstraints(maxWidth: 560, maxHeight: 700),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,7 +502,10 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Detail Transaksi ${_transactionLabel(transaction)}',
+                        AppLocalizations.of(context)?.transactionDetailTitle(
+                              _transactionLabel(transaction),
+                            ) ??
+                            'Detail Transaksi ${_transactionLabel(transaction)}',
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -463,25 +519,27 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   ),
                   const SizedBox(height: 16),
                   _buildDetailRow(
-                    'No. Transaksi',
+                    AppLocalizations.of(context)?.transactionNoLabel ??
+                        'No. Transaksi',
                     _transactionLabel(transaction),
                   ),
                   _buildDetailRow(
-                    'Tanggal',
+                    AppLocalizations.of(context)?.dateLabel ?? 'Tanggal',
                     dateFormat.format(transaction.transactionDate),
                   ),
                   _buildDetailRow(
-                    'Metode Pembayaran',
-                    transaction.paymentMethodName,
+                    AppLocalizations.of(context)?.paymentMethodLabel ??
+                        'Metode Pembayaran',
+                    _paymentLabel(transaction),
                   ),
                   const Divider(),
                   const SizedBox(height: 8),
                   // Products sold section
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: context.appColors.infoSurface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: context.appColors.info),
                     ),
                     child: Column(
@@ -496,7 +554,8 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Produk yang Dijual:',
+                              AppLocalizations.of(context)?.productsSoldLabel ??
+                                  'Produk yang Dijual:',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
@@ -533,10 +592,11 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                           Text(
                                             '${item.quantity}x @ ${CurrencyUtils.formatRupiah(item.unitPrice)}',
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: 13,
                                               color: Theme.of(
                                                 context,
                                               ).colorScheme.onSurfaceVariant,
+                                              fontFeatures: _tabularFigures,
                                             ),
                                           ),
                                         ],
@@ -549,6 +609,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
+                                        fontFeatures: _tabularFigures,
                                       ),
                                     ),
                                   ],
@@ -582,7 +643,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Item Inventory yang Digunakan:',
+                                '${AppLocalizations.of(context)?.inventoryItemsUsed ?? 'Item Inventory yang Digunakan'}:',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
@@ -626,7 +687,9 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'Digunakan dari inventory',
+                                              AppLocalizations.of(context)
+                                                      ?.usedFromInventoryLabel ??
+                                                  'Digunakan dari inventory',
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: Theme.of(
@@ -659,22 +722,23 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   const Divider(),
                   const SizedBox(height: 8),
                   _buildDetailRow(
-                    'Subtotal',
+                    AppLocalizations.of(context)?.subtotal ?? 'Subtotal',
                     CurrencyUtils.formatRupiah(transaction.subtotal),
                   ),
                   if (transaction.tax > 0)
                     _buildDetailRow(
-                      'Tax',
+                      AppLocalizations.of(context)?.tax ?? 'Pajak',
                       CurrencyUtils.formatRupiah(transaction.tax),
                     ),
                   if (transaction.discount > 0)
                     _buildDetailRow(
-                      'Discount',
+                      AppLocalizations.of(context)?.discount ?? 'Diskon',
                       '-${CurrencyUtils.formatRupiah(transaction.discount)}',
                     ),
                   const SizedBox(height: 8),
                   _buildDetailRow(
-                    'TOTAL',
+                    (AppLocalizations.of(context)?.total ?? 'Total')
+                        .toUpperCase(),
                     CurrencyUtils.formatRupiah(transaction.total),
                     isTotal: true,
                   ),
@@ -682,20 +746,32 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Tutup'),
+                      SizedBox(
+                        height: 40,
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(
+                            AppLocalizations.of(context)?.close ?? 'Tutup',
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _undoTransaction(transaction);
-                        },
-                        icon: const Icon(Icons.undo, size: 18),
-                        label: const Text('Hapus Transaksi'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: context.appColors.danger,
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        height: 40,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _undoTransaction(transaction);
+                          },
+                          icon: const Icon(Icons.undo, size: 18),
+                          label: Text(
+                            AppLocalizations.of(context)
+                                    ?.deleteTransactionAction ??
+                                'Hapus Transaksi',
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.appColors.danger,
+                          ),
                         ),
                       ),
                     ],
@@ -712,7 +788,7 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
   Widget _buildDetailRow(String label, String value, {bool isTotal = false}) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -724,14 +800,19 @@ class _PosTransactionListScreenState extends State<PosTransactionListScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: isTotal ? 18 : 14,
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-              color: isTotal
-                  ? context.appColors.accent
-                  : theme.colorScheme.onSurface,
+          const SizedBox(width: 16),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: isTotal ? 18 : 14,
+                fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
+                color: isTotal
+                    ? context.appColors.accent
+                    : theme.colorScheme.onSurface,
+                fontFeatures: _tabularFigures,
+              ),
             ),
           ),
         ],

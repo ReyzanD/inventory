@@ -191,7 +191,7 @@ void main() {
         
         expect(provider.notifications.length, 1);
         expect(provider.notifications.first.type, NotificationType.lowStock);
-        expect(provider.notifications.first.title, 'Low Stock Alert');
+        expect(provider.notifications.first.title, 'Stok Menipis');
       });
       
       test('should not generate low stock notification when quantity > 5', () async {

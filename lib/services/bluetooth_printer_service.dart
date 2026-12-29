@@ -18,6 +18,34 @@ class PrinterDevice {
   const PrinterDevice({required this.name, required this.macAddress});
 
   bool get isValid => macAddress.isNotEmpty;
+
+  /// Nama yang biasanya dipakai printer thermal. Plugin Bluetooth tidak
+  /// memberi jenis perangkat, jadi daftar perangkat yang dipasangkan disaring
+  /// lewat nama agar ponsel dan headset tidak ikut tampil.
+  static const List<String> printerNameHints = [
+    'print',
+    'printer',
+    'pos',
+    'thermal',
+    'struk',
+    'receipt',
+    'kasir',
+    'epson',
+    'bixolon',
+    'zebra',
+    'rongta',
+    'xprinter',
+    'gprinter',
+    'goojprt',
+    'hprt',
+    '58',
+    '80',
+  ];
+
+  bool get looksLikePrinter {
+    final lower = name.toLowerCase();
+    return printerNameHints.any(lower.contains);
+  }
 }
 
 /// Kegagalan cetak yang bisa dijelaskan ke pengguna.
@@ -156,8 +184,17 @@ class BluetoothPrinterService {
     }
     final devices = await transport.pairedDevices();
     final saved = await savedPrinter();
-    if (saved == null) return devices;
-    final rest = devices
+    // Hanya printer yang tampil. Printer tersimpan selalu ikut walau namanya
+    // tidak cocok, supaya pilihan kasir tidak hilang.
+    final printers = devices
+        .where(
+          (device) =>
+              device.looksLikePrinter ||
+              (saved != null && device.macAddress == saved.macAddress),
+        )
+        .toList();
+    if (saved == null) return printers;
+    final rest = printers
         .where((device) => device.macAddress != saved.macAddress)
         .toList();
     return [saved, ...rest];

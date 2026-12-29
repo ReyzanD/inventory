@@ -23,6 +23,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.disabledSurface,
     required this.disabledForeground,
     required this.border,
+    required this.inputBorder,
   });
 
   /// Latar kartu atau panel.
@@ -57,6 +58,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Garis pemisah tipis.
   final Color border;
 
+  /// Garis luar kolom isian. Kontras minimal 3:1 terhadap latar isian
+  /// (WCAG 1.4.11) agar batas kolom tetap terlihat.
+  final Color inputBorder;
+
   static const light = AppColors(
     surface: Color(0xFFFFFFFF),
     onSurface: Color(0xFF1A1C1B),
@@ -75,6 +80,7 @@ class AppColors extends ThemeExtension<AppColors> {
     // #55635E on #E4EAE7 ≈ 5.1:1, so disabled button text still passes AA.
     disabledForeground: Color(0xFF55635E),
     border: Color(0xFFD8E0DC),
+    inputBorder: Color(0xFF7A8782),
   );
 
   static const dark = AppColors(
@@ -94,6 +100,7 @@ class AppColors extends ThemeExtension<AppColors> {
     disabledSurface: Color(0xFF223331),
     disabledForeground: Color(0xFF8A9A95),
     border: Color(0xFF3D5450),
+    inputBorder: Color(0xFF789893),
   );
 
   @override
@@ -114,6 +121,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? disabledSurface,
     Color? disabledForeground,
     Color? border,
+    Color? inputBorder,
   }) {
     return AppColors(
       surface: surface ?? this.surface,
@@ -132,6 +140,7 @@ class AppColors extends ThemeExtension<AppColors> {
       disabledSurface: disabledSurface ?? this.disabledSurface,
       disabledForeground: disabledForeground ?? this.disabledForeground,
       border: border ?? this.border,
+      inputBorder: inputBorder ?? this.inputBorder,
     );
   }
 
@@ -159,6 +168,7 @@ class AppColors extends ThemeExtension<AppColors> {
         t,
       )!,
       border: Color.lerp(border, other.border, t)!,
+      inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
     );
   }
 }

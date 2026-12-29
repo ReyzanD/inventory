@@ -21,7 +21,7 @@ class WasteService {
   final LocalDatabaseService _db;
 
   WasteService({LocalDatabaseService? database})
-    : _db = database ?? LocalDatabaseService();
+    : _db = database ?? LocalDatabaseService.shared;
 
   Future<List<WasteEvent>> getAll() async {
     final db = await _db.database;

@@ -41,7 +41,7 @@ class _AddStockDialogState extends State<AddStockDialog> {
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Tambah Stok',
+              localizations?.addStockDialogTitle ?? 'Tambah Stok',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ),
@@ -64,7 +64,11 @@ class _AddStockDialogState extends State<AddStockDialog> {
               ),
               SizedBox(height: 8),
               Text(
-                'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
+                localizations?.currentStockLabel(
+                      widget.currentQuantity.toStringAsFixed(2),
+                      widget.unit,
+                    ) ??
+                    'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
                 // Warna skema, bukan abu-abu tetap: tetap terbaca di tema malam.
                 style: TextStyle(
                   fontSize: 14,
@@ -75,7 +79,9 @@ class _AddStockDialogState extends State<AddStockDialog> {
               TextFormField(
                 controller: _quantityController,
                 decoration: InputDecoration(
-                  labelText: 'Jumlah yang ditambahkan',
+                  labelText:
+                      localizations?.quantityToAddLabel ??
+                      'Jumlah yang ditambahkan',
                   hintText: '0.00',
                   suffixText: widget.unit,
                   border: OutlineInputBorder(),
@@ -84,11 +90,13 @@ class _AddStockDialogState extends State<AddStockDialog> {
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Masukkan jumlah stok';
+                    return localizations?.enterStockQuantity ??
+                        'Masukkan jumlah stok';
                   }
                   final quantity = double.tryParse(value);
                   if (quantity == null || quantity <= 0) {
-                    return 'Jumlah harus lebih dari 0';
+                    return localizations?.amountMustBePositive ??
+                        'Jumlah harus lebih dari 0';
                   }
                   return null;
                 },
@@ -98,8 +106,12 @@ class _AddStockDialogState extends State<AddStockDialog> {
               TextFormField(
                 controller: _reasonController,
                 decoration: InputDecoration(
-                  labelText: 'Alasan (opsional)',
-                  hintText: 'Contoh: Restock, Pembelian baru, dll',
+                  labelText:
+                      localizations?.addReasonOptionalLabel ??
+                      'Alasan (opsional)',
+                  hintText:
+                      localizations?.addReasonHint ??
+                      'Contoh: Restock, Pembelian baru, dll',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.note),
                 ),
@@ -108,7 +120,11 @@ class _AddStockDialogState extends State<AddStockDialog> {
               ),
               SizedBox(height: 8),
               Text(
-                'Stok setelah penambahan: ${_getNewQuantity()} ${widget.unit}',
+                localizations?.stockAfterAdd(
+                      _getNewQuantity(),
+                      widget.unit,
+                    ) ??
+                    'Stok setelah penambahan: ${_getNewQuantity()} ${widget.unit}',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -117,9 +133,13 @@ class _AddStockDialogState extends State<AddStockDialog> {
               ),
               SizedBox(height: 16),
               CheckboxListTile(
-                title: Text('Record as Expense'),
+                title: Text(
+                  localizations?.recordAsExpenseLabel ??
+                      'Record as Expense',
+                ),
                 subtitle: Text(
-                  'Automatically create expense entry for this purchase',
+                  localizations?.addStockExpenseHint ??
+                      'Automatically create expense entry for this purchase',
                 ),
                 value: _recordAsExpense,
                 onChanged: (value) {

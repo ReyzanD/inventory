@@ -12,6 +12,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../services/local_database_service.dart';
 import '../services/logging_service.dart';
 import '../services/pos_export_service.dart';
+import '../services/pos_preferences_service.dart';
 import '../utils/error_handler.dart';
 import '../utils/app_icons.dart';
 import 'package:toastification/toastification.dart';
@@ -63,7 +64,8 @@ class _POSScreenState extends ConsumerState<POSScreen> {
   /// Bill yang ditahan dan belum dibayar.
   List<OpenBill> _openBills = [];
 
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
+  final PosPreferencesService _posPreferences = PosPreferencesService();
   final PosExportService _exportService = PosExportService();
   final BackupRestoreService _backupService = BackupRestoreService();
   final BarcodeService _barcodeService = BarcodeService();
@@ -77,8 +79,20 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       if (mounted) {
         _refreshProducts();
         _refreshOpenBills();
+        _restoreLastTaxRate();
       }
     });
+  }
+
+  /// Pakai lagi tarif pajak terakhir setelah aplikasi ditutup.
+  Future<void> _restoreLastTaxRate() async {
+    try {
+      final taxRate = await _posPreferences.lastTaxRate();
+      if (!mounted || taxRate <= 0) return;
+      setState(() => _taxRate = taxRate);
+    } catch (e) {
+      debugPrint('POS: gagal memuat tarif pajak terakhir: $e');
+    }
   }
 
   @override
@@ -114,24 +128,40 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     final label = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n?.holdBillTitle ?? 'Tahan Bill'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: l10n?.billNameLabel ?? 'Nama bill',
-            hintText: l10n?.billNameHint ?? 'Mis. Meja 3',
-          ),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+        key: const Key('pos-hold-bill-dialog'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
+        title: Text(l10n?.holdBillTitle ?? 'Tahan Bill'),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: l10n?.billNameLabel ?? 'Nama bill',
+              labelStyle: const TextStyle(fontSize: 13),
+              hintText: l10n?.billNameHint ?? 'Mis. Meja 3',
+              helperText:
+                  l10n?.billNameHelper ??
+                  'Nama ini akan tampil di daftar Bill Terbuka.',
+              helperMaxLines: 2,
+            ),
+            onSubmitted: (value) =>
+                Navigator.of(dialogContext).pop(value.trim()),
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(l10n?.cancel ?? 'Batal'),
           ),
           FilledButton(
             key: const Key('pos-hold-bill-confirm'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
             child: Text(l10n?.save ?? 'Simpan'),
@@ -259,20 +289,48 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final l10n = AppLocalizations.of(context);
+            final muted = Theme.of(context).colorScheme.onSurfaceVariant;
             return AlertDialog(
+              key: const Key('pos-open-bills-dialog'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               title: Text(
                 l10n?.openBillsTitle(bills.length.toString()) ??
                     'Bill Terbuka (${bills.length})',
               ),
               content: SizedBox(
-                width: 420,
+                width: 380,
                 child: bills.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Text(
-                          l10n?.openBillsEmpty ??
-                              'Belum ada bill yang ditahan. Keranjang yang '
-                                  'ditahan akan muncul di sini.',
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.receipt_long_outlined,
+                              size: 44,
+                              color: muted,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              l10n?.openBillsEmptyTitle ??
+                                  'Belum ada bill ditahan',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n?.openBillsEmpty ??
+                                  'Belum ada bill yang ditahan. Keranjang yang '
+                                      'ditahan akan muncul di sini.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ],
                         ),
                       )
                     : ListView.separated(
@@ -309,8 +367,10 @@ class _POSScreenState extends ConsumerState<POSScreen> {
                         },
                       ),
               ),
+              actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
               actions: [
                 TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   child: Text(l10n?.closeAction ?? 'Tutup'),
                 ),
@@ -508,7 +568,7 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         // Uangnya keluar dari kasir, jadi rekap shift menguranginya.
         paidFromDrawer: true,
       );
-      final database = LocalDatabaseService();
+      final database = LocalDatabaseService.shared;
       final expenseService = await database.expenseService;
       await expenseService.insertExpense(expense);
 
@@ -767,8 +827,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         context,
         e,
         customMessage:
+            AppLocalizations.of(context)?.transactionStockFailed ??
             'Transaksi tidak disimpan karena stok gagal diproses. '
-            'Periksa stok bahan lalu coba lagi.',
+                'Periksa stok bahan lalu coba lagi.',
       );
     }
   }
@@ -880,19 +941,33 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.paymentReferenceLabel),
-        content: TextField(
-          key: const Key('payment-reference-field'),
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: l10n.paymentReferenceHint),
+        key: const Key('pos-payment-reference-dialog'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
+        title: Text(l10n.paymentReferenceLabel),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            key: const Key('payment-reference-field'),
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: l10n.paymentReferenceHint,
+              helperText: l10n.paymentReferenceHelper,
+              helperMaxLines: 2,
+            ),
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.cancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
             onPressed: () => Navigator.pop(dialogContext, controller.text),
             child: Text(l10n.save),
           ),
@@ -1082,9 +1157,12 @@ class _POSScreenState extends ConsumerState<POSScreen> {
       }
 
       if (action == 'save') {
+        if (!mounted) return;
         // Save file directly using file picker
         final savedUri = await FilePicker.saveFile(
-          dialogTitle: 'Save Transactions Export',
+          dialogTitle:
+              AppLocalizations.of(context)?.saveTransactionsExportTitle ??
+              'Save Transactions Export',
           fileName: filename,
           bytes: utf8.encode(content),
           mimeType: fileExtension == 'csv' ? 'text/csv' : 'application/json',
@@ -1407,6 +1485,9 @@ class _POSScreenState extends ConsumerState<POSScreen> {
           appBar: PageHeader(
             title: localizations.posSystem,
             subtitle: localizations.posSubtitle,
+            // Toolbar lebih longgar sekarang, tapi di lebar menengah subtitle
+            // tetap diberi dua baris agar tidak terpotong.
+            subtitleMaxLines: width < 1100 ? 2 : 1,
             actions: [
               if (!shiftActive)
                 showShiftLabel
@@ -1584,26 +1665,6 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             showLabel: showLabels,
             onPressed: _openTransactionList,
           ),
-          const SizedBox(width: 3),
-          _buildHeaderAction(
-            key: const Key('pos-import-products-button'),
-            icon: Icons.download,
-            label: l10n.posActionImport,
-            tooltip: l10n.importProducts,
-            showLabel: showLabels,
-            loading: _isImporting,
-            onPressed: _isImporting ? null : _importProducts,
-          ),
-          const SizedBox(width: 3),
-          _buildHeaderAction(
-            key: const Key('pos-export-transactions-button'),
-            icon: AppIcons.export,
-            label: l10n.posActionExport,
-            tooltip: l10n.exportTransactionsTooltip,
-            showLabel: showLabels,
-            loading: _isExporting,
-            onPressed: _isExporting ? null : _exportTransactions,
-          ),
         ],
       ),
     );
@@ -1662,6 +1723,68 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     );
   }
 
+  /// Isi keranjang dari transaksi terakhir supaya pesanan rutin tidak perlu
+  /// dimasukkan ulang. Kasir tetap bisa mengubah item sebelum membayar.
+  Future<void> _repeatLastTransaction() async {
+    final l10n = AppLocalizations.of(context)!;
+    PosTransaction? last;
+    try {
+      final service = await _databaseService.posTransactionService;
+      last = await service.getLastPosTransaction();
+    } catch (e) {
+      if (!mounted) return;
+      ErrorHandler.showErrorSnackBar(context, e);
+      return;
+    }
+    if (!mounted) return;
+    if (last == null || last.items.isEmpty) {
+      ErrorHandler.showInfoToast(context, l10n.noPreviousTransaction);
+      return;
+    }
+    final repeated = last;
+
+    if (_cart.isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.replaceCartTitle),
+          content: Text(
+            l10n.replaceCartBody(
+              _cart.length.toString(),
+              l10n.repeatLastTransaction,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.replaceAction),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+
+    setState(() {
+      _cart = List<PosTransactionItem>.from(repeated.items);
+      // Transaksi menyimpan nominal pajak, bukan persentasenya.
+      _taxRate = repeated.subtotal > 0
+          ? (repeated.tax / repeated.subtotal) * 100
+          : 0.0;
+      _discount = repeated.discount;
+    });
+    ErrorHandler.showInfoToast(
+      context,
+      l10n.lastTransactionRepeated(
+        (repeated.orderNumber ?? repeated.id).toString(),
+      ),
+    );
+  }
+
   Widget _buildOverflowMenu(
     AppLocalizations l10n, {
     required bool hasScanner,
@@ -1693,23 +1816,32 @@ class _POSScreenState extends ConsumerState<POSScreen> {
             value: 'history',
             child: _menuRow(Icons.receipt_long, l10n.transactionList),
           ),
-          PopupMenuItem(
-            value: 'import',
-            enabled: !_isImporting,
-            child: _menuRow(Icons.download, l10n.importProducts),
-          ),
-          PopupMenuItem(
-            value: 'export',
-            enabled: !_isExporting,
-            child: _menuRow(AppIcons.export, l10n.exportTransactionsTooltip),
-          ),
           const PopupMenuDivider(),
         ],
+        PopupMenuItem(
+          key: const Key('pos-menu-repeat-last'),
+          value: 'repeatLast',
+          child: _menuRow(Icons.replay, l10n.repeatLastTransaction),
+        ),
         if (hasScanner)
           PopupMenuItem(
             value: 'scan',
             child: _menuRow(Icons.qr_code_scanner, l10n.scanBarcode),
           ),
+        // Impor dan ekspor adalah aksi sekunder: selalu di menu overflow.
+        PopupMenuItem(
+          key: const Key('pos-menu-import'),
+          value: 'import',
+          enabled: !_isImporting,
+          child: _menuRow(Icons.download, l10n.importProducts),
+        ),
+        PopupMenuItem(
+          key: const Key('pos-menu-export'),
+          value: 'export',
+          enabled: !_isExporting,
+          child: _menuRow(AppIcons.export, l10n.exportTransactionsTooltip),
+        ),
+        const PopupMenuDivider(),
         PopupMenuItem(
           value: 'refresh',
           child: _menuRow(Icons.refresh, l10n.refreshProducts),
@@ -1752,6 +1884,10 @@ class _POSScreenState extends ConsumerState<POSScreen> {
     }
     if (value == 'history') {
       _openTransactionList();
+      return;
+    }
+    if (value == 'repeatLast') {
+      await _repeatLastTransaction();
       return;
     }
     if (value == 'import') {
@@ -1933,11 +2069,12 @@ class _POSScreenState extends ConsumerState<POSScreen> {
         });
         refreshSheet();
       },
-      onTaxRateChanged: (newTaxRate) {
+      onTaxRateChanged: (newTaxRate) async {
         setState(() {
           _taxRate = newTaxRate;
         });
         refreshSheet();
+        await _posPreferences.saveLastTaxRate(newTaxRate);
       },
       onDiscountChanged: (newDiscount) {
         setState(() {

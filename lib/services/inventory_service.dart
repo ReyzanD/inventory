@@ -5,7 +5,7 @@ import 'local_database_service.dart';
 import 'inventory_service_interface.dart';
 
 class InventoryService implements IInventoryService, IAtomicInventoryAdjuster {
-  final LocalDatabaseService _localService = LocalDatabaseService();
+  final LocalDatabaseService _localService = LocalDatabaseService.shared;
 
   @override
   // Initialize services

@@ -16,6 +16,10 @@ import '../widgets/financial/expenses_category_chart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
 import '../themes/app_colors.dart';
+import '../themes/app_theme.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+const double _contentMaxWidth = 820;
 
 class AddEditExpenseScreen extends StatefulWidget {
   final Expense? expense;
@@ -131,7 +135,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     });
 
     try {
-      final expenseService = await LocalDatabaseService().expenseService;
+      final expenseService = await LocalDatabaseService.shared.expenseService;
       final amount =
           CurrencyUtils.tryParseRupiah(_amountController.text) ?? 0.0;
       final notes = _notesController.text.trim();
@@ -223,236 +227,332 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: l10n?.backButtonTooltip ?? 'Kembali',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(
           widget.expense != null
               ? l10n?.editExpense ?? 'Edit Pengeluaran'
               : l10n?.addExpenseTitle ?? 'Tambah Pengeluaran',
         ),
+        titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        backgroundColor: InventoryTheme.primaryGreen,
+        foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Description field
-              TextFormField(
-                controller: _descriptionController,
-                decoration: InputDecoration(
-                  labelText: l10n?.descriptionLabel ?? 'Deskripsi',
-                  hintText:
-                      l10n?.expenseDescriptionHint ??
-                      'Masukkan deskripsi pengeluaran',
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.description),
-                ),
-                validator: ValidationUtils.validateName,
-                maxLines: 2,
-              ),
-              const SizedBox(height: 16),
-
-              // Amount field
-              TextFormField(
-                key: const Key('expense-amount-field'),
-                controller: _amountController,
-                decoration: InputDecoration(
-                  labelText: l10n?.amountLabel ?? 'Jumlah',
-                  hintText: '0',
-                  border: const OutlineInputBorder(),
-                  prefixText: 'Rp ',
-                  prefixIcon: const Icon(Icons.attach_money),
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: const [RupiahInputFormatter()],
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return l10n?.amountRequired ?? 'Jumlah harus diisi';
-                  }
-                  final amount = CurrencyUtils.tryParseRupiah(value);
-                  if (amount == null || amount <= 0) {
-                    return l10n?.amountMustBePositive ??
-                        'Jumlah harus lebih dari 0';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Category dropdown
-              DropdownButtonFormField<ExpenseCategory>(
-                initialValue: _selectedCategory,
-                decoration: InputDecoration(
-                  labelText: l10n?.categoryLabel ?? 'Kategori',
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.category),
-                ),
-                items: ExpenseCategory.values.map((category) {
-                  return DropdownMenuItem(
-                    value: category,
-                    child: Row(
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: _getCategoryColor(category),
-                            shape: BoxShape.circle,
+                        // Description field
+                        TextFormField(
+                          controller: _descriptionController,
+                          decoration: InputDecoration(
+                            labelText: l10n?.descriptionLabel ?? 'Deskripsi',
+                            hintText:
+                                l10n?.expenseDescriptionHint ??
+                                'Masukkan deskripsi pengeluaran',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.description),
+                          ),
+                          validator: ValidationUtils.validateName,
+                          maxLines: 2,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Amount field
+                        TextFormField(
+                          key: const Key('expense-amount-field'),
+                          controller: _amountController,
+                          style: const TextStyle(
+                            fontFeatures: _tabularFigures,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: l10n?.amountLabel ?? 'Jumlah',
+                            hintText: '0',
+                            border: const OutlineInputBorder(),
+                            prefixText: 'Rp ',
+                            prefixStyle: const TextStyle(
+                              fontFeatures: _tabularFigures,
+                            ),
+                            prefixIcon: const Icon(Icons.attach_money),
+                          ),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: const [RupiahInputFormatter()],
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return l10n?.amountRequired ??
+                                  'Jumlah harus diisi';
+                            }
+                            final amount = CurrencyUtils.tryParseRupiah(value);
+                            if (amount == null || amount <= 0) {
+                              return l10n?.amountMustBePositive ??
+                                  'Jumlah harus lebih dari 0';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Category dropdown
+                        DropdownButtonFormField<ExpenseCategory>(
+                          initialValue: _selectedCategory,
+                          decoration: InputDecoration(
+                            labelText: l10n?.categoryLabel ?? 'Kategori',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.category),
+                          ),
+                          items: ExpenseCategory.values.map((category) {
+                            return DropdownMenuItem(
+                              value: category,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 12,
+                                    height: 12,
+                                    decoration: BoxDecoration(
+                                      color: _getCategoryColor(category),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(expenseCategoryLabel(category, l10n)),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedCategory = value;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Date picker
+                        ListTile(
+                          key: const Key('expense-date-field'),
+                          title: Text(
+                            l10n?.expenseDateTitle ?? 'Tanggal Pengeluaran',
+                          ),
+                          subtitle: Text(
+                            DateFormat(
+                              'dd MMMM yyyy',
+                              'id_ID',
+                            ).format(_selectedDate),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontFeatures: _tabularFigures,
+                            ),
+                          ),
+                          leading: Icon(AppIcons.expiryDate),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                          ),
+                          onTap: _selectDate,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(color: context.appColors.border),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(expenseCategoryLabel(category, l10n)),
+                        const SizedBox(height: 16),
+
+                        // Notes field
+                        TextFormField(
+                          controller: _notesController,
+                          decoration: InputDecoration(
+                            labelText:
+                                l10n?.notesOptional ?? 'Catatan (Opsional)',
+                            hintText:
+                                l10n?.expenseNotesHint ??
+                                'Tambahkan catatan jika diperlukan',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.note),
+                          ),
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Receipt attachment
+                        Material(
+                          color: Colors.transparent,
+                          child: ListTile(
+                            key: const Key('expense-receipt-field'),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: context.appColors.border,
+                              ),
+                            ),
+                            leading: Icon(
+                              _receiptPath == null
+                                  ? Icons.receipt_long_outlined
+                                  : Icons.attachment,
+                            ),
+                            title: Text(
+                              l10n?.receiptTitle ?? 'Struk / Bukti',
+                            ),
+                            subtitle: Text(
+                              _receiptPath == null
+                                  ? l10n?.noAttachment ?? 'Belum ada lampiran'
+                                  : p.basename(_receiptPath!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: _receiptPath == null
+                                ? TextButton(
+                                    onPressed: _pickReceipt,
+                                    child: Text(
+                                      l10n?.attachReceipt ?? 'Lampirkan',
+                                    ),
+                                  )
+                                : IconButton(
+                                    tooltip:
+                                        l10n?.removeAttachment ??
+                                        'Hapus lampiran',
+                                    icon: const Icon(Icons.close, size: 18),
+                                    onPressed: () =>
+                                        setState(() => _receiptPath = null),
+                                  ),
+                            onTap: _receiptPath == null ? _pickReceipt : null,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Recurring expense
+                        SwitchListTile(
+                          key: const Key('expense-recurring-field'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            l10n?.recurringExpensesTitle ??
+                                'Pengeluaran Berulang',
+                          ),
+                          subtitle: Text(
+                            l10n?.recurringHint ??
+                                'Catat otomatis setiap periode selama biaya ini berjalan.',
+                          ),
+                          value: _isRecurring,
+                          onChanged: (value) =>
+                              setState(() => _isRecurring = value),
+                        ),
+                        if (_isRecurring)
+                          DropdownButtonFormField<int>(
+                            initialValue: _recurringIntervalDays,
+                            decoration: InputDecoration(
+                              labelText: l10n?.repeatEvery ?? 'Ulangi Setiap',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.event_repeat),
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: 7,
+                                child: Text(
+                                  l10n?.weekly7Days ?? 'Mingguan (7 hari)',
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 30,
+                                child: Text(
+                                  l10n?.monthly30Days ?? 'Bulanan (30 hari)',
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 90,
+                                child: Text(
+                                  l10n?.quarterly90Days ??
+                                      'Triwulan (90 hari)',
+                                ),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _recurringIntervalDays = value);
+                              }
+                            },
+                          ),
                       ],
                     ),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedCategory = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Date picker
-              ListTile(
-                title: Text(l10n?.expenseDateTitle ?? 'Tanggal Pengeluaran'),
-                subtitle: Text(
-                  DateFormat('dd MMMM yyyy', 'id_ID').format(_selectedDate),
-                  style: const TextStyle(fontSize: 16),
-                ),
-                leading: Icon(AppIcons.expiryDate),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: _selectDate,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: context.appColors.border),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Notes field
-              TextFormField(
-                controller: _notesController,
-                decoration: InputDecoration(
-                  labelText: l10n?.notesOptional ?? 'Catatan (Opsional)',
-                  hintText:
-                      l10n?.expenseNotesHint ??
-                      'Tambahkan catatan jika diperlukan',
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.note),
+            ),
+          ),
+          // Footer sama dengan form edit lain: Batal lalu Simpan di kanan.
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0D1B1A) : Colors.white,
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
                 ),
-                maxLines: 3,
               ),
-              const SizedBox(height: 16),
-
-              // Receipt attachment
-              Material(
-                color: Colors.transparent,
-                child: ListTile(
-                  key: const Key('expense-receipt-field'),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: context.appColors.border),
-                  ),
-                  leading: Icon(
-                    _receiptPath == null
-                        ? Icons.receipt_long_outlined
-                        : Icons.attachment,
-                  ),
-                  title: Text(l10n?.receiptTitle ?? 'Struk / Bukti'),
-                  subtitle: Text(
-                    _receiptPath == null
-                        ? l10n?.noAttachment ?? 'Belum ada lampiran'
-                        : p.basename(_receiptPath!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: _receiptPath == null
-                      ? TextButton(
-                          onPressed: _pickReceipt,
-                          child: Text(l10n?.attachReceipt ?? 'Lampirkan'),
-                        )
-                      : IconButton(
-                          tooltip:
-                              l10n?.removeAttachment ?? 'Hapus lampiran',
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () => setState(() => _receiptPath = null),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                child: Row(
+                  key: const Key('expense-form-footer'),
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      key: const Key('expense-cancel-button'),
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      child: Text(l10n?.cancel ?? 'Batal'),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton(
+                      key: const Key('expense-save-button'),
+                      onPressed: _isSaving ? null : _saveExpense,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: InventoryTheme.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
                         ),
-                  onTap: _receiptPath == null ? _pickReceipt : null,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Recurring expense
-              SwitchListTile(
-                key: const Key('expense-recurring-field'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n?.recurringExpensesTitle ?? 'Pengeluaran Berulang',
-                ),
-                subtitle: Text(
-                  l10n?.recurringHint ??
-                      'Catat otomatis setiap periode selama biaya ini berjalan.',
-                ),
-                value: _isRecurring,
-                onChanged: (value) => setState(() => _isRecurring = value),
-              ),
-              if (_isRecurring)
-                DropdownButtonFormField<int>(
-                  initialValue: _recurringIntervalDays,
-                  decoration: InputDecoration(
-                    labelText: l10n?.repeatEvery ?? 'Ulangi Setiap',
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(Icons.event_repeat),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 7,
-                      child: Text(l10n?.weekly7Days ?? 'Mingguan (7 hari)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 30,
-                      child: Text(l10n?.monthly30Days ?? 'Bulanan (30 hari)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 90,
-                      child: Text(l10n?.quarterly90Days ?? 'Triwulan (90 hari)'),
+                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n?.save ?? 'Simpan'),
                     ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _recurringIntervalDays = value);
-                    }
-                  },
                 ),
-              const SizedBox(height: 24),
-
-              // Save button
-              ElevatedButton(
-                onPressed: _isSaving ? null : _saveExpense,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: _isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        l10n?.save ?? 'Simpan',
-                        style: const TextStyle(fontSize: 16),
-                      ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

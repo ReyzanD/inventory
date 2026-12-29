@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_item.dart';
 import '../../models/product.dart';
-import '../../themes/app_theme.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/unit_converter.dart';
 import '../inventory/inventory_status_badge.dart';
 import '../../themes/app_colors.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 /// Structured, expandable desktop table for products with recipe breakdown,
 /// missing-recipe action cues, and sanitized margin formatting.
@@ -16,6 +18,10 @@ class ProductTableView extends StatefulWidget {
   final double Function(Product product) calculateCogs;
   final ValueChanged<Product> onEdit;
   final ValueChanged<Product> onArchive;
+
+  /// Menghapus produk secara permanen setelah konfirmasi. Null menyembunyikan
+  /// aksi Hapus di menu baris (mis. untuk tampilan baca-saja).
+  final ValueChanged<Product>? onDelete;
 
   /// Sisa laba yang masih perlu dicapai bulan ini. Dipakai kolom "Unit ke
   /// Target": perkiraan unit produk ini yang harus terjual untuk menutupnya.
@@ -35,6 +41,7 @@ class ProductTableView extends StatefulWidget {
     required this.calculateCogs,
     required this.onEdit,
     required this.onArchive,
+    this.onDelete,
     this.targetRemaining = 0,
     this.hasProfitTarget = false,
   });
@@ -59,11 +66,11 @@ class _ProductTableViewState extends State<ProductTableView> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.1)
-        : Colors.grey.shade200;
-    final surfaceColor = isDark ? const Color(0xFF152725) : Colors.white;
-    final headerBg = isDark ? const Color(0xFF1D3330) : const Color(0xFFF8FAFC);
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+    final borderColor = colors.border;
+    final surfaceColor = colors.surface;
+    final headerBg = scheme.surfaceContainerLow;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -75,7 +82,7 @@ class _ProductTableViewState extends State<ProductTableView> {
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+              color: scheme.shadow.withValues(alpha: isDark ? 0.22 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -125,15 +132,17 @@ class _ProductTableViewState extends State<ProductTableView> {
   }
 
   Widget _buildHeaderRow(Color headerBg, Color borderColor, bool isDark) {
+    final l10n = AppLocalizations.of(context);
     final headerStyle = TextStyle(
-      fontSize: 12,
+      fontSize: 12.5,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.2,
-      color: isDark ? Colors.white70 : Colors.grey[700],
+      color: context.appColors.muted,
     );
 
     return Container(
-      height: 42,
+      key: const Key('product-table-header'),
+      height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: headerBg,
@@ -141,24 +150,51 @@ class _ProductTableViewState extends State<ProductTableView> {
       ),
       child: Row(
         children: [
-          Expanded(flex: 22, child: Text('Nama Produk', style: headerStyle)),
-          Expanded(flex: 11, child: Text('Kategori', style: headerStyle)),
+          Expanded(
+            flex: 22,
+            child: Text(l10n?.productName ?? 'Nama Produk', style: headerStyle),
+          ),
+          Expanded(
+            flex: 11,
+            child: Text(l10n?.categoryLabel ?? 'Kategori', style: headerStyle),
+          ),
           Expanded(
             flex: 15,
-            child: Text('Harga Modal (HPP)', style: headerStyle),
+            child: Text(
+              l10n?.productCostColumn ?? 'Harga Modal (HPP)',
+              style: headerStyle,
+            ),
           ),
-          Expanded(flex: 12, child: Text('Harga Jual', style: headerStyle)),
+          Expanded(
+            flex: 12,
+            child: Text(l10n?.sellingPrice ?? 'Harga Jual', style: headerStyle),
+          ),
           Expanded(
             flex: 18,
-            child: Text('Margin Keuntungan', style: headerStyle),
+            child: Text(
+              l10n?.profitAndMarginColumn ?? 'Laba & Margin',
+              style: headerStyle,
+            ),
           ),
-          Expanded(flex: 12, child: Text('Unit ke Target', style: headerStyle)),
-          Expanded(flex: 13, child: Text('Komponen', style: headerStyle)),
+          Expanded(
+            flex: 12,
+            child: Text(
+              l10n?.unitsToTargetColumn ?? 'Unit ke Target',
+              style: headerStyle,
+            ),
+          ),
+          Expanded(
+            flex: 13,
+            child: Text(
+              l10n?.componentsCount ?? 'Komponen',
+              style: headerStyle,
+            ),
+          ),
           SizedBox(
             width: 124,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text('Aksi', style: headerStyle),
+              child: Text(l10n?.actionsColumn ?? 'Aksi', style: headerStyle),
             ),
           ),
         ],
@@ -172,12 +208,13 @@ class _ProductTableViewState extends State<ProductTableView> {
     bool isDark,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final isExpanded = _expandedProductIds.contains(product.id);
     final hasRecipe = product.components.isNotEmpty;
     final cogs = hasRecipe ? widget.calculateCogs(product) : 0.0;
     final profit = product.sellingPrice - cogs;
-    final primaryText = isDark ? Colors.white : Colors.grey[900]!;
-    final secondaryText = isDark ? Colors.white70 : Colors.grey[600]!;
+    final primaryText = context.appColors.onSurface;
+    final secondaryText = context.appColors.muted;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -185,9 +222,7 @@ class _ProductTableViewState extends State<ProductTableView> {
         InkWell(
           key: Key('product-row-${product.id}'),
           onTap: () => _toggleExpanded(product.id),
-          hoverColor: isDark
-              ? Colors.white.withValues(alpha: 0.04)
-              : Colors.grey.withValues(alpha: 0.05),
+          hoverColor: context.appColors.onSurface.withValues(alpha: 0.04),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
@@ -240,16 +275,16 @@ class _ProductTableViewState extends State<ProductTableView> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.09)
-                              : Colors.grey[100],
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           inventoryCategoryLabel(product.category),
                           style: TextStyle(
                             fontSize: 12,
-                            color: isDark ? Colors.white70 : Colors.grey[700],
+                            color: context.appColors.muted,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -271,6 +306,7 @@ class _ProductTableViewState extends State<ProductTableView> {
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: primaryText,
+                              fontFeatures: _tabularFigures,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -291,9 +327,8 @@ class _ProductTableViewState extends State<ProductTableView> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? const Color(0xFF6EE7B7)
-                            : InventoryTheme.primaryGreenDark,
+                        color: context.appColors.accent,
+                        fontFeatures: _tabularFigures,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -309,6 +344,7 @@ class _ProductTableViewState extends State<ProductTableView> {
                       hasRecipe: hasRecipe,
                       cogs: cogs,
                       profit: profit,
+                      sellingPrice: product.sellingPrice,
                       isDark: isDark,
                       secondaryText: secondaryText,
                     ),
@@ -336,7 +372,10 @@ class _ProductTableViewState extends State<ProductTableView> {
                     padding: const EdgeInsets.only(right: 8),
                     child: hasRecipe
                         ? Text(
-                            '${product.components.length} komponen',
+                            l10n?.recipeIngredientsCount(
+                                  '${product.components.length}',
+                                ) ??
+                                '${product.components.length} komponen',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: secondaryText,
@@ -356,13 +395,11 @@ class _ProductTableViewState extends State<ProductTableView> {
                                   vertical: 2,
                                 ),
                                 child: Text(
-                                  '+ Atur Resep',
+                                  l10n?.setRecipeAction ?? '+ Atur Resep',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? const Color(0xFF6EE7B7)
-                                        : InventoryTheme.primaryGreenDark,
+                                    color: context.appColors.accent,
                                   ),
                                 ),
                               ),
@@ -382,23 +419,85 @@ class _ProductTableViewState extends State<ProductTableView> {
                         icon: isExpanded
                             ? Icons.expand_less
                             : Icons.expand_more,
-                        tooltip: isExpanded ? 'Tutup rincian' : 'Lihat resep',
+                        tooltip: isExpanded
+                            ? (l10n?.collapseDetailsTooltip ?? 'Tutup rincian')
+                            : (l10n?.expandDetailsTooltip ?? 'Lihat resep'),
                         color: secondaryText,
                         onPressed: () => _toggleExpanded(product.id),
                       ),
                       const SizedBox(width: 2),
                       _RowActionIcon(
+                        key: Key('product-edit-${product.id}'),
                         icon: AppIcons.edit,
-                        tooltip: 'Edit',
+                        tooltip: l10n?.edit ?? 'Edit',
                         color: context.appColors.info,
                         onPressed: () => widget.onEdit(product),
                       ),
                       const SizedBox(width: 2),
-                      _RowActionIcon(
-                        icon: Icons.archive_outlined,
-                        tooltip: 'Arsipkan',
-                        color: context.appColors.warning,
-                        onPressed: () => widget.onArchive(product),
+                      PopupMenuButton<String>(
+                        key: Key('product-row-menu-${product.id}'),
+                        tooltip: l10n?.moreActionsTooltip ?? 'Aksi lainnya',
+                        color: context.appColors.surface,
+                        padding: EdgeInsets.zero,
+                        position: PopupMenuPosition.under,
+                        onSelected: (value) {
+                          if (value == 'archive') widget.onArchive(product);
+                          if (value == 'delete') widget.onDelete?.call(product);
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem<String>(
+                            value: 'archive',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.archive_outlined,
+                                  size: 16,
+                                  color: context.appColors.warning,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  l10n?.archiveAction ?? 'Arsipkan',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: context.appColors.warning,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (widget.onDelete != null)
+                            PopupMenuItem<String>(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    AppIcons.delete,
+                                    size: 16,
+                                    color: context.appColors.danger,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l10n?.delete ?? 'Hapus',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: context.appColors.danger,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: Icon(
+                            Icons.more_vert,
+                            size: 18,
+                            color: secondaryText,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -427,6 +526,7 @@ class _ProductTableViewState extends State<ProductTableView> {
     required Color secondaryText,
     required Color primaryText,
   }) {
+    final l10n = AppLocalizations.of(context);
     final unitProfit = sellingPrice - cogs;
     final remaining = widget.targetRemaining;
 
@@ -444,17 +544,20 @@ class _ProductTableViewState extends State<ProductTableView> {
       return Text('-', style: TextStyle(fontSize: 13, color: secondaryText));
     }
 
+    final profitText = CurrencyUtils.formatRupiah(unitProfit);
     return Tooltip(
       message:
+          l10n?.targetUnitsTooltip(profitText) ??
           'Perkiraan unit untuk menutup sisa target keuntungan bulan ini '
-          '(laba ${CurrencyUtils.formatRupiah(unitProfit)}/unit)',
+              '(laba $profitText/unit)',
       child: Text(
-        '≈ $units unit',
+        l10n?.approxUnits('$units') ?? '≈ $units unit',
         key: const Key('product-target-units'),
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: primaryText,
+          fontFeatures: _tabularFigures,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -466,23 +569,19 @@ class _ProductTableViewState extends State<ProductTableView> {
     required bool hasRecipe,
     required double cogs,
     required double profit,
+    required double sellingPrice,
     required bool isDark,
     required Color secondaryText,
   }) {
-    if (!hasRecipe || cogs <= 0) {
+    final l10n = AppLocalizations.of(context);
+    if (!hasRecipe || cogs <= 0 || sellingPrice <= 0) {
       return Text('-', style: TextStyle(fontSize: 13, color: secondaryText));
     }
 
-    final rawPct = (profit / cogs) * 100;
-    final isLowCogsWarning = cogs <= 10 || rawPct > 999;
-    final String pctLabel;
-    if (isLowCogsWarning) {
-      pctLabel = '>999%';
-    } else if (rawPct < -999) {
-      pctLabel = '<-999%';
-    } else {
-      pctLabel = '${rawPct >= 0 ? '+' : ''}${rawPct.toStringAsFixed(1)}%';
-    }
+    // Gross margin: share of the selling price that stays as profit.
+    final grossMarginPct = (profit / sellingPrice) * 100;
+    final isLowCogsWarning = cogs <= 10;
+    final pctLabel = '${grossMarginPct.toStringAsFixed(1)}%';
 
     final isPositive = profit >= 0;
     final colors = context.appColors;
@@ -513,36 +612,58 @@ class _ProductTableViewState extends State<ProductTableView> {
           Text(
             pctLabel,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: pillFg,
+              fontFeatures: _tabularFigures,
             ),
           ),
         ],
       ),
     );
 
-    return Row(
+    final labelStyle = TextStyle(fontSize: 12, color: secondaryText);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          child: Text(
-            '${isPositive ? '+' : ''}${CurrencyUtils.formatRupiah(profit)}',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: isPositive
-                  ? context.appColors.success
-                  : context.appColors.danger,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n?.profitShort ?? 'Laba', style: labelStyle),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                '${isPositive ? '+' : ''}${CurrencyUtils.formatRupiah(profit)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: isPositive
+                      ? context.appColors.success
+                      : context.appColors.danger,
+                  fontFeatures: _tabularFigures,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          ],
         ),
-        const SizedBox(width: 6),
-        isLowCogsWarning
-            ? Tooltip(message: 'HPP terlalu rendah', child: pill)
-            : pill,
+        const SizedBox(height: 3),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n?.margin ?? 'Margin', style: labelStyle),
+            const SizedBox(width: 4),
+            isLowCogsWarning
+                ? Tooltip(
+                    message: l10n?.cogsTooLowTooltip ?? 'HPP terlalu rendah',
+                    child: pill,
+                  )
+                : pill,
+          ],
+        ),
       ],
     );
   }
@@ -553,13 +674,14 @@ class _ProductTableViewState extends State<ProductTableView> {
     required bool isDark,
     required Color borderColor,
   }) {
-    final bgColor = isDark
-        ? Colors.white.withValues(alpha: 0.03)
-        : const Color(0xFFF8FAFC);
-    final secondaryText = isDark ? Colors.white70 : Colors.grey[600]!;
+    final l10n = AppLocalizations.of(context);
+    final bgColor = Theme.of(context).colorScheme.surfaceContainerLow;
+    final secondaryText = context.appColors.muted;
     final unitProfit = product.sellingPrice - cogs;
-    final hasMargin = cogs > 0;
-    final marginPercent = hasMargin ? (unitProfit / cogs) * 100 : 0.0;
+    final hasMargin = cogs > 0 && product.sellingPrice > 0;
+    final marginPercent = hasMargin
+        ? (unitProfit / product.sellingPrice) * 100
+        : 0.0;
     final unitsForTarget =
         hasMargin && unitProfit > 0 && widget.targetRemaining > 0
         ? (widget.targetRemaining / unitProfit).ceil()
@@ -584,14 +706,15 @@ class _ProductTableViewState extends State<ProductTableView> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Produk ini belum memiliki komponen resep.',
+                    l10n?.productNoRecipeBody ??
+                        'Produk ini belum memiliki komponen resep.',
                     style: TextStyle(fontSize: 12.5, color: secondaryText),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => widget.onEdit(product),
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('+ Atur Resep'),
+                  label: Text(l10n?.setRecipeAction ?? '+ Atur Resep'),
                 ),
               ],
             )
@@ -602,19 +725,24 @@ class _ProductTableViewState extends State<ProductTableView> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Komponen Resep (${product.components.length})',
+                      l10n?.recipeComponentsTitle(
+                            '${product.components.length}',
+                          ) ??
+                          'Komponen Resep (${product.components.length})',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : Colors.grey[800],
+                        color: context.appColors.onSurface,
                       ),
                     ),
                     Text(
-                      'Total HPP: ${CurrencyUtils.formatRupiah(cogs)}',
+                      l10n?.totalCogsAmount(CurrencyUtils.formatRupiah(cogs)) ??
+                          'Total HPP: ${CurrencyUtils.formatRupiah(cogs)}',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white70 : Colors.grey[700],
+                        color: context.appColors.muted,
+                        fontFeatures: _tabularFigures,
                       ),
                     ),
                   ],
@@ -627,25 +755,37 @@ class _ProductTableViewState extends State<ProductTableView> {
                   runSpacing: 4,
                   children: [
                     Text(
-                      'Laba/unit: ${unitProfit >= 0 ? '+' : ''}'
-                      '${CurrencyUtils.formatRupiah(unitProfit)}',
+                      l10n?.profitPerUnit(
+                            '${unitProfit >= 0 ? '+' : ''}'
+                            '${CurrencyUtils.formatRupiah(unitProfit)}',
+                          ) ??
+                          'Laba/unit: ${unitProfit >= 0 ? '+' : ''}'
+                              '${CurrencyUtils.formatRupiah(unitProfit)}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: unitProfit >= 0
                             ? context.appColors.success
                             : context.appColors.danger,
+                        fontFeatures: _tabularFigures,
                       ),
                     ),
                     if (hasMargin)
                       Text(
-                        'Margin: ${marginPercent >= 0 ? '+' : ''}'
-                        '${marginPercent.toStringAsFixed(1)}%',
-                        style: TextStyle(fontSize: 12, color: secondaryText),
+                        l10n?.marginPercentLabel(
+                              marginPercent.toStringAsFixed(1),
+                            ) ??
+                            'Margin: ${marginPercent.toStringAsFixed(1)}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: secondaryText,
+                          fontFeatures: _tabularFigures,
+                        ),
                       ),
                     if (unitsForTarget != null)
                       Text(
-                        '≈ $unitsForTarget unit untuk target',
+                        l10n?.approxUnitsForTarget('$unitsForTarget') ??
+                            '≈ $unitsForTarget unit untuk target',
                         style: TextStyle(fontSize: 12, color: secondaryText),
                       ),
                   ],
@@ -674,10 +814,12 @@ class _ProductTableViewState extends State<ProductTableView> {
                         Expanded(
                           flex: 5,
                           child: Text(
-                            invItem?.name ?? 'Bahan tidak ditemukan',
+                            invItem?.name ??
+                                (l10n?.ingredientNotFound ??
+                                    'Bahan tidak ditemukan'),
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: isDark ? Colors.white : Colors.grey[850],
+                              color: context.appColors.onSurface,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -704,7 +846,8 @@ class _ProductTableViewState extends State<ProductTableView> {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white : Colors.grey[850],
+                              color: context.appColors.onSurface,
+                              fontFeatures: _tabularFigures,
                             ),
                           ),
                         ),
@@ -726,13 +869,16 @@ class _TargetWarningBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0x33F59E0B) : const Color(0xFFFEF3C7);
-    final fg = isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+    final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    final bg = colors.warningSurface;
+    final fg = colors.warning;
 
     return Tooltip(
       message:
+          l10n?.targetNotReachableTooltip ??
           'Harga jual sama atau lebih rendah dari HPP, jadi produk ini tidak '
-          'menambah laba untuk target keuntungan.',
+              'menambah laba untuk target keuntungan.',
       child: Container(
         key: const Key('product-target-warning'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -747,7 +893,7 @@ class _TargetWarningBadge extends StatelessWidget {
             const SizedBox(width: 3),
             Flexible(
               child: Text(
-                'Tak capai target',
+                l10n?.targetNotReachableBadge ?? 'Tak capai target',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -771,9 +917,11 @@ class _MissingRecipeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0x33F59E0B) : const Color(0xFFFEF3C7);
-    final border = isDark ? const Color(0xFFD97706) : const Color(0xFFF59E0B);
-    final fg = isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+    final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    final bg = colors.warningSurface;
+    final border = colors.warning;
+    final fg = colors.warning;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -783,7 +931,7 @@ class _MissingRecipeBadge extends StatelessWidget {
         border: Border.all(color: border),
       ),
       child: Text(
-        'Belum ada resep',
+        l10n?.noRecipeBadge ?? 'Belum ada resep',
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

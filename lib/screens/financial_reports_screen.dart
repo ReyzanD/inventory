@@ -19,6 +19,7 @@ import '../widgets/financial/report_type_selector.dart';
 import '../widgets/common/date_range_selector.dart';
 import '../widgets/common/pdf_export_button.dart';
 import 'package:printing/printing.dart';
+import '../themes/app_colors.dart';
 
 class FinancialReportsScreen extends StatefulWidget {
   const FinancialReportsScreen({super.key});
@@ -28,7 +29,7 @@ class FinancialReportsScreen extends StatefulWidget {
 }
 
 class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
   FinancialService? _financialService;
 
   bool _isLoading = true;
@@ -206,7 +207,13 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
           '${stamp.day.toString().padLeft(2, '0')}.csv';
       final exporter = PosExportService();
       final file = await exporter.saveExportFile(csv, filename);
-      await exporter.shareExportFile(file, text: 'Laporan keuangan (CSV)');
+      if (!mounted) return;
+      await exporter.shareExportFile(
+        file,
+        text:
+            AppLocalizations.of(context)?.financialCsvShareText ??
+            'Laporan keuangan (CSV)',
+      );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
@@ -275,9 +282,8 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final isDark = theme.brightness == Brightness.dark;
-    final emerald = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-    final rose = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final emerald = context.appColors.success;
+    final rose = context.appColors.danger;
 
     final previousRevenue = (previous['revenue'] as num).toDouble();
     final previousExpenses = (previous['expenses'] as num).toDouble();
@@ -302,38 +308,39 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               l10n?.comparisonTitle ?? 'Perbandingan dengan periode sebelumnya',
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: theme.colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             for (final row in rows) ...[
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       row.$1,
-                      style: TextStyle(fontSize: 12.5, color: muted),
+                      style: TextStyle(fontSize: 13, color: muted),
                     ),
                   ),
                   Text(
                     CurrencyUtils.formatRupiah(row.$2),
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(width: 12),
                   SizedBox(
-                    width: 72,
+                    width: 76,
                     child: _deltaText(
                       row.$2,
                       row.$3,
@@ -346,12 +353,13 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
             ],
+            const SizedBox(height: 2),
             Text(
               l10n?.comparisonHint ??
                   'Persentase dihitung dari nilai periode sebelumnya.',
-              style: TextStyle(fontSize: 12, color: muted),
+              style: TextStyle(fontSize: 13, color: muted),
             ),
           ],
         ),
@@ -372,7 +380,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       return Text(
         current == 0 ? '-' : (l10n?.newValue ?? 'Baru'),
         textAlign: TextAlign.end,
-        style: TextStyle(fontSize: 12, color: muted),
+        style: TextStyle(fontSize: 13, color: muted),
       );
     }
     final change = (current - previous) / previous.abs() * 100;
@@ -380,7 +388,7 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       return Text(
         l10n?.sameValue ?? 'Sama',
         textAlign: TextAlign.end,
-        style: TextStyle(fontSize: 12, color: muted),
+        style: TextStyle(fontSize: 13, color: muted),
       );
     }
     final isGood = (change > 0) == upIsGood;
@@ -388,9 +396,10 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
       '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}%',
       textAlign: TextAlign.end,
       style: TextStyle(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
         color: isGood ? emerald : rose,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }
@@ -502,7 +511,10 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
-                    child: Column(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1000),
+                        child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (_previousSummary != null &&
@@ -543,6 +555,8 @@ class _FinancialReportsScreenState extends State<FinancialReportsScreen> {
                                 ],
                               ),
                       ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -38,10 +38,16 @@ class ReceiptOutputService {
     final qrisBytes = isCustomer && settings.showQrisOnReceipt
         ? await _readValidImage(settings.qrisImagePath)
         : null;
+    // Header struk: teks bebas, lalu alamat, lalu telepon toko.
+    final header = [
+      settings.receiptHeader.trim(),
+      settings.storeAddress.trim(),
+      settings.storePhone.trim(),
+    ].where((line) => line.isNotEmpty).join('\n');
     return Receipt.fromTransaction(
       transaction,
       storeName: settings.storeName.isEmpty ? 'BonInv' : settings.storeName,
-      header: settings.receiptHeader,
+      header: header,
       footer: settings.receiptFooter,
       logoBytes: logoBytes,
       qrisBytes: qrisBytes,

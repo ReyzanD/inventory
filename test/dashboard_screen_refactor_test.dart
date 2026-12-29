@@ -308,6 +308,9 @@ void main() {
       );
       expect(distRect.top, finRect.top);
       expect(distRect.right, lessThan(finRect.left));
+      // The shorter distribution card should hug its content instead of being
+      // stretched to match the taller finance card.
+      expect(distRect.height, lessThan(finRect.height));
 
       final topInvRect = tester.getRect(
         find.byKey(const Key('dashboard-top-inventory-card')),

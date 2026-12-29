@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/currency_utils.dart';
+import '../utils/unit_format.dart';
 import '../utils/type_converter.dart';
 import '../themes/app_colors.dart';
 
@@ -20,6 +21,16 @@ class InventoryNotification {
   final bool isRead;
   final String? inventoryItemId; // Optional: link to specific inventory item
 
+  // Data terstruktur untuk teks yang bisa dilokalisasi di lapisan UI. Judul dan
+  // pesan di atas tetap disimpan sebagai fallback/bahasa Indonesia.
+  final String? itemName;
+  final double? quantity;
+  final String? unit;
+  final double? threshold;
+  final double? sellingPrice;
+  final double? cogs;
+  final DateTime? expiryDate;
+
   InventoryNotification({
     required this.id,
     required this.title,
@@ -28,6 +39,13 @@ class InventoryNotification {
     required this.timestamp,
     this.isRead = false,
     this.inventoryItemId,
+    this.itemName,
+    this.quantity,
+    this.unit,
+    this.threshold,
+    this.sellingPrice,
+    this.cogs,
+    this.expiryDate,
   });
 
   InventoryNotification copyWith({bool? isRead}) {
@@ -39,6 +57,13 @@ class InventoryNotification {
       timestamp: timestamp,
       isRead: isRead ?? this.isRead,
       inventoryItemId: inventoryItemId,
+      itemName: itemName,
+      quantity: quantity,
+      unit: unit,
+      threshold: threshold,
+      sellingPrice: sellingPrice,
+      cogs: cogs,
+      expiryDate: expiryDate,
     );
   }
 
@@ -50,13 +75,21 @@ class InventoryNotification {
     required String unit,
     double threshold = 5.0,
   }) {
+    final unitLabel = formatUnitLabel(unit);
     return InventoryNotification(
       id: id,
-      title: 'Low Stock Alert',
+      title: 'Stok Menipis',
       message:
-          '$itemName has low stock: $currentQuantity $unit remaining (threshold: $threshold $unit)',
+          '$itemName stoknya tinggal '
+          '${CurrencyUtils.formatQuantity(currentQuantity)} $unitLabel '
+          '(batas minimum: ${CurrencyUtils.formatQuantity(threshold)} '
+          '$unitLabel)',
       type: NotificationType.lowStock,
       timestamp: DateTime.now(),
+      itemName: itemName,
+      quantity: currentQuantity,
+      unit: unit,
+      threshold: threshold,
     );
   }
 
@@ -80,6 +113,9 @@ class InventoryNotification {
           'sementara HPP ${CurrencyUtils.formatRupiah(cogs)}: $differenceText.',
       type: NotificationType.margin,
       timestamp: DateTime.now(),
+      itemName: productName,
+      sellingPrice: sellingPrice,
+      cogs: cogs,
     );
   }
 
@@ -89,13 +125,17 @@ class InventoryNotification {
     required String itemName,
     required DateTime expiryDate,
   }) {
+    String two(int n) => n.toString().padLeft(2, '0');
     return InventoryNotification(
       id: id,
-      title: 'Expiry Alert',
+      title: 'Peringatan Kedaluwarsa',
       message:
-          '$itemName expires on ${expiryDate.day}/${expiryDate.month}/${expiryDate.year}',
+          '$itemName kedaluwarsa pada '
+          '${two(expiryDate.day)}/${two(expiryDate.month)}/${expiryDate.year}',
       type: NotificationType.expiry,
       timestamp: DateTime.now(),
+      itemName: itemName,
+      expiryDate: expiryDate,
     );
   }
 

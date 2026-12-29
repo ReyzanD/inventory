@@ -20,13 +20,6 @@ class DeductStockDialog extends StatefulWidget {
 }
 
 class _DeductStockDialogState extends State<DeductStockDialog> {
-  static const List<String> _quickReasons = [
-    'Kedaluwarsa',
-    'Rusak / Tumpah',
-    'Hilang',
-    'Pemakaian Internal',
-  ];
-
   final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _reasonController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -65,16 +58,25 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final quickReasons = [
+      localizations?.wasteReasonExpired ?? 'Kedaluwarsa',
+      localizations?.quickReasonDamagedSpill ?? 'Rusak / Tumpah',
+      localizations?.quickReasonLost ?? 'Hilang',
+      localizations?.quickReasonInternalUse ?? 'Pemakaian Internal',
+    ];
 
     return AlertDialog(
       title: Row(
         children: [
           Icon(AppIcons.removeStock, color: context.appColors.warning),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Kurangi Stok',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              localizations?.deductStockDialogTitle ?? 'Kurangi Stok',
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -96,7 +98,11 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
+                localizations?.currentStockLabel(
+                      widget.currentQuantity.toStringAsFixed(2),
+                      widget.unit,
+                    ) ??
+                    'Stok saat ini: ${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit}',
                 style: TextStyle(
                   fontSize: 14,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -106,7 +112,9 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               TextFormField(
                 controller: _quantityController,
                 decoration: InputDecoration(
-                  labelText: 'Jumlah yang dikurangi',
+                  labelText:
+                      localizations?.quantityToDeductLabel ??
+                      'Jumlah yang dikurangi',
                   hintText: '0.00',
                   suffixText: widget.unit,
                   border: const OutlineInputBorder(),
@@ -117,14 +125,20 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Masukkan jumlah stok';
+                    return localizations?.enterStockQuantity ??
+                        'Masukkan jumlah stok';
                   }
                   final quantity = double.tryParse(value);
                   if (quantity == null || !quantity.isFinite || quantity <= 0) {
-                    return 'Jumlah harus lebih dari 0';
+                    return localizations?.amountMustBePositive ??
+                        'Jumlah harus lebih dari 0';
                   }
                   if (quantity > widget.currentQuantity) {
-                    return 'Melebihi stok saat ini (${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit})';
+                    return localizations?.excessStockError(
+                          widget.currentQuantity.toStringAsFixed(2),
+                          widget.unit,
+                        ) ??
+                        'Melebihi stok saat ini (${widget.currentQuantity.toStringAsFixed(2)} ${widget.unit})';
                   }
                   return null;
                 },
@@ -132,7 +146,7 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Alasan cepat',
+                localizations?.quickReasonsLabel ?? 'Alasan cepat',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -143,7 +157,7 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
-                children: _quickReasons.map((reason) {
+                children: quickReasons.map((reason) {
                   final selected = _selectedQuickReason == reason;
                   return ChoiceChip(
                     label: Text(reason),
@@ -155,11 +169,15 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _reasonController,
-                decoration: const InputDecoration(
-                  labelText: 'Alasan pengurangan',
-                  hintText: 'Contoh: Kedaluwarsa, rusak, tumpah, dll',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.note),
+                decoration: InputDecoration(
+                  labelText:
+                      localizations?.deductReasonLabel ??
+                      'Alasan pengurangan',
+                  hintText:
+                      localizations?.deductReasonHint ??
+                      'Contoh: Kedaluwarsa, rusak, tumpah, dll',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.note),
                 ),
                 maxLines: 2,
                 textCapitalization: TextCapitalization.sentences,
@@ -171,14 +189,19 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
                 },
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Masukkan alasan pengurangan stok';
+                    return localizations?.deductReasonRequired ??
+                        'Masukkan alasan pengurangan stok';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 10),
               Text(
-                'Stok setelah pengurangan: ${_getRemainingQuantity()} ${widget.unit}',
+                localizations?.stockAfterDeduct(
+                      _getRemainingQuantity(),
+                      widget.unit,
+                    ) ??
+                    'Stok setelah pengurangan: ${_getRemainingQuantity()} ${widget.unit}',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -188,9 +211,13 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
               const SizedBox(height: 12),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Catat sebagai kerugian / pengeluaran'),
-                subtitle: const Text(
-                  'Buat catatan pengeluaran senilai harga pokok stok yang berkurang',
+                title: Text(
+                  localizations?.recordAsLossLabel ??
+                      'Catat sebagai kerugian / pengeluaran',
+                ),
+                subtitle: Text(
+                  localizations?.recordAsLossHint ??
+                      'Buat catatan pengeluaran senilai harga pokok stok yang berkurang',
                 ),
                 value: _recordAsExpense,
                 onChanged: (value) {
@@ -224,7 +251,7 @@ class _DeductStockDialogState extends State<DeductStockDialog> {
             backgroundColor: context.appColors.warning,
             foregroundColor: readableOn(context.appColors.warning),
           ),
-          child: const Text('Kurangi'),
+          child: Text(localizations?.deductAction ?? 'Kurangi'),
         ),
       ],
     );

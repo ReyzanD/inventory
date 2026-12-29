@@ -148,12 +148,46 @@ class PLReportWidget extends StatelessWidget {
                             color: profitMargin >= 0
                                 ? context.appColors.success
                                 : context.appColors.danger,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
+                if (profitMargin < -100) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const Key('pl-negative-margin-note'),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: context.appColors.warningSurface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: context.appColors.warning,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n?.negativeMarginNote ??
+                                'Biaya lebih besar daripada pendapatan. Margin di bawah -100% berarti total biaya melebihi seluruh penjualan.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.35,
+                              color: context.appColors.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -174,7 +208,11 @@ class PLReportWidget extends StatelessWidget {
                   title: Text(paymentMethodLabel(entry.key, l10n)),
                   trailing: Text(
                     CurrencyUtils.formatRupiah(entry.value),
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 );
               }).toList(),
@@ -201,6 +239,7 @@ class PLReportWidget extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                       color: context.appColors.danger,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 );
@@ -225,19 +264,22 @@ class PLReportWidget extends StatelessWidget {
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: isTotal ? 18 : 16,
-              fontWeight: isTotal || isHeader || isSubtotal
-                  ? FontWeight.bold
-                  : FontWeight.w500,
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: isTotal ? 18 : 16,
+                fontWeight: isTotal || isHeader || isSubtotal
+                    ? FontWeight.bold
+                    : FontWeight.w500,
+              ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             CurrencyUtils.formatRupiah(amount),
+            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: isTotal ? 20 : 16,
               fontWeight: FontWeight.bold,
@@ -246,6 +288,7 @@ class PLReportWidget extends StatelessWidget {
                         ? context.appColors.success
                         : context.appColors.danger)
                   : context.appColors.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

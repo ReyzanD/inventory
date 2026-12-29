@@ -7,7 +7,8 @@ import '../providers/settings_provider.dart';
 import '../services/backup_service.dart';
 import '../themes/app_theme.dart';
 import 'first_run_setup_screen.dart';
-import 'main_dashboard_screen.dart';
+import 'responsive_dashboard_screen.dart';
+import '../l10n/generated/app_localizations.dart';
 
 /// Full-screen brand splash shown while providers load their local data.
 ///
@@ -81,7 +82,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         transitionDuration: const Duration(milliseconds: 350),
         pageBuilder: (context, animation, secondaryAnimation) => needsSetup
             ? const FirstRunSetupScreen()
-            : const DashboardScreen(),
+            : const ResponsiveDashboardScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
@@ -117,27 +118,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       'BonInv',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 44,
+                        fontSize: 40,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
+                        letterSpacing: 1.2,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Inventori & Kasir Toko',
+                      AppLocalizations.of(context)?.appTagline ??
+                          'Inventori & Kasir Toko',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: Colors.white.withValues(alpha: 0.88),
                         fontSize: 15,
                         letterSpacing: 0.4,
                       ),
                     ),
-                    const SizedBox(height: 40),
-                    SizedBox(
+                    const SizedBox(height: 28),
+                    const SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        color: Colors.white.withValues(alpha: 0.75),
+                        color: Color(0xCC34D399),
                       ),
                     ),
                   ],

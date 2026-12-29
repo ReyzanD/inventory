@@ -9,7 +9,7 @@ class AuditService {
   AuditService._internal();
 
   final _logger = Logger('AuditService');
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
   bool _initialized = false;
 
   /// Jumlah entri audit yang gagal disimpan pada sesi ini.
@@ -97,7 +97,16 @@ class AuditService {
   ) async {
     await initialize();
     final service = await _databaseService.transactionService;
-    return await service.getTransactionsByItemId(itemId);
+    try {
+      return await service.getTransactionsByItemId(itemId);
+    } catch (e) {
+      // Handle database bisa tertutup oleh proses lain (mis. restore).
+      // Buka ulang sekali lalu coba lagi.
+      if (!e.toString().contains('database_closed')) rethrow;
+      await _databaseService.reopen();
+      final retry = await _databaseService.transactionService;
+      return retry.getTransactionsByItemId(itemId);
+    }
   }
 
   /// Get transactions by type

@@ -35,6 +35,12 @@ String _unitForItem(InventoryItem item) {
 
 class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   String _selectedInventoryItem = '';
+
+  /// Setelah satu bahan ditambahkan, pilihan dikosongkan supaya pengguna
+  /// memilih bahan berikutnya dengan sadar (tidak menambah bahan yang sama).
+  bool _selectorCleared = false;
+  int _selectorEpoch = 0;
+
   final TextEditingController _quantityController = TextEditingController(
     text: '1',
   );
@@ -54,6 +60,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   Widget build(BuildContext context) {
     return Consumer<InventoryProvider>(
       builder: (context, provider, child) {
+        final l10n = AppLocalizations.of(context);
         final availableItems = provider.inventoryItems;
         // DropdownButtonFormField hanya memakai `initialValue` untuk tampilan.
         // Tanpa nilai efektif ini, tombol "Tambah" menolak dengan
@@ -62,14 +69,37 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
             _selectedInventoryItem.isNotEmpty &&
                 availableItems.any((i) => i.id == _selectedInventoryItem)
             ? _selectedInventoryItem
-            : (availableItems.isNotEmpty ? availableItems.first.id : '');
-        final selectedItem = availableItems.firstWhere(
-          (item) => item.id == selectedItemId,
-          orElse: () => availableItems.first,
+            : (_selectorCleared || availableItems.isEmpty
+                  ? ''
+                  : availableItems.first.id);
+        final InventoryItem? selectedItem = selectedItemId.isEmpty
+            ? null
+            : availableItems.firstWhere(
+                (item) => item.id == selectedItemId,
+                orElse: () => availableItems.first,
+              );
+        final selectedUnit = selectedItem == null
+            ? 'g'
+            : (_unitItemId == selectedItemId
+                  ? _unit
+                  : _unitForItem(selectedItem));
+        final theme = Theme.of(context);
+        final colors = context.appColors;
+        final menuBg = theme.brightness == Brightness.dark
+            ? const Color(0xFF162622)
+            : Colors.white;
+        final fieldStyle = theme.textTheme.bodyMedium?.copyWith(
+          fontSize: 14,
+          color: colors.onSurface,
         );
-        final selectedUnit = _unitItemId == selectedItemId
-            ? _unit
-            : _unitForItem(selectedItem);
+        final enabledBorder = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.inputBorder),
+        );
+        final focusedBorder = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.accent, width: 2),
+        );
 
         return Card(
           key: const Key('product-component-builder'),
@@ -81,51 +111,79 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                     children: [
                       Expanded(
                         flex: 4,
-                        child: DropdownButtonFormField<String>(
-                          key: const Key('product-component-inventory-field'),
-                          initialValue: selectedItemId,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: 'Pilih Bahan Inventori',
-                            border: const OutlineInputBorder(),
-                            suffixIcon: IconButton(
-                              key: const Key('product-component-search-button'),
-                              icon: const Icon(Icons.search),
-                              tooltip: 'Cari bahan inventori',
-                              onPressed: () => _openItemSearch(availableItems),
-                            ),
+                        child: KeyedSubtree(
+                          key: ValueKey(
+                            'product-component-selector-$_selectorEpoch',
                           ),
-                          selectedItemBuilder: (context) => availableItems
-                              .map(
-                                (item) => Text(
-                                  item.name,
-                                  overflow: TextOverflow.ellipsis,
+                          child: DropdownButtonFormField<String>(
+                            key: const Key('product-component-inventory-field'),
+                            initialValue: selectedItem?.id,
+                            hint: Text(
+                              l10n?.selectIngredientHint ?? 'Pilih bahan',
+                            ),
+                            isExpanded: true,
+                            dropdownColor: menuBg,
+                            borderRadius: BorderRadius.circular(14),
+                            iconEnabledColor: colors.muted,
+                            style: fieldStyle,
+                            decoration: InputDecoration(
+                              labelText:
+                                  l10n?.selectInventoryItem ??
+                                  'Pilih Bahan Inventori',
+                              labelStyle: TextStyle(color: colors.muted),
+                              floatingLabelStyle: TextStyle(
+                                color: colors.accent,
+                              ),
+                              filled: true,
+                              fillColor: colors.surface,
+                              enabledBorder: enabledBorder,
+                              focusedBorder: focusedBorder,
+                              border: enabledBorder,
+                              suffixIcon: IconButton(
+                                key: const Key(
+                                  'product-component-search-button',
                                 ),
-                              )
-                              .toList(),
-                          items: availableItems
-                              .map(
-                                (item) => DropdownMenuItem(
-                                  value: item.id,
-                                  child: Text(
-                                    '${item.name} (${CurrencyUtils.formatQuantity(item.quantity)} ${localizedUnitName(item.unit)})',
+                                icon: const Icon(Icons.search),
+                                tooltip:
+                                    l10n?.searchInventoryItem ??
+                                    'Cari bahan inventori',
+                                onPressed: () =>
+                                    _openItemSearch(availableItems),
+                              ),
+                            ),
+                            selectedItemBuilder: (context) => availableItems
+                                .map(
+                                  (item) => Text(
+                                    item.name,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value == null) return;
-                            final item = availableItems.firstWhere(
-                              (i) => i.id == value,
-                              orElse: () => availableItems.first,
-                            );
-                            setState(() {
-                              _selectedInventoryItem = value;
-                              _unit = _unitForItem(item);
-                              _unitItemId = value;
-                            });
-                          },
+                                )
+                                .toList(),
+                            items: availableItems
+                                .map(
+                                  (item) => DropdownMenuItem(
+                                    value: item.id,
+                                    child: Text(
+                                      '${item.name} (${CurrencyUtils.formatQuantity(item.quantity)} ${localizedUnitName(item.unit)})',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              final item = availableItems.firstWhere(
+                                (i) => i.id == value,
+                                orElse: () => availableItems.first,
+                              );
+                              setState(() {
+                                _selectedInventoryItem = value;
+                                _selectorCleared = false;
+                                _unit = _unitForItem(item);
+                                _unitItemId = value;
+                              });
+                            },
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -134,10 +192,11 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                         child: TextFormField(
                           key: const Key('product-component-quantity-field'),
                           controller: _quantityController,
-                          decoration: const InputDecoration(
-                            labelText: 'Jumlah Dibutuhkan',
-                            labelStyle: TextStyle(fontSize: 12),
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText:
+                                l10n?.quantityNeeded ?? 'Jumlah Dibutuhkan',
+                            labelStyle: const TextStyle(fontSize: 12),
+                            border: const OutlineInputBorder(),
                           ),
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
@@ -151,9 +210,19 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                           key: const Key('product-component-unit-field'),
                           initialValue: selectedUnit,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Satuan',
-                            border: OutlineInputBorder(),
+                          dropdownColor: menuBg,
+                          borderRadius: BorderRadius.circular(14),
+                          iconEnabledColor: colors.muted,
+                          style: fieldStyle,
+                          decoration: InputDecoration(
+                            labelText: l10n?.unit ?? 'Satuan',
+                            labelStyle: TextStyle(color: colors.muted),
+                            floatingLabelStyle: TextStyle(color: colors.accent),
+                            filled: true,
+                            fillColor: colors.surface,
+                            enabledBorder: enabledBorder,
+                            focusedBorder: focusedBorder,
+                            border: enabledBorder,
                           ),
                           items: _componentUnits
                               .map(
@@ -173,25 +242,23 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton.icon(
+                      ElevatedButton(
                         key: const Key('product-add-component-button'),
-                        onPressed: () => _addComponent(
-                          selectedItemId,
-                          selectedUnit,
-                        ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Tambah'),
+                        onPressed: () =>
+                            _addComponent(selectedItemId, selectedUnit),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 16,
                           ),
                         ),
+                        child: Text(l10n?.useIngredientAction ?? '+ Pakai'),
                       ),
                     ],
                   )
                 : Text(
-                    'Belum ada item inventori. Tambahkan item inventori terlebih dahulu.',
+                    l10n?.noInventoryItemsForRecipe ??
+                        'Belum ada item inventori. Tambahkan item inventori terlebih dahulu.',
                     style: TextStyle(color: context.appColors.muted),
                   ),
           ),
@@ -215,6 +282,7 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
       );
       setState(() {
         _selectedInventoryItem = selectedId;
+        _selectorCleared = false;
         _unit = _unitForItem(item);
         _unitItemId = selectedId;
       });
@@ -222,8 +290,8 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
   }
 
   void _addComponent(String selectedItemId, String selectedUnit) {
+    final localizations = AppLocalizations.of(context);
     if (selectedItemId.isEmpty) {
-      final localizations = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -240,7 +308,10 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     if (quantity == null || quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Masukkan jumlah yang dibutuhkan'),
+          content: Text(
+            localizations?.enterRequiredQuantity ??
+                'Masukkan jumlah yang dibutuhkan',
+          ),
           backgroundColor: context.appColors.danger,
         ),
       );
@@ -255,7 +326,10 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     if (alreadyAdded) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Bahan ini sudah ditambahkan sebagai komponen'),
+          content: Text(
+            localizations?.componentAlreadyAdded ??
+                'Bahan ini sudah ditambahkan sebagai komponen',
+          ),
           backgroundColor: context.appColors.warning,
         ),
       );
@@ -272,8 +346,15 @@ class _ProductComponentsWidgetState extends State<ProductComponentsWidget> {
     );
     widget.onComponentsChanged(newComponents);
 
-    // Reset only the quantity; the chosen unit stays for the next component.
-    _quantityController.text = '1';
+    // Reset the selector and quantity for the next ingredient.
+    setState(() {
+      _quantityController.text = '1';
+      _selectedInventoryItem = '';
+      _selectorCleared = true;
+      _unitItemId = '';
+      _unit = 'g';
+      _selectorEpoch++;
+    });
   }
 }
 
@@ -350,7 +431,8 @@ class _InventoryItemSearchDialogState
                   ? Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Tidak ada bahan yang cocok dengan pencarian.',
+                        localizations?.noMatchingIngredients ??
+                            'Tidak ada bahan yang cocok dengan pencarian.',
                         style: TextStyle(color: context.appColors.muted),
                       ),
                     )
@@ -419,6 +501,7 @@ class ProductComponentsList extends StatelessWidget {
     InventoryProvider provider,
     int index,
   ) {
+    final l10n = AppLocalizations.of(context);
     final component = components[index];
     final item = provider.getInventoryItemById(component.inventoryItemId);
 
@@ -427,25 +510,29 @@ class ProductComponentsList extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         title: Text(
-          item?.name ?? 'Item tidak ditemukan',
+          item?.name ?? (l10n?.itemNotFound ?? 'Item tidak ditemukan'),
           style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         subtitle: Text(
-          '${CurrencyUtils.formatQuantity(component.quantityNeeded)} '
-          '${localizedUnitName(component.unit)} dibutuhkan',
+          l10n?.componentQuantityNeeded(
+                CurrencyUtils.formatQuantity(component.quantityNeeded),
+                localizedUnitName(component.unit),
+              ) ??
+              '${CurrencyUtils.formatQuantity(component.quantityNeeded)} '
+                  '${localizedUnitName(component.unit)} dibutuhkan',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               icon: Icon(Icons.edit, color: context.appColors.info),
-              tooltip: 'Edit Komponen',
+              tooltip: l10n?.editComponent ?? 'Edit Komponen',
               onPressed: () => _showEditDialog(context, index, component),
             ),
             IconButton(
               key: Key('component-remove-$index'),
               icon: Icon(Icons.remove, color: context.appColors.danger),
-              tooltip: 'Hapus Komponen',
+              tooltip: l10n?.deleteComponentTooltip ?? 'Hapus Komponen',
               onPressed: () => onComponentRemoved(index),
             ),
           ],
@@ -472,7 +559,9 @@ class ProductComponentsList extends StatelessWidget {
             children: [
               TextFormField(
                 initialValue: newQuantity.toString(),
-                decoration: const InputDecoration(labelText: 'Jumlah'),
+                decoration: InputDecoration(
+                  labelText: localizations?.quantity ?? 'Jumlah',
+                ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -484,10 +573,17 @@ class ProductComponentsList extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 16),
-                              DropdownButtonFormField<String>(
-                  initialValue: newUnit,
-                  decoration: const InputDecoration(labelText: 'Satuan'),
-                  items: _componentUnits
+              DropdownButtonFormField<String>(
+                initialValue: newUnit,
+                dropdownColor: Theme.of(context).cardColor,
+                style: TextStyle(
+                  color: context.appColors.onSurface,
+                  fontSize: 14,
+                ),
+                decoration: InputDecoration(
+                  labelText: localizations?.unit ?? 'Satuan',
+                ),
+                items: _componentUnits
                     .map(
                       (unit) => DropdownMenuItem(
                         value: unit,

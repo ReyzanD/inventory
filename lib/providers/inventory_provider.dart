@@ -16,6 +16,7 @@ import '../services/notification_preference_service.dart';
 import '../services/cache_service.dart';
 import '../services/service_locator.dart';
 import '../services/local_database_service.dart';
+import '../utils/currency_utils.dart';
 import '../utils/list_extensions.dart';
 import '../utils/inventory_reduction_helper.dart';
 import '../utils/unit_converter.dart';
@@ -25,7 +26,7 @@ class InventoryProvider extends ChangeNotifier {
   final IInventoryService _inventoryService;
   final AuditService _auditService = AuditService();
   final CacheService _cacheService;
-  final LocalDatabaseService _localService = LocalDatabaseService();
+  final LocalDatabaseService _localService = LocalDatabaseService.shared;
   final NotificationPreferenceService _notificationPreferences;
   final WasteService _wasteService = WasteService();
 
@@ -699,7 +700,7 @@ class InventoryProvider extends ChangeNotifier {
     if (quantity > item.quantity) {
       throw ArgumentError(
         'Jumlah limbah melebihi stok saat ini '
-        '(${item.quantity.toStringAsFixed(2)} ${item.unit})',
+        '(${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit})',
       );
     }
 
@@ -878,7 +879,8 @@ class InventoryProvider extends ChangeNotifier {
       final nextQuantity = item.quantity + delta;
       if (nextQuantity < 0) {
         throw ArgumentError(
-          'Jumlah pengurangan melebihi stok saat ini (${item.quantity.toStringAsFixed(2)} ${item.unit})',
+          'Jumlah pengurangan melebihi stok saat ini '
+          '(${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit})',
         );
       }
 

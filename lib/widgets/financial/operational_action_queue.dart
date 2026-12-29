@@ -68,7 +68,7 @@ class OperationalActionQueue extends StatelessWidget {
       key: const Key('financial-action-queue'),
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -95,7 +95,7 @@ class OperationalActionQueue extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               l10n.actionQueueSubtitle,
-              style: TextStyle(fontSize: 12, color: muted),
+              style: TextStyle(fontSize: 13, color: muted),
             ),
             const SizedBox(height: 12),
             if (lowStock.isEmpty && expiring.isEmpty)
@@ -106,7 +106,7 @@ class OperationalActionQueue extends StatelessWidget {
                   Expanded(
                     child: Text(
                       l10n.actionQueueEmpty,
-                      style: TextStyle(fontSize: 12.5, color: muted),
+                      style: TextStyle(fontSize: 13, color: muted),
                     ),
                   ),
                 ],
@@ -117,7 +117,7 @@ class OperationalActionQueue extends StatelessWidget {
                   icon: Icons.inventory_2_outlined,
                   color: warning,
                   title: l10n.actionQueueLowStock(lowStock.length),
-                  detail: _names(lowStock),
+                  detail: _names(lowStock, l10n: l10n),
                   actionLabel: l10n.actionQueueView,
                   onTap: onLowStockTap,
                 ),
@@ -128,7 +128,12 @@ class OperationalActionQueue extends StatelessWidget {
                   icon: Icons.event_busy_outlined,
                   color: rose,
                   title: l10n.actionQueueExpiry(expiring.length),
-                  detail: _names(expiring, showDays: true, today: startOfToday),
+                  detail: _names(
+                    expiring,
+                    showDays: true,
+                    today: startOfToday,
+                    l10n: l10n,
+                  ),
                   actionLabel: l10n.actionQueueView,
                   onTap: onExpiryTap,
                 ),
@@ -143,6 +148,7 @@ class OperationalActionQueue extends StatelessWidget {
     List<InventoryItem> items, {
     bool showDays = false,
     DateTime? today,
+    AppLocalizations? l10n,
   }) {
     final visible = items
         .take(3)
@@ -157,15 +163,17 @@ class OperationalActionQueue extends StatelessWidget {
           );
           final days = expiry.difference(today).inDays;
           final label = days < 0
-              ? 'kedaluwarsa'
+              ? (l10n?.expiredShort ?? 'kedaluwarsa')
               : days == 0
-              ? 'hari ini'
-              : '$days hari';
+              ? (l10n?.todayShort ?? 'hari ini')
+              : (l10n?.daysShort('$days') ?? '$days hari');
           return '${item.name} ($label)';
         })
         .join(', ');
     final remaining = items.length - 3;
-    return remaining > 0 ? '$visible, +$remaining lainnya' : visible;
+    return remaining > 0
+        ? '$visible, ${l10n?.moreItemsCount('$remaining') ?? '+$remaining lainnya'}'
+        : visible;
   }
 }
 
@@ -201,24 +209,24 @@ class _ActionRow extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: color,
                 ),
               ),
-              const SizedBox(height: 1),
+              const SizedBox(height: 2),
               Text(
                 detail,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: muted),
+                style: TextStyle(fontSize: 13, color: muted),
               ),
             ],
           ),
         ),
         TextButton(
           onPressed: onTap,
-          child: Text(actionLabel, style: const TextStyle(fontSize: 12)),
+          child: Text(actionLabel, style: const TextStyle(fontSize: 13)),
         ),
       ],
     );

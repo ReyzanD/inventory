@@ -29,9 +29,11 @@ class _ChatMessage {
 class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   late final ChatbotService _service = widget.service ?? ChatbotService();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _questionsController = ScrollController();
   final List<_ChatMessage> _messages = [];
   bool _isThinking = false;
   bool _greeted = false;
+  bool _hasMoreQuestions = false;
 
   @override
   void didChangeDependencies() {
@@ -47,9 +49,28 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _questionsController.addListener(_onQuestionsScrolled);
+  }
+
+  @override
   void dispose() {
     _scrollController.dispose();
+    _questionsController.dispose();
     super.dispose();
+  }
+
+  /// Chip pertanyaan tidak muat dalam satu baris. Tampilkan petunjuk geser di
+  /// sisi kanan selama masih ada chip yang tersembunyi.
+  void _onQuestionsScrolled() {
+    if (!_questionsController.hasClients) return;
+    _setHasMoreQuestions(_questionsController.position.extentAfter > 0.5);
+  }
+
+  void _setHasMoreQuestions(bool value) {
+    if (!mounted || value == _hasMoreQuestions) return;
+    setState(() => _hasMoreQuestions = value);
   }
 
   void _scrollToBottom() {
@@ -166,26 +187,61 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    key: const Key('chatbot-questions'),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: ChatbotTopic.values.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final topic = ChatbotTopic.values[index];
-                      final label = _questionLabel(topic, l10n);
-                      return ActionChip(
-                        key: Key('chatbot-question-${topic.name}'),
-                        label: Text(label),
-                        onPressed: _isThinking
-                            ? null
-                            : () => _ask(topic, label),
-                      );
-                    },
-                  ),
+                Stack(
+                  children: [
+                    NotificationListener<ScrollMetricsNotification>(
+                      onNotification: (notification) {
+                        _setHasMoreQuestions(
+                          notification.metrics.extentAfter > 0.5,
+                        );
+                        return false;
+                      },
+                      child: SizedBox(
+                        height: 40,
+                        child: ListView.separated(
+                          key: const Key('chatbot-questions'),
+                          controller: _questionsController,
+                          scrollDirection: Axis.horizontal,
+                          itemCount: ChatbotTopic.values.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final topic = ChatbotTopic.values[index];
+                            final label = _questionLabel(topic, l10n);
+                            return ActionChip(
+                              key: Key('chatbot-question-${topic.name}'),
+                              label: Text(label),
+                              onPressed: _isThinking
+                                  ? null
+                                  : () => _ask(topic, label),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    if (_hasMoreQuestions)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                        width: 28,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            key: const Key('chatbot-questions-fade'),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  theme.colorScheme.surface.withValues(alpha: 0),
+                                  theme.colorScheme.surface,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

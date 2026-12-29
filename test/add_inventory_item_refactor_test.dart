@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
 import 'package:inventory/screens/add_inventory_item_screen.dart';
+import 'package:inventory/themes/app_colors.dart';
 import 'package:inventory/themes/app_theme.dart';
 import 'package:inventory/utils/currency_utils.dart';
 
@@ -200,7 +201,7 @@ void main() {
       find.byKey(const Key('inventory-margin-preview')),
     );
     expect(margin.data, contains('-20.00%'));
-    expect(margin.style?.color, const Color(0xFFB91C1C));
+    expect(margin.style?.color, AppColors.light.danger);
   });
 
   testWidgets('all visible form copy is Bahasa Indonesia', (tester) async {
@@ -214,7 +215,7 @@ void main() {
 
     expect(find.text('Catat sebagai Pengeluaran'), findsOneWidget);
     expect(
-      find.text('Ototomatis buat catatan pengeluaran untuk pembelian stok ini'),
+      find.text('Otomatis buat catatan pengeluaran untuk pembelian stok ini'),
       findsOneWidget,
     );
     expect(find.text('Umum'), findsOneWidget);

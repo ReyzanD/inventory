@@ -112,6 +112,27 @@ void main() {
         paymentBreakdown: const {'cash': 20000},
       ),
     );
+    // Shift kedua di hari lain; transaksi tidak cocok lewat rentang waktu,
+    // jadi rincian pembayaran tersimpan yang menjadi acuan angka kas.
+    await shiftService.insertShiftReport(
+      ShiftReport(
+        id: 'shift-2',
+        startedAt: yesterday.add(const Duration(hours: 12)),
+        closedAt: yesterday.add(const Duration(hours: 18)),
+        cashierName: 'Dewi',
+        storeName: 'Toko Tes',
+        transactionCount: 2,
+        totalSales: 15000,
+        cashSales: 10000,
+        drawerExpenses: 5000,
+        openingCash: 40000,
+        expectedCash: 45000,
+        countedCash: 45000,
+        cogs: 5000,
+        grossProfit: 10000,
+        paymentBreakdown: const {'cash': 10000, 'eWallet': 5000},
+      ),
+    );
   }
 
   Widget wrap() => const MaterialApp(
@@ -159,7 +180,7 @@ void main() {
     await tester.tap(find.byKey(const Key('sales-reports-tab-cashier')));
     await tester.pump();
     expect(find.text('Rizal'), findsOneWidget);
-    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Selesai'), findsNWidgets(2));
     expect(find.text('Rp 50.000'), findsOneWidget);
     expect(find.text('Rp 65.000'), findsOneWidget);
 
@@ -174,7 +195,7 @@ void main() {
     expect(inDialog('Waktu Buka Kasir'), findsOneWidget);
     expect(inDialog('Total Penjualan'), findsOneWidget);
     expect(inDialog('Metode Penjualan'), findsOneWidget);
-    expect(inDialog('untuk customer'), findsOneWidget);
+    expect(inDialog('Ringkasan Kas'), findsOneWidget);
     expect(inDialog('Total Kas Awal'), findsOneWidget);
     expect(inDialog('Total Kas Akhir'), findsOneWidget);
     expect(inDialog('QTY: 2'), findsOneWidget);
@@ -189,6 +210,26 @@ void main() {
     );
     await tester.pump();
     expect(inDialog('Lain-lain'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('shift-detail-close-button')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Shift kedua: total tunai di Ringkasan Kas cocok dengan rincian
+    // pembayaran yang tersimpan, walau transaksi tidak ada di rentang waktu.
+    await tester.tap(find.byKey(const Key('shift-report-card-shift-2')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    Finder inSecondDialog(String text) =>
+        find.descendant(of: find.byType(Dialog), matching: find.text(text));
+
+    expect(inSecondDialog('Ringkasan Kas'), findsOneWidget);
+    expect(inSecondDialog('Total Transaksi Tunai'), findsOneWidget);
+    // Dua baris Tunai: transaksi tunai di header dan metode pembayaran.
+    expect(inSecondDialog('Tunai'), findsOneWidget);
+    expect(inSecondDialog('Rp 10.000'), findsAtLeastNWidgets(2));
+    expect(inSecondDialog('E-Wallet'), findsOneWidget);
+    expect(inSecondDialog('Rp 5.000'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.byKey(const Key('shift-detail-close-button')));
     await tester.pump(const Duration(milliseconds: 300));

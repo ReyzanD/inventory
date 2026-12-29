@@ -176,7 +176,7 @@ class StoreHandoffService {
   /// Stok yang sudah ada tidak ditimpa jumlahnya, supaya impor ulang tidak
   /// mengembalikan stok yang sudah terjual. Harga dan nama tetap diperbarui.
   Future<CatalogImportResult> importCatalog(StoreCatalogPayload payload) async {
-    final db = LocalDatabaseService();
+    final db = LocalDatabaseService.shared;
     var inventoryInserted = 0;
     var inventoryUpdated = 0;
     var productsInserted = 0;

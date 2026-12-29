@@ -170,7 +170,7 @@ void main() {
     );
     expect(dateLabel.text.style?.color, Colors.white);
     final pdfLabel = tester.renderObject<RenderParagraph>(
-      find.text('Export PDF'),
+      find.text('Ekspor PDF'),
     );
     expect(pdfLabel.text.style?.color, Colors.white);
 

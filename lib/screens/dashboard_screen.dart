@@ -11,9 +11,11 @@ import '../services/local_database_service.dart';
 import '../services/waste_service.dart';
 import '../services/profit_target_service.dart';
 import '../utils/profit_target.dart';
+import '../themes/app_theme.dart';
 import '../widgets/financial/profit_target_card.dart';
 import 'inventory_cost_tracking_screen.dart';
 import 'pdf_report_generator.dart';
+import 'settings_screen.dart';
 import 'product_sales_report_screen.dart';
 import 'top_inventory_items_report_screen.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -110,7 +112,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       final service =
           widget.financialService ??
           await () async {
-            databaseService = LocalDatabaseService();
+            databaseService = LocalDatabaseService.shared;
             return FinancialService(
               posTransactionService:
                   await databaseService!.posTransactionService,
@@ -182,7 +184,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         return Scaffold(
           appBar: PageHeader(
             title: localizations!.dashboard,
-            subtitle: 'Ringkasan stok, produk, dan nilai toko hari ini.',
+            subtitle: localizations.dashboardSubtitle,
             actions: [
               OutlinedButton.icon(
                 onPressed: () {
@@ -193,7 +195,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                   );
                 },
                 icon: Icon(AppIcons.pdf, size: 18),
-                label: const Text('Ekspor PDF'),
+                label: Text(localizations.exportPdf),
               ),
             ],
           ),
@@ -223,6 +225,15 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             periodLabel: profitTargetRangeLabel(
                               _targetProgress!.period,
                             ),
+                            onConfigureTarget: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const SettingsScreen(
+                                    focusProfitTarget: true,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
 
@@ -245,6 +256,9 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             );
 
                             if (isWide) {
+                              // Biarkan kartu distribusi setinggi isinya agar
+                              // tidak ada ruang kosong besar di dalam kartu
+                              // hanya untuk menandingi kartu keuangan.
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -283,13 +297,16 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             );
 
                             if (isWide) {
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: topInventoryCard),
-                                  const SizedBox(width: 20),
-                                  Expanded(child: topProductsCard),
-                                ],
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: topInventoryCard),
+                                    const SizedBox(width: 20),
+                                    Expanded(child: topProductsCard),
+                                  ],
+                                ),
                               );
                             }
 
@@ -307,6 +324,11 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
 
                         // 4. Produk terlaris 30 hari, dari sales mix transaksi POS.
                         _buildBestSellersCard(context, provider),
+
+                        const SizedBox(height: 20),
+
+                        // 5. Produk yang belum terjual dalam 30 hari terakhir.
+                        _buildSlowMovingCard(context, localizations, provider),
                       ],
                     ),
                   ),
@@ -328,10 +350,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF0D1B1A)
+                              ? InventoryTheme.darkBackground
                               : Colors.white,
                           (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF0D1B1A)
+                                  ? InventoryTheme.darkBackground
                                   : Colors.white)
                               .withValues(alpha: 0),
                         ],
@@ -398,10 +420,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   ) {
     return DashboardCard(
       key: const Key('dashboard-financial-cost-card'),
-      title: 'Ringkasan Keuangan & Biaya',
+      title:
+          AppLocalizations.of(context)?.dashFinanceCostTitle ??
+          'Ringkasan Keuangan & Biaya',
       accentColor: Colors.purple,
       trailing: _HeaderLinkButton(
-        label: 'Detail Biaya →',
+        label:
+            AppLocalizations.of(context)?.dashDetailCostLink ??
+            'Detail Biaya →',
         onPressed: () {
           Navigator.push(
             context,
@@ -438,7 +464,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       accentColor: Colors.orange,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-top-inventory-link'),
-        label: 'Lihat Semua →',
+        label: localizations.dashSeeAllLink,
         onPressed: () {
           Navigator.push(
             context,
@@ -452,23 +478,45 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     );
   }
 
+  Widget _buildSlowMovingCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-slow-moving-card'),
+      title: localizations.dashSlowMovingTitle,
+      accentColor: Colors.orange,
+      child: DashboardSlowMoving(
+        products: provider.products,
+        salesMix: _salesMix,
+      ),
+    );
+  }
+
   Widget _buildBestSellersCard(
     BuildContext context,
     InventoryProvider provider,
   ) {
     return DashboardCard(
       key: const Key('dashboard-best-sellers-card'),
-      title: 'Produk Terlaris (30 Hari)',
+      title:
+          AppLocalizations.of(context)?.dashBestSellersTitle ??
+          'Produk Terlaris (30 Hari)',
       accentColor: Colors.indigo,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-best-sellers-link'),
-        label: 'Lihat Produk →',
+        label:
+            AppLocalizations.of(context)?.dashViewProductsLink ??
+            'Lihat Produk →',
         onPressed: () {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => ProductSalesReportScreen(
-                title: 'Produk Terlaris (30 Hari)',
+                title:
+                    AppLocalizations.of(context)?.dashBestSellersTitle ??
+                    'Produk Terlaris (30 Hari)',
                 initialSalesMix: _salesMix,
               ),
             ),
@@ -493,7 +541,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       accentColor: Colors.teal,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-top-products-link'),
-        label: 'Lihat Semua →',
+        label: localizations.dashSeeAllLink,
         onPressed: () {
           Navigator.push(
             context,

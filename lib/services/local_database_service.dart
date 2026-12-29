@@ -34,6 +34,10 @@ class LocalDatabaseService {
   static const String tableWasteEvents = "waste_events";
   static const String tableIngredientPrices = "ingredient_price_history";
 
+  /// Satu instance bersama untuk seluruh aplikasi, supaya semua layar dan
+  /// layanan memakai koneksi database yang sama.
+  static final LocalDatabaseService shared = LocalDatabaseService();
+
   Database? _database;
   late InventoryDatabaseService _inventoryService;
   late ProductDatabaseService _productService;
@@ -47,7 +51,11 @@ class LocalDatabaseService {
   late CategoryService _categoryService;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
+    final existing = _database;
+    if (existing != null && existing.isOpen) return existing;
+    // Handle yang tertutup (mis. setelah restore atau penutupan dari service
+    // lain) tidak boleh dipakai lagi; buka ulang dan bangun ulang service.
+    _database = null;
     _database = await _initDatabase();
     _inventoryService = InventoryDatabaseService(_database!);
     _productService = ProductDatabaseService(_database!);
@@ -60,6 +68,14 @@ class LocalDatabaseService {
     _expenseService = ExpenseDatabaseService(_database!);
     _categoryService = CategoryService(_database!);
     return _database!;
+  }
+
+  /// Buka ulang database bila handle sebelumnya sudah tertutup.
+  Future<Database> reopen() async {
+    final existing = _database;
+    if (existing != null && existing.isOpen) return existing;
+    _database = null;
+    return database;
   }
 
   Future<TransactionDatabaseService> get transactionService async {

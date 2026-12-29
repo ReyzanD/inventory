@@ -59,7 +59,7 @@ class FinancialDashboardScreen extends StatefulWidget {
 }
 
 class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
   final MenuController _periodMenuController = MenuController();
 
   FinancialService? _financialService;
@@ -463,7 +463,13 @@ class _FinancialDashboardScreenState extends State<FinancialDashboardScreen> {
           '${stamp.day.toString().padLeft(2, '0')}.csv';
       final exporter = PosExportService();
       final file = await exporter.saveExportFile(csv, filename);
-      await exporter.shareExportFile(file, text: 'Laporan keuangan (CSV)');
+      if (!mounted) return;
+      await exporter.shareExportFile(
+        file,
+        text:
+            AppLocalizations.of(context)?.financialCsvShareText ??
+            'Laporan keuangan (CSV)',
+      );
     } catch (error) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(

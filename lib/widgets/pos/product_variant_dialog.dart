@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product_variant.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
@@ -30,7 +31,10 @@ class ProductVariantDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final muted = theme.colorScheme.onSurfaceVariant;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -45,37 +49,30 @@ class ProductVariantDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: context.appColors.accentSurface,
+                    color: colors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    AppIcons.info,
-                    color: context.appColors.accent,
-                    size: 28,
-                  ),
+                  child: Icon(AppIcons.info, color: colors.accent, size: 28),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    'Select Variant',
-                    style: TextStyle(
+                    l10n?.selectVariantTitle ?? 'Pilih Varian',
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Expanded(
+            const SizedBox(height: 20),
+            Flexible(
               child: variants.isEmpty
                   ? Center(
                       child: Text(
-                        'No variants available',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.grey[600],
-                        ),
+                        l10n?.noVariantsAvailable ?? 'Belum ada varian',
+                        style: TextStyle(fontSize: 14, color: muted),
                       ),
                     )
                   : ListView.builder(
@@ -84,7 +81,6 @@ class ProductVariantDialog extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final variant = variants[index];
                         final isSelected = variant.id == selectedVariantId;
-                        final selectedColor = context.appColors.accent;
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -97,18 +93,12 @@ class ProductVariantDialog extends StatelessWidget {
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? selectedColor.withValues(alpha: 0.2)
-                                      : (isDark
-                                            ? const Color(0xFF2A3F3C)
-                                            : Colors.white),
+                                      ? colors.accentSurface
+                                      : colors.surface,
                                   border: Border.all(
                                     color: isSelected
-                                        ? selectedColor
-                                        : (isDark
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.15,
-                                                )
-                                              : Colors.grey[300]!),
+                                        ? colors.accent
+                                        : colors.border,
                                     width: isSelected ? 2 : 1,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
@@ -119,7 +109,7 @@ class ProductVariantDialog extends StatelessWidget {
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? selectedColor.withValues(
+                                            ? colors.accent.withValues(
                                                 alpha: 0.2,
                                               )
                                             : Colors.transparent,
@@ -130,8 +120,8 @@ class ProductVariantDialog extends StatelessWidget {
                                             ? Icons.check_circle
                                             : Icons.circle_outlined,
                                         color: isSelected
-                                            ? selectedColor
-                                            : Colors.grey,
+                                            ? colors.accent
+                                            : muted,
                                         size: 24,
                                       ),
                                     ),
@@ -143,12 +133,9 @@ class ProductVariantDialog extends StatelessWidget {
                                         children: [
                                           Text(
                                             variant.name,
-                                            style: TextStyle(
+                                            style: const TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
-                                              color: isDark
-                                                  ? Colors.white
-                                                  : Colors.black87,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -161,9 +148,12 @@ class ProductVariantDialog extends StatelessWidget {
                                             style: TextStyle(
                                               fontSize: 14,
                                               color: variant.priceModifier >= 0
-                                                  ? context.appColors.success
-                                                  : context.appColors.danger,
+                                                  ? colors.success
+                                                  : colors.danger,
                                               fontWeight: FontWeight.w500,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                           ),
                                         ],
@@ -178,10 +168,18 @@ class ProductVariantDialog extends StatelessWidget {
                       },
                     ),
             ),
-            const SizedBox(height: 16),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n?.cancel ?? 'Batal'),
+                ),
+              ],
             ),
           ],
         ),

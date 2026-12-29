@@ -22,11 +22,20 @@ void _expectAA(String name, Color foreground, Color background) {
   );
 }
 
+void _expectNonText(String name, Color foreground, Color background) {
+  final ratio = _contrast(foreground, background);
+  expect(
+    ratio,
+    greaterThanOrEqualTo(3.0),
+    reason: '$name contrast is ${ratio.toStringAsFixed(2)}:1',
+  );
+}
+
 void main() {
   group('semantic color tokens meet WCAG AA', () {
     test('light theme', () {
       const c = AppColors.light;
-      const page = Color(0xFFF3F8F5);
+      const page = Color(0xFFF3F7F5);
       _expectAA('onSurface on surface', c.onSurface, c.surface);
       _expectAA('muted on surface', c.muted, c.surface);
       _expectAA('muted on page', c.muted, page);
@@ -60,6 +69,28 @@ void main() {
       _expectAA('warning on surface', c.warning, c.surface);
       _expectAA('danger on surface', c.danger, c.surface);
       _expectAA('info on surface', c.info, c.surface);
+    });
+  });
+
+  group('input borders meet WCAG 1.4.11 non-text contrast', () {
+    test('light theme', () {
+      const c = AppColors.light;
+      _expectNonText('inputBorder on surface', c.inputBorder, c.surface);
+      _expectNonText(
+        'inputBorder on page',
+        c.inputBorder,
+        const Color(0xFFF3F7F5),
+      );
+    });
+
+    test('dark theme', () {
+      const c = AppColors.dark;
+      _expectNonText('inputBorder on surface', c.inputBorder, c.surface);
+      _expectNonText(
+        'inputBorder on input fill',
+        c.inputBorder,
+        const Color(0xFF2F4542),
+      );
     });
   });
 

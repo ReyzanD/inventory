@@ -43,6 +43,8 @@ class SettingsService {
   static const String _keyDataSyncWarningHours = 'dataSyncWarningHours';
   static const String _keyReceiptHeader = 'receiptHeader';
   static const String _keyReceiptFooter = 'receiptFooter';
+  static const String _keyStoreAddress = 'storeAddress';
+  static const String _keyStorePhone = 'storePhone';
   static const String _keyReceiptLogoPath = 'receiptLogoPath';
   static const String _keyShowQrisOnReceipt = 'showQrisOnReceipt';
   static const String _keyPrinterAddress = 'printerAddress';
@@ -96,6 +98,8 @@ class SettingsService {
         dataSyncWarningHours: prefs.getInt(_keyDataSyncWarningHours) ?? 24,
         receiptHeader: prefs.getString(_keyReceiptHeader) ?? '',
         receiptFooter: prefs.getString(_keyReceiptFooter) ?? '',
+        storeAddress: prefs.getString(_keyStoreAddress) ?? '',
+        storePhone: prefs.getString(_keyStorePhone) ?? '',
         receiptLogoPath: prefs.getString(_keyReceiptLogoPath) ?? '',
         showQrisOnReceipt: prefs.getBool(_keyShowQrisOnReceipt) ?? false,
         printerAddress: prefs.getString(_keyPrinterAddress) ?? '',
@@ -229,6 +233,14 @@ class SettingsService {
       );
       await prefs.setString(_keyReceiptHeader, map['receiptHeader'] as String);
       await prefs.setString(_keyReceiptFooter, map['receiptFooter'] as String);
+      await prefs.setString(
+        _keyStoreAddress,
+        (map['storeAddress'] as String?) ?? '',
+      );
+      await prefs.setString(
+        _keyStorePhone,
+        (map['storePhone'] as String?) ?? '',
+      );
       await prefs.setString(
         _keyReceiptLogoPath,
         map['receiptLogoPath'] as String,

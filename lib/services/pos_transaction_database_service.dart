@@ -108,6 +108,18 @@ class PosTransactionDatabaseService {
     return _hydrate(rows);
   }
 
+  /// Transaksi terakhir yang tercatat, untuk tombol ulangi transaksi.
+  Future<PosTransaction?> getLastPosTransaction() async {
+    final rows = await _database.query(
+      LocalDatabaseService.tablePosTransactions,
+      orderBy: 'transactionDate DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final hydrated = await _hydrate(rows);
+    return hydrated.isEmpty ? null : hydrated.first;
+  }
+
   /// Get POS transactions by date range
   Future<List<PosTransaction>> getPosTransactionsByDateRange(
     DateTime start,

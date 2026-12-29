@@ -65,7 +65,7 @@ class _ProductSalesReportScreenState extends State<ProductSalesReportScreen> {
   }
 
   Future<Map<String, int>> _loadFromDatabase(int days) async {
-    final posService = await LocalDatabaseService().posTransactionService;
+    final posService = await LocalDatabaseService.shared.posTransactionService;
     return posService.getProductSalesMixLastDays(days: days);
   }
 

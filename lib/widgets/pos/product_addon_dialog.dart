@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product_addon.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/app_icons.dart';
@@ -53,7 +54,10 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final muted = theme.colorScheme.onSurfaceVariant;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -68,37 +72,30 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: context.appColors.accentSurface,
+                    color: colors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    AppIcons.info,
-                    color: context.appColors.accent,
-                    size: 28,
-                  ),
+                  child: Icon(AppIcons.info, color: colors.accent, size: 28),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    'Select Add-ons',
-                    style: TextStyle(
+                    l10n?.selectAddOnsTitle ?? 'Pilih Tambahan',
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Expanded(
+            const SizedBox(height: 20),
+            Flexible(
               child: widget.addOns.isEmpty
                   ? Center(
                       child: Text(
-                        'No add-ons available',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.grey[600],
-                        ),
+                        l10n?.noAddOnsAvailable ?? 'Belum ada tambahan',
+                        style: TextStyle(fontSize: 14, color: muted),
                       ),
                     )
                   : ListView.builder(
@@ -107,7 +104,6 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                       itemBuilder: (context, index) {
                         final addOn = widget.addOns[index];
                         final isSelected = _selectedIds.contains(addOn.id);
-                        final selectedColor = context.appColors.accent;
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -120,18 +116,12 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? selectedColor.withValues(alpha: 0.2)
-                                      : (isDark
-                                            ? const Color(0xFF2A3F3C)
-                                            : Colors.white),
+                                      ? colors.accentSurface
+                                      : colors.surface,
                                   border: Border.all(
                                     color: isSelected
-                                        ? selectedColor
-                                        : (isDark
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.15,
-                                                )
-                                              : Colors.grey[300]!),
+                                        ? colors.accent
+                                        : colors.border,
                                     width: isSelected ? 2 : 1,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
@@ -142,7 +132,7 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? selectedColor.withValues(
+                                            ? colors.accent.withValues(
                                                 alpha: 0.2,
                                               )
                                             : Colors.transparent,
@@ -153,8 +143,8 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                             ? Icons.check_box
                                             : Icons.check_box_outline_blank,
                                         color: isSelected
-                                            ? selectedColor
-                                            : Colors.grey,
+                                            ? colors.accent
+                                            : muted,
                                         size: 24,
                                       ),
                                     ),
@@ -166,12 +156,9 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                         children: [
                                           Text(
                                             addOn.name,
-                                            style: TextStyle(
+                                            style: const TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
-                                              color: isDark
-                                                  ? Colors.white
-                                                  : Colors.black87,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -179,8 +166,11 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                                             '+${CurrencyUtils.formatRupiah(addOn.price)}',
                                             style: TextStyle(
                                               fontSize: 14,
-                                              color: context.appColors.success,
+                                              color: colors.success,
                                               fontWeight: FontWeight.w500,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                           ),
                                         ],
@@ -195,18 +185,25 @@ class _ProductAddOnDialogState extends State<ProductAddOnDialog> {
                       },
                     ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                  ),
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                  child: Text(l10n?.cancel ?? 'Batal'),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
+                FilledButton(
+                  key: const Key('product-addon-confirm'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                  ),
                   onPressed: () => Navigator.pop(context, _selectedIds),
-                  child: const Text('Confirm'),
+                  child: Text(l10n?.applySelectionAction ?? 'Pilih'),
                 ),
               ],
             ),

@@ -42,7 +42,7 @@ class AddProductScreen extends StatefulWidget {
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
-  static const double _contentMaxWidth = 820;
+  static const double _contentMaxWidth = 640;
 
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
@@ -127,7 +127,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (widget.loadCategories != null) {
         categories = await widget.loadCategories!();
       } else {
-        final dbService = LocalDatabaseService();
+        final dbService = LocalDatabaseService.shared;
         final categoryService = await dbService.categoryService;
         categories = await categoryService.getCategories('product');
       }
@@ -162,7 +162,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   Future<void> _addNewCategory(String categoryName) async {
     try {
-      final dbService = LocalDatabaseService();
+      final dbService = LocalDatabaseService.shared;
       final categoryService = await dbService.categoryService;
       await categoryService.insertCategory(categoryName, 'product');
       await _loadCategories();
@@ -211,14 +211,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ? localizations?.editProduct ?? 'Edit Produk'
               : localizations?.createProduct ?? 'Buat Produk',
         ),
-        backgroundColor: InventoryTheme.primaryGreen,
+        backgroundColor: InventoryTheme.drawerHeader,
         foregroundColor: Colors.white,
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              // Extra bottom room keeps the fixed footer from covering the
+              // "Komponen yang Dipilih" list, variants, and add-on rows.
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 160),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
@@ -262,9 +264,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          'Nama ini sudah dipakai produk lain. '
-                                          'Produk baru tetap disimpan sebagai '
-                                          'entri terpisah.',
+                                          localizations?.duplicateProductNameHint ??
+                                              'Nama ini sudah dipakai produk lain. '
+                                                  'Produk baru tetap disimpan sebagai '
+                                                  'entri terpisah.',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: context.appColors.warning,
@@ -274,21 +277,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                     ],
                                   ),
                                 ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               TextFormField(
                                 key: const Key('product-description-field'),
                                 controller: _descriptionController,
                                 decoration: InputDecoration(
                                   labelText:
                                       localizations?.description ?? 'Deskripsi',
-                                  hintText: 'Opsional',
+                                  hintText:
+                                      localizations?.hintOptional ?? 'Opsional',
                                   border: const OutlineInputBorder(),
                                 ),
                                 minLines: 1,
                                 maxLines: 3,
                                 validator: ValidationUtils.validateDescription,
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -334,27 +338,31 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               TextFormField(
                                 key: const Key('product-barcode-field'),
                                 controller: _barcodeController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Barcode (Opsional)',
-                                  hintText: 'Masukkan atau pindai barcode',
-                                  border: OutlineInputBorder(),
-                                  prefixIcon: Icon(Icons.qr_code),
+                                decoration: InputDecoration(
+                                  labelText:
+                                      localizations?.barcodeOptional ??
+                                      'Barcode (Opsional)',
+                                  hintText:
+                                      localizations?.barcodeEntryHint ??
+                                      'Masukkan atau pindai barcode',
+                                  border: const OutlineInputBorder(),
+                                  prefixIcon: const Icon(Icons.qr_code),
                                 ),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               ProductPhotoField(
                                 productId: _productId,
                                 photoPath: _photoPath,
                                 onChanged: (path) =>
                                     setState(() => _photoPath = path),
                               ),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 14),
                               _buildHppCard(provider, isDark),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 14),
                               Text(
                                 localizations?.productComponents ??
                                     'Komponen Produk',
@@ -373,10 +381,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                 },
                               ),
                               if (_components.isNotEmpty) ...[
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 14),
                                 Text(
                                   localizations?.selectedComponents ??
-                                      'Komponen Terpilih',
+                                      'Komponen yang Dipilih',
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -398,7 +406,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   },
                                 ),
                               ],
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 14),
                               ProductVariantsWidget(
                                 variants: _variants,
                                 onVariantsChanged: (newVariants) {
@@ -408,7 +416,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                 },
                                 productId: _productId,
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               ProductAddOnsWidget(
                                 addOns: _addOns,
                                 onAddOnsChanged: (newAddOns) {
@@ -444,14 +452,19 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
     final sellingPrice = _sellingPriceValue;
     final profit = sellingPrice - hpp;
-    final marginPercent = calculateProfitMarginPercent(
+    // Markup dihitung dari HPP; margin kotor dihitung dari harga jual, sama
+    // seperti kolom "Margin" di tabel Produk.
+    final markupPercent = calculateProfitMarginPercent(
       sellingPrice: sellingPrice,
       cost: hpp,
     );
+    final grossMarginPercent = sellingPrice > 0
+        ? (profit / sellingPrice) * 100
+        : 0.0;
     final isLoss = profit < 0;
     final profitColor = isLoss
-        ? const Color(0xFFB91C1C)
-        : (isDark ? const Color(0xFFA7F3D0) : InventoryTheme.primaryGreen);
+        ? context.appColors.danger
+        : context.appColors.success;
 
     final l10n = AppLocalizations.of(context);
     final warning = _components.isEmpty
@@ -461,60 +474,83 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ? l10n?.recipeZeroHppWarning ??
               'HPP masih Rp 0. Periksa jumlah dan satuan bahan pada resep.'
         : null;
-    final warningColor = isDark
-        ? const Color(0xFFFCD34D)
-        : const Color(0xFFB45309);
+    final warningColor = context.appColors.warning;
+
+    final dividerColor = context.appColors.border;
+    Widget divider() => Container(
+      width: 1,
+      height: 52,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      color: dividerColor,
+    );
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _buildHppMetric(
-                    label: 'Total HPP (Modal Resep)',
-                    value: CurrencyUtils.formatRupiah(hpp),
-                    valueKey: const Key('product-hpp-total'),
-                    isDark: isDark,
+            // Tiga kolom sama lebar, label dan nilai sejajar pada garis atas.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildHppMetric(
+                      label: l10n?.hppTotalRecipeLabel ?? 'Total HPP (Modal Resep)',
+                      value: CurrencyUtils.formatRupiah(hpp),
+                      valueKey: const Key('product-hpp-total'),
+                      isDark: isDark,
+                    ),
                   ),
-                ),
-                Container(
-                  width: 1,
-                  height: 44,
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
-                ),
-                Expanded(
-                  child: _buildHppMetric(
-                    label: 'Harga Jual',
-                    value: CurrencyUtils.formatRupiah(sellingPrice),
-                    valueKey: const Key('product-hpp-selling'),
-                    isDark: isDark,
+                  divider(),
+                  Expanded(
+                    child: _buildHppMetric(
+                      label: l10n?.sellingPrice ?? 'Harga Jual',
+                      value: CurrencyUtils.formatRupiah(sellingPrice),
+                      valueKey: const Key('product-hpp-selling'),
+                      isDark: isDark,
+                    ),
                   ),
-                ),
-                Container(
-                  width: 1,
-                  height: 44,
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
-                  color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
-                ),
-                Expanded(
-                  child: _buildHppMetric(
-                    label: 'Estimasi Keuntungan',
-                    value:
-                        '${CurrencyUtils.formatRupiah(profit)} '
-                        '(${marginPercent.toStringAsFixed(1)}%)',
-                    valueKey: const Key('product-hpp-profit'),
-                    isDark: isDark,
-                    valueColor: profitColor,
+                  divider(),
+                  Expanded(
+                    child: _buildHppMetric(
+                      label: l10n?.estimatedProfitLabel ?? 'Estimasi Keuntungan',
+                      // Tanpa resep belum ada HPP, jadi laba belum bisa dihitung.
+                      value: _components.isEmpty
+                          ? '—'
+                          : CurrencyUtils.formatRupiah(profit),
+                      valueKey: const Key('product-hpp-profit'),
+                      isDark: isDark,
+                      valueColor: profitColor,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            if (_components.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  l10n?.marginCaption(
+                        sellingPrice > 0
+                            ? '${grossMarginPercent.toStringAsFixed(1)}%'
+                            : '—',
+                        hpp > 0 ? '${markupPercent.toStringAsFixed(1)}%' : '—',
+                      ) ??
+                      'Margin kotor '
+                          '${sellingPrice > 0 ? '${grossMarginPercent.toStringAsFixed(1)}%' : '—'}'
+                          ' dari harga jual · Markup '
+                          '${hpp > 0 ? '${markupPercent.toStringAsFixed(1)}%' : '—'}'
+                          ' dari HPP',
+                  key: const Key('product-margin-caption'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: context.appColors.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
             if (warning != null) ...[
               const SizedBox(height: 12),
               Row(
@@ -526,7 +562,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   Expanded(
                     child: Text(
                       warning,
-                      style: TextStyle(fontSize: 12, color: warningColor),
+                      style: TextStyle(fontSize: 12.5, color: warningColor),
                     ),
                   ),
                 ],
@@ -547,12 +583,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12,
-            color: isDark ? Colors.white60 : Colors.black54,
+            fontSize: 12.5,
+            color: context.appColors.muted,
           ),
         ),
         const SizedBox(height: 6),
@@ -564,7 +603,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: valueColor ?? (isDark ? Colors.white : Colors.black87),
+            color: valueColor ?? context.appColors.onSurface,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -572,15 +612,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   Widget _buildFooter(AppLocalizations? localizations, bool isDark) {
-    final surface = isDark ? const Color(0xFF0D1B1A) : Colors.white;
+    final surface = context.appColors.surface;
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
-          ),
-        ),
+        border: Border(top: BorderSide(color: context.appColors.border)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       child: Center(
@@ -611,8 +647,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ),
                   child: Text(
                     widget.product != null
-                        ? 'Perbarui Produk'
-                        : 'Simpan Produk',
+                        ? (localizations?.updateProduct ?? 'Perbarui Produk')
+                        : (localizations?.saveProduct ?? 'Simpan Produk'),
                   ),
                 ),
               ],

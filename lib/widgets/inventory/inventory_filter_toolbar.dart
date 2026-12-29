@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../themes/app_colors.dart';
 import '../../themes/app_theme.dart';
 import 'inventory_status_badge.dart';
 
@@ -147,10 +148,8 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.grey.shade300;
-    final surfaceColor = isDark ? InventoryTheme.darkSurface : Colors.white;
+    final borderColor = context.appColors.border;
+    final surfaceColor = context.appColors.surface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -166,11 +165,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                   Expanded(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 260),
-                      child: _buildSearchField(
-                        isDark,
-                        surfaceColor,
-                        borderColor,
-                      ),
+                      child: _buildSearchField(isDark, surfaceColor),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -191,7 +186,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
             children: [
               SizedBox(
                 height: 44,
-                child: _buildSearchField(isDark, surfaceColor, borderColor),
+                child: _buildSearchField(isDark, surfaceColor),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -236,7 +231,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     );
   }
 
-  Widget _buildSearchField(bool isDark, Color surfaceColor, Color borderColor) {
+  Widget _buildSearchField(bool isDark, Color surfaceColor) {
     final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 44,
@@ -244,27 +239,21 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
         key: const Key('inventory-search-input'),
         controller: _searchController,
         onChanged: widget.onSearchChanged,
-        style: TextStyle(
-          fontSize: 13.5,
-          color: isDark ? Colors.white : Colors.black87,
-        ),
+        style: TextStyle(fontSize: 13.5, color: context.appColors.onSurface),
         decoration: InputDecoration(
           hintText: l10n?.searchMaterialsHint ?? 'Cari bahan baku...',
-          hintStyle: TextStyle(
-            fontSize: 13.5,
-            color: isDark ? Colors.white54 : Colors.grey[600],
-          ),
+          hintStyle: TextStyle(fontSize: 13.5, color: context.appColors.muted),
           prefixIcon: Icon(
             Icons.search,
             size: 18,
-            color: isDark ? Colors.white60 : Colors.grey[600],
+            color: context.appColors.muted,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: Icon(
                     Icons.clear,
                     size: 16,
-                    color: isDark ? Colors.white60 : Colors.grey[600],
+                    color: context.appColors.muted,
                   ),
                   tooltip: l10n?.clearSearch ?? 'Hapus pencarian',
                   onPressed: () {
@@ -283,11 +272,11 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -313,7 +302,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     final activeBorder = isDark
         ? InventoryTheme.brandEmerald
         : InventoryTheme.primaryGreen;
-    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
+    final activeBg = context.appColors.accentSurface;
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -338,7 +327,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     final label = isActive
         ? inventoryCategoryLabel(widget.selectedCategory, l10n)
         : (l10n?.categoryLabel ?? 'Kategori');
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = context.appColors.onSurface;
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -348,7 +337,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       child: PopupMenuButton<String>(
         key: const Key('inventory-category-filter'),
         tooltip: l10n?.categoryFilterTooltip ?? 'Filter Kategori',
-        color: isDark ? InventoryTheme.darkSurface : Colors.white,
+        color: context.appColors.surface,
         onSelected: widget.onCategoryChanged,
         itemBuilder: (context) => [
           PopupMenuItem<String>(
@@ -394,7 +383,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
             ],
           ),
@@ -409,7 +398,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color borderColor,
   ) {
     final l10n = AppLocalizations.of(context);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = context.appColors.onSurface;
     final label = _hasStockFilter
         ? (l10n?.stockFilterRange(
                 _effectiveMaxStock.toInt().toString(),
@@ -421,9 +410,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     return MenuAnchor(
       controller: _stockMenuController,
       style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(
-          isDark ? InventoryTheme.darkSurface : Colors.white,
-        ),
+        backgroundColor: WidgetStatePropertyAll(context.appColors.surface),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
@@ -576,7 +563,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
                 Icon(
                   Icons.arrow_drop_down,
                   size: 18,
-                  color: isDark ? Colors.white70 : Colors.grey[700],
+                  color: context.appColors.muted,
                 ),
               ],
             ),
@@ -602,16 +589,10 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onChanged: onChanged,
-        style: TextStyle(
-          fontSize: 12.5,
-          color: isDark ? Colors.white : Colors.black87,
-        ),
+        style: TextStyle(fontSize: 12.5, color: context.appColors.onSurface),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(
-            fontSize: 12,
-            color: isDark ? Colors.white60 : Colors.grey[600],
-          ),
+          labelStyle: TextStyle(fontSize: 12, color: context.appColors.muted),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 8,
@@ -619,11 +600,11 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
         ),
       ),
@@ -636,7 +617,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     Color borderColor,
   ) {
     final l10n = AppLocalizations.of(context);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = context.appColors.onSurface;
     final currentLabel = _sortLabelForKey(widget.selectedSort, l10n);
 
     return _buildFilterChipShell(
@@ -647,7 +628,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
       child: PopupMenuButton<String>(
         key: const Key('inventory-sort-filter'),
         tooltip: l10n?.sortTooltip ?? 'Urutkan',
-        color: isDark ? InventoryTheme.darkSurface : Colors.white,
+        color: context.appColors.surface,
         onSelected: widget.onSortChanged,
         itemBuilder: (context) => [
           for (final option in kInventorySortOptions)
@@ -681,7 +662,7 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
             ],
           ),
@@ -739,11 +720,9 @@ class _InventoryFilterToolbarState extends State<InventoryFilterToolbar> {
     required BorderRadius borderRadius,
     required VoidCallback onTap,
   }) {
-    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
-    final activeColor = isDark
-        ? const Color(0xFF6EE7B7)
-        : InventoryTheme.primaryGreenDark;
-    final inactiveColor = isDark ? Colors.white60 : Colors.grey[600]!;
+    final activeBg = context.appColors.accentSurface;
+    final activeColor = context.appColors.accent;
+    final inactiveColor = context.appColors.muted;
 
     return Tooltip(
       message: tooltip,

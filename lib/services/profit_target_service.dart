@@ -41,7 +41,7 @@ class ProfitTargetService {
        _financialService = financialService ?? _defaultFinancialService;
 
   static Future<FinancialService> _defaultFinancialService() async {
-    final databaseService = LocalDatabaseService();
+    final databaseService = LocalDatabaseService.shared;
     return FinancialService(
       posTransactionService: await databaseService.posTransactionService,
       expenseService: await databaseService.expenseService,

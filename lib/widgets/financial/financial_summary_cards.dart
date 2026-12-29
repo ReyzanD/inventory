@@ -5,6 +5,8 @@ import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 import 'financial_tooltips.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 /// Six KPI tiles in a 3×2 responsive grid: revenue, HPP (COGS), gross profit
 /// on the top row; expenses, net profit, and margin on the bottom row.
 ///
@@ -185,7 +187,7 @@ class FinancialSummaryCards extends StatelessWidget {
         crossAxisCount: columns,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        mainAxisExtent: 120,
+        mainAxisExtent: 132,
       ),
       itemBuilder: (context, index) => cards[index],
     );
@@ -260,7 +262,7 @@ class _KpiCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -274,7 +276,7 @@ class _KpiCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: labelColor,
                       ),
@@ -293,10 +295,11 @@ class _KpiCard extends StatelessWidget {
                   value,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: valueColor,
                     letterSpacing: -0.3,
+                    fontFeatures: _tabularFigures,
                   ),
                 ),
               ),
@@ -306,7 +309,7 @@ class _KpiCard extends StatelessWidget {
                   subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: labelColor),
+                  style: TextStyle(fontSize: 13, color: labelColor),
                 ),
               ],
               if (delta != null) ...[
@@ -340,7 +343,14 @@ class _DeltaChip extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     if (delta.isFlat || delta.isNew) {
-      return Text(delta.label, style: TextStyle(fontSize: 12, color: muted));
+      return Text(
+        delta.label,
+        style: TextStyle(
+          fontSize: 13,
+          color: muted,
+          fontFeatures: _tabularFigures,
+        ),
+      );
     }
 
     final isGood = delta.isUp == isGoodWhenUp;
@@ -353,7 +363,7 @@ class _DeltaChip extends StatelessWidget {
       children: [
         Icon(
           delta.isUp ? Icons.arrow_upward : Icons.arrow_downward,
-          size: 11,
+          size: 12,
           color: color,
         ),
         const SizedBox(width: 2),
@@ -363,9 +373,10 @@ class _DeltaChip extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: color,
+              fontFeatures: _tabularFigures,
             ),
           ),
         ),

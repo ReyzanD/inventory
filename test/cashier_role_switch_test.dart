@@ -107,7 +107,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     // Menu Pemilik tampil lebih dulu.
-    expect(find.text('OPERASIONAL'), findsOneWidget);
+    expect(find.text('OPERATIONS'), findsOneWidget);
 
     // Sidebar memakai ListView, jadi menu Sistem (Pengaturan) bisa berada di
     // bawah layar. Gulir dulu sampai terlihat.
@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kasir').last);
+    await tester.tap(find.text('Cashier').last);
     await tester.pumpAndSettle();
 
     // Ganti peran minta konfirmasi lebih dulu.
@@ -136,8 +136,8 @@ void main() {
     // Peran tersimpan dan shell langsung memakai menu Kasir.
     expect(service.settings.storeRole, 'cashier');
     expect(container.read(settingsProvider).isCashier, isTrue);
-    expect(find.text('OPERASIONAL'), findsNothing);
-    expect(find.text('KASIR'), findsOneWidget);
+    expect(find.text('OPERATIONS'), findsNothing);
+    expect(find.text('CASHIER'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));

@@ -24,7 +24,7 @@ class ExpenseManagementScreen extends StatefulWidget {
 }
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
   List<Expense> _expenses = [];
   List<Expense> _filteredExpenses = [];
 
@@ -343,7 +343,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                       color: context.appColors.accentSurface,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Column(
+                                          child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -359,6 +359,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: context.appColors.accent,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (_startDate != null ||
@@ -371,7 +372,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                 if (_startDate != null || _endDate != null)
                                   Chip(
                                     label: Text(
-                                      '${_startDate != null ? DateFormat('dd/MM/yyyy').format(_startDate!) : 'Awal'} - ${_endDate != null ? DateFormat('dd/MM/yyyy').format(_endDate!) : 'Akhir'}',
+                                      '${_startDate != null ? DateFormat('dd MMM yyyy', 'id_ID').format(_startDate!) : (l10n?.dateRangeStartShort ?? 'Awal')} - ${_endDate != null ? DateFormat('dd MMM yyyy', 'id_ID').format(_endDate!) : (l10n?.dateRangeEndShort ?? 'Akhir')}',
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                     onDeleted: () {
@@ -483,10 +484,16 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                     Row(
                                       children: [
                                         Text(
-                                          expense.formattedDate,
+                                          DateFormat(
+                                            'dd MMMM yyyy',
+                                            'id_ID',
+                                          ).format(expense.expenseDate),
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: secondaryText,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
                                           ),
                                         ),
                                         if (expense.inventoryItemId !=
@@ -578,7 +585,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                                 icon: Icons.attach_file,
                                                 label:
                                                     l10n?.receiptLabel ??
-                                                    'Struk',
+                                                    l10n?.receiptLabel ?? 'Struk',
                                                 color: context.appColors.accent,
                                                 onTap: () =>
                                                     _showReceipt(expense),
@@ -604,6 +611,9 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                             fontSize: 14,
                                             fontWeight: FontWeight.bold,
                                             color: context.appColors.danger,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -621,7 +631,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
                                             ),
                                             onPressed: () =>
                                                 _editExpense(expense),
-                                            tooltip: 'Edit',
+                                            tooltip: l10n?.edit ?? 'Edit',
                                           ),
                                           IconButton(
                                             icon: Icon(
@@ -788,7 +798,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             icon: Icon(AppIcons.expiryDate),
             label: Text(
               _startDate != null && _endDate != null
-                  ? '${DateFormat('dd/MM/yyyy').format(_startDate!)} - ${DateFormat('dd/MM/yyyy').format(_endDate!)}'
+                  ? '${DateFormat('dd MMM yyyy', 'id_ID').format(_startDate!)} - ${DateFormat('dd MMM yyyy', 'id_ID').format(_endDate!)}'
                   : l10n?.pickDateRange ?? 'Pilih Rentang Tanggal',
             ),
           ),

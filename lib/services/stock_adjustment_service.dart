@@ -24,7 +24,7 @@ class StockAdjustmentService {
   final LocalDatabaseService _database;
 
   StockAdjustmentService({LocalDatabaseService? database})
-    : _database = database ?? LocalDatabaseService();
+    : _database = database ?? LocalDatabaseService.shared;
 
   /// Catat satu perubahan stok. [id] bisa diisi untuk pengujian.
   Future<StockAdjustment> record({

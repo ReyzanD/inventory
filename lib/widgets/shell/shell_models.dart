@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../themes/app_theme.dart';
 
 /// Destination shown inside the desktop sidebar.
@@ -35,6 +36,15 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
   final String? subtitle;
   final List<Widget> actions;
 
+  /// Tampilkan tombol kembali walau layar dibuka tanpa riwayat navigasi
+  /// (mis. dijepret sebagai layar utama). Dipakai layar detail agar tombol
+  /// kembali selalu tersedia di posisi yang sama.
+  final bool forceBackButton;
+
+  /// Jumlah baris untuk subtitle. Default satu baris; layar dengan toolbar
+  /// padat dapat memakai dua baris agar subtitle tidak terpotong.
+  final int subtitleMaxLines;
+
   static const double _paddingTop = 16;
   static const double _paddingBottom = 12;
   static const double _titleHeight = 30;
@@ -45,6 +55,8 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.forceBackButton = false,
+    this.subtitleMaxLines = 1,
   });
 
   bool get _hasSubtitle => subtitle != null && subtitle!.trim().isNotEmpty;
@@ -54,7 +66,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
     _paddingTop +
         _paddingBottom +
         _titleHeight +
-        (_hasSubtitle ? _subtitleHeight : 0),
+        (_hasSubtitle ? _subtitleHeight * subtitleMaxLines : 0),
   );
 
   @override
@@ -63,7 +75,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
     final isDark = theme.brightness == Brightness.dark;
     final surface = isDark ? InventoryTheme.darkBackground : Colors.white;
 
-    final canPop = Navigator.of(context).canPop();
+    final showBack = Navigator.of(context).canPop() || forceBackButton;
 
     return Material(
       color: surface,
@@ -76,7 +88,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
         padding: EdgeInsets.fromLTRB(
-          canPop ? 12 : 24,
+          showBack ? 12 : 24,
           _paddingTop,
           24,
           _paddingBottom,
@@ -84,11 +96,13 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (canPop) ...[
+            if (showBack) ...[
               IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_back, size: 20),
-                tooltip: 'Kembali',
+                tooltip:
+                    AppLocalizations.of(context)?.backButtonTooltip ??
+                    'Kembali',
                 visualDensity: VisualDensity.compact,
               ),
               const SizedBox(width: 4),
@@ -113,7 +127,7 @@ class PageHeader extends StatelessWidget implements PreferredSizeWidget {
                     const SizedBox(height: 1),
                     Text(
                       subtitle!,
-                      maxLines: 1,
+                      maxLines: subtitleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 13,

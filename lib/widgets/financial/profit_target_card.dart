@@ -84,7 +84,7 @@ class ProfitTargetCard extends StatelessWidget {
                   periodLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(fontSize: 13, color: muted),
                 ),
               ),
             ],
@@ -139,7 +139,14 @@ class ProfitTargetCard extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(periodLabel, style: TextStyle(fontSize: 12, color: muted)),
+              Text(
+                periodLabel,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -156,6 +163,7 @@ class ProfitTargetCard extends StatelessWidget {
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: accent,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -171,6 +179,7 @@ class ProfitTargetCard extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: accent,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -196,7 +205,7 @@ class ProfitTargetCard extends StatelessWidget {
                         ) ??
                         'Kurang ${CurrencyUtils.formatRupiah(remaining)} lagi '
                             'untuk mencapai target.'),
-              style: TextStyle(fontSize: 12, color: muted),
+              style: TextStyle(fontSize: 13, color: muted),
             ),
             if (unitsNeeded != null) ...[
               const SizedBox(height: 4),
@@ -209,7 +218,7 @@ class ProfitTargetCard extends StatelessWidget {
                         '(rata-rata laba '
                         '${CurrencyUtils.formatRupiah(avgProfitPerUnit)}/unit periode ini).',
                 key: const Key('profit-target-units'),
-                style: TextStyle(fontSize: 12, color: muted),
+                style: TextStyle(fontSize: 13, color: muted),
               ),
             ],
           ],

@@ -4,16 +4,28 @@ import 'package:flutter/material.dart';
 import '../../services/product_photo_service.dart';
 import '../../themes/app_colors.dart';
 
-/// Warna latar avatar produk. Semua cukup gelap sehingga teks terbaca.
-const List<Color> _avatarPalette = [
-  Color(0xFF0B6E46),
-  Color(0xFF1D5FBF),
-  Color(0xFF8A5200),
-  Color(0xFF6D28D9),
-  Color(0xFFB3261E),
-  Color(0xFF0F766E),
-  Color(0xFF9D174D),
-  Color(0xFF3F6212),
+/// Palet lembut untuk tile inisial: pastel di tema terang, tone redup di tema
+/// gelap. Teks memakai readableOn agar kontras tetap terjaga.
+const List<Color> _avatarPaletteLight = [
+  Color(0xFFD1FAE5),
+  Color(0xFFDBEAFE),
+  Color(0xFFFEF3C7),
+  Color(0xFFEDE9FE),
+  Color(0xFFFEE2E2),
+  Color(0xFFCCFBF1),
+  Color(0xFFFCE7F3),
+  Color(0xFFECFCCB),
+];
+
+const List<Color> _avatarPaletteDark = [
+  Color(0xFF1F4D3F),
+  Color(0xFF1E3A5F),
+  Color(0xFF4A3A1E),
+  Color(0xFF3B2A5E),
+  Color(0xFF55262A),
+  Color(0xFF1E4744),
+  Color(0xFF4A2638),
+  Color(0xFF2F3A1E),
 ];
 
 /// Huruf pertama nama produk untuk tile inisial.
@@ -24,13 +36,16 @@ String productInitial(String name) {
 }
 
 /// Warna tile yang stabil untuk satu produk (berdasarkan id/nama).
-Color productAvatarColor(String seed) {
+Color productAvatarColor(String seed, {Brightness? brightness}) {
   final key = seed.trim().isEmpty ? '?' : seed.trim();
   var hash = 0;
   for (final unit in key.codeUnits) {
     hash = (hash * 31 + unit) & 0x7fffffff;
   }
-  return _avatarPalette[hash % _avatarPalette.length];
+  final palette = brightness == Brightness.dark
+      ? _avatarPaletteDark
+      : _avatarPaletteLight;
+  return palette[hash % palette.length];
 }
 
 /// Avatar produk: foto bila ada, atau tile berwarna dengan huruf awal.
@@ -63,15 +78,18 @@ class ProductAvatar extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildInitialTile(),
+          errorBuilder: (_, _, _) => _buildInitialTile(context),
         ),
       );
     }
-    return _buildInitialTile();
+    return _buildInitialTile(context);
   }
 
-  Widget _buildInitialTile() {
-    final background = productAvatarColor(seed);
+  Widget _buildInitialTile(BuildContext context) {
+    final background = productAvatarColor(
+      seed,
+      brightness: Theme.of(context).brightness,
+    );
     return Container(
       width: size,
       height: size,
@@ -84,7 +102,7 @@ class ProductAvatar extends StatelessWidget {
         productInitial(name),
         style: TextStyle(
           fontSize: fontSize,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           height: 1,
           color: readableOn(background),
         ),

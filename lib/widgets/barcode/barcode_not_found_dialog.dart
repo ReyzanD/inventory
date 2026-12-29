@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/barcode_action.dart';
 
 class BarcodeNotFoundDialog extends StatelessWidget {
@@ -8,32 +9,44 @@ class BarcodeNotFoundDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text('Product Not Found'),
+      title: Text(l10n?.barcodeNotFoundTitle ?? 'Product Not Found'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Barcode: $barcode'),
+          Text(l10n?.barcodeNumberLabel(barcode) ?? 'Barcode: $barcode'),
           SizedBox(height: 16),
-          Text('No product found with this barcode.'),
+          Text(
+            l10n?.barcodeNotFoundBody ??
+                'No product found with this barcode.',
+          ),
           SizedBox(height: 8),
-          Text('What would you like to do?'),
+          Text(
+            l10n?.barcodeNotFoundQuestion ??
+                'What would you like to do?',
+          ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel'),
+          child: Text(l10n?.cancel ?? 'Cancel'),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(BarcodeAction.createNew),
-          child: Text('Create New Product'),
+          child: Text(
+            l10n?.createNewProductAction ?? 'Create New Product',
+          ),
         ),
         TextButton(
           onPressed: () =>
               Navigator.of(context).pop(BarcodeAction.assignExisting),
-          child: Text('Assign to Existing Product'),
+          child: Text(
+            l10n?.assignExistingProductAction ??
+                'Assign to Existing Product',
+          ),
         ),
       ],
     );

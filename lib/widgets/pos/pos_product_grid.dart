@@ -8,6 +8,7 @@ import '../../models/product.dart';
 import '../../utils/app_icons.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/settings_service.dart';
+import '../../services/pos_preferences_service.dart';
 import 'pos_product_card.dart';
 import 'product_avatar.dart';
 import '../../themes/app_colors.dart';
@@ -36,6 +37,7 @@ class _POSProductGridState extends State<POSProductGrid> {
   Set<String> _favoriteIds = {};
   AppSettings? _settings;
   bool _favoritesOnly = false;
+  final PosPreferencesService _preferences = PosPreferencesService();
 
   bool get _isDesktop =>
       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
@@ -50,8 +52,16 @@ class _POSProductGridState extends State<POSProductGrid> {
 
   Future<void> _loadFavorites() async {
     final settings = await SettingsService().loadSettings();
+    // Kategori terakhir dipakai lagi agar kasir tidak memilih ulang.
+    String? lastCategory;
+    try {
+      lastCategory = await _preferences.lastCategory();
+    } catch (_) {
+      lastCategory = null;
+    }
     if (!mounted) return;
     setState(() {
+      _selectedCategory = lastCategory;
       _settings = settings;
       _favoriteIds = settings.favoriteProductIds
           .split(',')
@@ -187,6 +197,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                 .toSet()
                 .toList()
               ..sort();
+        // Kategori tersimpan bisa sudah dihapus; kembali ke "Semua".
+        if (_selectedCategory != null &&
+            !categories.contains(_selectedCategory)) {
+          _selectedCategory = null;
+        }
 
         final filteredProducts =
             posProvider.importedProducts
@@ -288,20 +303,32 @@ class _POSProductGridState extends State<POSProductGrid> {
                               widthFactor: 1,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                                  horizontal: 6,
+                                  vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: context.appColors.accentSurface,
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant
+                                        .withValues(alpha: 0.5),
+                                  ),
                                 ),
                                 child: Text(
                                   'Ctrl K',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: context.appColors.accent,
-                                  ),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.visible,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                 ),
                               ),
                             ),
@@ -347,8 +374,10 @@ class _POSProductGridState extends State<POSProductGrid> {
                         label: Text(l10n?.allCategories ?? 'Semua'),
                         selected: _selectedCategory == null,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected: (_) =>
-                            setState(() => _selectedCategory = null),
+                        onSelected: (_) {
+                          setState(() => _selectedCategory = null);
+                          _preferences.saveLastCategory(null);
+                        },
                       ),
                     ),
                     if (_favoriteIds.isNotEmpty)
@@ -369,11 +398,11 @@ class _POSProductGridState extends State<POSProductGrid> {
                           label: Text(category),
                           selected: _selectedCategory == category,
                           materialTapTargetSize: MaterialTapTargetSize.padded,
-                          onSelected: (selected) => setState(
-                            () => _selectedCategory = selected
-                                ? category
-                                : null,
-                          ),
+                          onSelected: (selected) {
+                            final value = selected ? category : null;
+                            setState(() => _selectedCategory = value);
+                            _preferences.saveLastCategory(value);
+                          },
                         ),
                       ),
                   ],
@@ -419,9 +448,9 @@ class _POSProductGridState extends State<POSProductGrid> {
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: crossAxisCount,
-                                // Tinggi tetap supaya kartu tidak mepet
-                                // dan teks tidak terpotong di ponsel.
-                                mainAxisExtent: 196,
+                                // Tinggi tetap yang ringkas agar lebih banyak
+                                // produk terlihat tanpa teks terpotong.
+                                mainAxisExtent: 176,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
                               ),
@@ -464,7 +493,7 @@ class _POSProductGridState extends State<POSProductGrid> {
           ),
         ),
         SizedBox(
-          height: 64,
+          height: 70,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.only(bottom: 8),
@@ -541,7 +570,7 @@ class _QuickProductChip extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 color: colors.onSurface,
                               ),
@@ -561,7 +590,7 @@ class _QuickProductChip extends StatelessWidget {
                       Text(
                         CurrencyUtils.formatRupiah(product.sellingPrice),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: colors.accent,
                         ),

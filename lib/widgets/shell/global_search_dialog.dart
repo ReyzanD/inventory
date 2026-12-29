@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../themes/app_colors.dart';
 
 /// A single row in the global search results.
@@ -112,6 +113,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final results = _results;
     if (_highlighted >= results.length) _highlighted = 0;
 
@@ -148,7 +150,9 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                   onChanged: (_) => setState(() => _highlighted = 0),
                   style: const TextStyle(fontSize: 15),
                   decoration: InputDecoration(
-                    hintText: 'Cari menu, bahan, atau produk…',
+                    hintText:
+                        l10n?.globalSearchHint ??
+                        'Cari menu, bahan, atau produk…',
                     prefixIcon: const Icon(Icons.search, size: 20),
                     filled: false,
                     isDense: true,
@@ -176,7 +180,8 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                 Padding(
                   padding: const EdgeInsets.all(28),
                   child: Text(
-                    'Tidak ada hasil untuk "${_controller.text}".',
+                    l10n?.globalSearchNoResults(_controller.text) ??
+                        'Tidak ada hasil untuk "${_controller.text}".',
                     style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 )
@@ -288,7 +293,8 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                   ),
                 ),
                 child: Text(
-                  '↑↓ pilih · Enter buka · Esc tutup',
+                  l10n?.globalSearchFooterHint ??
+                      '↑↓ pilih · Enter buka · Esc tutup',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontSize: 12,

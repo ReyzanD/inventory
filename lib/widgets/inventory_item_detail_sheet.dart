@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/inventory_item.dart';
+import '../providers/inventory_provider.dart';
 import '../models/inventory_transaction.dart';
 import '../services/audit_service.dart';
 import '../services/cost_history_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/currency_utils.dart';
+import '../utils/unit_format.dart';
 import 'package:intl/intl.dart';
 import '../themes/app_colors.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 class InventoryItemDetailSheet extends StatefulWidget {
   final InventoryItem item;
@@ -48,21 +53,38 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
   DateTime? _startDate;
   DateTime? _endDate;
   bool _hasDateFilter = false;
+  late InventoryItem _item;
 
   @override
   void initState() {
     super.initState();
+    _item = widget.item;
     _loadTransactions();
   }
 
+  /// Ambil angka stok terbaru dari provider supaya jumlah dan nilai di sheet
+  /// sama dengan baris di tabel Inventori.
+  void _refreshItem() {
+    try {
+      final live = Provider.of<InventoryProvider>(
+        context,
+        listen: false,
+      ).getInventoryItemById(_item.id);
+      if (live != null) _item = live;
+    } catch (_) {
+      // Provider tidak tersedia (mis. pratinjau): pakai item yang diberikan.
+    }
+  }
+
   Future<void> _loadTransactions() async {
+    _refreshItem();
     setState(() {
       _isLoading = true;
     });
 
     try {
       final transactions = await _auditService.getTransactionsByItemId(
-        widget.item.id,
+        _item.id,
       );
       if (!mounted) return;
       setState(() {
@@ -78,7 +100,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal memuat riwayat: ${e.toString()}'),
+          content: Text(
+            AppLocalizations.of(context)?.historyLoadError(e.toString()) ??
+                'Gagal memuat riwayat: ${e.toString()}',
+          ),
           backgroundColor: context.appColors.danger,
         ),
       );
@@ -119,7 +144,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
       final key = '$label|$isAddition';
 
       final quantity = transaction.quantity;
-      final value = quantity * widget.item.costPerUnit;
+      final value = quantity * _item.costPerUnit;
       final existing = summary[key];
 
       summary[key] = existing == null
@@ -144,9 +169,9 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
       final initialStock = _initialStockQuantity();
       if (initialStock > 0) {
         summary['Stok awal|true'] = _UsageSummary(
-          label: 'Stok awal',
+          label: AppLocalizations.of(context)?.initialStockLabel ?? 'Stok awal',
           totalQuantity: initialStock,
-          totalValue: initialStock * widget.item.costPerUnit,
+          totalValue: initialStock * _item.costPerUnit,
           isAddition: true,
         );
       }
@@ -157,19 +182,20 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
   }
 
   String _localizedReason(String? reason) {
+    final l10n = AppLocalizations.of(context);
     if (reason == null || reason.trim().isEmpty) {
-      return 'Penyesuaian stok';
+      return l10n?.stockAdjustmentReason ?? 'Penyesuaian stok';
     }
     if (reason.startsWith('Used in product: ')) {
       return reason.substring('Used in product: '.length).trim();
     }
     switch (reason) {
       case 'Item added to inventory':
-        return 'Stok awal ditambahkan';
+        return l10n?.initialStockAddedReason ?? 'Stok awal ditambahkan';
       case 'Item updated':
-        return 'Stok diperbarui';
+        return l10n?.stockUpdatedReason ?? 'Stok diperbarui';
       case 'Item deleted from inventory':
-        return 'Bahan dihapus';
+        return l10n?.itemDeletedFromInventoryReason ?? 'Bahan dihapus';
       default:
         return reason;
     }
@@ -188,7 +214,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
     final totalReduced = _allTransactions
         .where((t) => t.type == TransactionType.deduction)
         .fold(0.0, (sum, t) => sum + t.quantity);
-    final initial = widget.item.quantity + totalReduced;
+    final initial = _item.quantity + totalReduced;
     return initial > 0 ? initial : 0;
   }
 
@@ -235,15 +261,17 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
   }
 
   double _calculateTotalValueAdded() {
-    return _calculateTotalAdded() * widget.item.costPerUnit;
+    return _calculateTotalAdded() * _item.costPerUnit;
   }
 
   double _calculateTotalValueReduced() {
-    return _calculateTotalReduced() * widget.item.costPerUnit;
+    return _calculateTotalReduced() * _item.costPerUnit;
   }
 
   @override
   Widget build(BuildContext context) {
+    _refreshItem();
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final dateFormat = DateFormat('dd/MM/yyyy');
@@ -266,7 +294,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.item.name,
+                        _item.name,
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -275,13 +303,20 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${CurrencyUtils.formatQuantity(widget.item.quantity)} ${widget.item.unit}',
-                        style: TextStyle(fontSize: 15, color: subtitleColor),
+                        '${CurrencyUtils.formatQuantity(_item.quantity)} '
+                        '${formatUnitLabel(_item.unit)}',
+                        key: const Key('detail-stock-line'),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: subtitleColor,
+                          fontFeatures: _tabularFigures,
+                        ),
                       ),
                       if (widget.supplierName != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          'Supplier: ${widget.supplierName}',
+                          l10n?.supplierLabel(widget.supplierName!) ??
+                              'Supplier: ${widget.supplierName}',
                           key: const Key('detail-supplier-name'),
                           style: TextStyle(
                             fontSize: 12.5,
@@ -294,7 +329,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
-                  tooltip: 'Tutup',
+                  tooltip: l10n?.close ?? 'Tutup',
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -312,7 +347,7 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _PriceHistory(itemId: widget.item.id),
+                        _PriceHistory(itemId: _item.id),
                         const SizedBox(height: 8),
                         // Date filter section
                         Row(
@@ -327,7 +362,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 label: Text(
                                   _hasDateFilter
                                       ? '${dateFormat.format(_startDate!)} - ${dateFormat.format(_endDate!)}'
-                                      : 'Filter Tanggal',
+                                      : (l10n?.dateFilterLabel ??
+                                            'Filter Tanggal'),
                                 ),
                               ),
                             ),
@@ -336,7 +372,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                               IconButton(
                                 icon: const Icon(Icons.clear),
                                 onPressed: _clearDateFilter,
-                                tooltip: 'Hapus filter',
+                                tooltip:
+                                    l10n?.clearFilterShort ?? 'Hapus filter',
                               ),
                             ],
                           ],
@@ -354,8 +391,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                             children: [
                               Text(
                                 _hasDateFilter
-                                    ? 'Statistik (Periode Terpilih)'
-                                    : 'Statistik (Semua Waktu)',
+                                    ? (l10n?.statsSelectedPeriod ??
+                                          'Statistik (Periode Terpilih)')
+                                    : (l10n?.statsAllTime ??
+                                          'Statistik (Semua Waktu)'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -369,9 +408,12 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 children: [
                                   Expanded(
                                     child: _StatCard(
-                                      label: 'Total Ditambahkan',
+                                      label:
+                                          l10n?.totalAddedLabel ??
+                                          'Total Ditambahkan',
                                       value:
-                                          '${_calculateTotalAdded().toStringAsFixed(2)} ${widget.item.unit}',
+                                          '${CurrencyUtils.formatQuantity(_calculateTotalAdded())} '
+                                          '${formatUnitLabel(_item.unit)}',
                                       valueAmount: _calculateTotalValueAdded(),
                                       color: context.appColors.success,
                                       icon: Icons.add_circle,
@@ -380,9 +422,12 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: _StatCard(
-                                      label: 'Total Dikurangi',
+                                      label:
+                                          l10n?.totalReducedLabel ??
+                                          'Total Dikurangi',
                                       value:
-                                          '${_calculateTotalReduced().toStringAsFixed(2)} ${widget.item.unit}',
+                                          '${CurrencyUtils.formatQuantity(_calculateTotalReduced())} '
+                                          '${formatUnitLabel(_item.unit)}',
                                       valueAmount:
                                           _calculateTotalValueReduced(),
                                       color: context.appColors.danger,
@@ -393,10 +438,12 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                               ),
                               const SizedBox(height: 12),
                               _InfoRow(
-                                label: 'Nilai Inventori Saat Ini:',
+                                key: const Key('detail-stock-value'),
+                                label:
+                                    l10n?.currentInventoryValueLabel ??
+                                    'Nilai Inventori Saat Ini:',
                                 value: CurrencyUtils.formatRupiah(
-                                  widget.item.quantity *
-                                      widget.item.costPerUnit,
+                                  _item.quantity * _item.costPerUnit,
                                 ),
                                 color: context.appColors.accent,
                                 background: context.appColors.accentSurface,
@@ -405,8 +452,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                               const SizedBox(height: 12),
                               _InfoRow(
                                 label: _hasDateFilter
-                                    ? 'Total Biaya (Periode Terpilih):'
-                                    : 'Total Biaya Sepanjang Waktu:',
+                                    ? (l10n?.totalCostSelectedPeriod ??
+                                          'Total Biaya (Periode Terpilih):')
+                                    : (l10n?.totalCostAllTime ??
+                                          'Total Biaya Sepanjang Waktu:'),
                                 value: CurrencyUtils.formatRupiah(
                                   _calculateTotalValueAdded(),
                                 ),
@@ -422,7 +471,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                         Row(
                           children: [
                             Text(
-                              'Riwayat Perubahan & Pemakaian',
+                              l10n?.historyAndUsageTitle ??
+                                  'Riwayat Perubahan & Pemakaian',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -431,7 +481,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '(${_usageSummary.length} catatan)',
+                              l10n?.historyCountNotes(
+                                    '${_usageSummary.length}',
+                                  ) ??
+                                  '(${_usageSummary.length} catatan)',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: subtitleColor,
@@ -452,7 +505,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  'Belum ada riwayat perubahan atau pemakaian',
+                                  l10n?.noHistoryTitle ??
+                                      'Belum ada riwayat perubahan atau pemakaian',
                                   style: TextStyle(
                                     fontSize: 15,
                                     color: subtitleColor,
@@ -461,7 +515,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Bahan ini belum pernah digunakan dalam produk atau disesuaikan stoknya.',
+                                  l10n?.noHistoryBody ??
+                                      'Bahan ini belum pernah digunakan dalam produk atau disesuaikan stoknya.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isDark
@@ -475,7 +530,10 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                                     padding: const EdgeInsets.only(top: 8),
                                     child: TextButton(
                                       onPressed: _clearDateFilter,
-                                      child: const Text('Hapus filter tanggal'),
+                                      child: Text(
+                                        l10n?.clearDateFilterButton ??
+                                            'Hapus filter tanggal',
+                                      ),
                                     ),
                                   ),
                               ],
@@ -483,10 +541,8 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                           )
                         else
                           ..._usageSummary.map(
-                            (summary) => _UsageItem(
-                              summary: summary,
-                              unit: widget.item.unit,
-                            ),
+                            (summary) =>
+                                _UsageItem(summary: summary, unit: _item.unit),
                           ),
                       ],
                     ),
@@ -506,6 +562,7 @@ class _InfoRow extends StatelessWidget {
   final IconData icon;
 
   const _InfoRow({
+    super.key,
     required this.label,
     required this.value,
     required this.color,
@@ -544,12 +601,16 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: color,
+                fontFeatures: _tabularFigures,
+              ),
             ),
           ),
         ],
@@ -608,6 +669,7 @@ class _StatCard extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: color,
+              fontFeatures: _tabularFigures,
             ),
           ),
           const SizedBox(height: 4),
@@ -616,6 +678,7 @@ class _StatCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.grey[400] : Colors.grey[600],
+              fontFeatures: _tabularFigures,
             ),
           ),
         ],
@@ -632,6 +695,7 @@ class _UsageItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final color = summary.isAddition ? colors.success : colors.danger;
     final titleColor = colors.onSurface;
@@ -675,11 +739,14 @@ class _UsageItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${summary.isAddition ? '+' : '-'}${summary.totalQuantity.toStringAsFixed(2)} $unit',
+                  '${summary.isAddition ? '+' : '-'}'
+                  '${CurrencyUtils.formatQuantity(summary.totalQuantity)} '
+                  '${formatUnitLabel(unit)}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: color,
+                    fontFeatures: _tabularFigures,
                   ),
                 ),
               ],
@@ -694,15 +761,13 @@ class _UsageItem extends StatelessWidget {
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: titleColor,
+                  fontFeatures: _tabularFigures,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
-                'Total Nilai',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.muted,
-                ),
+                l10n?.totalValue ?? 'Total Nilai',
+                style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],
           ),
@@ -750,12 +815,16 @@ class _PriceHistory extends StatelessWidget {
                         Expanded(
                           child: Text(
                             DateFormat('dd/MM/yyyy').format(point.purchasedAt),
-                            style: theme.textTheme.bodySmall,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFeatures: _tabularFigures,
+                            ),
                           ),
                         ),
                         Text(
                           CurrencyUtils.formatRupiah(point.unitCost),
-                          style: theme.textTheme.bodySmall,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFeatures: _tabularFigures,
+                          ),
                         ),
                       ],
                     ),

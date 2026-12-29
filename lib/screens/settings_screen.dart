@@ -78,11 +78,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .read(settingsProvider.notifier)
         .saveAllSettings(settings);
     if (!success && mounted) {
-      ErrorHandler.showErrorSnackBar(
-        context,
-        'Error saving settings',
-        customMessage: 'Error saving settings',
-      );
+      final message =
+          AppLocalizations.of(context)?.settingsSaveFailed ??
+          'Error saving settings';
+      ErrorHandler.showErrorSnackBar(context, message, customMessage: message);
     }
   }
 
@@ -92,7 +91,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.reset),
         content: Text(
-          'Are you sure you want to reset all settings to default values?',
+          AppLocalizations.of(context)?.resetSettingsConfirmBody ??
+              'Are you sure you want to reset all settings to default values?',
         ),
         actions: [
           TextButton(
@@ -139,95 +139,105 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: PageHeader(
         title: localizations.settings,
-        subtitle: 'Toko, peran perangkat, tampilan, dan cadangan data.',
+        subtitle: localizations.settingsSubtitle,
         actions: [],
       ),
       body: ListView(
-        padding: EdgeInsets.all(16.0),
+        // Padding atas memberi ruang agar kartu pertama tidak terpotong
+        // tepat di bawah header Pengaturan saat halaman dibuka atau digulir.
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
-          // Store role Section
-          _buildSectionHeader('Toko & Peran'),
-          RoleSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
+          // Batasi lebar kolom formulir agar tetap mudah dipindai di layar
+          // desktop lebar, lalu pusatkan di tengah halaman.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: Column(
+                key: const Key('settings-content'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Store role Section
+                  _buildSectionHeader(localizations.settingsStoreRoleSection),
+                  RoleSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
 
-          SizedBox(height: 16),
+                  SizedBox(height: 16),
 
-          // Profit target Section
-          KeyedSubtree(
-            key: _profitTargetSectionKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildSectionHeader('Target Keuntungan'),
-                TargetSettingsSection(
-                  settings: _tempSettings,
-                  onSettingsChanged: _updateTempSettings,
-                ),
-              ],
+                  // Profit target Section. Judul sudah tampil di dalam kartu
+                  // TargetSettingsSection, jadi tidak diulang di luar kartu.
+                  KeyedSubtree(
+                    key: _profitTargetSectionKey,
+                    child: TargetSettingsSection(
+                      settings: _tempSettings,
+                      onSettingsChanged: _updateTempSettings,
+                    ),
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Language Section
+                  _buildSectionHeader(localizations.language),
+                  GeneralSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Theme & Display Section
+                  _buildSectionHeader(localizations.theme),
+                  AppearanceSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Notifications Section
+                  _buildSectionHeader(localizations.notifications),
+                  NotificationSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Inventory Settings Section
+                  _buildSectionHeader(localizations.inventory),
+                  InventorySettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Receipt, QRIS and discount presets
+                  ReceiptSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 16),
+
+                  // Other Settings Section
+                  _buildSectionHeader(localizations.other),
+                  OtherSettingsSection(
+                    settings: _tempSettings,
+                    onSettingsChanged: _updateTempSettings,
+                  ),
+
+                  SizedBox(height: 24),
+
+                  // Action Buttons. Pengaturan lain tersimpan otomatis.
+                  OutlinedButton(
+                    onPressed: _resetSettings,
+                    child: Text(localizations.resetToDefault),
+                  ),
+                ],
+              ),
             ),
-          ),
-
-          SizedBox(height: 16),
-
-          // Language Section
-          _buildSectionHeader(localizations.language),
-          GeneralSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 16),
-
-          // Theme & Display Section
-          _buildSectionHeader(localizations.theme),
-          AppearanceSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 16),
-
-          // Notifications Section
-          _buildSectionHeader(localizations.notifications),
-          NotificationSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 16),
-
-          // Inventory Settings Section
-          _buildSectionHeader(localizations.inventory),
-          InventorySettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 16),
-
-          // Receipt, QRIS and discount presets
-          ReceiptSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 16),
-
-          // Other Settings Section
-          _buildSectionHeader(localizations.other),
-          OtherSettingsSection(
-            settings: _tempSettings,
-            onSettingsChanged: _updateTempSettings,
-          ),
-
-          SizedBox(height: 24),
-
-          // Action Buttons. Pengaturan lain tersimpan otomatis.
-          OutlinedButton(
-            onPressed: _resetSettings,
-            child: Text(localizations.resetToDefault),
           ),
         ],
       ),
@@ -241,7 +251,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title,
         style: Theme.of(
           context,
-        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }

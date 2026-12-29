@@ -29,13 +29,14 @@ class InventoryTheme {
   static const Color accentTeal = Color(0xFF0B6E46); // Secondary green accent
   static const Color accentOrange = Color(0xFFFFA366); // Softer orange
   static const Color backgroundLight = Color(
-    0xFFF3F8F5,
-  ); // Soft mint canvas so white cards read as raised surfaces
+    0xFFF3F7F5,
+  ); // Soft slate-mint canvas so white cards read as raised surfaces
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceGrey = Color(
     0xFFFFFFFF,
   ); // White cards on the mint canvas
-  static const Color sidebarLight = Color(0xFFF8FBF9);
+  static const Color sidebarLight = Color(0xFFFFFFFF);
+  static const Color drawerHeader = Color(0xFF065F46); // Emerald header
 
   static ThemeData get theme {
     const colors = AppColors.light;
@@ -156,13 +157,14 @@ class InventoryTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surface,
+        // Form outlines must stay visible (WCAG 1.4.11 asks for 3:1).
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -308,11 +310,11 @@ class InventoryTheme {
         ), // Lighter dark green-tinted input background for better contrast
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: colors.border),
+          borderSide: BorderSide(color: colors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),

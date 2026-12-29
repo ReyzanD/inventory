@@ -162,8 +162,11 @@ void main() {
     await tester.tap(find.byKey(const Key('pos-payment-confirm')));
     await pumpUntil(
       tester,
-      () async => find.text('Transaction Completed').evaluate().isNotEmpty,
+      () async => find.text('Transaksi Selesai').evaluate().isNotEmpty,
     );
+
+    // Struk dan dialog memakai nomor transaksi harian yang mudah dibaca.
+    expect(find.text('#001'), findsOneWidget);
 
     final stored = await tester.runAsync(
       () => database.getInventoryItemById('beans'),
@@ -189,7 +192,9 @@ void main() {
       final service = await database.posTransactionService;
       return service.getAllPosTransactions();
     });
-    expect(transactions!.single.items.single.unitCogs, closeTo(2160, 0.0001));
+    expect(transactions!.single.orderNumber, 1);
+    expect(transactions.single.receiptNumber, '#001');
+    expect(transactions.single.items.single.unitCogs, closeTo(2160, 0.0001));
 
     final cogsBefore = await tester.runAsync(() async {
       final financial = FinancialService(
@@ -365,10 +370,12 @@ void main() {
     await tester.tap(find.text('PROSES TRANSAKSI'));
     await tester.pump(const Duration(milliseconds: 400));
 
+    // Checkout tanpa shift memunculkan tawaran memulai shift.
     expect(
-      find.text('Mulai shift terlebih dahulu sebelum menyelesaikan transaksi.'),
+      find.byKey(const Key('pos-start-shift-prompt-dialog')),
       findsOneWidget,
     );
+    expect(find.text('Mulai Shift Dulu?'), findsOneWidget);
     expect(find.text('Tunai'), findsNothing);
 
     final transactions = await tester.runAsync(() async {
@@ -376,6 +383,36 @@ void main() {
       return service.getAllPosTransactions();
     });
     expect(transactions, isEmpty);
+
+    // Batal: shift tetap belum aktif dan transaksi tetap tidak tersimpan.
+    await tester.tap(find.text('Batal'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const Key('pos-start-shift-prompt-dialog')),
+      findsNothing,
+    );
+    expect(find.text('Tunai'), findsNothing);
+
+    // Setuju memulai shift: shift aktif lalu transaksi berlanjut ke pembayaran.
+    await tester.tap(find.text('PROSES TRANSAKSI'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(
+      find.byKey(const Key('pos-prompt-start-shift-confirm')),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.enterText(
+      find.byKey(const Key('start-shift-cash-field')),
+      '100000',
+    );
+    await tester.tap(find.byKey(const Key('start-shift-confirm')));
+    await pumpUntil(
+      tester,
+      () async => find.text('Tunai').evaluate().isNotEmpty,
+    );
+
+    // Dialog pembayaran hanya terbuka setelah shift berhasil dimulai.
+    expect(find.text('Tunai'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox.shrink());

@@ -20,25 +20,28 @@ class RoleSettingsSection extends StatelessWidget {
   Future<void> _confirmRoleChange(BuildContext context, String role) async {
     if (role == settings.storeRole) return;
 
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Ganti peran perangkat?'),
+        title: Text(l10n?.confirmRoleChangeTitle ?? 'Ganti peran perangkat?'),
         content: Text(
           role == 'cashier'
-              ? 'Perangkat ini akan menampilkan menu kasir saja. Pastikan data '
-                    'toko sudah dibagikan ke perangkat ini.'
-              : 'Perangkat ini akan menampilkan semua menu pemilik.',
+              ? (l10n?.confirmRoleChangeCashierBody ??
+                    'Perangkat ini akan menampilkan menu kasir saja. Pastikan data '
+                        'toko sudah dibagikan ke perangkat ini.')
+              : (l10n?.confirmRoleChangeOwnerBody ??
+                    'Perangkat ini akan menampilkan semua menu pemilik.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
+            child: Text(l10n?.cancel ?? 'Batal'),
           ),
           FilledButton(
             key: const Key('role-change-confirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Ganti peran'),
+            child: Text(l10n?.confirmRoleChangeAction ?? 'Ganti peran'),
           ),
         ],
       ),
@@ -65,6 +68,7 @@ class RoleSettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
@@ -74,27 +78,34 @@ class RoleSettingsSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Peran Perangkat',
+              l10n?.deviceRoleTitle ?? 'Peran Perangkat',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              'Pemilik mengelola stok, produk, dan laporan. Kasir hanya menjual '
-              'dan mengirim transaksi saat tutup toko.',
+              l10n?.deviceRoleSubtitle ??
+                  'Pemilik mengelola stok, produk, dan laporan. Kasir hanya menjual '
+                      'dan mengirim transaksi saat tutup toko.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               key: ValueKey('role-${settings.storeRole}'),
               initialValue: settings.storeRole,
-              decoration: const InputDecoration(
-                labelText: 'Peran',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.badge_outlined),
+              decoration: InputDecoration(
+                labelText: l10n?.roleFieldLabel ?? 'Peran',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.badge_outlined),
               ),
-              items: const [
-                DropdownMenuItem(value: 'owner', child: Text('Pemilik')),
-                DropdownMenuItem(value: 'cashier', child: Text('Kasir')),
+              items: [
+                DropdownMenuItem(
+                  value: 'owner',
+                  child: Text(l10n?.roleOwner ?? 'Pemilik'),
+                ),
+                DropdownMenuItem(
+                  value: 'cashier',
+                  child: Text(l10n?.roleCashier ?? 'Kasir'),
+                ),
               ],
               onChanged: (value) {
                 if (value != null) {
@@ -106,11 +117,12 @@ class RoleSettingsSection extends StatelessWidget {
             TextFormField(
               initialValue: settings.storeName,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Nama Toko / Kafe',
-                hintText: 'Contoh: Kopi Senja',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.storefront_outlined),
+              decoration: InputDecoration(
+                labelText:
+                    l10n?.storeNameLabel ?? 'Nama Toko / Kafe',
+                hintText: l10n?.storeNameHint ?? 'Contoh: Kopi Senja',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.storefront_outlined),
               ),
               onChanged: (value) =>
                   onSettingsChanged(settings.copyWith(storeName: value)),
@@ -118,11 +130,14 @@ class RoleSettingsSection extends StatelessWidget {
             const SizedBox(height: 12),
             TextFormField(
               initialValue: settings.cashierName,
-              decoration: const InputDecoration(
-                labelText: 'Nama Kasir',
-                hintText: 'Nama yang tampil di laporan shift',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person_outline),
+              decoration: InputDecoration(
+                labelText:
+                    l10n?.cashierNameFieldLabel ?? 'Nama Kasir',
+                hintText:
+                    l10n?.cashierNameHint ??
+                    'Nama yang tampil di laporan shift',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person_outline),
               ),
               onChanged: (value) =>
                   onSettingsChanged(settings.copyWith(cashierName: value)),
@@ -201,18 +216,28 @@ class RoleSettingsSection extends StatelessWidget {
                       spacing: 4,
                       runSpacing: 2,
                       children: [
-                        _workflowSegment(context, 'Alur: Pemilik membagikan data toko'),
-                        _workflowArrow(context),
-                        _workflowSegment(context, 'Kasir menjual di perangkatnya'),
-                        _workflowArrow(context),
                         _workflowSegment(
                           context,
-                          'saat tutup toko kasir membagikan file transaksi',
+                          l10n?.workflowOwnerShare ??
+                              'Alur: Pemilik membagikan data toko',
                         ),
                         _workflowArrow(context),
                         _workflowSegment(
                           context,
-                          'Pemilik mengimpornya di menu Impor Transaksi Kasir.',
+                          l10n?.workflowCashierSell ??
+                              'Kasir menjual di perangkatnya',
+                        ),
+                        _workflowArrow(context),
+                        _workflowSegment(
+                          context,
+                          l10n?.workflowCashierShare ??
+                              'saat tutup toko kasir membagikan file transaksi',
+                        ),
+                        _workflowArrow(context),
+                        _workflowSegment(
+                          context,
+                          l10n?.workflowOwnerImport ??
+                              'Pemilik mengimpornya di menu Impor Transaksi Kasir.',
                         ),
                       ],
                     ),

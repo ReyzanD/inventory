@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../providers/inventory_provider.dart';
 import '../services/inventory_cost_service.dart';
 import '../utils/currency_utils.dart';
@@ -15,39 +16,71 @@ class InventoryCostTrackingScreen extends StatefulWidget {
 
 class _InventoryCostTrackingScreenState
     extends State<InventoryCostTrackingScreen> {
+  static const _tabularFigures = [FontFeature.tabularFigures()];
+  static const List<String> _periodKeys = ['Day', 'Week', 'Month', 'Year'];
+
+  String _periodLabel(String key, AppLocalizations? l10n) {
+    switch (key) {
+      case 'Day':
+        return l10n?.inventoryCostPeriodDay ?? 'Harian';
+      case 'Week':
+        return l10n?.inventoryCostPeriodWeek ?? 'Mingguan';
+      case 'Month':
+        return l10n?.inventoryCostPeriodMonth ?? 'Bulanan';
+      case 'Year':
+        return l10n?.inventoryCostPeriodYear ?? 'Tahunan';
+    }
+    return l10n?.inventoryCostPeriodMonth ?? 'Bulanan';
+  }
+
   String _selectedPeriod = 'Month'; // Day, Week, Month, Year
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Inventory Cost Tracking')),
+      appBar: AppBar(
+        leading: IconButton(
+          key: const Key('inventory-cost-back-button'),
+          tooltip: l10n?.backButtonTooltip ?? 'Kembali',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(
+          l10n?.inventoryCostTrackingTitle ?? 'Pelacakan Biaya Inventori',
+        ),
+      ),
       body: Consumer<InventoryProvider>(
         builder: (context, provider, child) {
           final items = provider.inventoryItems;
 
           Map<String, double> costData = {};
-          String periodLabel = '';
+          late String periodLabel;
 
           switch (_selectedPeriod) {
             case 'Day':
               costData = InventoryCostService.getCostByDay(items);
-              periodLabel = 'Daily';
+              periodLabel = _periodLabel('Day', l10n);
               break;
             case 'Week':
               costData = InventoryCostService.getCostByWeek(items);
-              periodLabel = 'Weekly';
+              periodLabel = _periodLabel('Week', l10n);
               break;
             case 'Month':
               costData = InventoryCostService.getCostByMonth(items);
-              periodLabel = 'Monthly';
+              periodLabel = _periodLabel('Month', l10n);
               break;
             case 'Year':
               final yearlyCosts = InventoryCostService.getCostByYear(items);
               costData = yearlyCosts.map(
                 (year, cost) => MapEntry(year.toString(), cost),
               );
-              periodLabel = 'Yearly';
+              periodLabel = _periodLabel('Year', l10n);
               break;
+            default:
+              costData = InventoryCostService.getCostByMonth(items);
+              periodLabel = _periodLabel('Month', l10n);
           }
 
           final totalCost = costData.values.fold(
@@ -63,25 +96,28 @@ class _InventoryCostTrackingScreenState
           return Column(
             children: [
               // Period selector
-              Container(
-                padding: EdgeInsets.all(16),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: DropdownButtonFormField<String>(
+                  key: const Key('inventory-cost-period-dropdown'),
                   initialValue: _selectedPeriod,
                   decoration: InputDecoration(
-                    labelText: 'Period',
-                    border: OutlineInputBorder(),
+                    labelText: l10n?.inventoryCostPeriodLabel ?? 'Periode',
+                    prefixIcon: const Icon(Icons.event_repeat_outlined),
+                    border: const OutlineInputBorder(),
                   ),
-                  items: ['Day', 'Week', 'Month', 'Year']
+                  items: _periodKeys
                       .map(
                         (period) => DropdownMenuItem(
                           value: period,
-                          child: Text(period),
+                          child: Text(_periodLabel(period, l10n)),
                         ),
                       )
                       .toList(),
                   onChanged: (value) {
+                    if (value == null) return;
                     setState(() {
-                      _selectedPeriod = value!;
+                      _selectedPeriod = value;
                     });
                   },
                 ),
@@ -89,30 +125,34 @@ class _InventoryCostTrackingScreenState
 
               // Summary cards
               Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
                     Expanded(
                       child: Card(
+                        margin: EdgeInsets.zero,
                         color: context.appColors.infoSurface,
                         child: Padding(
-                          padding: EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             children: [
                               Text(
-                                'Total Cost',
+                                l10n?.inventoryCostTotalLabel ??
+                                    'Total Biaya',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: context.appColors.muted,
                                 ),
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
                                 CurrencyUtils.formatRupiah(totalCost),
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: context.appColors.info,
+                                  fontFeatures: _tabularFigures,
                                 ),
                               ),
                             ],
@@ -120,28 +160,31 @@ class _InventoryCostTrackingScreenState
                         ),
                       ),
                     ),
-                    SizedBox(width: 16),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Card(
+                        margin: EdgeInsets.zero,
                         color: context.appColors.successSurface,
                         child: Padding(
-                          padding: EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             children: [
                               Text(
-                                'Average',
+                                l10n?.inventoryCostAverageLabel ?? 'Rata-rata',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: context.appColors.muted,
                                 ),
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
                                 CurrencyUtils.formatRupiah(averageCost),
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: context.appColors.success,
+                                  fontFeatures: _tabularFigures,
                                 ),
                               ),
                             ],
@@ -165,9 +208,10 @@ class _InventoryCostTrackingScreenState
                               size: 64,
                               color: context.appColors.muted,
                             ),
-                            SizedBox(height: 16),
+                            const SizedBox(height: 16),
                             Text(
-                              'No data available',
+                              l10n?.inventoryCostNoData ??
+                                  'Belum ada data biaya',
                               style: TextStyle(
                                 fontSize: 16,
                                 color: context.appColors.muted,
@@ -177,28 +221,43 @@ class _InventoryCostTrackingScreenState
                         ),
                       )
                     : ListView.builder(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: sortedEntries.length,
                         itemBuilder: (context, index) {
                           final entry = sortedEntries[index];
                           return Card(
-                            margin: EdgeInsets.only(bottom: 8),
+                            margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: context.appColors.accentSurface,
+                              leading: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: context.appColors.accentSurface,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                                 child: Icon(
-                                  Icons.inventory_2,
+                                  Icons.inventory_2_outlined,
+                                  size: 19,
                                   color: context.appColors.accent,
                                 ),
                               ),
-                              title: Text(entry.key),
-                              subtitle: Text('$periodLabel Cost'),
+                              title: Text(
+                                entry.key,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                l10n?.inventoryCostSubtitle(periodLabel) ??
+                                    'Biaya $periodLabel',
+                              ),
                               trailing: Text(
                                 CurrencyUtils.formatRupiah(entry.value),
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: context.appColors.info,
+                                  color: theme.colorScheme.onSurface,
+                                  fontFeatures: _tabularFigures,
                                 ),
                               ),
                             ),

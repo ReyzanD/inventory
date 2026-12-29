@@ -365,13 +365,16 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
   }
 
   Future<void> _submit(String ownerPin) async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _error = null);
 
     if (ownerPin.isNotEmpty) {
       if (OwnerPinService.verifyPin(_pinController.text.trim(), ownerPin)) {
         Navigator.of(context).pop(true);
       } else {
-        setState(() => _error = 'PIN salah. Coba lagi.');
+        setState(
+          () => _error = l10n?.ownerPinWrong ?? 'PIN salah. Coba lagi.',
+        );
         _pinController.clear();
         _pinFocus.requestFocus();
       }
@@ -381,11 +384,15 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
     // Belum ada PIN: buat sekarang, karena penghapusan wajib memakai PIN.
     final pin = _pinController.text.trim();
     if (pin.length < 4) {
-      setState(() => _error = 'PIN minimal 4 angka.');
+      setState(
+        () => _error = l10n?.ownerPinMinLength ?? 'PIN minimal 4 angka.',
+      );
       return;
     }
     if (pin != _confirmController.text.trim()) {
-      setState(() => _error = 'Ulangi PIN tidak sama.');
+      setState(
+        () => _error = l10n?.ownerPinMismatch ?? 'Ulangi PIN tidak sama.',
+      );
       _confirmController.clear();
       return;
     }
@@ -396,7 +403,8 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
     if (recoveryCode == null) {
       setState(() {
         _isSaving = false;
-        _error = 'Gagal menyimpan PIN. Coba lagi.';
+        _error =
+            l10n?.ownerPinSaveFailed ?? 'Gagal menyimpan PIN. Coba lagi.';
       });
       return;
     }
@@ -409,6 +417,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final ownerPin = ref.watch(settingsProvider.select((s) => s.ownerPin));
     final hasPin = ownerPin.isNotEmpty;
@@ -437,7 +446,9 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              hasPin ? 'PIN Pemilik diperlukan' : 'Buat PIN Pemilik',
+              hasPin
+                  ? (l10n?.ownerPinRequiredTitle ?? 'PIN Pemilik diperlukan')
+                  : (l10n?.ownerPinCreateTitle ?? 'Buat PIN Pemilik'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ),
@@ -448,9 +459,13 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Menghapus transaksi ${widget.transactionLabel}'
-            '${widget.totalLabel != null ? ' (${widget.totalLabel})' : ''} '
-            'akan mengembalikan stok yang terjual dan tidak bisa dibatalkan.',
+            l10n?.ownerPinDeleteBody(
+                  widget.transactionLabel,
+                  widget.totalLabel != null ? ' (${widget.totalLabel})' : '',
+                ) ??
+                'Menghapus transaksi ${widget.transactionLabel}'
+                    '${widget.totalLabel != null ? ' (${widget.totalLabel})' : ''} '
+                    'akan mengembalikan stok yang terjual dan tidak bisa dibatalkan.',
             style: theme.textTheme.bodyMedium?.copyWith(
               fontSize: 13.5,
               color: theme.colorScheme.onSurfaceVariant,
@@ -470,7 +485,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onSubmitted: (_) => _submit(ownerPin),
               decoration: InputDecoration(
-                labelText: 'PIN Pemilik',
+                labelText: l10n?.ownerPinEntryLabel ?? 'PIN Pemilik',
                 errorText: _error,
                 counterText: '',
                 isDense: true,
@@ -491,7 +506,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
                         if (!mounted || !reset) return;
                         navigator.pop(true);
                       },
-                child: const Text('Lupa PIN?'),
+                child: Text(l10n?.ownerPinForgot ?? 'Lupa PIN?'),
               ),
             ),
           ] else ...[
@@ -512,8 +527,9 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Belum ada PIN pemilik. Buat PIN sekarang supaya '
-                      'penghapusan transaksi berikutnya juga aman.',
+                      l10n?.ownerPinDeleteSetupHint ??
+                          'Belum ada PIN pemilik. Buat PIN sekarang supaya '
+                              'penghapusan transaksi berikutnya juga aman.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 12.5,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -534,11 +550,12 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
               maxLength: 8,
               enabled: !_isSaving,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'PIN baru (minimal 4 angka)',
+              decoration: InputDecoration(
+                labelText:
+                    l10n?.ownerPinNewLabel ?? 'PIN baru (minimal 4 angka)',
                 counterText: '',
                 isDense: true,
-                prefixIcon: Icon(Icons.password, size: 18),
+                prefixIcon: const Icon(Icons.password, size: 18),
               ),
             ),
             const SizedBox(height: 8),
@@ -551,7 +568,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onSubmitted: (_) => _submit(ownerPin),
               decoration: InputDecoration(
-                labelText: 'Ulangi PIN',
+                labelText: l10n?.ownerPinConfirmLabel ?? 'Ulangi PIN',
                 errorText: _error,
                 counterText: '',
                 isDense: true,
@@ -564,7 +581,7 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           onPressed: _isSaving ? null : () => _submit(ownerPin),
@@ -581,7 +598,12 @@ class _OwnerPinDialogState extends ConsumerState<_OwnerPinDialog> {
                     color: Colors.white,
                   ),
                 )
-              : Text(hasPin ? 'Hapus Transaksi' : 'Buat PIN & Hapus'),
+              : Text(
+                  hasPin
+                      ? (l10n?.deleteTransactionAction ?? 'Hapus Transaksi')
+                      : (l10n?.createPinAndDeleteAction ??
+                            'Buat PIN & Hapus'),
+                ),
         ),
       ],
     );
@@ -601,8 +623,11 @@ class _OwnerPinSetupDialog extends ConsumerStatefulWidget {
 class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
-  String? _error;
+  String? _pinError;
+  String? _confirmError;
   bool _isSaving = false;
+  bool _obscurePin = true;
+  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -611,16 +636,39 @@ class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
     super.dispose();
   }
 
+  bool get _isValid {
+    final pin = _pinController.text.trim();
+    return pin.length >= 4 && pin == _confirmController.text.trim();
+  }
+
+  void _validate({bool pinChanged = false}) {
+    final l10n = AppLocalizations.of(context)!;
+    final pin = _pinController.text.trim();
+    final confirm = _confirmController.text.trim();
+    setState(() {
+      _pinError = pin.isEmpty
+          ? null
+          : (pin.length < 4 ? l10n.ownerPinMinLength : null);
+      if (pinChanged && confirm.isNotEmpty) {
+        _confirmError = confirm != pin ? l10n.ownerPinMismatch : null;
+      } else if (!pinChanged) {
+        _confirmError = confirm.isEmpty
+            ? null
+            : (confirm != pin ? l10n.ownerPinMismatch : null);
+      }
+    });
+  }
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
     final pin = _pinController.text.trim();
 
     if (pin.length < 4) {
-      setState(() => _error = l10n.ownerPinMinLength);
+      setState(() => _pinError = l10n.ownerPinMinLength);
       return;
     }
     if (pin != _confirmController.text.trim()) {
-      setState(() => _error = l10n.ownerPinMismatch);
+      setState(() => _confirmError = l10n.ownerPinMismatch);
       return;
     }
 
@@ -630,7 +678,7 @@ class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
     if (recoveryCode == null) {
       setState(() {
         _isSaving = false;
-        _error = l10n.ownerPinSaveFailed;
+        _confirmError = l10n.ownerPinSaveFailed;
       });
       return;
     }
@@ -657,31 +705,71 @@ class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
           Text(l10n.ownerPinSetupDescription, style: theme.textTheme.bodySmall),
           const SizedBox(height: 16),
           TextField(
+            key: const Key('owner-pin-new-field'),
             controller: _pinController,
             autofocus: true,
-            obscureText: true,
+            obscureText: _obscurePin,
             keyboardType: TextInputType.number,
             maxLength: 8,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => _validate(pinChanged: true),
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
             decoration: InputDecoration(
               labelText: l10n.ownerPinNewLabel,
+              errorText: _pinError,
               counterText: '',
               prefixIcon: const Icon(Icons.password, size: 18),
+              suffixIcon: IconButton(
+                key: const Key('owner-pin-visibility-toggle'),
+                tooltip: _obscurePin
+                    ? l10n.showPinTooltip
+                    : l10n.hidePinTooltip,
+                icon: Icon(
+                  _obscurePin
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                onPressed: () => setState(() => _obscurePin = !_obscurePin),
+              ),
             ),
           ),
           const SizedBox(height: 8),
           TextField(
+            key: const Key('owner-pin-confirm-field'),
             controller: _confirmController,
-            obscureText: true,
+            obscureText: _obscureConfirm,
             keyboardType: TextInputType.number,
             maxLength: 8,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onSubmitted: (_) => _submit(),
+            onChanged: (_) => _validate(),
+            onSubmitted: (_) {
+              if (_isValid && !_isSaving) _submit();
+            },
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
             decoration: InputDecoration(
               labelText: l10n.ownerPinConfirmLabel,
-              errorText: _error,
+              errorText: _confirmError,
               counterText: '',
               prefixIcon: const Icon(Icons.password, size: 18),
+              suffixIcon: IconButton(
+                key: const Key('owner-pin-confirm-visibility-toggle'),
+                tooltip: _obscureConfirm
+                    ? l10n.showPinTooltip
+                    : l10n.hidePinTooltip,
+                icon: Icon(
+                  _obscureConfirm
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                onPressed: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
+              ),
             ),
           ),
         ],
@@ -692,7 +780,8 @@ class _OwnerPinSetupDialogState extends ConsumerState<_OwnerPinSetupDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: _isSaving ? null : _submit,
+          key: const Key('owner-pin-save-button'),
+          onPressed: _isSaving || !_isValid ? null : _submit,
           child: Text(l10n.ownerPinSave),
         ),
       ],

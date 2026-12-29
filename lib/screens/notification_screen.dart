@@ -22,12 +22,11 @@ class NotificationScreen extends StatelessWidget {
       appBar: PageHeader(
         title: localizations!.notifications,
         subtitle:
-            'Peringatan stok menipis, margin produk tidak sehat, dan bahan '
-            'yang mendekati kedaluwarsa.',
+            localizations.notificationScreenSubtitle,
         actions: [
           if (unreadCount > 0)
             IconButton(
-              tooltip: 'Tandai semua dibaca ($unreadCount)',
+              tooltip: localizations.markAllReadTooltip('$unreadCount'),
               onPressed: () =>
                   context.read<InventoryProvider>().markAllNotificationsRead(),
               icon: const Icon(Icons.done_all),
@@ -47,7 +46,7 @@ class NotificationScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'Tidak ada notifikasi',
+                    localizations.noNotificationsTitle,
                     style: TextStyle(
                       fontSize: 18,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -55,7 +54,7 @@ class NotificationScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'Semua beres! Stok dan masa simpan bahan masih aman.',
+                    localizations.noNotificationsBody,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -68,28 +67,42 @@ class NotificationScreen extends StatelessWidget {
               itemCount: notifications.length,
               itemBuilder: (context, index) {
                 final notification = notifications[index];
+                void openLowStock() {
+                  LoggingService.info(
+                    'Notification tapped: ${notification.title}',
+                  );
+                  context.read<InventoryProvider>().markNotificationRead(
+                    notification.id,
+                  );
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const InventoryScreen(
+                        initialShowLowStockOnly: true,
+                      ),
+                    ),
+                  );
+                }
+
                 return NotificationItem(
                   // ID stabil supaya status dismiss/tap tidak pindah ke item
                   // lain saat daftar berubah.
                   key: ValueKey(notification.id),
                   notification: notification,
                   onTap: () {
-                    LoggingService.info(
-                      'Notification tapped: ${notification.title}',
-                    );
-                    context.read<InventoryProvider>().markNotificationRead(
-                      notification.id,
-                    );
                     if (notification.type == NotificationType.lowStock) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const InventoryScreen(
-                            initialShowLowStockOnly: true,
-                          ),
-                        ),
+                      openLowStock();
+                    } else {
+                      LoggingService.info(
+                        'Notification tapped: ${notification.title}',
+                      );
+                      context.read<InventoryProvider>().markNotificationRead(
+                        notification.id,
                       );
                     }
                   },
+                  onViewItem: notification.type == NotificationType.lowStock
+                      ? openLowStock
+                      : null,
                   onDismiss: () {
                     context.read<InventoryProvider>().dismissNotification(
                       notification.id,

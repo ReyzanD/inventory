@@ -275,6 +275,91 @@ class ReceiptSettingsSection extends StatelessWidget {
                 apply: (value) => settings.copyWith(receiptFooter: value),
               ),
             ),
+            ListTile(
+              key: const Key('settings-store-address-tile'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsStoreAddress),
+              subtitle: Text(
+                settings.storeAddress.isEmpty ? '-' : settings.storeAddress,
+              ),
+              trailing: const Icon(Icons.edit_outlined, size: 18),
+              onTap: () => _editText(
+                context,
+                title: l10n.settingsStoreAddress,
+                initial: settings.storeAddress,
+                apply: (value) => settings.copyWith(storeAddress: value),
+              ),
+            ),
+            ListTile(
+              key: const Key('settings-store-phone-tile'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsStorePhone),
+              subtitle: Text(
+                settings.storePhone.isEmpty ? '-' : settings.storePhone,
+              ),
+              trailing: const Icon(Icons.edit_outlined, size: 18),
+              onTap: () => _editText(
+                context,
+                title: l10n.settingsStorePhone,
+                initial: settings.storePhone,
+                apply: (value) => settings.copyWith(storePhone: value),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.receiptHeaderPreviewTitle,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    key: const Key('receipt-header-preview'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Theme.of(context).dividerColor,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          settings.storeName.isEmpty
+                              ? 'BonInv'
+                              : settings.storeName,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        for (final line in [
+                          settings.receiptHeader,
+                          settings.storeAddress,
+                          settings.storePhone,
+                        ])
+                          for (final part in line.split('\n'))
+                            if (part.trim().isNotEmpty)
+                              Text(
+                                part.trim(),
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Row(
               children: [
                 Expanded(child: Text(l10n.settingsPaperWidth)),

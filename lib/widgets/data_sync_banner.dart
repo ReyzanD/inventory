@@ -27,49 +27,57 @@ class DataSyncBanner extends ConsumerWidget {
         age == null || age.inHours >= settings.dataSyncWarningHours;
 
     final theme = Theme.of(context);
-    final color = stale ? const Color(0xFFB45309) : const Color(0xFF047857);
-    final label = lastDate == null
+    final isDark = theme.brightness == Brightness.dark;
+    final warningColor = isDark
+        ? const Color(0xFFFBBF24)
+        : const Color(0xFFB45309);
+    final okColor = isDark ? const Color(0xFF34D399) : const Color(0xFF047857);
+    final neverSynced = lastDate == null;
+    final color = stale ? warningColor : okColor;
+    // Satu pesan yang ditentukan oleh keadaan data, bukan dua baris yang
+    // bisa saling bertentangan.
+    final timestamp = lastDate == null
+        ? null
+        : DateFormat('dd/MM/yyyy HH:mm').format(lastDate);
+    final message = neverSynced
         ? l10n.dataNeverSynced
-        : '${l10n.dataLastSynced}: '
-              '${DateFormat('dd/MM/yyyy HH:mm').format(lastDate)}';
+        : stale
+        ? '${l10n.dataLastSynced}: $timestamp — ${l10n.dataStaleWarning}'
+        : '${l10n.dataLastSynced}: $timestamp';
 
     return Container(
+      key: const Key('data-sync-banner'),
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: color.withValues(alpha: isDark ? 0.14 : 0.08),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            stale ? Icons.cloud_off_outlined : Icons.sync,
-            size: 18,
-            color: color,
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              neverSynced
+                  ? Icons.cloud_off_outlined
+                  : (stale ? Icons.cloud_off_outlined : Icons.sync),
+              size: 18,
+              color: color,
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-                if (stale)
-                  Text(
-                    l10n.dataStaleWarning,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
+            child: Text(
+              message,
+              key: const Key('data-sync-banner-title'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],

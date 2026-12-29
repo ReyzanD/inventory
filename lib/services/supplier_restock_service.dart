@@ -28,7 +28,7 @@ class SupplierRestockService {
   final LocalDatabaseService _database;
 
   SupplierRestockService({LocalDatabaseService? database})
-    : _database = database ?? LocalDatabaseService();
+    : _database = database ?? LocalDatabaseService.shared;
 
   /// [supplier] boleh null untuk pembelian tanpa supplier (mis. dari halaman
   /// saran restock). Item tetap memakai supplier lamanya bila ada.

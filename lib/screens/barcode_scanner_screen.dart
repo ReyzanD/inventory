@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../themes/app_colors.dart';
 
 class BarcodeScannerScreen extends StatefulWidget {
@@ -49,7 +50,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan Barcode')),
+      appBar: AppBar(
+        title: Text(
+          AppLocalizations.of(context)?.barcodeScannerTitle ?? 'Scan Barcode',
+        ),
+      ),
       body: _supportsCamera ? _buildCameraScanner() : _buildManualEntry(),
     );
   }
@@ -86,7 +91,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           right: 0,
           bottom: 40,
           child: Text(
-            'Point the camera at a barcode',
+            AppLocalizations.of(context)?.barcodeCameraHint ??
+                'Point the camera at a barcode',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white,
@@ -114,7 +120,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             ),
             SizedBox(height: 16),
             Text(
-              'Enter Barcode Manually',
+              AppLocalizations.of(context)?.enterBarcodeManually ??
+                  'Enter Barcode Manually',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
@@ -122,7 +129,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
             TextField(
               controller: _barcodeController,
               decoration: InputDecoration(
-                labelText: 'Barcode',
+                labelText:
+                    AppLocalizations.of(context)?.barcodeFieldLabel ??
+                    'Barcode',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.qr_code),
               ),
@@ -142,17 +151,24 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: const Text('Please enter a barcode'),
+                      content: Text(
+                        AppLocalizations.of(context)?.pleaseEnterBarcode ??
+                            'Please enter a barcode',
+                      ),
                       backgroundColor: context.appColors.warning,
                     ),
                   );
                 }
               },
-              child: Text('Process Barcode'),
+              child: Text(
+                AppLocalizations.of(context)?.processBarcode ??
+                    'Process Barcode',
+              ),
             ),
             SizedBox(height: 16),
             Text(
-              'Note: Camera scanner is not supported on this platform',
+              AppLocalizations.of(context)?.cameraNotSupportedNote ??
+                  'Note: Camera scanner is not supported on this platform',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: context.appColors.muted),
             ),

@@ -78,6 +78,13 @@ class PosImportService {
         'hpp',
         'hpp per unit',
       ]);
+      final orderNumberIndex = column([
+        'order number',
+        'ordernumber',
+        'nomor transaksi',
+        'no transaksi',
+        'no. transaksi',
+      ]);
 
       dynamic valueAt(List<dynamic> row, int? index) {
         if (index == null || index < 0 || index >= row.length) return null;
@@ -111,6 +118,7 @@ class PosImportService {
             'discount': _parseDouble(valueAt(row, discountIndex)),
             'total': _parseDouble(valueAt(row, totalIndex)),
             'paymentMethod': _parsePaymentMethod(valueAt(row, paymentIndex)),
+            'orderNumber': _parseNullableInt(valueAt(row, orderNumberIndex)),
           };
         }
 
@@ -150,6 +158,7 @@ class PosImportService {
           transactions.add(
             PosTransaction(
               id: id,
+              orderNumber: meta['orderNumber'] as int?,
               items: items,
               subtotal: meta['subtotal'] as double,
               tax: meta['tax'] as double,
@@ -221,6 +230,9 @@ class PosImportService {
           transactions.add(
             PosTransaction(
               id: json['id']?.toString() ?? '',
+              orderNumber: _parseNullableInt(
+                json['orderNumber'] ?? json['order_number'],
+              ),
               items: items,
               subtotal: _parseDouble(json['subtotal']),
               tax: _parseDouble(json['tax']),
@@ -332,6 +344,12 @@ class PosImportService {
   static int _parseInt(dynamic value) {
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString().trim() ?? '') ?? 0;
+  }
+
+  static int? _parseNullableInt(dynamic value) {
+    if (value == null) return null;
+    final parsed = _parseInt(value);
+    return parsed > 0 ? parsed : null;
   }
 
   static String? _parseNullableString(dynamic value) {

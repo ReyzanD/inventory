@@ -45,7 +45,7 @@ class ChatbotService {
   final DateTime Function() _clock;
 
   ChatbotService({LocalDatabaseService? database, DateTime Function()? clock})
-    : _database = database ?? LocalDatabaseService(),
+    : _database = database ?? LocalDatabaseService.shared,
       _clock = clock ?? DateTime.now;
 
   Future<String> answer(

@@ -130,6 +130,15 @@ void main() {
 
     expect(find.byKey(const Key('pos-start-shift-button')), findsOneWidget);
     expect(find.text('Mulai Shift'), findsOneWidget);
+    // Banner peringatan shift belum dimulai tampil dengan tombol mulai shift.
+    expect(
+      find.byKey(const Key('pos-shift-not-started-banner')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('pos-banner-start-shift-button')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('pos-start-shift-button')));
     await tester.pump(const Duration(milliseconds: 400));
@@ -145,6 +154,7 @@ void main() {
     expect(settingsService.settings.shiftOpeningCash, 150000);
     expect(settingsService.settings.shiftStartedAtMillis, greaterThan(0));
     expect(find.byKey(const Key('pos-start-shift-button')), findsNothing);
+    expect(find.byKey(const Key('pos-shift-not-started-banner')), findsNothing);
 
     await settleAndUnmount(tester);
   });
@@ -174,6 +184,7 @@ void main() {
     await pumpPos(tester, settingsService);
 
     expect(find.byKey(const Key('pos-start-shift-button')), findsNothing);
+    expect(find.byKey(const Key('pos-shift-not-started-banner')), findsNothing);
 
     await settleAndUnmount(tester);
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../utils/currency_utils.dart';
+import '../../utils/unit_format.dart';
 
 /// Unified stock status levels for inventory items.
 enum InventoryStockStatus {
@@ -199,7 +200,7 @@ class InventoryStatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${CurrencyUtils.formatQuantity(quantity)} $unit',
+            '${CurrencyUtils.formatQuantity(quantity)} ${formatUnitLabel(unit)}',
             style: TextStyle(
               color: colors.foreground,
               fontSize: fontSize,

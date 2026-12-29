@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
@@ -18,22 +19,33 @@ class ProductSelectionDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Select Product'),
+          Text(l10n?.selectProductTitle ?? 'Pilih Produk'),
           if (itemName.isNotEmpty)
             Text(
-              'For: $itemName',
-              style: Theme.of(context).textTheme.bodySmall,
+              l10n?.selectProductFor(itemName) ?? 'Untuk: $itemName',
+              style: TextStyle(fontSize: 13, color: muted),
             ),
         ],
       ),
       content: SizedBox(
         width: double.maxFinite,
         child: products.isEmpty
-            ? const Center(child: Text('No products available'))
+            ? Center(
+                child: Text(
+                  l10n?.noProductsAvailable ?? 'Tidak ada produk tersedia',
+                  style: TextStyle(fontSize: 14, color: muted),
+                ),
+              )
             : ListView.builder(
                 shrinkWrap: true,
                 itemCount: products.length,
@@ -41,34 +53,38 @@ class ProductSelectionDialog extends StatelessWidget {
                   final product = products[index];
                   final isSelected = currentProduct?.id == product.id;
 
-                  final isDark =
-                      Theme.of(context).brightness == Brightness.dark;
-                  final selectedColor = context.appColors.accent;
-
                   return ListTile(
                     leading: Icon(
                       isSelected ? AppIcons.success : AppIcons.info,
-                      color: isSelected
-                          ? selectedColor
-                          : (isDark ? Colors.white60 : Colors.grey),
+                      color: isSelected ? colors.accent : muted,
                     ),
-                    title: Text(product.name),
+                    title: Text(
+                      product.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     subtitle: Text(
                       '${CurrencyUtils.formatRupiah(product.sellingPrice)} • ${product.category}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
                     onTap: () => Navigator.pop(context, product),
                     selected: isSelected,
-                    selectedTileColor: isDark
-                        ? selectedColor.withValues(alpha: 0.2)
-                        : selectedColor.withValues(alpha: 0.1),
+                    selectedTileColor: colors.accentSurface,
                   );
                 },
               ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
       ],
     );

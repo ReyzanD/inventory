@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 class RupiahText extends StatelessWidget {
   final double amount;
   final bool withDecimals;
@@ -34,7 +36,12 @@ class RupiahText extends StatelessWidget {
       formattedAmount = formatter.format(amount);
     }
 
-    return Text(formattedAmount, style: style, textAlign: textAlign);
+    final baseStyle = style ?? DefaultTextStyle.of(context).style;
+    return Text(
+      formattedAmount,
+      style: baseStyle.copyWith(fontFeatures: _tabularFigures),
+      textAlign: textAlign,
+    );
   }
 }
 
@@ -55,6 +62,11 @@ class NumberText extends StatelessWidget {
     final formatter = NumberFormat('#,##0', 'id_ID');
     final formattedNumber = formatter.format(number);
 
-    return Text(formattedNumber, style: style, textAlign: textAlign);
+    final baseStyle = style ?? DefaultTextStyle.of(context).style;
+    return Text(
+      formattedNumber,
+      style: baseStyle.copyWith(fontFeatures: _tabularFigures),
+      textAlign: textAlign,
+    );
   }
 }

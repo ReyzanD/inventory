@@ -8,6 +8,7 @@ import '../providers/inventory_provider.dart';
 import '../themes/app_colors.dart';
 import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
+import '../utils/unit_format.dart' as unit_format;
 import '../utils/provider_extensions.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/shell/shell_models.dart';
@@ -28,18 +29,7 @@ const double _compactBreakpoint = 820;
 
 /// Compact unit label so system stock, physical stock, and the delta all use
 /// the same short form (`kg`, `L`, `pcs`).
-String _unitLabel(String raw) {
-  final unit = raw.trim();
-  return switch (unit.toLowerCase()) {
-    'liter' || 'litre' || 'l' => 'L',
-    'kilogram' || 'kg' => 'kg',
-    'gram' || 'g' => 'g',
-    'miligram' || 'milligram' || 'mg' => 'mg',
-    'mililiter' || 'milliliter' || 'millilitre' || 'ml' => 'ml',
-    'pcs' || 'piece' || 'pieces' => 'pcs',
-    _ => unit,
-  };
-}
+String _unitLabel(String raw) => unit_format.formatUnitLabel(raw);
 
 /// Quantity without the trailing `.00` padding: `3.00` → `3`, `2.50` → `2.5`.
 String _formatQty(double value) {
@@ -229,9 +219,38 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
 
     return Scaffold(
       appBar: PageHeader(
-        title: 'Stock Opname',
+        title: l10n.stockOpnameLabel,
         subtitle: l10n.stockOpnameSubtitle,
-        actions: [saveButton],
+        actions: [
+          if (counted == 0 && !hasInvalidInput)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Row(
+                key: const Key('stock-opname-save-hint'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: context.appColors.muted,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      l10n.stockOpnameSaveNoCountTooltip,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.appColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          saveButton,
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

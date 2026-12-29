@@ -145,6 +145,10 @@ class PosTransactionItem {
 
 class PosTransaction {
   final String id;
+
+  /// Nomor antrean/transaksi harian yang ditampilkan di struk. Null untuk
+  /// transaksi lama atau impor yang belum punya nomor.
+  final int? orderNumber;
   final List<PosTransactionItem> items;
   final double subtotal;
   final double tax;
@@ -173,6 +177,7 @@ class PosTransaction {
 
   PosTransaction({
     required this.id,
+    this.orderNumber,
     required this.items,
     required this.subtotal,
     required this.tax,
@@ -196,6 +201,20 @@ class PosTransaction {
   bool get isVoided => status == TransactionStatus.voided;
 
   bool get isRefunded => status == TransactionStatus.refunded;
+
+  /// Nomor singkat yang dicetak di struk pelanggan maupun barista.
+  String get receiptNumber {
+    final number = orderNumber;
+    if (number != null && number > 0) {
+      return '#${number.toString().padLeft(3, '0')}';
+    }
+    final compact = id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+    if (compact.isEmpty) return '#-';
+    final short = compact.length <= 6
+        ? compact
+        : compact.substring(compact.length - 6);
+    return '#$short';
+  }
 
   /// Uang yang benar-benar diterima setelah void dan refund.
   double get refundAmount =>
@@ -258,6 +277,7 @@ class PosTransaction {
   }
 
   PosTransaction copyWith({
+    int? orderNumber,
     List<PosTransactionItem>? items,
     double? subtotal,
     double? tax,
@@ -277,6 +297,7 @@ class PosTransaction {
   }) {
     return PosTransaction(
       id: id,
+      orderNumber: orderNumber ?? this.orderNumber,
       items: items ?? this.items,
       subtotal: subtotal ?? this.subtotal,
       tax: tax ?? this.tax,
@@ -299,6 +320,7 @@ class PosTransaction {
   /// Bentuk JSON yang dipakai file shift dan backup.
   Map<String, dynamic> toHandoffMap() => {
     'id': id,
+    'orderNumber': orderNumber,
     'date': transactionDate.millisecondsSinceEpoch,
     'subtotal': subtotal,
     'tax': tax,
@@ -360,7 +382,9 @@ class PosTransaction {
     final refundLines = rawRefunds is List
         ? rawRefunds
               .whereType<Map>()
-              .map((line) => RefundLine.fromMap(Map<String, dynamic>.from(line)))
+              .map(
+                (line) => RefundLine.fromMap(Map<String, dynamic>.from(line)),
+              )
               .toList()
         : const <RefundLine>[];
 
@@ -368,6 +392,7 @@ class PosTransaction {
 
     return PosTransaction(
       id: map['id']?.toString() ?? '',
+      orderNumber: (map['orderNumber'] as num?)?.toInt(),
       items: items,
       subtotal: (map['subtotal'] as num?)?.toDouble() ?? 0.0,
       tax: (map['tax'] as num?)?.toDouble() ?? 0.0,
@@ -397,13 +422,14 @@ class PosTransaction {
   }
 
   /// Refund lines sebagai JSON untuk kolom database.
-  String get refundLinesJson => jsonEncode(
-    refundLines.map((line) => line.toMap()).toList(),
-  );
+  String get refundLinesJson =>
+      jsonEncode(refundLines.map((line) => line.toMap()).toList());
 
   // Calculate subtotal, tax, and total
   static PosTransaction create({
     required String id,
+    int? orderNumber,
+    DateTime? transactionDate,
     required List<PosTransactionItem> items,
     double taxRate = 0.0,
     double discount = 0.0,
@@ -416,6 +442,7 @@ class PosTransaction {
 
     return PosTransaction(
       id: id,
+      orderNumber: orderNumber,
       // Simpan salinan agar perubahan pada list keranjang setelah transaksi
       // tidak mengosongkan item transaksi yang sudah tersimpan.
       items: List<PosTransactionItem>.from(items),
@@ -424,7 +451,7 @@ class PosTransaction {
       discount: discountAmount,
       total: total,
       paymentMethod: paymentMethod,
-      transactionDate: DateTime.now(),
+      transactionDate: transactionDate ?? DateTime.now(),
     );
   }
 }

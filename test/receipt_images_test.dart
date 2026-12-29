@@ -254,6 +254,38 @@ void main() {
       expect(images(pdfOff), 1);
     });
 
+    test('barista ticket omits logo and QRIS bitmaps', () async {
+      final service = ReceiptOutputService(
+        settingsService: _StubSettingsService(settings(showQris: true)),
+      );
+
+      final receipt = await service.buildReceipt(
+        _sale(),
+        copy: ReceiptCopy.barista,
+      );
+      expect(receipt.copy, ReceiptCopy.barista);
+      expect(receipt.logoBytes, isNull);
+      expect(receipt.qrisBytes, isNull);
+
+      expect(
+        _countRasterCommands(
+          await service.buildEscPos(_sale(), copy: ReceiptCopy.barista),
+        ),
+        0,
+      );
+      expect(
+        _countRasterCommands(
+          await service.buildEscPos(_sale(), copy: ReceiptCopy.customer),
+        ),
+        2,
+      );
+
+      final pdf = await service.buildPdf(_sale(), copy: ReceiptCopy.barista);
+      String text(List<int> bytes) =>
+          String.fromCharCodes(bytes.map((b) => b < 256 ? b : 63));
+      expect(RegExp(r'/SMask\b').allMatches(text(pdf)).length, 0);
+    });
+
     test('missing image files are ignored without failing output', () async {
       final service = ReceiptOutputService(
         settingsService: _StubSettingsService(

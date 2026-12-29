@@ -32,6 +32,7 @@ class PosExportService {
         'Add-on IDs',
         'Add-on Names',
         'Unit COGS',
+        'Order Number',
       ],
       // Data rows - flatten transactions with items
       ...transactions.expand(
@@ -54,6 +55,7 @@ class PosExportService {
             item.addOnIds.isEmpty ? '' : jsonEncode(item.addOnIds),
             item.addOnNames.isEmpty ? '' : jsonEncode(item.addOnNames),
             item.unitCogs ?? '',
+            transaction.orderNumber ?? '',
           ],
         ),
       ),
@@ -69,6 +71,7 @@ class PosExportService {
         .map(
           (t) => {
             'id': t.id,
+            'orderNumber': t.orderNumber,
             'date': t.transactionDate.millisecondsSinceEpoch,
             'subtotal': t.subtotal,
             'tax': t.tax,

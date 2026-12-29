@@ -116,72 +116,72 @@ class _ResponsiveDashboardScreenState
   List<ShellNavGroup> _ownerGroups(AppLocalizations l10n) {
     return [
       ShellNavGroup(
-        label: 'Operasional',
+        label: l10n.navGroupOperations,
         items: [
           ShellDestination(
             icon: Icons.dashboard_outlined,
             label: l10n.dashboard,
-            description: 'Ringkasan stok, produk, dan nilai toko',
+            description: l10n.navDescDashboard,
             screen: const AnalyticsDashboard(),
           ),
           ShellDestination(
             icon: Icons.inventory_2_outlined,
             label: l10n.inventory,
-            description: 'Bahan baku, harga beli, dan tanggal kedaluwarsa',
+            description: l10n.navDescInventory,
             screen: const InventoryScreen(),
           ),
           ShellDestination(
             icon: Icons.fact_check_outlined,
-            label: 'Stock Opname',
-            description: 'Hitung stok fisik dan sesuaikan selisih',
+            label: l10n.stockOpnameLabel,
+            description: l10n.navDescStockOpname,
             screen: const StockOpnameScreen(),
           ),
           ShellDestination(
             icon: Icons.production_quantity_limits,
             label: l10n.products,
-            description: 'Menu jual, komponen resep, varian, dan tambahan',
+            description: l10n.navDescProducts,
             screen: const ProductScreen(),
           ),
           ShellDestination(
             icon: Icons.local_shipping_outlined,
-            label: 'Supplier',
-            description: 'Pemasok bahan baku dan restock stok',
+            label: l10n.supplierTitle,
+            description: l10n.navDescSuppliers,
             screen: const SupplierScreen(),
           ),
           ShellDestination(
             icon: Icons.shopping_basket_outlined,
             label: l10n.shoppingListTitle,
-            description: 'Daftar belanja per supplier dari saran restock',
+            description: l10n.navDescShoppingList,
             screen: const ShoppingListScreen(),
           ),
           ShellDestination(
             icon: Icons.insights_outlined,
             label: l10n.analyticsTitle,
-            description: 'Produk terlaris, jam dan hari tersibuk, margin',
+            description: l10n.navDescAnalytics,
             screen: const SalesAnalyticsScreen(),
           ),
           ShellDestination(
             icon: Icons.point_of_sale_outlined,
             label: l10n.pos,
-            description: 'Layani penjualan dan cetak struk',
+            description: l10n.navDescPos,
             screen: const POSScreen(),
           ),
           if (AppFlavorConfig.hasBarcodeScanner)
             ShellDestination(
               icon: Icons.qr_code_scanner,
               label: l10n.scanItem,
-              description: 'Cari produk lewat barcode',
+              description: l10n.navDescBarcode,
               screen: const BarcodeScannerScreen(),
             ),
         ],
       ),
       ShellNavGroup(
-        label: 'Keuangan',
+        label: l10n.navGroupFinance,
         items: [
           ShellDestination(
             icon: Icons.account_balance_wallet_outlined,
-            label: 'Dashboard Keuangan',
-            description: 'Pendapatan, pengeluaran, dan margin',
+            label: l10n.financialDashboardTitle,
+            description: l10n.navDescFinanceDashboard,
             screen: FinancialDashboardScreen(
               initialStart: _financialInitialStart,
               initialEnd: _financialInitialEnd,
@@ -189,49 +189,49 @@ class _ResponsiveDashboardScreenState
           ),
           ShellDestination(
             icon: Icons.description_outlined,
-            label: 'Laporan',
-            description: 'Penjualan, kasir, laba rugi, dan arus kas',
+            label: l10n.reports,
+            description: l10n.navDescReports,
             screen: const SalesReportsScreen(),
           ),
           ShellDestination(
             icon: Icons.receipt_outlined,
-            label: 'Pengeluaran',
-            description: 'Catat biaya operasional toko',
+            label: l10n.expenses,
+            description: l10n.navDescExpenses,
             screen: const ExpenseManagementScreen(),
           ),
         ],
       ),
       ShellNavGroup(
-        label: 'Riwayat & Data',
+        label: l10n.navGroupHistoryData,
         items: [
           ShellDestination(
             icon: Icons.history,
             label: l10n.transactionHistory,
-            description: 'Riwayat perubahan stok',
+            description: l10n.navDescTransactionHistory,
             screen: const TransactionHistoryScreen(),
           ),
           ShellDestination(
             icon: Icons.storefront_outlined,
-            label: 'Data untuk Kasir',
-            description: 'Kirim produk & stok ke perangkat kasir',
+            label: l10n.storeDataLabel,
+            description: l10n.navDescStoreData,
             screen: const StoreDataScreen(),
           ),
           ShellDestination(
             icon: Icons.file_download_outlined,
-            label: 'Impor Transaksi Kasir',
-            description: 'Terima laporan shift dari kasir',
+            label: l10n.importTransactionsTitle,
+            description: l10n.navDescCashierImport,
             screen: const CashierTransactionsImportScreen(),
           ),
           ShellDestination(
             icon: Icons.history_toggle_off,
-            label: 'Riwayat Shift',
-            description: 'Rekap shift dan selisih kas',
+            label: l10n.shiftHistoryTitle,
+            description: l10n.navDescShiftHistory,
             screen: const ShiftHistoryScreen(),
           ),
         ],
       ),
       ShellNavGroup(
-        label: 'Sistem',
+        label: l10n.navGroupSystem,
         items: [
           ShellDestination(
             icon: Icons.chat_bubble_outline,
@@ -242,13 +242,13 @@ class _ResponsiveDashboardScreenState
           ShellDestination(
             icon: Icons.notifications_none,
             label: l10n.notifications,
-            description: 'Peringatan stok menipis dan kedaluwarsa',
+            description: l10n.navDescNotifications,
             screen: const NotificationScreen(),
           ),
           ShellDestination(
             icon: Icons.settings_outlined,
             label: l10n.settings,
-            description: 'Toko, peran, tampilan, dan cadangan data',
+            description: l10n.navDescSettings,
             screen: const SettingsScreen(),
           ),
         ],
@@ -257,50 +257,50 @@ class _ResponsiveDashboardScreenState
   }
 
   /// Kasir: menjual, melihat stok, menerima data, dan menutup shift.
-  List<ShellNavGroup> _cashierGroups() {
-    return const [
+  List<ShellNavGroup> _cashierGroups(AppLocalizations l10n) {
+    return [
       ShellNavGroup(
-        label: 'Kasir',
+        label: l10n.roleCashier,
         items: [
           ShellDestination(
             icon: Icons.point_of_sale_outlined,
-            label: 'POS',
-            description: 'Layani penjualan',
-            screen: POSScreen(),
+            label: l10n.pos,
+            description: l10n.navDescCashierPos,
+            screen: const POSScreen(),
           ),
           ShellDestination(
             icon: Icons.inventory_2_outlined,
-            label: 'Stok',
-            description: 'Sisa bahan (hanya lihat)',
-            screen: CashierStockScreen(),
+            label: l10n.stock,
+            description: l10n.navDescCashierStock,
+            screen: const CashierStockScreen(),
           ),
         ],
       ),
       ShellNavGroup(
-        label: 'Toko',
+        label: l10n.navGroupStore,
         items: [
           ShellDestination(
             icon: Icons.storefront_outlined,
-            label: 'Data Toko',
-            description: 'Impor produk & stok dari pemilik',
-            screen: StoreDataScreen(),
+            label: l10n.storeDataLabel,
+            description: l10n.navDescCashierStoreData,
+            screen: const StoreDataScreen(),
           ),
           ShellDestination(
             icon: Icons.receipt_long_outlined,
-            label: 'Riwayat Transaksi',
-            description: 'Daftar transaksi POS di perangkat ini',
-            screen: PosTransactionListScreen(),
+            label: l10n.transactionHistory,
+            description: l10n.navDescCashierTransactions,
+            screen: const PosTransactionListScreen(),
           ),
         ],
       ),
       ShellNavGroup(
-        label: 'Shift',
+        label: l10n.navGroupShift,
         items: [
           ShellDestination(
             icon: Icons.lock_clock_outlined,
-            label: 'Tutup Kasir',
-            description: 'Ringkasan shift dan kirim laporan',
-            screen: CashierClosingScreen(),
+            label: l10n.cashierClosingLabel,
+            description: l10n.navDescCashierClosing,
+            screen: const CashierClosingScreen(),
           ),
         ],
       ),
@@ -333,6 +333,7 @@ class _ResponsiveDashboardScreenState
       setState(() => _sidebarCollapsed = !_sidebarCollapsed);
 
   Future<void> _openGlobalSearch(List<ShellNavGroup> groups) async {
+    final l10n = AppLocalizations.of(context);
     final flat = _flatten(groups);
     final inventoryIndex = flat.indexWhere(
       (d) => d.screen is InventoryScreen || d.screen is CashierStockScreen,
@@ -342,7 +343,7 @@ class _ResponsiveDashboardScreenState
     final entries = <GlobalSearchEntry>[
       for (var i = 0; i < flat.length; i++)
         GlobalSearchEntry(
-          category: 'Menu',
+          category: l10n?.globalSearchCategoryMenu ?? 'Menu',
           title: flat[i].label,
           subtitle: flat[i].description,
           icon: flat[i].icon,
@@ -359,10 +360,10 @@ class _ResponsiveDashboardScreenState
         for (final item in inventory.inventoryItems) {
           entries.add(
             GlobalSearchEntry(
-              category: 'Bahan / Stok',
+              category: l10n?.globalSearchCategoryStock ?? 'Bahan / Stok',
               title: item.name,
               subtitle:
-                  '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit} · ${item.category.isEmpty ? 'Tanpa kategori' : item.category}',
+                  '${CurrencyUtils.formatQuantity(item.quantity)} ${item.unit} · ${item.category.isEmpty ? (l10n?.uncategorized ?? 'Tanpa kategori') : item.category}',
               icon: Icons.inventory_2_outlined,
               destinationIndex: inventoryIndex,
             ),
@@ -372,7 +373,7 @@ class _ResponsiveDashboardScreenState
           for (final product in inventory.products) {
             entries.add(
               GlobalSearchEntry(
-                category: 'Produk',
+                category: l10n?.products ?? 'Produk',
                 title: product.name,
                 subtitle: product.category.isEmpty ? null : product.category,
                 icon: Icons.production_quantity_limits,
@@ -419,7 +420,7 @@ class _ResponsiveDashboardScreenState
       },
     );
 
-    final groups = isCashier ? _cashierGroups() : _ownerGroups(l10n);
+    final groups = isCashier ? _cashierGroups(l10n) : _ownerGroups(l10n);
     final flat = _flatten(groups);
     if (_selectedIndex >= flat.length) _selectedIndex = 0;
     final current = flat[_selectedIndex];
@@ -427,7 +428,7 @@ class _ResponsiveDashboardScreenState
     final notificationCount = provider.Provider.of<InventoryProvider>(
       context,
     ).notifications.where((n) => !n.isRead).length;
-    final roleLabel = isCashier ? 'Kasir' : 'Pemilik';
+    final roleLabel = isCashier ? l10n.roleCashier : l10n.roleOwner;
     final settingsIndex = flat.indexWhere((d) => d.screen is SettingsScreen);
     final financialIndex = flat.indexWhere(
       (d) => d.screen is FinancialDashboardScreen,
@@ -529,7 +530,7 @@ class _ResponsiveDashboardScreenState
                 storeName: settings.storeName,
                 roleLabel: roleLabel,
                 isCashier: isCashier,
-                notificationCount: notificationCount,
+                notificationCount: isCashier ? 0 : notificationCount,
                 targetProgress: _targetProgress,
                 onTargetTap: financialIndex >= 0
                     ? () => _select(

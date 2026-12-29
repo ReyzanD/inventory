@@ -60,7 +60,8 @@ class InventorySettingsSection extends StatelessWidget {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(),
-                      labelText: 'Value',
+                      labelText:
+                          AppLocalizations.of(context)?.valueLabel ?? 'Value',
                     ),
                     onChanged: (value) {
                       double? parsedValue = double.tryParse(value);

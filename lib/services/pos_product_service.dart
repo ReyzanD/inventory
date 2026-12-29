@@ -3,7 +3,7 @@ import 'local_database_service.dart';
 import 'pos_product_database_service.dart';
 
 class PosProductService {
-  final LocalDatabaseService _localService = LocalDatabaseService();
+  final LocalDatabaseService _localService = LocalDatabaseService.shared;
   PosProductDatabaseService? _posProductDbService;
 
   Future<PosProductDatabaseService> get _dbService async {

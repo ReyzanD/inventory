@@ -219,8 +219,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Low Stock Alert'), findsOneWidget);
-    await tester.tap(find.text('Low Stock Alert'));
+    expect(find.text('Stok Menipis'), findsOneWidget);
+    expect(find.text('Baru saja'), findsOneWidget);
+    expect(find.text('Lihat Bahan'), findsOneWidget);
+    await tester.tap(find.text('Lihat Bahan'));
     await tester.pumpAndSettle();
 
     expect(find.byType(InventoryScreen), findsOneWidget);

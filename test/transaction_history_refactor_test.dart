@@ -113,6 +113,15 @@ void main() {
         formatSignedQuantity(TransactionType.transfer, 2.5, 'kg'),
         '↔ 2.50 kg',
       );
+      // Nilai sangat kecil tidak boleh tampil sebagai -0.00.
+      expect(
+        formatSignedQuantity(TransactionType.deduction, 0.004, 'kg'),
+        '-0.004 kg',
+      );
+      expect(
+        formatSignedQuantity(TransactionType.deduction, 0, 'kg'),
+        '0 kg',
+      );
     });
   });
 

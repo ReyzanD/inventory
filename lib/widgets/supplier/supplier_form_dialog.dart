@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/supplier.dart';
 import '../../services/local_database_service.dart';
 
@@ -92,7 +93,7 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
           );
 
     try {
-      final database = LocalDatabaseService();
+      final database = LocalDatabaseService.shared;
       if (existing == null) {
         await database.insertSupplier(supplier);
       } else {
@@ -105,7 +106,10 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal menyimpan supplier: $e'),
+          content: Text(
+            AppLocalizations.of(context)?.saveSupplierFailed(e.toString()) ??
+                'Gagal menyimpan supplier: $e',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -114,10 +118,15 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isEditing = widget.supplier != null;
 
     return AlertDialog(
-      title: Text(isEditing ? 'Ubah Supplier' : 'Tambah Supplier'),
+      title: Text(
+        isEditing
+            ? (l10n?.editSupplierTitle ?? 'Ubah Supplier')
+            : (l10n?.addSupplierTitle ?? 'Tambah Supplier'),
+      ),
       content: SizedBox(
         width: 520,
         child: Form(
@@ -130,14 +139,16 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                   key: const Key('supplier-form-name'),
                   controller: _nameController,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama supplier',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        l10n?.supplierNameLabel ?? 'Nama supplier',
+                    border: const OutlineInputBorder(),
                   ),
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Nama supplier wajib diisi';
+                      return l10n?.supplierNameRequired ??
+                          'Nama supplier wajib diisi';
                     }
                     return null;
                   },
@@ -149,9 +160,10 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                       child: TextFormField(
                         key: const Key('supplier-form-contact'),
                         controller: _contactNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama kontak',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText:
+                              l10n?.contactNameLabel ?? 'Nama kontak',
+                          border: const OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.next,
                       ),
@@ -161,9 +173,11 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                       child: TextFormField(
                         key: const Key('supplier-form-phone'),
                         controller: _phoneController,
-                        decoration: const InputDecoration(
-                          labelText: 'Telepon',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n?.phoneLabel ?? 'Telepon',
+                          hintText:
+                              l10n?.phoneHint ?? 'mis. 0812-3456-7890',
+                          border: const OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
@@ -175,9 +189,10 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                 TextFormField(
                   key: const Key('supplier-form-email'),
                   controller: _emailController,
-                  decoration: const InputDecoration(
-                    labelText: 'Email (opsional)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        l10n?.emailOptionalLabel ?? 'Email (opsional)',
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
@@ -187,7 +202,10 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                     final valid = RegExp(
                       r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,}$',
                     ).hasMatch(email);
-                    return valid ? null : 'Format email tidak valid';
+                    return valid
+                        ? null
+                        : (l10n?.invalidEmailError ??
+                              'Format email tidak valid');
                   },
                 ),
                 const SizedBox(height: 12),
@@ -198,9 +216,9 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                       child: TextFormField(
                         key: const Key('supplier-form-address'),
                         controller: _addressController,
-                        decoration: const InputDecoration(
-                          labelText: 'Alamat',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n?.addressLabel ?? 'Alamat',
+                          border: const OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.next,
                       ),
@@ -210,9 +228,10 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                       child: TextFormField(
                         key: const Key('supplier-form-city'),
                         controller: _cityController,
-                        decoration: const InputDecoration(
-                          labelText: 'Kota',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n?.cityLabel ?? 'Kota',
+                          hintText: l10n?.cityHint ?? 'mis. Bandung',
+                          border: const OutlineInputBorder(),
                         ),
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _save(),
@@ -222,9 +241,12 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Supplier aktif'),
-                  subtitle: const Text(
-                    'Supplier nonaktif tidak muncul saat memilih pemasok.',
+                  title: Text(
+                    l10n?.supplierActiveLabel ?? 'Supplier aktif',
+                  ),
+                  subtitle: Text(
+                    l10n?.supplierActiveHint ??
+                        'Supplier nonaktif tidak muncul saat memilih supplier.',
                   ),
                   value: _isActive,
                   onChanged: (value) => setState(() => _isActive = value),
@@ -237,7 +259,7 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           key: const Key('supplier-form-save'),
@@ -248,7 +270,11 @@ class _SupplierFormDialogState extends State<SupplierFormDialog> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(isEditing ? 'Simpan' : 'Tambah'),
+              : Text(
+                  isEditing
+                      ? (l10n?.save ?? 'Simpan')
+                      : (l10n?.add ?? 'Tambah'),
+                ),
         ),
       ],
     );

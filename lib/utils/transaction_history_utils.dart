@@ -87,6 +87,13 @@ String formatTransactionQuantity(double quantity) {
   if ((value - value.roundToDouble()).abs() < 0.000001) {
     return value.toStringAsFixed(0);
   }
+  // Nilai sangat kecil tidak boleh dibulatkan menjadi 0.00.
+  if (value < 0.005) {
+    return value
+        .toStringAsFixed(6)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
   return value.toStringAsFixed(2);
 }
 
@@ -96,12 +103,16 @@ String formatSignedQuantity(
   double quantity,
   String unit,
 ) {
+  final formatted = formatTransactionQuantity(quantity);
+  if (double.tryParse(formatted) == 0) {
+    return '$formatted $unit';
+  }
   final prefix = switch (type) {
     TransactionType.addition => '+',
     TransactionType.deduction => '-',
     TransactionType.transfer => '↔ ',
   };
-  return '$prefix${formatTransactionQuantity(quantity)} $unit';
+  return '$prefix$formatted $unit';
 }
 
 /// Short label used inside a type badge.

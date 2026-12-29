@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
 import '../../themes/app_colors.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 class ProductImportPreviewDialog extends StatelessWidget {
   final List<Product> products;
@@ -10,6 +13,10 @@ class ProductImportPreviewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+
     // Get unique categories
     final categories = products.map((p) => p.category).toSet().toList();
     categories.sort();
@@ -24,7 +31,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -33,7 +40,9 @@ class ProductImportPreviewDialog extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: context.appColors.accentSurface,
                     borderRadius: BorderRadius.circular(12),
@@ -41,48 +50,52 @@ class ProductImportPreviewDialog extends StatelessWidget {
                   child: Icon(
                     Icons.upload_file,
                     color: context.appColors.accent,
-                    size: 28,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Import Products Preview',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                      Text(
+                        l10n.importProductsPreviewTitle,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        '${products.length} product(s) ready to import',
-                        style: TextStyle(fontSize: 14, color: context.appColors.muted),
+                        l10n.importProductsReady('${products.length}'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: muted,
+                          fontFeatures: _tabularFigures,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             // Summary
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Summary',
+                    l10n.importProductsSummary,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: context.appColors.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -91,7 +104,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       Expanded(
                         child: _buildSummaryItem(
                           context,
-                          'Total Products',
+                          l10n.importProductsTotalLabel,
                           '${products.length}',
                           Icons.inventory_2,
                         ),
@@ -99,7 +112,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       Expanded(
                         child: _buildSummaryItem(
                           context,
-                          'Categories',
+                          l10n.importProductsCategoriesLabel,
                           '${categories.length}',
                           Icons.category,
                         ),
@@ -113,11 +126,10 @@ class ProductImportPreviewDialog extends StatelessWidget {
             // Categories breakdown
             if (categories.isNotEmpty) ...[
               Text(
-                'Categories',
-                style: TextStyle(
-                  fontSize: 14,
+                l10n.importProductsCategoriesLabel,
+                style: const TextStyle(
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: context.appColors.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
@@ -127,8 +139,12 @@ class ProductImportPreviewDialog extends StatelessWidget {
                 children: categories.map((category) {
                   final count = categoryCounts[category] ?? 0;
                   return Chip(
-                    label: Text('$category ($count)'),
+                    label: Text(
+                      l10n.importProductsCategoryChip(category, '$count'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
                     backgroundColor: context.appColors.accentSurface,
+                    visualDensity: VisualDensity.compact,
                   );
                 }).toList(),
               ),
@@ -138,7 +154,7 @@ class ProductImportPreviewDialog extends StatelessWidget {
             Flexible(
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: context.appColors.border),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: ListView.builder(
@@ -162,14 +178,15 @@ class ProductImportPreviewDialog extends StatelessWidget {
                       ),
                       subtitle: Text(
                         product.category,
-                        style: TextStyle(fontSize: 12, color: context.appColors.muted),
+                        style: TextStyle(fontSize: 13, color: muted),
                       ),
                       trailing: Text(
                         CurrencyUtils.formatRupiah(product.sellingPrice),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: context.appColors.accent,
+                          fontFeatures: _tabularFigures,
                         ),
                       ),
                     );
@@ -181,27 +198,33 @@ class ProductImportPreviewDialog extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '... and ${products.length - 10} more products',
+                  l10n.importMoreProducts('${products.length - 10}'),
                   style: TextStyle(
-                    fontSize: 12,
-                    color: context.appColors.muted,
+                    fontSize: 13,
+                    color: muted,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             // Actions
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                SizedBox(
+                  height: 40,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(l10n.cancel),
+                  ),
                 ),
                 const SizedBox(width: 12),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Import'),
+                SizedBox(
+                  height: 40,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(l10n.importAction),
+                  ),
                 ),
               ],
             ),
@@ -217,23 +240,21 @@ class ProductImportPreviewDialog extends StatelessWidget {
     String value,
     IconData icon,
   ) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
       children: [
-        Icon(icon, size: 20, color: context.appColors.muted),
+        Icon(icon, size: 20, color: muted),
         const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: context.appColors.muted),
-            ),
+            Text(label, style: TextStyle(fontSize: 13, color: muted)),
             Text(
               value,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: context.appColors.onSurface,
+                fontWeight: FontWeight.w700,
+                fontFeatures: _tabularFigures,
               ),
             ),
           ],

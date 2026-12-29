@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:inventory/widgets/inventory_item_card.dart';
-import 'package:inventory/widgets/product_card.dart';
 
 void main() {
   testWidgets('InventoryItemCard displays quantity and prices plainly', (
@@ -32,36 +31,6 @@ void main() {
     expect(find.textContaining('10/kg'), findsOneWidget);
     // Label harga jual memakai bahasa Indonesia.
     expect(find.textContaining('Jual:'), findsOneWidget);
-  });
-
-  testWidgets('ProductCard shows selling price and component count', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ProductCard(
-            name: 'Lemonade',
-            sellingPrice: 20,
-            cogs: 12,
-            profit: 8,
-            componentsCount: 2,
-            category: 'Drinks',
-            componentsList: const ['Water', 'Lemon'],
-            onEdit: _noop,
-            onDelete: _noop,
-            onExpansionChanged: _noop,
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Lemonade'), findsOneWidget);
-    expect(find.textContaining('components'), findsOneWidget);
-    expect(
-      find.textContaining('20'),
-      findsWidgets,
-    ); // selling price rendered with currency
   });
 }
 

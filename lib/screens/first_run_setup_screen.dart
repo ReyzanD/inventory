@@ -7,7 +7,7 @@ import '../providers/settings_provider.dart';
 import '../services/owner_pin_service.dart';
 import '../themes/app_theme.dart';
 import '../widgets/security/owner_pin_dialog.dart';
-import 'main_dashboard_screen.dart';
+import 'responsive_dashboard_screen.dart';
 import '../themes/app_colors.dart';
 
 /// Wizard awal: peran perangkat, nama toko, nama kasir, dan PIN opsional.
@@ -121,7 +121,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      MaterialPageRoute(builder: (_) => const ResponsiveDashboardScreen()),
     );
   }
 
@@ -141,6 +141,13 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final welcomeIconColor = isDark
+        ? const Color(0xFF34D399)
+        : InventoryTheme.primaryGreen;
+    final welcomeIconBackground = isDark
+        ? InventoryTheme.brandEmerald.withValues(alpha: 0.18)
+        : InventoryTheme.primaryGreen.withValues(alpha: 0.12);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -160,17 +167,16 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                       Row(
                         children: [
                           Container(
+                            key: const Key('setup-welcome-icon'),
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: InventoryTheme.primaryGreen.withValues(
-                                alpha: 0.12,
-                              ),
+                              color: welcomeIconBackground,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.coffee_outlined,
-                              color: InventoryTheme.primaryGreen,
+                              color: welcomeIconColor,
                             ),
                           ),
                           const SizedBox(width: 12),

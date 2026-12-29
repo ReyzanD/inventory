@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_transaction.dart';
+import '../../themes/app_colors.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/transaction_history_utils.dart';
 
@@ -92,11 +93,9 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.grey.shade300;
-    final surfaceColor = isDark ? const Color(0xFF1A2E2B) : Colors.white;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final borderColor = context.appColors.border;
+    final surfaceColor = context.appColors.surface;
+    final textColor = context.appColors.onSurface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -115,7 +114,6 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                       child: _buildSearchField(
                         isDark: isDark,
                         surfaceColor: surfaceColor,
-                        borderColor: borderColor,
                         textColor: textColor,
                       ),
                     ),
@@ -161,7 +159,6 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                 child: _buildSearchField(
                   isDark: isDark,
                   surfaceColor: surfaceColor,
-                  borderColor: borderColor,
                   textColor: textColor,
                 ),
               ),
@@ -218,7 +215,6 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
   Widget _buildSearchField({
     required bool isDark,
     required Color surfaceColor,
-    required Color borderColor,
     required Color textColor,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -228,26 +224,23 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
         key: const Key('transaction-search-input'),
         controller: _searchController,
         onChanged: widget.onSearchChanged,
-        style: TextStyle(fontSize: 13.5, color: textColor),
+        style: TextStyle(fontSize: 14, color: textColor),
         decoration: InputDecoration(
           hintText:
               l10n?.txnSearchHint ??
               'Cari ID transaksi, nama bahan, atau produk...',
-          hintStyle: TextStyle(
-            fontSize: 13.5,
-            color: isDark ? Colors.white54 : Colors.grey[600],
-          ),
+          hintStyle: TextStyle(fontSize: 14, color: context.appColors.muted),
           prefixIcon: Icon(
             Icons.search,
             size: 18,
-            color: isDark ? Colors.white60 : Colors.grey[600],
+            color: context.appColors.muted,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: Icon(
                     Icons.clear,
                     size: 16,
-                    color: isDark ? Colors.white60 : Colors.grey[600],
+                    color: context.appColors.muted,
                   ),
                   tooltip: l10n?.clearSearch ?? 'Hapus pencarian',
                   onPressed: () {
@@ -266,11 +259,11 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -298,7 +291,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
 
     return PopupMenuButton<String>(
       tooltip: l10n?.typeFilterTooltip ?? 'Filter tipe transaksi',
-      color: isDark ? const Color(0xFF233B38) : Colors.white,
+      color: context.appColors.surface,
       onSelected: (value) {
         widget.onTypeChanged(
           value == 'all' ? null : TransactionType.values.byName(value),
@@ -325,11 +318,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
         width: 196,
         child: Row(
           children: [
-            Icon(
-              Icons.filter_list,
-              size: 16,
-              color: isDark ? Colors.white70 : Colors.grey[700],
-            ),
+            Icon(Icons.filter_list, size: 16, color: context.appColors.muted),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -337,7 +326,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: textColor,
                 ),
@@ -346,7 +335,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
             Icon(
               Icons.arrow_drop_down,
               size: 20,
-              color: isDark ? Colors.white70 : Colors.grey[700],
+              color: context.appColors.muted,
             ),
           ],
         ),
@@ -382,7 +371,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
             Icon(
               Icons.calendar_month,
               size: 16,
-              color: isDark ? Colors.white70 : Colors.grey[700],
+              color: context.appColors.muted,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -391,7 +380,7 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: textColor,
                 ),
@@ -422,10 +411,8 @@ class _TransactionHistoryToolbarState extends State<TransactionHistoryToolbar> {
     String? keyName,
     required Widget child,
   }) {
-    final activeBorder = const Color(0xFF10B981);
-    final activeBackground = isDark
-        ? const Color(0x2E10B981)
-        : const Color(0xFFECFDF5);
+    final activeBorder = context.appColors.accent;
+    final activeBackground = context.appColors.accentSurface;
 
     return Container(
       key: keyName == null ? null : Key(keyName),

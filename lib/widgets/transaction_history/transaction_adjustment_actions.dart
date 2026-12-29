@@ -35,14 +35,16 @@ Future<bool> showVoidRefundFlow(
   }
 
   final performedBy = settings.cashierName.trim().isEmpty
-      ? (settings.isCashier ? 'Kasir' : 'Pemilik')
+      ? (settings.isCashier
+            ? (AppLocalizations.of(context)?.roleCashier ?? 'Kasir')
+            : (AppLocalizations.of(context)?.roleOwner ?? 'Pemilik'))
       : settings.cashierName.trim();
 
   final inventoryProvider = Provider.of<InventoryProvider>(
     context,
     listen: false,
   );
-  final posService = await LocalDatabaseService().posTransactionService;
+  final posService = await LocalDatabaseService.shared.posTransactionService;
   final service = TransactionAdjustmentService(
     posService: posService,
     restoreStock: (item, quantity) =>

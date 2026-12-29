@@ -12,6 +12,9 @@ import '../utils/error_handler.dart';
 import '../widgets/financial/expenses_category_chart.dart';
 import '../widgets/financial/revenue_payment_chart.dart';
 import '../widgets/shell/shell_models.dart';
+import '../themes/app_colors.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 /// Satu layar detail dipakai untuk semua KPI; tiap nilai hanya memilih
 /// rincian yang ditampilkan.
@@ -119,6 +122,7 @@ class _FinancialKpiDetailScreenState extends State<FinancialKpiDetailScreen> {
       appBar: PageHeader(
         title: widget.metric.title(l10n),
         subtitle: widget.metric.description(l10n),
+        forceBackButton: true,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -195,14 +199,14 @@ class _FinancialKpiDetailScreenState extends State<FinancialKpiDetailScreen> {
   }
 
   Color _accent(BuildContext context, FinancialBreakdown breakdown) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final emerald = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-    final rose = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
-    final blue = isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
-    final amber = isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+    // Di tema gelap emerald dibuat lebih terang supaya nilai KPI dan Total
+    // Pendapatan tetap terbaca jelas di atas kartu gelap.
+    final emerald = context.appColors.success;
+    final rose = context.appColors.danger;
+    final amber = context.appColors.warning;
 
     return switch (widget.metric) {
-      FinancialKpiMetric.revenue => blue,
+      FinancialKpiMetric.revenue => emerald,
       FinancialKpiMetric.cogs => amber,
       FinancialKpiMetric.grossProfit =>
         breakdown.grossProfit >= 0 ? emerald : rose,
@@ -228,7 +232,8 @@ class _FinancialKpiDetailScreenState extends State<FinancialKpiDetailScreen> {
               FinancialDetailEntry(
                 title: _transactionTitle(transaction),
                 subtitle:
-                    '${paymentMethodLabel(transaction.paymentMethod, l10n)} · '
+                    '${_paymentLabel(transaction, l10n)} · '
+                    '${l10n?.transactionItemsCount('${transaction.items.length}') ?? '${transaction.items.length} barang'} · '
                     '${DateFormat('dd/MM/yyyy HH:mm').format(transaction.transactionDate)}',
                 amountText: CurrencyUtils.formatRupiah(transaction.total),
               ),
@@ -359,12 +364,23 @@ class _FinancialKpiDetailScreenState extends State<FinancialKpiDetailScreen> {
     };
   }
 
+  String _paymentLabel(PosTransaction transaction, AppLocalizations? l10n) {
+    return transaction.paymentMethod == PaymentMethod.other
+        ? (l10n?.otherPaymentLabel ?? 'Pembayaran lain')
+        : paymentMethodLabel(transaction.paymentMethod, l10n);
+  }
+
   String _transactionTitle(PosTransaction transaction) {
     if (transaction.items.isEmpty) {
       return AppLocalizations.of(context)?.transactionSingle ?? 'Transaksi';
     }
+    // Format sama dengan ringkasan di Daftar Transaksi POS.
     return transaction.items
-        .map((item) => '${item.quantity}× ${item.productName}')
+        .map(
+          (item) => item.quantity > 1
+              ? '${item.productName} ×${item.quantity}'
+              : item.productName,
+        )
         .join(', ');
   }
 }
@@ -388,14 +404,14 @@ class FinancialDetailSection {
   final List<FinancialDetailEntry> entries;
   final String? totalLabel;
   final String? totalValue;
-  final String emptyMessage;
+  final String? emptyMessage;
 
   const FinancialDetailSection({
     required this.title,
     required this.entries,
     this.totalLabel,
     this.totalValue,
-    this.emptyMessage = 'Tidak ada data pada periode ini.',
+    this.emptyMessage,
   });
 }
 
@@ -450,17 +466,22 @@ class FinancialKpiDetailView extends StatelessWidget {
                         child: Text(
                           valueText,
                           style: TextStyle(
-                            fontSize: 26,
+                            fontSize: 28,
                             fontWeight: FontWeight.w700,
                             color: accent,
                             letterSpacing: -0.5,
+                            fontFeatures: _tabularFigures,
                           ),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         periodLabel,
-                        style: TextStyle(fontSize: 12.5, color: muted),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: muted,
+                          fontFeatures: _tabularFigures,
+                        ),
                       ),
                     ],
                   ),
@@ -469,10 +490,10 @@ class FinancialKpiDetailView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         for (final section in sections) ...[
           _DetailSectionCard(section: section, accent: accent),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
         ],
       ],
     );
@@ -489,9 +510,7 @@ class _DetailSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final rose = theme.brightness == Brightness.dark
-        ? const Color(0xFFF87171)
-        : const Color(0xFFDC2626);
+    final rose = context.appColors.danger;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -502,14 +521,16 @@ class _DetailSectionCard extends StatelessWidget {
           children: [
             Text(
               section.title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             if (section.entries.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  section.emptyMessage,
+                  section.emptyMessage ??
+                      (AppLocalizations.of(context)?.noDataInPeriod ??
+                          'Tidak ada data pada periode ini.'),
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
               )
@@ -532,12 +553,15 @@ class _DetailSectionCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Text(
                     section.totalValue ?? '',
+                    textAlign: TextAlign.right,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: accent,
+                      fontFeatures: _tabularFigures,
                     ),
                   ),
                 ],
@@ -560,7 +584,9 @@ class _DetailEntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
-    return Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -572,17 +598,21 @@ class _DetailEntryRow extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               if (entry.subtitle != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   entry.subtitle!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: muted,
+                    fontFeatures: _tabularFigures,
+                  ),
                 ),
               ],
             ],
@@ -591,13 +621,16 @@ class _DetailEntryRow extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           entry.amountText,
+          textAlign: TextAlign.right,
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             color: entry.isDeduction ? rose : null,
+            fontFeatures: _tabularFigures,
           ),
         ),
       ],
+      ),
     );
   }
 }

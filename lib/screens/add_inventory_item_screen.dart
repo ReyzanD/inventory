@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants.dart';
+import '../themes/app_colors.dart';
 import '../models/inventory_item.dart';
 import '../widgets/form_widgets.dart';
 import '../utils/validation_utils.dart';
@@ -14,7 +15,10 @@ import '../services/settings_service.dart';
 import '../models/expense.dart';
 import '../models/supplier.dart';
 import '../utils/error_handler.dart';
+import '../utils/unit_format.dart';
 import '../themes/app_theme.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 class AddInventoryItemScreen extends StatefulWidget {
   final InventoryItem? inventoryItem; // Make this optional for editing
@@ -56,7 +60,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   /// edit dan bisa dibatalkan dengan menghapus expense tersebut.
   Expense? _linkedExpense;
 
-  final List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pieces'];
+  final List<String> _units = ['kg', 'g', 'mg', 'L', 'ml', 'pcs'];
   List<String> _categories = [];
   bool _isLoadingCategories = true;
 
@@ -95,7 +99,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       _categoryController = TextEditingController(
         text: widget.inventoryItem!.category,
       );
-      _selectedUnit = widget.inventoryItem!.unit;
+      _selectedUnit = formatUnitLabel(widget.inventoryItem!.unit);
       _selectedCategory = widget.inventoryItem!.category;
       _expiryDate = widget.inventoryItem!.expiryDate;
       _selectedSupplierId = widget.inventoryItem!.supplierId;
@@ -152,7 +156,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   /// pemasok hanya pelengkap, jadi daftar kosong dibiarkan apa adanya.
   Future<void> _loadSuppliers() async {
     try {
-      final suppliers = await LocalDatabaseService().getAllSuppliers();
+      final suppliers = await LocalDatabaseService.shared.getAllSuppliers();
       if (!mounted) return;
       setState(() {
         _suppliers = suppliers.where((supplier) => supplier.isActive).toList();
@@ -174,7 +178,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
     if (item == null) return;
 
     try {
-      final databaseService = LocalDatabaseService();
+      final databaseService = LocalDatabaseService.shared;
       final expenseService = await databaseService.expenseService;
       final expenses = await expenseService.getAllExpenses();
       var matches = expenses.where((e) => _isLinkedExpense(e, item)).toList();
@@ -239,7 +243,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   /// menghapus expense yang pernah dibuat sehingga bisa dibatalkan.
   Future<void> _syncExpense() async {
     try {
-      final databaseService = LocalDatabaseService();
+      final databaseService = LocalDatabaseService.shared;
       final expenseService = await databaseService.expenseService;
       final item = widget.inventoryItem;
       final name = _nameController.text.trim();
@@ -322,7 +326,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       if (widget.loadCategories != null) {
         categories = await widget.loadCategories!();
       } else {
-        final dbService = LocalDatabaseService();
+        final dbService = LocalDatabaseService.shared;
         final categoryService = await dbService.categoryService;
         categories = await categoryService.getCategories('inventory');
       }
@@ -357,7 +361,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
   Future<void> _addNewCategory(String categoryName) async {
     try {
-      final dbService = LocalDatabaseService();
+      final dbService = LocalDatabaseService.shared;
       final categoryService = await dbService.categoryService;
       await categoryService.insertCategory(categoryName, 'inventory');
       await _loadCategories();
@@ -410,6 +414,11 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: localizations?.backButtonTooltip ?? 'Kembali',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(
           widget.inventoryItem != null
               ? localizations?.editInventoryItem ?? 'Edit Item Inventori'
@@ -450,7 +459,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                             decoration: InputDecoration(
                               labelText:
                                   localizations?.description ?? 'Deskripsi',
-                              hintText: 'Opsional',
+                              hintText:
+                                  localizations?.inventoryDescriptionHint ??
+                                  'Contoh: kopi sangrai kemasan 1 kg',
                               border: const OutlineInputBorder(),
                             ),
                             minLines: 1,
@@ -494,6 +505,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                                         localizations?.lowStockThresholdHint ??
                                         'Batas minimum sebelum peringatan',
                                   ),
+                                  style: const TextStyle(
+                                    fontFeatures: _tabularFigures,
+                                  ),
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                         decimal: true,
@@ -520,6 +534,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                                   key: const Key('inventory-quantity-field'),
                                   controller: _quantityController,
                                   focusNode: _quantityFocusNode,
+                                  style: const TextStyle(
+                                    fontFeatures: _tabularFigures,
+                                  ),
                                   decoration: InputDecoration(
                                     labelText:
                                         localizations?.quantity ?? 'Jumlah',
@@ -539,7 +556,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                                 child: UnitDropdownFormField(
                                   key: const Key('inventory-unit-field'),
                                   value: _selectedUnit,
-                                  units: _units,
+                                  units: _units.contains(_selectedUnit)
+                                      ? _units
+                                      : [..._units, _selectedUnit],
                                   onChanged: (value) {
                                     if (value == null) return;
                                     setState(() {
@@ -567,15 +586,22 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Total Nilai Stok: '
-                              '${CurrencyUtils.formatRupiah(calculateStockValue(_quantityValue, _costPerUnitValue))}',
+                              localizations?.totalStockValueLabel(
+                                    CurrencyUtils.formatRupiah(
+                                      calculateStockValue(
+                                        _quantityValue,
+                                        _costPerUnitValue,
+                                      ),
+                                    ),
+                                  ) ??
+                                  'Total Nilai Stok: '
+                                      '${CurrencyUtils.formatRupiah(calculateStockValue(_quantityValue, _costPerUnitValue))}',
                               key: const Key('inventory-total-stock-value'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? const Color(0xFFA7F3D0)
-                                    : InventoryTheme.primaryGreen,
+                                color: context.appColors.success,
+                                fontFeatures: _tabularFigures,
                               ),
                             ),
                           ),
@@ -583,9 +609,13 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                           CheckboxListTile(
                             key: const Key('inventory-sell-as-product'),
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Jual sebagai Produk'),
-                            subtitle: const Text(
-                              'Centang jika item ini dapat dijual langsung sebagai produk',
+                            title: Text(
+                              localizations?.sellAsProductLabel ??
+                                  'Jual sebagai Produk',
+                            ),
+                            subtitle: Text(
+                              localizations?.sellAsProductHint ??
+                                  'Centang jika item ini dapat dijual langsung sebagai produk',
                             ),
                             value: _sellAsProduct,
                             onChanged: (value) {
@@ -604,10 +634,11 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                           ],
                           const SizedBox(height: 8),
                           ListTile(
+                            key: const Key('inventory-expiry-tile'),
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               localizations?.expiryDate ??
-                                  'Tanggal Kedaluwarsa',
+                                  'Tanggal Kadaluarsa',
                             ),
                             subtitle: Text(
                               _expiryDate != null
@@ -616,11 +647,29 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                                           _expiryDate!.month,
                                           _expiryDate!.year,
                                         ) ??
-                                        'Kedaluwarsa: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
+                                        'Kadaluarsa: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
                                   : localizations?.noExpiryDateSet ??
-                                        'Tidak ada tanggal kedaluwarsa',
+                                        'Tidak ada tanggal kadaluarsa yang ditetapkan',
+                              style: const TextStyle(
+                                fontFeatures: _tabularFigures,
+                              ),
                             ),
-                            trailing: const Icon(Icons.calendar_today),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_expiryDate != null)
+                                  IconButton(
+                                    key: const Key('inventory-expiry-clear'),
+                                    icon: const Icon(Icons.close, size: 20),
+                                    tooltip:
+                                        localizations?.clearExpiryDateTooltip ??
+                                        'Hapus tanggal kadaluarsa',
+                                    onPressed: () =>
+                                        setState(() => _expiryDate = null),
+                                  ),
+                                const Icon(Icons.calendar_today),
+                              ],
+                            ),
                             onTap: () async {
                               final DateTime? picked = await showDatePicker(
                                 context: context,
@@ -639,9 +688,13 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                           CheckboxListTile(
                             key: const Key('inventory-record-as-expense'),
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Catat sebagai Pengeluaran'),
-                            subtitle: const Text(
-                              'Ototomatis buat catatan pengeluaran untuk pembelian stok ini',
+                            title: Text(
+                              localizations?.recordAsExpenseTitle ??
+                                  'Catat sebagai Pengeluaran',
+                            ),
+                            subtitle: Text(
+                              localizations?.recordAsExpenseHint ??
+                                  'Otomatis buat catatan pengeluaran untuk pembelian stok ini',
                             ),
                             value: _recordAsExpense,
                             onChanged: (value) {
@@ -694,10 +747,9 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: isLoss
-                ? const Color(0xFFB91C1C)
-                : (isDark
-                      ? const Color(0xFFA7F3D0)
-                      : InventoryTheme.primaryGreen),
+                ? context.appColors.danger
+                : context.appColors.success,
+            fontFeatures: _tabularFigures,
           ),
         ),
       ],
@@ -705,15 +757,11 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   }
 
   Widget _buildFooter(AppLocalizations? localizations, bool isDark) {
-    final surface = isDark ? const Color(0xFF0D1B1A) : Colors.white;
+    final surface = context.appColors.surface;
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? Colors.white12 : const Color(0xFFE5E7EB),
-          ),
-        ),
+        border: Border(top: BorderSide(color: context.appColors.border)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       child: Center(
@@ -744,8 +792,8 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
                   ),
                   child: Text(
                     widget.inventoryItem != null
-                        ? 'Perbarui Item'
-                        : 'Simpan Item',
+                        ? (localizations?.updateItem ?? 'Perbarui Item')
+                        : (localizations?.saveItem ?? 'Simpan Item'),
                   ),
                 ),
               ],
@@ -761,6 +809,7 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
   /// Supplier yang sedang terpasang tetap ditampilkan walau statusnya sudah
   /// nonaktif, supaya nilai dropdown tidak menunjuk opsi yang tidak ada.
   Widget _buildSupplierField() {
+    final l10n = AppLocalizations.of(context);
     final options = <Supplier>[
       ..._suppliers.where(
         (supplier) => supplier.isActive || supplier.id == _selectedSupplierId,
@@ -772,14 +821,16 @@ class _AddInventoryItemScreenState extends State<AddInventoryItemScreen> {
       initialValue: _selectedSupplierId,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: 'Supplier',
+        labelText: l10n?.supplierTitle ?? 'Supplier',
         border: const OutlineInputBorder(),
-        hintText: _isLoadingSuppliers ? 'Memuat supplier...' : 'Belum diatur',
+        hintText: _isLoadingSuppliers
+            ? (l10n?.loadingSuppliers ?? 'Memuat supplier...')
+            : (l10n?.notSetLabel ?? 'Belum diatur'),
       ),
       items: [
-        const DropdownMenuItem<String?>(
+        DropdownMenuItem<String?>(
           value: null,
-          child: Text('Tanpa supplier'),
+          child: Text(l10n?.withoutSupplierLabel ?? 'Tanpa supplier'),
         ),
         ...options.map(
           (supplier) => DropdownMenuItem<String?>(

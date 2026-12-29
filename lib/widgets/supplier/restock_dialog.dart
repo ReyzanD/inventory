@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/inventory_item.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
@@ -129,11 +130,12 @@ class _RestockDialogState extends State<RestockDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final unit = _selectedItem?.unit ?? '';
 
     return AlertDialog(
-      title: const Text('Tambah Stok'),
+      title: Text(l10n?.addStockDialogTitle ?? 'Tambah Stok'),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -143,8 +145,9 @@ class _RestockDialogState extends State<RestockDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Stok masuk dari ${widget.supplierName}. Item akan dikaitkan '
-                  'ke supplier ini dan harga beli terakhir menjadi HPP baru.',
+                  l10n?.restockDialogBody(widget.supplierName) ??
+                      'Stok masuk dari ${widget.supplierName}. Item akan dikaitkan '
+                          'ke supplier ini dan harga beli terakhir menjadi HPP baru.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -152,9 +155,10 @@ class _RestockDialogState extends State<RestockDialog> {
                   key: const Key('restock-item-field'),
                   initialValue: _selectedItem,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Item inventori',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        l10n?.inventoryItemLabel ?? 'Item inventori',
+                    border: const OutlineInputBorder(),
                   ),
                   items: widget.items
                       .map(
@@ -174,8 +178,10 @@ class _RestockDialogState extends State<RestockDialog> {
                       }
                     });
                   },
-                  validator: (value) =>
-                      value == null ? 'Pilih item yang dipasok' : null,
+                  validator: (value) => value == null
+                      ? (l10n?.selectSuppliedItemError ??
+                            'Pilih item yang dipasok')
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -185,7 +191,7 @@ class _RestockDialogState extends State<RestockDialog> {
                         key: const Key('restock-quantity-field'),
                         controller: _quantityController,
                         decoration: InputDecoration(
-                          labelText: 'Jumlah',
+                          labelText: l10n?.quantity ?? 'Jumlah',
                           suffixText: unit.isEmpty ? null : unit,
                           border: const OutlineInputBorder(),
                         ),
@@ -198,7 +204,8 @@ class _RestockDialogState extends State<RestockDialog> {
                             (value ?? '').trim().replaceAll(',', '.'),
                           );
                           if (parsed == null || parsed <= 0) {
-                            return 'Jumlah harus lebih dari 0';
+                            return l10n?.amountMustBePositive ??
+                                'Jumlah harus lebih dari 0';
                           }
                           return null;
                         },
@@ -209,10 +216,11 @@ class _RestockDialogState extends State<RestockDialog> {
                       child: TextFormField(
                         key: const Key('restock-unit-cost-field'),
                         controller: _unitCostController,
-                        decoration: const InputDecoration(
-                          labelText: 'Harga beli / satuan',
+                        decoration: InputDecoration(
+                          labelText:
+                              l10n?.unitCostLabel ?? 'Harga beli / satuan',
                           prefixText: 'Rp ',
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.number,
                         inputFormatters: const [RupiahInputFormatter()],
@@ -220,7 +228,7 @@ class _RestockDialogState extends State<RestockDialog> {
                         validator: (value) {
                           final parsed = CurrencyUtils.tryParseRupiah(value);
                           if (parsed == null || parsed < 0) {
-                            return 'Harga tidak valid';
+                            return l10n?.invalidPriceError ?? 'Harga tidak valid';
                           }
                           return null;
                         },
@@ -232,9 +240,10 @@ class _RestockDialogState extends State<RestockDialog> {
                 TextFormField(
                   key: const Key('restock-note-field'),
                   controller: _noteController,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (opsional)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        l10n?.noteOptionalLabel ?? 'Catatan (opsional)',
+                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -244,9 +253,13 @@ class _RestockDialogState extends State<RestockDialog> {
                   value: _recordExpense,
                   onChanged: (value) =>
                       setState(() => _recordExpense = value ?? false),
-                  title: const Text('Catat sebagai pengeluaran'),
-                  subtitle: const Text(
-                    'Masuk ke laporan keuangan sebagai pembelian bahan baku.',
+                  title: Text(
+                    l10n?.recordAsExpenseLabel ??
+                        'Catat sebagai pengeluaran',
+                  ),
+                  subtitle: Text(
+                    l10n?.restockExpenseHint ??
+                        'Masuk ke laporan keuangan sebagai pembelian bahan baku.',
                   ),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -254,7 +267,10 @@ class _RestockDialogState extends State<RestockDialog> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Total belanja: ${CurrencyUtils.formatRupiah(_quantity * _unitCost)}',
+                    l10n?.restockTotalLabel(
+                          CurrencyUtils.formatRupiah(_quantity * _unitCost),
+                        ) ??
+                        'Total belanja: ${CurrencyUtils.formatRupiah(_quantity * _unitCost)}',
                     key: const Key('restock-total'),
                     style: theme.textTheme.titleSmall,
                   ),
@@ -267,12 +283,12 @@ class _RestockDialogState extends State<RestockDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
+          child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           key: const Key('restock-submit'),
           onPressed: _submit,
-          child: const Text('Simpan Stok'),
+          child: Text(l10n?.saveStockAction ?? 'Simpan Stok'),
         ),
       ],
     );

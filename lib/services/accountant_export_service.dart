@@ -15,7 +15,7 @@ class AccountantExportService {
   final LocalDatabaseService _database;
 
   AccountantExportService({LocalDatabaseService? database})
-    : _database = database ?? LocalDatabaseService();
+    : _database = database ?? LocalDatabaseService.shared;
 
   static const List<String> paymentMethods = [
     'cash',

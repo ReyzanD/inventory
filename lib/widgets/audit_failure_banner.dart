@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/audit_service.dart';
+import '../themes/app_colors.dart';
 
 /// Pemberitahuan non-blocking bahwa riwayat stok tidak tersimpan lengkap.
 ///
@@ -16,25 +17,23 @@ class AuditFailureBanner extends StatelessWidget {
       builder: (context, failedCount, _) {
         if (failedCount == 0) return const SizedBox.shrink();
 
+        final colors = context.appColors;
         return Container(
-          color: const Color(0xFFFFF4E5),
+          color: colors.warningSurface,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.warning_amber_rounded,
                 size: 20,
-                color: Color(0xFF8A5300),
+                color: colors.warning,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   // Bahasa Indonesia tidak membedakan bentuk tunggal/jamak.
                   '$failedCount entri riwayat stok gagal disimpan',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF8A5300),
-                  ),
+                  style: TextStyle(fontSize: 13, color: colors.warning),
                 ),
               ),
             ],

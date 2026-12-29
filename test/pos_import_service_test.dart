@@ -7,6 +7,7 @@ import 'package:inventory/services/pos_import_service.dart';
 void main() {
   final transaction = PosTransaction(
     id: 'trx-1',
+    orderNumber: 7,
     items: [
       PosTransactionItem(
         productId: 'kopi',
@@ -42,6 +43,8 @@ void main() {
         expect(imported, hasLength(1));
         final result = imported.single;
         expect(result.paymentMethod, PaymentMethod.eWallet);
+        expect(result.orderNumber, 7);
+        expect(result.receiptNumber, '#007');
         expect(result.items.single.variantId, 'v-ice');
         expect(result.items.single.variantName, 'Dingin');
         expect(result.items.single.addOnIds, ['a-shot', 'a-sugar']);
@@ -76,6 +79,7 @@ void main() {
       final imported = PosImportService().importTransactionsFromJson(legacy);
 
       expect(imported.single.paymentMethod, PaymentMethod.cash);
+      expect(imported.single.orderNumber, isNull);
       expect(imported.single.items.single.variantId, isNull);
       expect(imported.single.items.single.addOnIds, isEmpty);
     });
@@ -134,6 +138,8 @@ void main() {
         expect(imported, hasLength(1));
         final result = imported.single;
         expect(result.paymentMethod, PaymentMethod.eWallet);
+        expect(result.orderNumber, 7);
+        expect(result.receiptNumber, '#007');
         expect(result.items.single.variantId, 'v-ice');
         expect(result.items.single.variantName, 'Dingin');
         expect(result.items.single.addOnIds, ['a-shot', 'a-sugar']);
@@ -151,6 +157,7 @@ void main() {
       final imported = PosImportService().importTransactionsFromCsv(legacy);
 
       expect(imported.single.paymentMethod, PaymentMethod.cash);
+      expect(imported.single.orderNumber, isNull);
       expect(imported.single.items.single.variantId, isNull);
       expect(imported.single.items.single.addOnIds, isEmpty);
     });

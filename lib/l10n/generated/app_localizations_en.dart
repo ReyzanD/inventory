@@ -24,6 +24,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
+  String get notificationJustNow => 'Just now';
+
+  @override
+  String notificationMinutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String notificationHoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String notificationDaysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get notificationViewStock => 'View Stock';
+
+  @override
+  String get notificationLowStockTitle => 'Low Stock Alert';
+
+  @override
+  String notificationLowStockMessage(
+    String itemName,
+    String quantity,
+    String unit,
+    String threshold,
+  ) {
+    return '$itemName is down to $quantity $unit (minimum threshold: $threshold $unit)';
+  }
+
+  @override
+  String get notificationLowMarginTitle => 'Unhealthy Product Margin';
+
+  @override
+  String get notificationLowMarginZeroDifference => 'no profit per unit';
+
+  @override
+  String notificationLowMarginLossDiff(String amount) {
+    return 'loses $amount per unit';
+  }
+
+  @override
+  String notificationLowMarginMessage(
+    String itemName,
+    String sellingPrice,
+    String cogs,
+    String difference,
+  ) {
+    return '$itemName sells for $sellingPrice while COGS is $cogs: $difference.';
+  }
+
+  @override
+  String get notificationExpiryTitle => 'Expiry Warning';
+
+  @override
+  String notificationExpiryMessage(String itemName, String date) {
+    return '$itemName expires on $date';
+  }
+
+  @override
   String get inventory => 'Inventory';
 
   @override
@@ -437,6 +500,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionList => 'Transaction List';
 
   @override
+  String get repeatLastTransaction => 'Repeat Last Transaction';
+
+  @override
+  String get noPreviousTransaction => 'No previous transaction to repeat.';
+
+  @override
+  String lastTransactionRepeated(String orderNumber) {
+    return 'Transaction $orderNumber repeated into the cart.';
+  }
+
+  @override
   String get importProducts => 'Import Products';
 
   @override
@@ -624,6 +698,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get description => 'Description';
+
+  @override
+  String get inventoryDescriptionHint => 'Example: roasted coffee, 1 kg pack';
 
   @override
   String get quantity => 'Quantity';
@@ -863,6 +940,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoBackupHint =>
       'Runs automatically when the app opens. Set the interval in Settings.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get restoreDataHint =>
+      'Current data will be overwritten by the backup. After restoring, close and reopen the app.';
 
   @override
   String get notABackupFile =>
@@ -1382,7 +1466,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupWelcomeBody =>
-      'A quick setup: device role, store name, and owner PIN. You can change all of this later in Settings.';
+      'A quick setup: device role, store name, cashier name (optional), and owner PIN (optional). You can change all of this later in Settings.';
 
   @override
   String get setupRoleTitle => 'Who uses this device?';
@@ -1703,6 +1787,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get marginCalcHint => 'Net profit compared to revenue.';
+
+  @override
+  String get negativeMarginNote =>
+      'Costs are higher than revenue. A margin below -100% means total costs exceed all sales.';
+
+  @override
+  String get exportPdf => 'Export PDF';
 
   @override
   String get profitTarget => 'Profit Target';
@@ -2746,6 +2837,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptShare => 'Share receipt';
 
   @override
+  String get receiptCopyCustomer => 'Customer';
+
+  @override
+  String get receiptCopyBarista => 'Barista';
+
+  @override
+  String get receiptNumberLabel => 'Transaction No.';
+
+  @override
   String get printFailed =>
       'Could not print the receipt. The sale is still saved.';
 
@@ -2850,6 +2950,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsReceiptFooter => 'Receipt footer';
 
   @override
+  String get settingsStoreAddress => 'Store address';
+
+  @override
+  String get settingsStorePhone => 'Store phone number';
+
+  @override
   String get settingsReceiptLogo => 'Receipt logo';
 
   @override
@@ -2929,6 +3035,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingListEmpty => 'No items need buying yet.';
 
   @override
+  String get shoppingListViewLowStock => 'View Low Stock';
+
+  @override
   String get stockReceivedAction => 'I received this';
 
   @override
@@ -2948,6 +3057,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsMargin => 'Lowest margin';
+
+  @override
+  String get analyticsMarginHint =>
+      'Margin per unit and its share of revenue for this period.';
+
+  @override
+  String get analyticsHourZeroCaption =>
+      'All transactions fall at 00:00. The data may store only the date without the time.';
 
   @override
   String get exportAccountant => 'Export for accountant';
@@ -3029,6 +3146,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportForCustomer => 'for customer';
+
+  @override
+  String get reportCashSummary => 'Cash Summary';
 
   @override
   String get reportTotalOpeningCash => 'Total Opening Cash';
@@ -3448,8 +3568,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateCheckUpToDate => 'You are using the latest version.';
 
   @override
-  String get updateCheckFailed =>
-      'Could not check for updates. Check the internet connection.';
+  String updateCheckFailed(String reason) {
+    return 'Could not check for updates: $reason';
+  }
+
+  @override
+  String get updateErrorOffline => 'no internet connection';
+
+  @override
+  String get updateErrorTimeout => 'the connection timed out';
+
+  @override
+  String get updateErrorTls => 'the secure connection failed (certificate/TLS)';
+
+  @override
+  String get updateErrorProxy => 'the system proxy rejected the connection';
+
+  @override
+  String get updateErrorRateLimit =>
+      'GitHub is limiting update checks, try again later';
+
+  @override
+  String updateErrorServer(int code) {
+    return 'the update server answered $code';
+  }
+
+  @override
+  String updateErrorUnknown(String error) {
+    return 'unexpected error ($error)';
+  }
 
   @override
   String get updateCheckTooltip => 'Check for updates';
@@ -3482,4 +3629,1839 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topSellingProductLabel => 'Best-Selling Product';
+
+  @override
+  String get receiptCompletedTitle => 'Transaction Completed';
+
+  @override
+  String get receiptItemsTitle => 'Items';
+
+  @override
+  String receiptPayment(String method) {
+    return 'Payment: $method';
+  }
+
+  @override
+  String get receiptUndoTransaction => 'Undo Transaction';
+
+  @override
+  String get paymentReferenceHelper =>
+      'Example: bank transfer number or transaction ID';
+
+  @override
+  String get billNameHelper => 'This name will appear in the Open Bills list.';
+
+  @override
+  String get openBillsEmptyTitle => 'No held bills yet';
+
+  @override
+  String get selectVariantTitle => 'Select Variant';
+
+  @override
+  String get noVariantsAvailable => 'No variants available';
+
+  @override
+  String get selectProductTitle => 'Select Product';
+
+  @override
+  String selectProductFor(String name) {
+    return 'For: $name';
+  }
+
+  @override
+  String get selectAddOnsTitle => 'Select Add-ons';
+
+  @override
+  String get noAddOnsAvailable => 'No add-ons available';
+
+  @override
+  String get applySelectionAction => 'Confirm';
+
+  @override
+  String get reviewTransactionsTitle => 'Review & Edit Transactions';
+
+  @override
+  String get noTransactionsToImport => 'No transactions to import';
+
+  @override
+  String transactionNumberLabel(String number) {
+    return 'Transaction $number';
+  }
+
+  @override
+  String get removeTransactionTooltip => 'Remove Transaction';
+
+  @override
+  String get editQuantityTitle => 'Edit Quantity';
+
+  @override
+  String get editQuantityTooltip => 'Edit quantity';
+
+  @override
+  String get editTaxTitle => 'Edit Tax';
+
+  @override
+  String get editDiscountTitle => 'Edit Discount';
+
+  @override
+  String get taxAmountLabel => 'Tax Amount';
+
+  @override
+  String get discountAmountLabel => 'Discount Amount';
+
+  @override
+  String get importTransactionsAction => 'Import Transactions';
+
+  @override
+  String get summaryTitle => 'Summary';
+
+  @override
+  String get transactionsLabel => 'Transactions';
+
+  @override
+  String get noProductsAvailableHint =>
+      'No products available. Please add products first.';
+
+  @override
+  String get changeProductTooltip => 'Change Product';
+
+  @override
+  String productIdLabel(String id) {
+    return 'Product ID: $id';
+  }
+
+  @override
+  String variantFieldLabel(String name) {
+    return 'Variant: $name';
+  }
+
+  @override
+  String addOnsFieldLabel(String names) {
+    return 'Add-ons: $names';
+  }
+
+  @override
+  String quantityPriceSummary(String quantity, String unitPrice, String total) {
+    return 'Qty: $quantity × $unitPrice = $total';
+  }
+
+  @override
+  String get importProductsPreviewTitle => 'Import Products Preview';
+
+  @override
+  String importProductsReady(String count) {
+    return '$count product(s) ready to import';
+  }
+
+  @override
+  String get importProductsSummary => 'Summary';
+
+  @override
+  String get importProductsTotalLabel => 'Total Products';
+
+  @override
+  String get importProductsCategoriesLabel => 'Categories';
+
+  @override
+  String importProductsCategoryChip(String category, String count) {
+    return '$category ($count)';
+  }
+
+  @override
+  String importMoreProducts(String count) {
+    return '… and $count more products';
+  }
+
+  @override
+  String get sidebarExpandMenu => 'Expand menu';
+
+  @override
+  String get sidebarCollapseMenu => 'Hide menu';
+
+  @override
+  String get topBarOpenStoreSettingsTooltip => 'Open store & role settings';
+
+  @override
+  String topBarTargetTooltip(String period, String profit, String target) {
+    return 'Profit target $period: $profit of $target';
+  }
+
+  @override
+  String get topBarTargetTooltipAction => 'Click for details';
+
+  @override
+  String get storeUnnamed => 'Store not named yet';
+
+  @override
+  String get globalSearchHint => 'Search menu, ingredients, or products…';
+
+  @override
+  String globalSearchNoResults(String query) {
+    return 'No results for \"$query\".';
+  }
+
+  @override
+  String get globalSearchFooterHint => '↑↓ select · Enter open · Esc close';
+
+  @override
+  String get backButtonTooltip => 'Back';
+
+  @override
+  String asyncError(String message) {
+    return 'Error: $message';
+  }
+
+  @override
+  String get asyncNoData => 'No data available';
+
+  @override
+  String get somethingWentWrong => 'Something went wrong';
+
+  @override
+  String get productSearchHint => 'Search menu or product...';
+
+  @override
+  String get recipeFilterTooltip => 'Filter Recipe Status';
+
+  @override
+  String get recipeFilterAll => 'All';
+
+  @override
+  String get recipeFilterComplete => 'Complete Recipe';
+
+  @override
+  String get recipeFilterMissing => 'No Recipe Yet';
+
+  @override
+  String get recipeStatusAll => 'Status: All';
+
+  @override
+  String get recipeStatusComplete => 'Status: Complete Recipe';
+
+  @override
+  String get recipeStatusMissing => 'Status: No Recipe Yet';
+
+  @override
+  String get sortPriceLowHigh => 'Price Low-High';
+
+  @override
+  String get sortMarginHighLow => 'Margin High-Low';
+
+  @override
+  String get sortTargetUnitsLowHigh => 'Target Units Low-High';
+
+  @override
+  String get sortTargetUnitsHighLow => 'Target Units High-Low';
+
+  @override
+  String get productCostColumn => 'Cost Price (COGS)';
+
+  @override
+  String get profitAndMarginColumn => 'Profit & Margin';
+
+  @override
+  String get unitsToTargetColumn => 'Units to Target';
+
+  @override
+  String recipeIngredientsCount(String count) {
+    return '$count ingredients';
+  }
+
+  @override
+  String get setRecipeAction => '+ Set Recipe';
+
+  @override
+  String get collapseDetailsTooltip => 'Hide details';
+
+  @override
+  String get expandDetailsTooltip => 'View recipe';
+
+  @override
+  String targetUnitsTooltip(String profit) {
+    return 'Estimated units to cover the remaining profit target this month (profit $profit/unit)';
+  }
+
+  @override
+  String approxUnits(String units) {
+    return '≈ $units units';
+  }
+
+  @override
+  String get profitShort => 'Profit';
+
+  @override
+  String get cogsTooLowTooltip => 'COGS is too low';
+
+  @override
+  String get productNoRecipeBody =>
+      'This product has no recipe components yet.';
+
+  @override
+  String recipeComponentsTitle(String count) {
+    return 'Recipe Components ($count)';
+  }
+
+  @override
+  String totalCogsAmount(String amount) {
+    return 'Total COGS: $amount';
+  }
+
+  @override
+  String profitPerUnit(String amount) {
+    return 'Profit/unit: $amount';
+  }
+
+  @override
+  String marginPercentLabel(String percent) {
+    return 'Margin: $percent%';
+  }
+
+  @override
+  String approxUnitsForTarget(String units) {
+    return '≈ $units units to target';
+  }
+
+  @override
+  String get ingredientNotFound => 'Ingredient not found';
+
+  @override
+  String get targetNotReachableTooltip =>
+      'The selling price is equal to or lower than COGS, so this product does not add profit to the profit target.';
+
+  @override
+  String get targetNotReachableBadge => 'Cannot reach target';
+
+  @override
+  String get noRecipeBadge => 'No recipe yet';
+
+  @override
+  String get productsSubtitle =>
+      'Selling menu, recipe components, and profit margin.';
+
+  @override
+  String get backToProducts => 'Back to products';
+
+  @override
+  String archiveTabWithCount(String count) {
+    return 'Archive ($count)';
+  }
+
+  @override
+  String get exportToPos => 'Export to POS';
+
+  @override
+  String get addProductAction => 'Add Product';
+
+  @override
+  String archiveProductTitle(String name) {
+    return 'Archive $name?';
+  }
+
+  @override
+  String get archiveProductBody =>
+      'This product will be hidden from the product list and POS, but its recipe and sales history are kept.\n\nYou can restore it at any time from the Archive list.';
+
+  @override
+  String get archiveAction => 'Archive';
+
+  @override
+  String productArchivedBody(String name) {
+    return '$name moved to Archive';
+  }
+
+  @override
+  String get productArchivedTitle => 'Product archived';
+
+  @override
+  String get archiveProductFailed => 'Failed to archive product';
+
+  @override
+  String productRestoredBody(String name) {
+    return '$name is back in the product list and POS';
+  }
+
+  @override
+  String get productRestoredTitle => 'Product restored';
+
+  @override
+  String get restoreProductFailed => 'Failed to restore product';
+
+  @override
+  String get deletePermanentlyTitle => 'Delete permanently?';
+
+  @override
+  String deleteProductBody(String name) {
+    return 'The recipe for $name will be deleted and cannot be restored. Recorded sales history is kept.';
+  }
+
+  @override
+  String get deletePermanentlyAction => 'Delete Permanently';
+
+  @override
+  String productDeletedBody(String name) {
+    return '$name permanently deleted';
+  }
+
+  @override
+  String get deletedTitle => 'Deleted';
+
+  @override
+  String get deleteProductFailed => 'Failed to delete product';
+
+  @override
+  String get noArchivedProductsTitle => 'No archived products yet';
+
+  @override
+  String get noArchivedProductsBody =>
+      'Archived products keep their recipe and sales history.';
+
+  @override
+  String archivedProductsSummary(String count) {
+    return '$count products archived. Their recipes and sales history are kept.';
+  }
+
+  @override
+  String archivedOnSuffix(String date) {
+    return ' · archived $date';
+  }
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get deletePermanentlyTooltip => 'Delete permanently';
+
+  @override
+  String get noProductsToExport => 'No products to export';
+
+  @override
+  String get csvDescription => 'Comma-separated values';
+
+  @override
+  String get exportProductsDialogTitle => 'Export Products';
+
+  @override
+  String get saveProductExportDialogTitle => 'Save Product Export';
+
+  @override
+  String fileSavedToPath(String path) {
+    return 'File saved to: $path';
+  }
+
+  @override
+  String get exportProductsShareText => 'Product export for POS';
+
+  @override
+  String productsExportedSuccess(String count) {
+    return 'Exported $count products';
+  }
+
+  @override
+  String get exportProductsFailed => 'Failed to export products';
+
+  @override
+  String get deleteAddOnTitle => 'Delete Add-on';
+
+  @override
+  String deleteItemConfirmName(String name) {
+    return 'Remove \"$name\"?';
+  }
+
+  @override
+  String get productAddOnsTitle => 'Product Add-ons';
+
+  @override
+  String get addAddOnTooltip => 'Add Add-on';
+
+  @override
+  String get noAddOnsYet => 'No add-ons yet. Click + to add one.';
+
+  @override
+  String addOnPriceLabel(String price) {
+    return 'Price: $price';
+  }
+
+  @override
+  String get editAddOnTitle => 'Edit Add-on';
+
+  @override
+  String get addOnNameLabel => 'Add-on Name';
+
+  @override
+  String get addOnNameHint => 'e.g. Extra Shot, Whipped Cream';
+
+  @override
+  String get addOnNameRequired => 'Add-on name is required';
+
+  @override
+  String get addOnPriceFieldLabel => 'Add-on Price';
+
+  @override
+  String get addOnPriceHint => 'e.g. 5.000';
+
+  @override
+  String get addOnComponentsOptional => 'Add-on Components (Optional)';
+
+  @override
+  String get priceRequired => 'Price is required';
+
+  @override
+  String get enterValidNumber => 'Enter a valid number';
+
+  @override
+  String get updateAction => 'Update';
+
+  @override
+  String get deleteVariantTitle => 'Delete Variant';
+
+  @override
+  String get addVariantTooltip => 'Add Variant';
+
+  @override
+  String get noVariantsYet => 'No variants yet. Click + to add one.';
+
+  @override
+  String priceDifferenceLabel(String label) {
+    return 'Price Difference: $label';
+  }
+
+  @override
+  String get editVariantTooltip => 'Edit Variant';
+
+  @override
+  String get editVariantTitle => 'Edit Variant';
+
+  @override
+  String get variantNameLabel => 'Variant Name';
+
+  @override
+  String get variantNameHint => 'e.g. Hot, Iced';
+
+  @override
+  String get variantNameRequired => 'Variant name is required';
+
+  @override
+  String get priceDifferenceFieldLabel => 'Price Difference';
+
+  @override
+  String get priceDifferenceHint => 'e.g. 5.000 or -2.000';
+
+  @override
+  String get priceDifferenceRequired => 'Price difference is required';
+
+  @override
+  String get variantComponentsOptional => 'Variant Components (Optional)';
+
+  @override
+  String get selectedComponentsTitle => 'Selected Components';
+
+  @override
+  String get selectIngredientHint => 'Select ingredient';
+
+  @override
+  String get useIngredientAction => '+ Use';
+
+  @override
+  String get noInventoryItemsForRecipe =>
+      'No inventory items yet. Add inventory items first.';
+
+  @override
+  String get enterRequiredQuantity => 'Enter the required quantity';
+
+  @override
+  String get noMatchingIngredients => 'No ingredients match your search.';
+
+  @override
+  String get itemNotFound => 'Item not found';
+
+  @override
+  String componentQuantityNeeded(String quantity, String unit) {
+    return '$quantity $unit needed';
+  }
+
+  @override
+  String get deleteComponentTooltip => 'Delete Component';
+
+  @override
+  String get barcodeNotFoundTitle => 'Product Not Found';
+
+  @override
+  String barcodeNumberLabel(String barcode) {
+    return 'Barcode: $barcode';
+  }
+
+  @override
+  String get barcodeNotFoundBody => 'No product found with this barcode.';
+
+  @override
+  String get barcodeNotFoundQuestion => 'What would you like to do?';
+
+  @override
+  String get createNewProductAction => 'Create New Product';
+
+  @override
+  String get assignExistingProductAction => 'Assign to Existing Product';
+
+  @override
+  String get assignBarcodeTitle => 'Assign Barcode to Product';
+
+  @override
+  String productPriceLine(String price) {
+    return 'Price: $price';
+  }
+
+  @override
+  String productCategoryLine(String category) {
+    return 'Category: $category';
+  }
+
+  @override
+  String get assignAction => 'Assign';
+
+  @override
+  String get addStockDialogTitle => 'Add Stock';
+
+  @override
+  String get deductStockDialogTitle => 'Deduct Stock';
+
+  @override
+  String currentStockLabel(String quantity, String unit) {
+    return 'Current stock: $quantity $unit';
+  }
+
+  @override
+  String get quantityToAddLabel => 'Quantity to add';
+
+  @override
+  String get quantityToDeductLabel => 'Quantity to deduct';
+
+  @override
+  String get enterStockQuantity => 'Enter the stock quantity';
+
+  @override
+  String get addReasonOptionalLabel => 'Reason (optional)';
+
+  @override
+  String get addReasonHint => 'e.g. Restock, New purchase, etc.';
+
+  @override
+  String stockAfterAdd(String quantity, String unit) {
+    return 'Stock after adding: $quantity $unit';
+  }
+
+  @override
+  String stockAfterDeduct(String quantity, String unit) {
+    return 'Stock after deduction: $quantity $unit';
+  }
+
+  @override
+  String get recordAsExpenseLabel => 'Record as Expense';
+
+  @override
+  String get addStockExpenseHint =>
+      'Automatically create expense entry for this purchase';
+
+  @override
+  String excessStockError(String quantity, String unit) {
+    return 'Exceeds current stock ($quantity $unit)';
+  }
+
+  @override
+  String get quickReasonsLabel => 'Quick reasons';
+
+  @override
+  String get quickReasonDamagedSpill => 'Damaged / Spilled';
+
+  @override
+  String get quickReasonLost => 'Lost';
+
+  @override
+  String get quickReasonInternalUse => 'Internal use';
+
+  @override
+  String get deductReasonLabel => 'Deduction reason';
+
+  @override
+  String get deductReasonHint => 'e.g. Expired, damaged, spilled, etc.';
+
+  @override
+  String get deductReasonRequired => 'Enter a reason for the stock deduction';
+
+  @override
+  String get recordAsLossLabel => 'Record as loss / expense';
+
+  @override
+  String get recordAsLossHint =>
+      'Create an expense entry for the cost value of the reduced stock';
+
+  @override
+  String get deductAction => 'Deduct';
+
+  @override
+  String get stockRangePopupTitle => 'Stock Range';
+
+  @override
+  String historyLoadError(String error) {
+    return 'Failed to load history: $error';
+  }
+
+  @override
+  String get initialStockLabel => 'Initial stock';
+
+  @override
+  String get dateFilterLabel => 'Date Filter';
+
+  @override
+  String get clearFilterShort => 'Clear filter';
+
+  @override
+  String get statsSelectedPeriod => 'Statistics (Selected Period)';
+
+  @override
+  String get statsAllTime => 'Statistics (All Time)';
+
+  @override
+  String get totalAddedLabel => 'Total Added';
+
+  @override
+  String get totalReducedLabel => 'Total Reduced';
+
+  @override
+  String get currentInventoryValueLabel => 'Current Inventory Value:';
+
+  @override
+  String get totalCostSelectedPeriod => 'Total Cost (Selected Period):';
+
+  @override
+  String get totalCostAllTime => 'Total Cost (All Time):';
+
+  @override
+  String get historyAndUsageTitle => 'Change & Usage History';
+
+  @override
+  String historyCountNotes(String count) {
+    return '($count entries)';
+  }
+
+  @override
+  String get noHistoryTitle => 'No change or usage history yet';
+
+  @override
+  String get noHistoryBody =>
+      'This ingredient has never been used in a product or had its stock adjusted.';
+
+  @override
+  String get clearDateFilterButton => 'Clear date filter';
+
+  @override
+  String get stockAdjustmentReason => 'Stock adjustment';
+
+  @override
+  String get initialStockAddedReason => 'Initial stock added';
+
+  @override
+  String get stockUpdatedReason => 'Stock updated';
+
+  @override
+  String get itemDeletedFromInventoryReason => 'Item removed from inventory';
+
+  @override
+  String restockDialogBody(String name) {
+    return 'Stock received from $name. The item will be linked to this supplier and the latest purchase price becomes the new COGS.';
+  }
+
+  @override
+  String get inventoryItemLabel => 'Inventory item';
+
+  @override
+  String get selectSuppliedItemError => 'Select the supplied item';
+
+  @override
+  String get unitCostLabel => 'Purchase price / unit';
+
+  @override
+  String get invalidPriceError => 'Invalid price';
+
+  @override
+  String get noteOptionalLabel => 'Note (optional)';
+
+  @override
+  String get restockExpenseHint =>
+      'Recorded in financial reports as a raw material purchase.';
+
+  @override
+  String restockTotalLabel(String total) {
+    return 'Total purchase: $total';
+  }
+
+  @override
+  String get saveStockAction => 'Save Stock';
+
+  @override
+  String get addSupplierTitle => 'Add Supplier';
+
+  @override
+  String get editSupplierTitle => 'Edit Supplier';
+
+  @override
+  String get supplierNameLabel => 'Supplier name';
+
+  @override
+  String get supplierNameRequired => 'Supplier name is required';
+
+  @override
+  String get contactNameLabel => 'Contact name';
+
+  @override
+  String get phoneLabel => 'Phone';
+
+  @override
+  String get phoneHint => 'e.g. 0812-3456-7890';
+
+  @override
+  String get emailOptionalLabel => 'Email (optional)';
+
+  @override
+  String get invalidEmailError => 'Invalid email format';
+
+  @override
+  String get addressLabel => 'Address';
+
+  @override
+  String get cityLabel => 'City';
+
+  @override
+  String get cityHint => 'e.g. Bandung';
+
+  @override
+  String get supplierActiveLabel => 'Active supplier';
+
+  @override
+  String get supplierActiveHint =>
+      'Inactive suppliers do not appear when choosing a supplier.';
+
+  @override
+  String saveSupplierFailed(String error) {
+    return 'Failed to save supplier: $error';
+  }
+
+  @override
+  String get confirmRoleChangeTitle => 'Change device role?';
+
+  @override
+  String get confirmRoleChangeCashierBody =>
+      'This device will show the cashier menu only. Make sure the store data has been shared to this device.';
+
+  @override
+  String get confirmRoleChangeOwnerBody =>
+      'This device will show all owner menus.';
+
+  @override
+  String get confirmRoleChangeAction => 'Change role';
+
+  @override
+  String get deviceRoleTitle => 'Device Role';
+
+  @override
+  String get deviceRoleSubtitle =>
+      'The owner manages stock, products, and reports. The cashier only sells and sends transactions at closing.';
+
+  @override
+  String get roleFieldLabel => 'Role';
+
+  @override
+  String get roleOwner => 'Owner';
+
+  @override
+  String get roleCashier => 'Cashier';
+
+  @override
+  String get storeNameLabel => 'Store / Cafe Name';
+
+  @override
+  String get storeNameHint => 'e.g. Kopi Senja';
+
+  @override
+  String get cashierNameFieldLabel => 'Cashier Name';
+
+  @override
+  String get cashierNameHint => 'Name shown in shift reports';
+
+  @override
+  String get workflowOwnerShare => 'Flow: Owner shares store data';
+
+  @override
+  String get workflowCashierSell => 'Cashier sells on their device';
+
+  @override
+  String get workflowCashierShare =>
+      'at closing, the cashier shares the transaction file';
+
+  @override
+  String get workflowOwnerImport =>
+      'The owner imports it in the Import Cashier Transactions menu.';
+
+  @override
+  String get profitTargetSubtitle =>
+      'Net profit (revenue − expenses) you want to reach in the selected period. Progress and estimated units to sell show in the Financial Dashboard and the Products table. Leave the amount empty to turn it off.';
+
+  @override
+  String get profitTargetPeriodLabel => 'Target period';
+
+  @override
+  String profitTargetFieldLabel(String period) {
+    return 'Target $period';
+  }
+
+  @override
+  String get profitTargetFieldHint => 'e.g. 500.000';
+
+  @override
+  String profitTargetCurrentHelper(String period, String amount) {
+    return 'Target $period: $amount';
+  }
+
+  @override
+  String get profitTargetEmptyHelper => 'No profit target yet';
+
+  @override
+  String get periodDaily => 'Daily';
+
+  @override
+  String get periodWeekly => 'Weekly';
+
+  @override
+  String get periodMonthly => 'Monthly';
+
+  @override
+  String ownerPinDeleteBody(String label, String total) {
+    return 'Deleting transaction $label$total will restore the sold stock and cannot be undone.';
+  }
+
+  @override
+  String get ownerPinDeleteSetupHint =>
+      'No owner PIN yet. Create one now so future transaction deletions are safe too.';
+
+  @override
+  String get ownerPinEntryLabel => 'Owner PIN';
+
+  @override
+  String get deleteTransactionAction => 'Delete Transaction';
+
+  @override
+  String get createPinAndDeleteAction => 'Create PIN & Delete';
+
+  @override
+  String get showPinTooltip => 'Show PIN';
+
+  @override
+  String get hidePinTooltip => 'Hide PIN';
+
+  @override
+  String get valuationAndPotentialTitle => 'Valuation & Potential';
+
+  @override
+  String get potentialFallbackTooltip =>
+      'No sales history yet, using the highest margin estimate';
+
+  @override
+  String potentialEstimateTooltip(String count) {
+    return 'Estimate based on active product recipes ($count products) and the last 30 days of sales';
+  }
+
+  @override
+  String get todayPerformanceTitle => 'Today\'s Performance';
+
+  @override
+  String get todayCogsTitle => 'Today\'s Sales COGS';
+
+  @override
+  String get todayGrossProfitTitle => 'Today\'s Gross Profit';
+
+  @override
+  String get purchaseCostByPeriodTitle => 'Purchase Cost per Period';
+
+  @override
+  String get noInventoryItemsYet => 'No inventory items yet';
+
+  @override
+  String get noProductsYet => 'No products yet';
+
+  @override
+  String get estimatedProfitColumn => 'Estimated Profit';
+
+  @override
+  String get noProductSalesLast30Days => 'No product sales in the last 30 days';
+
+  @override
+  String get supplierTitle => 'Supplier';
+
+  @override
+  String get supplierScreenSubtitle =>
+      'Raw material suppliers, purchase history, and stock restocking.';
+
+  @override
+  String get supplierSearchHint => 'Search name, contact, phone, or email';
+
+  @override
+  String deleteSupplierTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteSupplierBody =>
+      'Inventory items from this supplier are not deleted, only unlinked.';
+
+  @override
+  String deleteSupplierFailed(String error) {
+    return 'Failed to delete supplier: $error';
+  }
+
+  @override
+  String get loadSuppliersFailed => 'Failed to load suppliers';
+
+  @override
+  String get noMatchingSuppliers => 'No matching suppliers';
+
+  @override
+  String get noSuppliersYet => 'No suppliers yet';
+
+  @override
+  String get noSuppliersSearchHint => 'Try a different search keyword.';
+
+  @override
+  String get noSuppliersEmptyHint =>
+      'Add a supplier so stock can be recorded from its purchases.';
+
+  @override
+  String get supplierInactiveLabel => 'Inactive supplier';
+
+  @override
+  String get editSupplierTooltip => 'Edit supplier';
+
+  @override
+  String get contactSectionTitle => 'Contact';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get supplierPurchasesTitle => 'Purchases from this supplier';
+
+  @override
+  String supplierPurchaseCount(String count) {
+    return '$count transactions';
+  }
+
+  @override
+  String get supplierTotalSpendCaption => 'Total recorded spend';
+
+  @override
+  String get supplierNoPurchasesHint =>
+      'No purchase recorded with \"Record as expense\" checked yet.';
+
+  @override
+  String get supplierItemsTitle => 'Items from this supplier';
+
+  @override
+  String supplierItemCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String get supplierNoItemsTitle => 'No linked items yet';
+
+  @override
+  String get supplierNoItemsHint =>
+      'Items are linked automatically when their stock is added from this supplier.';
+
+  @override
+  String get restockAction => 'Restock';
+
+  @override
+  String supplierStockSummary(String quantity, String unit, String cogs) {
+    return 'Stock $quantity $unit · COGS $cogs';
+  }
+
+  @override
+  String supplierRestockAdded(
+    String name,
+    String quantity,
+    String unit,
+    String expense,
+  ) {
+    return '$name increased by $quantity $unit$expense.';
+  }
+
+  @override
+  String supplierRestockExpenseSuffix(String amount) {
+    return ', expense $amount recorded';
+  }
+
+  @override
+  String supplierRestockFailed(String error) {
+    return 'Failed to add stock: $error';
+  }
+
+  @override
+  String get posTransactionListTitle => 'POS Transaction List';
+
+  @override
+  String get posTransactionListSubtitle => 'Sales recorded on this device.';
+
+  @override
+  String get reloadTooltip => 'Reload';
+
+  @override
+  String get failedCancelTransaction => 'Failed to cancel transaction';
+
+  @override
+  String get noTransactionsYet => 'No transactions yet';
+
+  @override
+  String get transactionSummaryEmpty => 'No items';
+
+  @override
+  String transactionSummaryOtherItems(String count) {
+    return '+$count more items';
+  }
+
+  @override
+  String transactionItemsCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String get otherPaymentLabel => 'Other payment';
+
+  @override
+  String get transactionMenuTooltip => 'Transaction actions';
+
+  @override
+  String get deletePermanentlyMenuItem => 'Delete permanently (PIN required)';
+
+  @override
+  String transactionDetailTitle(String label) {
+    return 'Transaction Detail $label';
+  }
+
+  @override
+  String get transactionNoLabel => 'Transaction No.';
+
+  @override
+  String get paymentMethodLabel => 'Payment Method';
+
+  @override
+  String get productsSoldLabel => 'Products Sold:';
+
+  @override
+  String get usedFromInventoryLabel => 'Used from inventory';
+
+  @override
+  String get voidLabel => 'Void';
+
+  @override
+  String get refundLabel => 'Refund';
+
+  @override
+  String get thisTransactionLabel => 'this';
+
+  @override
+  String get navGroupOperations => 'Operations';
+
+  @override
+  String get navGroupFinance => 'Finance';
+
+  @override
+  String get navGroupHistoryData => 'History & Data';
+
+  @override
+  String get navGroupSystem => 'System';
+
+  @override
+  String get navGroupStore => 'Store';
+
+  @override
+  String get navGroupShift => 'Shift';
+
+  @override
+  String get stockOpnameLabel => 'Stock Opname';
+
+  @override
+  String get storeDataLabel => 'Data for Cashier';
+
+  @override
+  String get cashierClosingLabel => 'Close Cashier';
+
+  @override
+  String get navDescDashboard => 'Stock, products, and store value summary';
+
+  @override
+  String get navDescInventory =>
+      'Raw materials, purchase cost, and expiry dates';
+
+  @override
+  String get navDescStockOpname =>
+      'Count physical stock and adjust differences';
+
+  @override
+  String get navDescProducts =>
+      'Sellable menu, recipe components, variants, and add-ons';
+
+  @override
+  String get navDescSuppliers => 'Raw material suppliers and stock restocking';
+
+  @override
+  String get navDescShoppingList =>
+      'Shopping list per supplier from restock suggestions';
+
+  @override
+  String get navDescAnalytics =>
+      'Best-selling products, busiest hours and days, margin';
+
+  @override
+  String get navDescPos => 'Serve sales and print receipts';
+
+  @override
+  String get navDescBarcode => 'Find products by barcode';
+
+  @override
+  String get navDescFinanceDashboard => 'Revenue, expenses, and margin';
+
+  @override
+  String get navDescReports => 'Sales, cashier, profit and loss, and cash flow';
+
+  @override
+  String get navDescExpenses => 'Record store operating costs';
+
+  @override
+  String get navDescTransactionHistory => 'Stock change history';
+
+  @override
+  String get navDescStoreData => 'Send products & stock to the cashier device';
+
+  @override
+  String get navDescCashierImport => 'Receive shift reports from cashier';
+
+  @override
+  String get navDescShiftHistory => 'Shift recap and cash differences';
+
+  @override
+  String get navDescNotifications => 'Low stock and expiry alerts';
+
+  @override
+  String get navDescSettings => 'Store, role, appearance, and data backup';
+
+  @override
+  String get navDescCashierPos => 'Serve sales';
+
+  @override
+  String get navDescCashierStock => 'Remaining stock (view only)';
+
+  @override
+  String get navDescCashierStoreData => 'Import products & stock from owner';
+
+  @override
+  String get navDescCashierTransactions =>
+      'POS transaction list on this device';
+
+  @override
+  String get navDescCashierClosing => 'Shift summary and send report';
+
+  @override
+  String get globalSearchCategoryMenu => 'Menu';
+
+  @override
+  String get globalSearchCategoryStock => 'Materials / Stock';
+
+  @override
+  String get uncategorized => 'Uncategorized';
+
+  @override
+  String get storeDataShareEmpty => 'No products or stock to share yet.';
+
+  @override
+  String get storeDataShareText => 'Store data for cashier';
+
+  @override
+  String get storeDataSharedSuccess =>
+      'Store data shared. Ask the cashier to import it in the Store Data menu.';
+
+  @override
+  String get storeDataShareFailed => 'Failed to share store data';
+
+  @override
+  String get storeDataPickDialogTitle => 'Choose store data file from owner';
+
+  @override
+  String get storeDataWrongFile =>
+      'This file is not store data. Ask the owner to share the file from the Data for Cashier menu.';
+
+  @override
+  String storeDataAdjustmentNote(String count) {
+    return ', $count stock changes';
+  }
+
+  @override
+  String storeDataReceiveSuccess(
+    String inventory,
+    String products,
+    String adjustment,
+  ) {
+    return 'Store data received: $inventory materials, $products products$adjustment.';
+  }
+
+  @override
+  String get storeDataReceiveFailed => 'Failed to receive store data';
+
+  @override
+  String get storeUnnamedLabel => 'Store not named yet';
+
+  @override
+  String get storeNeverShared => 'Never shared';
+
+  @override
+  String storeLastShared(String time) {
+    return 'Last shared: $time';
+  }
+
+  @override
+  String get storeDataCashierSubtitle =>
+      'Import the data_toko file from the owner so products show in POS.';
+
+  @override
+  String get storeDataOwnerSubtitle =>
+      'Share products and stock to the cashier device via a JSON file.';
+
+  @override
+  String get storeDataCashierRoleBody =>
+      'This device runs as cashier. Import the file from the owner so products and stock are available in POS.';
+
+  @override
+  String get storeDataOwnerRoleBody =>
+      'Share stock and products on this device to the cashier device. A cashier can only sell, not change stock or view owner reports.';
+
+  @override
+  String get storeDataStockStat => 'Materials / stock';
+
+  @override
+  String get storeDataProductsStat => 'Sellable products';
+
+  @override
+  String get storeDataShareButton => 'Share Store Data';
+
+  @override
+  String get storeDataShareHint =>
+      'The file contains products, materials, and stock counts. Send it via WhatsApp or save it to drive, then open it on the cashier device.';
+
+  @override
+  String storeDataShareMeta(String meta, String version) {
+    return '$meta · JSON · format v$version';
+  }
+
+  @override
+  String storeDataLastReceived(
+    String inventory,
+    String inserted,
+    String updated,
+    String products,
+  ) {
+    return 'Last received: $inventory materials ($inserted new, $updated updated) and $products products.';
+  }
+
+  @override
+  String get storeDataPickFromOwnerButton => 'Choose File from Owner';
+
+  @override
+  String get storeDataNoOverwriteHint =>
+      'Existing stock is not overwritten, so selling does not bring back old stock when data is imported again.';
+
+  @override
+  String storeDataFileFormat(String version) {
+    return 'File format: JSON · version $version';
+  }
+
+  @override
+  String get storeDataCashierTitle => 'Store Data';
+
+  @override
+  String get saveBackupDialogTitle => 'Save BonInv Backup';
+
+  @override
+  String get backupShareText => 'BonInv backup';
+
+  @override
+  String get importPosSelectingFile =>
+      'Please select a POS transaction file...';
+
+  @override
+  String get selectPosTransactionFile => 'Select POS Transaction File';
+
+  @override
+  String get noFileSelected => 'No file selected';
+
+  @override
+  String get posImportInvalidJson => 'Invalid JSON format';
+
+  @override
+  String get noValidTransactionsInFile => 'No valid transactions found in file';
+
+  @override
+  String get importCancelledNoTransactions =>
+      'Import cancelled or no transactions to import';
+
+  @override
+  String confirmImportBody(String count) {
+    return 'Ready to import $count transaction(s).\n\nThis will update inventory by reducing stock for sold products.\n\nContinue?';
+  }
+
+  @override
+  String get importCancelled => 'Import cancelled';
+
+  @override
+  String importFailedStatus(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get failedImportPosTransactions => 'Failed to import POS transactions';
+
+  @override
+  String get inventoryCostTrackingTitle => 'Inventory Cost Tracking';
+
+  @override
+  String get inventoryCostPeriodLabel => 'Period';
+
+  @override
+  String get inventoryCostPeriodDay => 'Daily';
+
+  @override
+  String get inventoryCostPeriodWeek => 'Weekly';
+
+  @override
+  String get inventoryCostPeriodMonth => 'Monthly';
+
+  @override
+  String get inventoryCostPeriodYear => 'Yearly';
+
+  @override
+  String get inventoryCostTotalLabel => 'Total Cost';
+
+  @override
+  String get inventoryCostAverageLabel => 'Average';
+
+  @override
+  String get inventoryCostNoData => 'No cost data yet';
+
+  @override
+  String inventoryCostSubtitle(String period) {
+    return '$period cost';
+  }
+
+  @override
+  String get failedLoadStock => 'Failed to load stock';
+
+  @override
+  String get cashierStockTitle => 'Remaining Stock';
+
+  @override
+  String get cashierStockSubtitle =>
+      'Amount of materials still available to sell (view only).';
+
+  @override
+  String get cashierStockSearchHint => 'Search materials...';
+
+  @override
+  String get cashierStockNoResults => 'Try another keyword.';
+
+  @override
+  String get cashierStockEmptyHint =>
+      'Import store data from the owner in the Store Data menu.';
+
+  @override
+  String get cashierStockEmptyTitle => 'No stock data yet';
+
+  @override
+  String get notificationScreenSubtitle =>
+      'Low stock alerts, unhealthy product margins, and materials nearing expiry.';
+
+  @override
+  String markAllReadTooltip(String count) {
+    return 'Mark all as read ($count)';
+  }
+
+  @override
+  String get noNotificationsTitle => 'No notifications';
+
+  @override
+  String get noNotificationsBody =>
+      'All good! Stock and material shelf life are still safe.';
+
+  @override
+  String get settingsSaveFailed => 'Error saving settings';
+
+  @override
+  String get resetSettingsConfirmBody =>
+      'Are you sure you want to reset all settings to default values?';
+
+  @override
+  String get settingsSubtitle =>
+      'Store, device role, appearance, and data backup.';
+
+  @override
+  String get settingsStoreRoleSection => 'Store & Role';
+
+  @override
+  String get appTagline => 'Store Inventory & Cashier';
+
+  @override
+  String get barcodeScannerTitle => 'Scan Barcode';
+
+  @override
+  String get barcodeCameraHint => 'Point the camera at a barcode';
+
+  @override
+  String get enterBarcodeManually => 'Enter Barcode Manually';
+
+  @override
+  String get barcodeFieldLabel => 'Barcode';
+
+  @override
+  String get pleaseEnterBarcode => 'Please enter a barcode';
+
+  @override
+  String get processBarcode => 'Process Barcode';
+
+  @override
+  String get cameraNotSupportedNote =>
+      'Note: Camera scanner is not supported on this platform';
+
+  @override
+  String get dashboardSubtitle =>
+      'Stock, products, and store value summary for today.';
+
+  @override
+  String get dashFinanceCostTitle => 'Financial & Cost Summary';
+
+  @override
+  String get dashDetailCostLink => 'Cost Details →';
+
+  @override
+  String get dashSeeAllLink => 'View All →';
+
+  @override
+  String get dashBestSellersTitle => 'Best Sellers (30 Days)';
+
+  @override
+  String get dashSlowMovingTitle => 'Slow-Moving Products (30 Days)';
+
+  @override
+  String get dashSlowMovingEmpty => 'All products sold in the last 30 days';
+
+  @override
+  String get dashViewProductsLink => 'View Products →';
+
+  @override
+  String get restockCalcFailed => 'Failed to calculate restock suggestions';
+
+  @override
+  String restockItemNotFoundInInventory(String name) {
+    return 'Item $name not found in inventory';
+  }
+
+  @override
+  String get generalSupplierLabel => 'general supplier';
+
+  @override
+  String get restockPurchaseRecordFailed => 'Failed to record stock purchase';
+
+  @override
+  String get restockItemsToBuy => 'Materials to buy';
+
+  @override
+  String get restockEstimatedSpend => 'Estimated spend';
+
+  @override
+  String get restockEstimatedCost => 'Estimated cost';
+
+  @override
+  String get restockRecordPurchase => 'Record Purchase';
+
+  @override
+  String get noDataInPeriod => 'No data in this period.';
+
+  @override
+  String get dateRangeStartShort => 'Start';
+
+  @override
+  String get dateRangeEndShort => 'End';
+
+  @override
+  String get duplicateProductNameHint =>
+      'This name is already used by another product. The new product is still saved as a separate entry.';
+
+  @override
+  String get hintOptional => 'Optional';
+
+  @override
+  String get barcodeEntryHint => 'Enter or scan a barcode';
+
+  @override
+  String get hppTotalRecipeLabel => 'Total COGS (Recipe Cost)';
+
+  @override
+  String get estimatedProfitLabel => 'Estimated Profit';
+
+  @override
+  String marginCaption(String margin, String markup) {
+    return 'Gross margin $margin of selling price · Markup $markup of COGS';
+  }
+
+  @override
+  String totalStockValueLabel(String amount) {
+    return 'Total Stock Value: $amount';
+  }
+
+  @override
+  String get sellAsProductLabel => 'Sell as Product';
+
+  @override
+  String get sellAsProductHint =>
+      'Check if this item can be sold directly as a product';
+
+  @override
+  String get clearExpiryDateTooltip => 'Clear expiry date';
+
+  @override
+  String get recordAsExpenseTitle => 'Record as Expense';
+
+  @override
+  String get recordAsExpenseHint =>
+      'Automatically create an expense record for this stock purchase';
+
+  @override
+  String get saveItem => 'Save Item';
+
+  @override
+  String get loadingSuppliers => 'Loading suppliers...';
+
+  @override
+  String get notSetLabel => 'Not set';
+
+  @override
+  String get withoutSupplierLabel => 'No supplier';
+
+  @override
+  String get formatShiftJson => 'Shift report JSON';
+
+  @override
+  String get formatTransactionJson => 'Transaction JSON';
+
+  @override
+  String get formatTransactionCsv => 'Transaction CSV';
+
+  @override
+  String importSupportedFormats(String version) {
+    return 'Supported formats: shift report .json (version $version) · legacy transaction .csv/.json';
+  }
+
+  @override
+  String get neverImported => 'Never imported';
+
+  @override
+  String lastImportedAt(String time) {
+    return 'Last imported: $time';
+  }
+
+  @override
+  String get fileValidReady => 'Valid file — ready to import';
+
+  @override
+  String importValidationSummary(String count, String total) {
+    return '$count transactions · $total';
+  }
+
+  @override
+  String shiftSummaryLine(String cashier, String store, String date) {
+    return 'Shift $cashier · $store · $date';
+  }
+
+  @override
+  String get continueImport => 'Continue Import';
+
+  @override
+  String transactionCount(String count) {
+    return '$count transactions';
+  }
+
+  @override
+  String get shiftHistoryLoadFailed => 'Failed to load shift history';
+
+  @override
+  String get shiftClosedCountLabel => 'Closed shifts';
+
+  @override
+  String get shiftsWithVarianceLabel => 'With variance';
+
+  @override
+  String get totalVarianceLabel => 'Total variance';
+
+  @override
+  String get shiftVarianceMatches => 'Balanced';
+
+  @override
+  String get cashOverLabel => 'Cash over';
+
+  @override
+  String get cashShortLabel => 'Cash short';
+
+  @override
+  String get shiftCashierFallbackTitle => 'Cashier shift';
+
+  @override
+  String get openingCashShort => 'Opening cash';
+
+  @override
+  String get countedCashShort => 'Counted cash';
+
+  @override
+  String get financialCsvShareText => 'Financial report (CSV)';
+
+  @override
+  String get expenseNotesHintExample => 'e.g. Buy ice cubes';
+
+  @override
+  String get activeLabel => 'Active';
+
+  @override
+  String get inactiveLabel => 'Inactive';
+
+  @override
+  String get noContactYet => 'No contact yet';
+
+  @override
+  String supplierCardMeta(String items, String purchases) {
+    return '$items items · $purchases POs';
+  }
+
+  @override
+  String get transactionStockFailed =>
+      'Transaction was not saved because stock could not be processed. Check material stock and try again.';
+
+  @override
+  String get saveTransactionsExportTitle => 'Save Transactions Export';
+
+  @override
+  String remainingStockHint(String quantity, String unit) {
+    return 'Remaining stock: $quantity $unit';
+  }
+
+  @override
+  String get valueLabel => 'Value';
+
+  @override
+  String get expiredShort => 'expired';
+
+  @override
+  String get todayShort => 'today';
+
+  @override
+  String daysShort(String days) {
+    return '$days days';
+  }
+
+  @override
+  String moreItemsCount(String count) {
+    return '+$count more';
+  }
+
+  @override
+  String addedDateLabel(String date) {
+    return 'Added: $date';
+  }
+
+  @override
+  String cashierStockCount(String count) {
+    return '$count items';
+  }
+
+  @override
+  String cashierStockLowStockCount(String count) {
+    return '$count low stock';
+  }
+
+  @override
+  String restockUsageSummary(String used, String unit, String stock) {
+    return 'Used in 30 days: $used $unit · Stock: $stock $unit';
+  }
+
+  @override
+  String posImportSaved(String count) {
+    return 'Import finished. Saved: $count';
+  }
+
+  @override
+  String posImportSkipped(String count) {
+    return 'Skipped: $count (already exist)';
+  }
+
+  @override
+  String posImportFailedCount(String count) {
+    return 'Failed: $count (incomplete stock)';
+  }
+
+  @override
+  String posImportSkippedIds(String ids) {
+    return 'Skipped IDs: $ids';
+  }
+
+  @override
+  String posImportSnackSuccess(String count) {
+    return 'Successfully imported $count transaction(s)';
+  }
+
+  @override
+  String posImportSnackPartial(String saved, String skipped, String failed) {
+    return '$saved transaction(s) imported. $skipped skipped (already exist), $failed failed (incomplete stock).';
+  }
+
+  @override
+  String get inventorySellNowAction => 'Sell now';
+
+  @override
+  String get inventorySetBarcodeAction => 'Set barcode';
+
+  @override
+  String inventoryBarcodeLabel(String barcode) {
+    return 'Barcode: $barcode';
+  }
+
+  @override
+  String get inventoryBarcodeHint => 'Enter or scan a barcode';
+
+  @override
+  String get inventoryBarcodeSaved => 'Barcode saved';
+
+  @override
+  String inventoryBarcodeInUse(String name) {
+    return 'Barcode already used by: $name';
+  }
+
+  @override
+  String get backupReminderTitle => 'Backup data';
+
+  @override
+  String get backupReminderNeverBody =>
+      'This device has no backup yet. Make a backup so your data is safe if the phone is lost or damaged.';
+
+  @override
+  String backupReminderStaleBody(String days) {
+    return 'Last backup was $days days ago. Make a new backup so your data is safe if the phone is lost or damaged.';
+  }
+
+  @override
+  String get backupReminderAction => 'Make backup';
+
+  @override
+  String get receiptHeaderPreviewTitle => 'Receipt header preview';
 }

@@ -54,7 +54,7 @@ class SalesAnalyticsService {
   // agregasi sekarang dilakukan langsung lewat SQL.
   SalesAnalyticsService(PosTransactionDatabaseService _, {
     LocalDatabaseService? database,
-  }) : _database = database ?? LocalDatabaseService();
+  }) : _database = database ?? LocalDatabaseService.shared;
 
   Future<SalesAnalytics> load({
     required DateTime start,

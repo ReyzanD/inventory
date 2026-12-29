@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/pos_product_provider.dart';
 import '../providers/settings_provider.dart';
@@ -14,6 +17,10 @@ import '../services/store_handoff_service.dart';
 import '../utils/error_handler.dart';
 import '../widgets/shell/shell_models.dart';
 import '../themes/app_colors.dart';
+import '../themes/app_theme.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+const String _lastSharedKey = 'lastStoreDataSharedMillis';
 
 /// Pemilik: bagikan katalog produk + stok ke perangkat kasir.
 /// Kasir: terima dan simpan katalog tersebut di perangkatnya.
@@ -30,8 +37,38 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
 
   bool _isBusy = false;
   CatalogImportResult? _lastImport;
+  DateTime? _lastSharedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastShared();
+  }
+
+  Future<void> _loadLastShared() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final millis = prefs.getInt(_lastSharedKey);
+      if (!mounted || millis == null) return;
+      setState(() => _lastSharedAt = DateTime.fromMillisecondsSinceEpoch(millis));
+    } catch (_) {
+      // Waktu berbagi terakhir hanya pelengkap; abaikan bila gagal dibaca.
+    }
+  }
+
+  Future<void> _markShared() async {
+    final now = DateTime.now();
+    if (mounted) setState(() => _lastSharedAt = now);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_lastSharedKey, now.millisecondsSinceEpoch);
+    } catch (_) {
+      // Tetap tampilkan waktu di layar walau gagal disimpan.
+    }
+  }
 
   Future<void> _shareCatalog() async {
+    final l10n = AppLocalizations.of(context);
     final settings = ref.read(settingsProvider);
     final inventoryProvider = context.read<InventoryProvider>();
 
@@ -39,7 +76,8 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
         inventoryProvider.products.isEmpty) {
       ErrorHandler.showWarningToast(
         context,
-        'Belum ada produk atau stok untuk dibagikan.',
+        l10n?.storeDataShareEmpty ??
+            'Belum ada produk atau stok untuk dibagikan.',
       );
       return;
     }
@@ -60,18 +98,24 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
         'data_toko_${DateTime.now().millisecondsSinceEpoch}.json',
         isJson: true,
       );
-      await _exportService.shareExportFile(file, text: 'Data toko untuk kasir');
+      await _exportService.shareExportFile(
+        file,
+        text: l10n?.storeDataShareText ?? 'Data toko untuk kasir',
+      );
+      await _markShared();
       if (!mounted) return;
       ErrorHandler.showSuccessSnackBar(
         context,
-        'Data toko dibagikan. Minta kasir mengimpornya di menu Data Toko.',
+        l10n?.storeDataSharedSuccess ??
+            'Data toko dibagikan. Minta kasir mengimpornya di menu Data Toko.',
       );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal membagikan data toko',
+        customMessage:
+            l10n?.storeDataShareFailed ?? 'Gagal membagikan data toko',
       );
     } finally {
       if (mounted) setState(() => _isBusy = false);
@@ -79,12 +123,15 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
   }
 
   Future<void> _receiveCatalog() async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _isBusy = true);
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['json'],
-        dialogTitle: 'Pilih file data toko dari pemilik',
+        dialogTitle:
+            l10n?.storeDataPickDialogTitle ??
+            'Pilih file data toko dari pemilik',
       );
       if (picked.isEmpty || picked.single.path == null) {
         return;
@@ -93,9 +140,10 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
       final content = await File(picked.single.path!).readAsString();
       final payload = _handoff.tryParseCatalog(content);
       if (payload == null) {
-        throw const FormatException(
-          'File bukan data toko. Minta pemilik membagikan file dari menu '
-          'Data untuk Kasir.',
+        throw FormatException(
+          l10n?.storeDataWrongFile ??
+              'File bukan data toko. Minta pemilik membagikan file dari menu '
+                  'Data untuk Kasir.',
         );
       }
 
@@ -123,19 +171,28 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
         _lastImport = result;
       });
       final adjustmentNote = result.stockAdjustmentsApplied > 0
-          ? ', ${result.stockAdjustmentsApplied} perubahan stok'
+          ? (l10n?.storeDataAdjustmentNote(
+                  '${result.stockAdjustmentsApplied}',
+                ) ??
+                ', ${result.stockAdjustmentsApplied} perubahan stok')
           : '';
       ErrorHandler.showSuccessSnackBar(
         context,
-        'Data toko diterima: ${result.totalInventory} bahan, '
-        '${result.totalProducts} produk$adjustmentNote.',
+        l10n?.storeDataReceiveSuccess(
+              '${result.totalInventory}',
+              '${result.totalProducts}',
+              adjustmentNote,
+            ) ??
+            'Data toko diterima: ${result.totalInventory} bahan, '
+                '${result.totalProducts} produk$adjustmentNote.',
       );
     } catch (e) {
       if (!mounted) return;
       ErrorHandler.showErrorSnackBar(
         context,
         e,
-        customMessage: 'Gagal menerima data toko',
+        customMessage:
+            l10n?.storeDataReceiveFailed ?? 'Gagal menerima data toko',
       );
     } finally {
       if (mounted) setState(() => _isBusy = false);
@@ -144,163 +201,273 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final inventoryProvider = context.watch<InventoryProvider>();
     final storeLabel = settings.storeName.isEmpty
-        ? 'Toko belum diberi nama'
+        ? (l10n?.storeUnnamedLabel ?? 'Toko belum diberi nama')
         : settings.storeName;
+
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final shareMeta = _lastSharedAt == null
+        ? (l10n?.storeNeverShared ?? 'Belum pernah dibagikan')
+        : (l10n?.storeLastShared(
+                DateFormat('dd/MM/yyyy HH:mm').format(_lastSharedAt!),
+              ) ??
+              'Terakhir dibagikan: '
+                  '${DateFormat('dd/MM/yyyy HH:mm').format(_lastSharedAt!)}');
 
     return Scaffold(
       appBar: PageHeader(
-        title: settings.isCashier ? 'Data Toko' : 'Data untuk Kasir',
+        title: settings.isCashier
+            ? (l10n?.storeDataCashierTitle ?? 'Data Toko')
+            : (l10n?.storeDataLabel ?? 'Data untuk Kasir'),
         subtitle: settings.isCashier
-            ? 'Impor file data_toko dari pemilik agar produk muncul di POS.'
-            : 'Bagikan produk dan stok ke perangkat kasir lewat file JSON.',
+            ? (l10n?.storeDataCashierSubtitle ??
+                  'Impor file data_toko dari pemilik agar produk muncul di POS.')
+            : (l10n?.storeDataOwnerSubtitle ??
+                  'Bagikan produk dan stok ke perangkat kasir lewat file JSON.'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.storefront,
-                        color: context.appColors.accent,
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: context.appColors.accentSurface,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.storefront,
+                                  color: InventoryTheme.brandEmerald,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  storeLabel,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            settings.isCashier
+                                ? (l10n?.storeDataCashierRoleBody ??
+                                      'Perangkat ini berjalan sebagai kasir. Impor file dari '
+                                          'pemilik supaya daftar produk dan stok tersedia di POS.')
+                                : (l10n?.storeDataOwnerRoleBody ??
+                                      'Bagikan stok dan produk di perangkat ini ke perangkat '
+                                          'kasir. Kasir hanya bisa menjual, tidak mengubah stok '
+                                          'atau melihat laporan pemilik.'),
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: muted,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          storeLabel,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!settings.isCashier)
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _stat(
+                                    context,
+                                    '${inventoryProvider.inventoryItems.length}',
+                                    l10n?.storeDataStockStat ??
+                                        'Bahan / stok',
+                                    Icons.inventory_2_outlined,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _stat(
+                                    context,
+                                    '${inventoryProvider.products.length}',
+                                    l10n?.storeDataProductsStat ??
+                                        'Produk jual',
+                                    Icons.local_cafe_outlined,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            FilledButton.icon(
+                              onPressed: _isBusy ? null : _shareCatalog,
+                              icon: _isBusy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.ios_share),
+                              label: Text(
+                                l10n?.storeDataShareButton ??
+                                    'Bagikan Data Toko',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n?.storeDataShareHint ??
+                                  'File berisi produk, bahan, dan jumlah stok. Kirim lewat '
+                                      'WhatsApp atau simpan ke drive, lalu buka di perangkat kasir.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: muted,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              key: const Key('store-data-share-meta'),
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.history,
+                                  size: 14,
+                                  color: muted,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    l10n?.storeDataShareMeta(
+                                          shareMeta,
+                                          '${StoreHandoffService.version}',
+                                        ) ??
+                                        '$shareMeta · JSON · format v${StoreHandoffService.version}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: muted,
+                                      fontFeatures: _tabularFigures,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    settings.isCashier
-                        ? 'Perangkat ini berjalan sebagai kasir. Impor file dari '
-                              'pemilik supaya daftar produk dan stok tersedia di POS.'
-                        : 'Bagikan stok dan produk di perangkat ini ke perangkat '
-                              'kasir. Kasir hanya bisa menjual, tidak mengubah stok '
-                              'atau melihat laporan pemilik.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                    )
+                  else
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_lastImport != null) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: context.appColors.successSurface,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  l10n?.storeDataLastReceived(
+                                        '${_lastImport!.totalInventory}',
+                                        '${_lastImport!.inventoryInserted}',
+                                        '${_lastImport!.inventoryUpdated}',
+                                        '${_lastImport!.totalProducts}',
+                                      ) ??
+                                      'Terakhir diterima: ${_lastImport!.totalInventory} bahan '
+                                          '(${_lastImport!.inventoryInserted} baru, '
+                                          '${_lastImport!.inventoryUpdated} diperbarui) dan '
+                                          '${_lastImport!.totalProducts} produk.',
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            FilledButton.icon(
+                              onPressed: _isBusy ? null : _receiveCatalog,
+                              icon: _isBusy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.file_open_outlined),
+                              label: Text(
+                                l10n?.storeDataPickFromOwnerButton ??
+                                    'Pilih File dari Pemilik',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n?.storeDataNoOverwriteHint ??
+                                  'Stok yang sudah ada tidak ditimpa, jadi menjual tidak '
+                                      'mengembalikan stok lama saat data diimpor ulang.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: muted,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n?.storeDataFileFormat(
+                                    '${StoreHandoffService.version}',
+                                  ) ??
+                                  'Format file: JSON · versi ${StoreHandoffService.version}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: muted,
+                                fontFeatures: _tabularFigures,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (!settings.isCashier)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _stat(
-                            context,
-                            '${inventoryProvider.inventoryItems.length}',
-                            'Bahan / stok',
-                            Icons.inventory_2_outlined,
-                          ),
-                        ),
-                        Expanded(
-                          child: _stat(
-                            context,
-                            '${inventoryProvider.products.length}',
-                            'Produk jual',
-                            Icons.local_cafe_outlined,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _isBusy ? null : _shareCatalog,
-                        icon: _isBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.ios_share),
-                        label: const Text('Bagikan Data Toko'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'File berisi produk, bahan, dan jumlah stok. Kirim lewat '
-                      'WhatsApp atau simpan ke drive, lalu buka di perangkat kasir.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_lastImport != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: context.appColors.successSurface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'Terakhir diterima: ${_lastImport!.totalInventory} bahan '
-                          '(${_lastImport!.inventoryInserted} baru, '
-                          '${_lastImport!.inventoryUpdated} diperbarui) dan '
-                          '${_lastImport!.totalProducts} produk.',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    FilledButton.icon(
-                      onPressed: _isBusy ? null : _receiveCatalog,
-                      icon: _isBusy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.file_open_outlined),
-                      label: const Text('Pilih File dari Pemilik'),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Stok yang sudah ada tidak ditimpa, jadi menjual tidak '
-                      'mengembalikan stok lama saat data diimpor ulang.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -312,17 +479,28 @@ class _StoreDataScreenState extends ConsumerState<StoreDataScreen> {
     String label,
     IconData icon,
   ) {
+    final theme = Theme.of(context);
     return Column(
       children: [
-        Icon(icon, color: context.appColors.accent),
-        const SizedBox(height: 4),
+        Icon(icon, color: InventoryTheme.brandEmerald, size: 22),
+        const SizedBox(height: 6),
         Text(
           value,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+            fontFeatures: _tabularFigures,
+          ),
         ),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

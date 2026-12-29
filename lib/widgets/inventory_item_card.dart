@@ -4,7 +4,6 @@ import '../utils/currency_utils.dart';
 import '../utils/app_icons.dart';
 import 'inventory/inventory_status_badge.dart';
 import '../themes/app_colors.dart';
-import '../themes/app_theme.dart';
 
 class InventoryItemCard extends StatelessWidget {
   final String name;
@@ -45,7 +44,6 @@ class InventoryItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -87,16 +85,13 @@ class InventoryItemCard extends StatelessWidget {
                       color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.grey.shade200.withValues(alpha: 0.6),
+                        color: context.appColors.border,
                         width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.25 : 0.04,
-                          ),
+                          color: Theme.of(context).colorScheme.shadow
+                              .withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.25 : 0.04),
                           blurRadius: 12,
                           offset: Offset(0, 3),
                           spreadRadius: 0,
@@ -187,15 +182,13 @@ class InventoryItemCard extends StatelessWidget {
                   color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.grey.shade200.withValues(alpha: 0.6),
+                    color: context.appColors.border,
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.25 : 0.04,
+                      color: Theme.of(context).colorScheme.shadow.withValues(
+                        alpha: Theme.of(context).brightness == Brightness.dark ? 0.25 : 0.04,
                       ),
                       blurRadius: 12,
                       offset: Offset(0, 3),
@@ -332,7 +325,6 @@ class InventoryItemCard extends StatelessWidget {
     bool isVerySmallScreen,
     bool isSmallScreen,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final badge = InventoryStatusBadge(
       quantity: quantity,
       unit: unit,
@@ -361,7 +353,7 @@ class InventoryItemCard extends StatelessWidget {
           style: TextStyle(
             fontSize: isWideScreen ? 15.5 : 13,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : Colors.grey[850],
+            color: context.appColors.onSurface,
             letterSpacing: -0.2,
             height: isWideScreen ? 1.2 : 1.15,
           ),
@@ -395,7 +387,6 @@ class InventoryItemCard extends StatelessWidget {
   ) {
     return Builder(
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           margin: EdgeInsets.only(
             top: isWideScreen
@@ -409,7 +400,7 @@ class InventoryItemCard extends StatelessWidget {
             description,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.white70 : Colors.grey[600],
+              color: context.appColors.muted,
               height: isWideScreen ? 1.2 : 1.1,
             ),
             maxLines: isVerySmallScreen ? 1 : maxLines,
@@ -427,7 +418,6 @@ class InventoryItemCard extends StatelessWidget {
   ) {
     return Builder(
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           margin: EdgeInsets.only(
             top: isWideScreen
@@ -445,16 +435,14 @@ class InventoryItemCard extends StatelessWidget {
                 : 1,
           ),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.1)
-                : Colors.grey[200],
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             inventoryCategoryLabel(category, AppLocalizations.of(context)),
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.white70 : Colors.grey[700],
+              color: context.appColors.muted,
               height: isWideScreen ? null : 1.1,
             ),
             maxLines: 1,
@@ -474,7 +462,6 @@ class InventoryItemCard extends StatelessWidget {
   ) {
     return Builder(
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           margin: EdgeInsets.only(
             top: isWideScreen
@@ -493,7 +480,7 @@ class InventoryItemCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isWideScreen ? 14 : 12,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.grey[800],
+                  color: context.appColors.onSurface,
                   height: isWideScreen ? null : 1.2,
                 ),
                 maxLines: 1,
@@ -505,7 +492,7 @@ class InventoryItemCard extends StatelessWidget {
                 '${CurrencyUtils.formatRupiah(costPerUnit)}/$unit',
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? Colors.white70 : Colors.grey[600],
+                  color: context.appColors.muted,
                   height: isWideScreen ? null : 1.1,
                 ),
                 maxLines: 1,
@@ -574,7 +561,6 @@ class InventoryItemCard extends StatelessWidget {
   ) {
     return Builder(
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           margin: EdgeInsets.only(
             top: isWideScreen
@@ -589,10 +575,13 @@ class InventoryItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Ditambahkan: ${formatInventoryDate(dateAdded)}',
+                  AppLocalizations.of(context)?.addedDateLabel(
+                        formatInventoryDate(dateAdded),
+                      ) ??
+                      'Ditambahkan: ${formatInventoryDate(dateAdded)}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.white60 : Colors.grey[500],
+                    color: context.appColors.muted,
                     height: isWideScreen ? null : 1.1,
                   ),
                   maxLines: 1,
@@ -600,7 +589,7 @@ class InventoryItemCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton(
-                color: isDark ? InventoryTheme.darkSurface : null,
+                color: context.appColors.surface,
                 padding: EdgeInsets.zero,
                 // `child` dipakai (bukan `icon`) supaya tombol tidak mewarisi
                 // ukuran minimum 48px IconButton yang membuat kartu meluap.
@@ -614,7 +603,7 @@ class InventoryItemCard extends StatelessWidget {
                         : isVerySmallScreen
                         ? 14
                         : 16,
-                    color: isDark ? Colors.white70 : Colors.grey[600],
+                    color: context.appColors.muted,
                   ),
                 ),
                 onSelected: (value) {
@@ -643,7 +632,7 @@ class InventoryItemCard extends StatelessWidget {
                           Text(
                             localizations?.addStockTooltip ?? 'Tambah Stok',
                             style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black87,
+                              color: context.appColors.onSurface,
                             ),
                           ),
                         ],
@@ -663,7 +652,7 @@ class InventoryItemCard extends StatelessWidget {
                           Text(
                             localizations?.deductStockTooltip ?? 'Kurangi Stok',
                             style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black87,
+                              color: context.appColors.onSurface,
                             ),
                           ),
                         ],
@@ -682,7 +671,7 @@ class InventoryItemCard extends StatelessWidget {
                         Text(
                           localizations?.edit ?? 'Edit',
                           style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
+                            color: context.appColors.onSurface,
                           ),
                         ),
                       ],
@@ -701,7 +690,7 @@ class InventoryItemCard extends StatelessWidget {
                         Text(
                           localizations?.deleteMaterialAction ?? 'Hapus bahan',
                           style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
+                            color: context.appColors.onSurface,
                           ),
                         ),
                       ],

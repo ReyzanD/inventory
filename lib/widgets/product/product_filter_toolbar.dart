@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../themes/app_colors.dart';
 import '../../themes/app_theme.dart';
 import '../inventory/inventory_status_badge.dart';
 
@@ -77,25 +79,37 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
 
   bool get _hasDateFilter => widget.startDate != null && widget.endDate != null;
 
-  String _sortLabelForKey(String key) {
-    for (final option in kProductSortOptions) {
-      if (option.key == key) return option.label;
-    }
-    return 'Nama A-Z';
+  String _sortLabelForKey(String key, AppLocalizations? l10n) {
+    return switch (key) {
+      'Name Z-A' => l10n?.sortNameDesc ?? 'Nama Z-A',
+      'Price High-Low' => l10n?.sortPriceHighLow ?? 'Harga Tertinggi',
+      'Price Low-High' => l10n?.sortPriceLowHigh ?? 'Harga Terendah',
+      'Margin High-Low' => l10n?.sortMarginHighLow ?? 'Margin Tertinggi',
+      'Target Units Low-High' =>
+        l10n?.sortTargetUnitsLowHigh ?? 'Unit Target Terendah',
+      'Target Units High-Low' =>
+        l10n?.sortTargetUnitsHighLow ?? 'Unit Target Tertinggi',
+      'Date Added (Newest)' => l10n?.sortDateNewest ?? 'Terbaru Ditambahkan',
+      _ => l10n?.sortNameAsc ?? 'Nama A-Z',
+    };
   }
 
-  String _recipeFilterLabel(ProductRecipeFilter filter) {
+  String _recipeFilterLabel(
+    ProductRecipeFilter filter,
+    AppLocalizations? l10n,
+  ) {
     switch (filter) {
       case ProductRecipeFilter.all:
-        return 'Status: Semua';
+        return l10n?.recipeStatusAll ?? 'Status: Semua';
       case ProductRecipeFilter.complete:
-        return 'Status: Resep Lengkap';
+        return l10n?.recipeStatusComplete ?? 'Status: Resep Lengkap';
       case ProductRecipeFilter.missing:
-        return 'Status: Belum Ada Resep';
+        return l10n?.recipeStatusMissing ?? 'Status: Belum Ada Resep';
     }
   }
 
   Future<void> _pickDateRange() async {
+    final l10n = AppLocalizations.of(context);
     final result = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
@@ -103,12 +117,12 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
       initialDateRange: _hasDateFilter
           ? DateTimeRange(start: widget.startDate!, end: widget.endDate!)
           : null,
-      helpText: 'Pilih Rentang Tanggal',
-      cancelText: 'Batal',
-      confirmText: 'Terapkan',
-      saveText: 'Simpan',
-      fieldStartLabelText: 'Tanggal Mulai',
-      fieldEndLabelText: 'Tanggal Akhir',
+      helpText: l10n?.pickDateRange ?? 'Pilih Rentang Tanggal',
+      cancelText: l10n?.cancel ?? 'Batal',
+      confirmText: l10n?.applyFilter ?? 'Terapkan',
+      saveText: l10n?.save ?? 'Simpan',
+      fieldStartLabelText: l10n?.startDate ?? 'Tanggal Mulai',
+      fieldEndLabelText: l10n?.endDate ?? 'Tanggal Akhir',
     );
     if (result != null) {
       widget.onDateRangeChanged(result.start, result.end);
@@ -118,10 +132,8 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.grey.shade300;
-    final surfaceColor = isDark ? const Color(0xFF1A2E2B) : Colors.white;
+    final borderColor = context.appColors.border;
+    final surfaceColor = context.appColors.surface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -137,11 +149,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
                   Expanded(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 260),
-                      child: _buildSearchField(
-                        isDark,
-                        surfaceColor,
-                        borderColor,
-                      ),
+                      child: _buildSearchField(surfaceColor),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -160,10 +168,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 44,
-                child: _buildSearchField(isDark, surfaceColor, borderColor),
-              ),
+              SizedBox(height: 44, child: _buildSearchField(surfaceColor)),
               const SizedBox(height: 8),
               SizedBox(
                 height: 44,
@@ -193,36 +198,31 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     );
   }
 
-  Widget _buildSearchField(bool isDark, Color surfaceColor, Color borderColor) {
+  Widget _buildSearchField(Color surfaceColor) {
+    final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: 44,
       child: TextField(
         key: const Key('product-search-input'),
         controller: _searchController,
         onChanged: widget.onSearchChanged,
-        style: TextStyle(
-          fontSize: 13.5,
-          color: isDark ? Colors.white : Colors.black87,
-        ),
+        style: TextStyle(fontSize: 13.5, color: context.appColors.onSurface),
         decoration: InputDecoration(
-          hintText: 'Cari menu atau produk...',
-          hintStyle: TextStyle(
-            fontSize: 13.5,
-            color: isDark ? Colors.white54 : Colors.grey[600],
-          ),
+          hintText: l10n?.productSearchHint ?? 'Cari menu atau produk...',
+          hintStyle: TextStyle(fontSize: 13.5, color: context.appColors.muted),
           prefixIcon: Icon(
             Icons.search,
             size: 18,
-            color: isDark ? Colors.white60 : Colors.grey[600],
+            color: context.appColors.muted,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: Icon(
                     Icons.clear,
                     size: 16,
-                    color: isDark ? Colors.white60 : Colors.grey[600],
+                    color: context.appColors.muted,
                   ),
-                  tooltip: 'Hapus pencarian',
+                  tooltip: l10n?.clearSearch ?? 'Hapus pencarian',
                   onPressed: () {
                     _searchController.clear();
                     widget.onSearchChanged('');
@@ -239,11 +239,11 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: borderColor),
+            borderSide: BorderSide(color: context.appColors.inputBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -265,7 +265,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     required Widget child,
   }) {
     final activeBorder = InventoryTheme.primaryGreen;
-    final activeBg = isDark ? const Color(0x2E10B981) : const Color(0xFFECFDF5);
+    final activeBg = context.appColors.accentSurface;
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -285,11 +285,12 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final isActive = widget.selectedCategory.isNotEmpty;
     final label = isActive
-        ? inventoryCategoryLabel(widget.selectedCategory)
-        : 'Kategori';
-    final textColor = isDark ? Colors.white : Colors.black87;
+        ? inventoryCategoryLabel(widget.selectedCategory, l10n)
+        : (l10n?.categoryLabel ?? 'Kategori');
+    final textColor = context.appColors.onSurface;
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -298,14 +299,14 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
       isActive: isActive,
       child: PopupMenuButton<String>(
         key: const Key('product-category-filter'),
-        tooltip: 'Filter Kategori',
-        color: isDark ? const Color(0xFF1A2E2B) : Colors.white,
+        tooltip: l10n?.categoryFilterTooltip ?? 'Filter Kategori',
+        color: context.appColors.surface,
         onSelected: widget.onCategoryChanged,
         itemBuilder: (context) => [
           PopupMenuItem<String>(
             value: '',
             child: Text(
-              'Semua Kategori',
+              l10n?.allCategoriesLabel ?? 'Semua Kategori',
               style: TextStyle(
                 fontWeight: widget.selectedCategory.isEmpty
                     ? FontWeight.w600
@@ -318,7 +319,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
             PopupMenuItem<String>(
               value: category,
               child: Text(
-                inventoryCategoryLabel(category),
+                inventoryCategoryLabel(category, l10n),
                 style: TextStyle(
                   fontWeight: widget.selectedCategory == category
                       ? FontWeight.w600
@@ -345,7 +346,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
             ],
           ),
@@ -359,8 +360,9 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final isActive = widget.recipeFilter != ProductRecipeFilter.all;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = context.appColors.onSurface;
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -369,14 +371,14 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
       isActive: isActive,
       child: PopupMenuButton<ProductRecipeFilter>(
         key: const Key('product-recipe-filter'),
-        tooltip: 'Filter Status Resep',
-        color: isDark ? const Color(0xFF1A2E2B) : Colors.white,
+        tooltip: l10n?.recipeFilterTooltip ?? 'Filter Status Resep',
+        color: context.appColors.surface,
         onSelected: widget.onRecipeFilterChanged,
         itemBuilder: (context) => [
           PopupMenuItem<ProductRecipeFilter>(
             value: ProductRecipeFilter.all,
             child: Text(
-              'Semua',
+              l10n?.recipeFilterAll ?? 'Semua',
               style: TextStyle(
                 fontWeight: widget.recipeFilter == ProductRecipeFilter.all
                     ? FontWeight.w600
@@ -388,7 +390,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
           PopupMenuItem<ProductRecipeFilter>(
             value: ProductRecipeFilter.complete,
             child: Text(
-              'Resep Lengkap',
+              l10n?.recipeFilterComplete ?? 'Resep Lengkap',
               style: TextStyle(
                 fontWeight: widget.recipeFilter == ProductRecipeFilter.complete
                     ? FontWeight.w600
@@ -400,7 +402,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
           PopupMenuItem<ProductRecipeFilter>(
             value: ProductRecipeFilter.missing,
             child: Text(
-              'Belum Ada Resep',
+              l10n?.recipeFilterMissing ?? 'Belum Ada Resep',
               style: TextStyle(
                 fontWeight: widget.recipeFilter == ProductRecipeFilter.missing
                     ? FontWeight.w600
@@ -416,7 +418,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _recipeFilterLabel(widget.recipeFilter),
+                _recipeFilterLabel(widget.recipeFilter, l10n),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -427,7 +429,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
             ],
           ),
@@ -441,10 +443,11 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final l10n = AppLocalizations.of(context);
+    final textColor = context.appColors.onSurface;
     final label = _hasDateFilter
         ? '${formatInventoryDate(widget.startDate!)} - ${formatInventoryDate(widget.endDate!)}'
-        : 'Rentang Tanggal';
+        : (l10n?.dateRange ?? 'Rentang Tanggal');
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -472,7 +475,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
               Icon(
                 Icons.calendar_today_outlined,
                 size: 15,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
               if (_hasDateFilter) ...[
                 const SizedBox(width: 4),
@@ -481,7 +484,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
                   child: Icon(
                     Icons.close,
                     size: 15,
-                    color: isDark ? Colors.white70 : Colors.grey[700],
+                    color: context.appColors.muted,
                   ),
                 ),
               ],
@@ -497,8 +500,9 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
     Color surfaceColor,
     Color borderColor,
   ) {
-    final textColor = isDark ? Colors.white : Colors.black87;
-    final currentLabel = _sortLabelForKey(widget.selectedSort);
+    final l10n = AppLocalizations.of(context);
+    final textColor = context.appColors.onSurface;
+    final currentLabel = _sortLabelForKey(widget.selectedSort, l10n);
 
     return _buildFilterChipShell(
       isDark: isDark,
@@ -507,15 +511,15 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
       isActive: false,
       child: PopupMenuButton<String>(
         key: const Key('product-sort-filter'),
-        tooltip: 'Urutkan',
-        color: isDark ? const Color(0xFF1A2E2B) : Colors.white,
+        tooltip: l10n?.sortTooltip ?? 'Urutkan',
+        color: context.appColors.surface,
         onSelected: widget.onSortChanged,
         itemBuilder: (context) => [
           for (final option in kProductSortOptions)
             PopupMenuItem<String>(
               value: option.key,
               child: Text(
-                option.label,
+                _sortLabelForKey(option.key, l10n),
                 style: TextStyle(
                   fontWeight: widget.selectedSort == option.key
                       ? FontWeight.w600
@@ -531,7 +535,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Urutkan: $currentLabel',
+                l10n?.sortByLabel(currentLabel) ?? 'Urutkan: $currentLabel',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -542,7 +546,7 @@ class _ProductFilterToolbarState extends State<ProductFilterToolbar> {
               Icon(
                 Icons.arrow_drop_down,
                 size: 18,
-                color: isDark ? Colors.white70 : Colors.grey[700],
+                color: context.appColors.muted,
               ),
             ],
           ),

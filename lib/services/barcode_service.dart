@@ -5,7 +5,7 @@ import '../services/pos_product_database_service.dart';
 import '../services/logging_service.dart';
 
 class BarcodeService {
-  final LocalDatabaseService _databaseService = LocalDatabaseService();
+  final LocalDatabaseService _databaseService = LocalDatabaseService.shared;
 
   /// Find product by barcode in both products and pos_products tables
   /// Returns the first match found (prioritizes products table)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../themes/app_colors.dart';
 import '../utils/form_preview_utils.dart';
 import '../utils/rupiah_input_formatter.dart';
 
@@ -23,10 +24,14 @@ class CurrencyTextFormField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(),
         prefixText: 'Rp ',
+        prefixStyle: const TextStyle(
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
       ),
       keyboardType: TextInputType.number,
       inputFormatters: [RupiahInputFormatter(allowDecimal: withDecimals)],
@@ -40,33 +45,31 @@ class UnitDropdownFormField extends StatelessWidget {
   final String? value;
   final ValueChanged<String?>? onChanged;
   final List<String> units;
-  final String label;
+  final String? label;
 
   const UnitDropdownFormField({
     super.key,
     this.value,
     this.onChanged,
     this.units = const ['kg', 'g', 'mg', 'L', 'ml', 'pieces'],
-    this.label = 'Satuan',
+    this.label,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     return DropdownButtonFormField<String>(
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: label ?? AppLocalizations.of(context)?.unit ?? 'Satuan',
         border: const OutlineInputBorder(),
-        labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
+        labelStyle: TextStyle(color: colors.onSurface),
       ),
-      dropdownColor: isDark
-          ? const Color(0xFF1A2E2B) // Dark green-tinted dropdown background
-          : null,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-        color: isDark ? Colors.white70 : Colors.black87,
-      ),
+      dropdownColor: colors.surface,
+      style: Theme.of(
+        context,
+      ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
       items: units
           .map(
             (unit) => DropdownMenuItem(
@@ -76,10 +79,7 @@ class UnitDropdownFormField extends StatelessWidget {
           )
           .toList(),
       onChanged: onChanged,
-      icon: Icon(
-        Icons.arrow_drop_down,
-        color: isDark ? Colors.white70 : Colors.grey[600],
-      ),
+      icon: Icon(Icons.arrow_drop_down, color: colors.muted),
     );
   }
 }
@@ -102,7 +102,7 @@ class CategoryDropdownFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final localizations = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
       initialValue: value,
@@ -110,14 +110,12 @@ class CategoryDropdownFormField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: localizations?.category ?? 'Kategori',
         border: OutlineInputBorder(),
-        labelStyle: TextStyle(color: isDark ? Colors.white70 : null),
+        labelStyle: TextStyle(color: colors.onSurface),
       ),
-      dropdownColor: isDark
-          ? Color(0xFF1A2E2B) // Dark green-tinted dropdown background
-          : null,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-        color: isDark ? Colors.white70 : Colors.black87,
-      ),
+      dropdownColor: colors.surface,
+      style: Theme.of(
+        context,
+      ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
       items: [
         ...categories.map(
           (category) => DropdownMenuItem(
@@ -129,11 +127,7 @@ class CategoryDropdownFormField extends StatelessWidget {
           value: '__ADD_NEW__',
           child: Row(
             children: [
-              Icon(
-                Icons.add,
-                size: 18,
-                color: isDark ? Colors.white70 : Colors.black87,
-              ),
+              Icon(Icons.add, size: 18, color: colors.onSurface),
               SizedBox(width: 8),
               Text(localizations?.addNewCategoryMenu ?? 'Add New Category...'),
             ],
@@ -155,10 +149,7 @@ class CategoryDropdownFormField extends StatelessWidget {
           onChanged?.call(value);
         }
       },
-      icon: Icon(
-        Icons.arrow_drop_down,
-        color: isDark ? Colors.white70 : Colors.grey[600],
-      ),
+      icon: Icon(Icons.arrow_drop_down, color: colors.muted),
     );
   }
 

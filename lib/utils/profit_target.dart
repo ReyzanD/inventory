@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/generated/app_localizations.dart';
+
 /// Periode target keuntungan yang bisa dipilih pemilik toko.
 enum ProfitTargetPeriod { daily, weekly, monthly }
 
@@ -34,11 +36,14 @@ String profitTargetPeriodName(ProfitTargetPeriod period) {
   };
 }
 
-String profitTargetPeriodOptionLabel(ProfitTargetPeriod period) {
+String profitTargetPeriodOptionLabel(
+  ProfitTargetPeriod period, [
+  AppLocalizations? l10n,
+]) {
   return switch (period) {
-    ProfitTargetPeriod.daily => 'Harian',
-    ProfitTargetPeriod.weekly => 'Mingguan',
-    ProfitTargetPeriod.monthly => 'Bulanan',
+    ProfitTargetPeriod.daily => l10n?.periodDaily ?? 'Harian',
+    ProfitTargetPeriod.weekly => l10n?.periodWeekly ?? 'Mingguan',
+    ProfitTargetPeriod.monthly => l10n?.periodMonthly ?? 'Bulanan',
   };
 }
 

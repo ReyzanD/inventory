@@ -20,19 +20,20 @@ class NotificationBadge extends StatelessWidget {
     }
 
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         child,
         Positioned(
-          right: 0,
-          top: 0,
+          right: -6,
+          top: -6,
           child: Container(
-            padding: EdgeInsets.all(4),
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             decoration: BoxDecoration(
               color: context.appColors.danger,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: readableOn(context.appColors.danger),
-                width: 2,
+                width: 1.5,
               ),
             ),
             constraints: BoxConstraints(minWidth: 16, minHeight: 16),
@@ -42,6 +43,7 @@ class NotificationBadge extends StatelessWidget {
                 color: readableOn(context.appColors.danger),
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
+                height: 1.0,
               ),
               textAlign: TextAlign.center,
             ),

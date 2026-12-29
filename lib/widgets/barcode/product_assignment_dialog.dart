@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/product.dart';
 import '../../utils/currency_utils.dart';
 import '../../themes/app_colors.dart';
@@ -25,15 +26,17 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text('Assign Barcode to Product'),
+      title: Text(l10n?.assignBarcodeTitle ?? 'Assign Barcode to Product'),
       content: SizedBox(
         width: double.maxFinite,
         child: widget.products.isEmpty
             ? Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'No products without barcode found.',
+                  l10n?.noProductsWithoutBarcode ??
+                      'No products without barcode found.',
                   textAlign: TextAlign.center,
                 ),
               )
@@ -61,9 +64,15 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Price: ${CurrencyUtils.formatRupiah(product.sellingPrice)}',
+                            l10n?.productPriceLine(
+                                  CurrencyUtils.formatRupiah(product.sellingPrice),
+                                ) ??
+                                'Price: ${CurrencyUtils.formatRupiah(product.sellingPrice)}',
                           ),
-                          Text('Category: ${product.category}'),
+                          Text(
+                            l10n?.productCategoryLine(product.category) ??
+                                'Category: ${product.category}',
+                          ),
                         ],
                       ),
                       value: product,
@@ -80,13 +89,13 @@ class _ProductAssignmentDialogState extends State<ProductAssignmentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel'),
+          child: Text(l10n?.cancel ?? 'Cancel'),
         ),
         ElevatedButton(
           onPressed: _selectedProduct != null
               ? () => Navigator.of(context).pop(_selectedProduct)
               : null,
-          child: Text('Assign'),
+          child: Text(l10n?.assignAction ?? 'Assign'),
         ),
       ],
     );

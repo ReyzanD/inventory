@@ -64,6 +64,32 @@ void main() {
     expect(find.text('All Periods'), findsOneWidget);
   });
 
+  testWidgets('loss margin below -100% shows a plain-language note', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapEnglish(
+        const PLReportWidget(
+          revenue: 100000,
+          expenses: 250000,
+          cogs: 0,
+          profit: -250000,
+          profitMargin: -250,
+          revenueByMethod: {},
+          expensesByCategory: {},
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('pl-negative-margin-note')), findsOneWidget);
+    expect(
+      find.text(
+        'Costs are higher than revenue. A margin below -100% means total costs exceed all sales.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('report selector and profit target follow English locale', (
     tester,
   ) async {

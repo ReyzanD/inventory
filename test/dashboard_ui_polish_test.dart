@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/l10n/generated/app_localizations.dart';
@@ -90,13 +89,13 @@ void main() {
         find.byKey(const Key('dashboard-category-summary-bar')),
         findsOneWidget,
       );
-      expect(find.byType(PieChart), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('Bahan Baku'), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
       expect(find.textContaining('Rp 200.000'), findsOneWidget);
     });
 
-    testWidgets('keeps the donut when more than one category has stock', (
+    testWidgets('shows one horizontal bar per category when more than one category has stock', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -128,7 +127,12 @@ void main() {
         find.byKey(const Key('dashboard-category-summary-bar')),
         findsNothing,
       );
-      expect(find.byType(PieChart), findsOneWidget);
+      expect(find.byKey(const Key('dashboard-category-bar-0')), findsOneWidget);
+      expect(find.byKey(const Key('dashboard-category-bar-1')), findsOneWidget);
+      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('40%'), findsOneWidget);
+      expect(find.textContaining('Rp 120.000'), findsOneWidget);
+      expect(find.textContaining('Rp 80.000'), findsOneWidget);
     });
   });
 
@@ -265,8 +269,9 @@ void main() {
       final todayHeader = find.byKey(const Key('dashboard-today-section'));
       expect(potentialHeader, findsOneWidget);
       expect(todayHeader, findsOneWidget);
-      expect(find.text('Potensial'), findsOneWidget);
-      expect(find.text('Hari Ini'), findsNWidgets(2));
+      expect(find.text('Valuasi & Potensi'), findsOneWidget);
+      expect(find.text('Performa Hari Ini'), findsOneWidget);
+      expect(find.text('Hari Ini'), findsOneWidget);
 
       double top(Finder finder) => tester.getTopLeft(finder).dy;
 

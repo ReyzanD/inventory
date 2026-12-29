@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/profit_target.dart';
@@ -18,10 +19,11 @@ class TargetSettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final hasTarget = settings.profitTarget > 0;
     final period = profitTargetPeriodFromName(settings.profitTargetPeriod);
-    final periodOption = profitTargetPeriodOptionLabel(period);
+    final periodOption = profitTargetPeriodOptionLabel(period, l10n);
 
     return Card(
       child: Padding(
@@ -29,13 +31,17 @@ class TargetSettingsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Target Keuntungan', style: theme.textTheme.titleMedium),
+            Text(
+              l10n?.profitTarget ?? 'Target Keuntungan',
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 4),
             Text(
-              'Laba bersih (pendapatan − pengeluaran) yang ingin dicapai pada '
-              'periode terpilih. Progres dan perkiraan jumlah produk yang perlu '
-              'terjual tampil di Dashboard Keuangan dan tabel Produk. Kosongkan '
-              'nominalnya untuk menonaktifkan.',
+              l10n?.profitTargetSubtitle ??
+                  'Laba bersih (pendapatan − pengeluaran) yang ingin dicapai pada '
+                      'periode terpilih. Progres dan perkiraan jumlah produk yang perlu '
+                      'terjual tampil di Dashboard Keuangan dan tabel Produk. Kosongkan '
+                      'nominalnya untuk menonaktifkan.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -44,16 +50,19 @@ class TargetSettingsSection extends StatelessWidget {
             DropdownButtonFormField<ProfitTargetPeriod>(
               key: const Key('profit-target-period-field'),
               initialValue: period,
-              decoration: const InputDecoration(
-                labelText: 'Periode target',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.event_repeat_outlined),
+              decoration: InputDecoration(
+                labelText:
+                    l10n?.profitTargetPeriodLabel ?? 'Periode target',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.event_repeat_outlined),
               ),
               items: ProfitTargetPeriod.values
                   .map(
                     (option) => DropdownMenuItem(
                       value: option,
-                      child: Text(profitTargetPeriodOptionLabel(option)),
+                      child: Text(
+                        profitTargetPeriodOptionLabel(option, l10n),
+                      ),
                     ),
                   )
                   .toList(),
@@ -74,16 +83,33 @@ class TargetSettingsSection extends StatelessWidget {
                   : '',
               keyboardType: TextInputType.number,
               inputFormatters: const [RupiahInputFormatter()],
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
               decoration: InputDecoration(
-                labelText: 'Target per $periodOption'.toLowerCase(),
-                hintText: 'Contoh: 500.000',
-                prefixText: '${settings.currencySymbol} ',
+                labelText:
+                    l10n?.profitTargetFieldLabel(periodOption) ??
+                    'Target $periodOption',
+                hintText:
+                    l10n?.profitTargetFieldHint ?? 'Contoh: 500.000',
+                prefixText: 'Rp ',
+                prefixStyle: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
                 prefixIcon: const Icon(Icons.flag_outlined),
                 border: const OutlineInputBorder(),
                 helperText: hasTarget
-                    ? 'Target $periodOption: '
-                          '${CurrencyUtils.formatRupiah(settings.profitTarget)}'
-                    : 'Belum ada target keuntungan',
+                    ? (l10n?.profitTargetCurrentHelper(
+                            periodOption,
+                            CurrencyUtils.formatRupiah(settings.profitTarget),
+                          ) ??
+                          'Target $periodOption: '
+                              '${CurrencyUtils.formatRupiah(settings.profitTarget)}')
+                    : (l10n?.profitTargetEmptyHelper ??
+                          'Belum ada target keuntungan'),
+                helperStyle: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
               onChanged: (value) {
                 final parsed = CurrencyUtils.tryParseRupiah(value) ?? 0;

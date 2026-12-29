@@ -87,7 +87,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   Future<void> _loadTransactions() async {
     setState(() => _isLoading = true);
     try {
-      final db = LocalDatabaseService();
+      final db = LocalDatabaseService.shared;
       final service = await db.posTransactionService;
       final all = await service.getAllPosTransactions();
       final products = await db.getAllProducts();
@@ -271,7 +271,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   Future<bool> _saveShiftReport(double countedCash) async {
     try {
       final settings = ref.read(settingsProvider);
-      final service = await LocalDatabaseService().shiftReportService;
+      final service = await LocalDatabaseService.shared.shiftReportService;
       await service.insertShiftReport(
         ShiftReport(
           id: 'shift_${DateTime.now().millisecondsSinceEpoch}',
@@ -569,17 +569,27 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
   }
 
   Widget _recapRow(String label, double value, {bool bold = false}) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
+          const SizedBox(width: 12),
           Text(
             CurrencyUtils.formatRupiah(value),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            textAlign: TextAlign.right,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -618,6 +628,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                   '×${item.value}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -729,18 +740,44 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
       body: RefreshIndicator(
         onRefresh: _loadTransactions,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            if (active)
-              ..._buildActiveShift(context, settings, start, store)
-            else
-              ..._buildStartShift(context, store),
-            ..._buildUnsentFiles(context),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: _backToOwner,
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-              label: Text(l10n.shiftBackToOwner),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (active)
+                      ..._buildActiveShift(context, settings, start, store)
+                    else
+                      ..._buildStartShift(context, store),
+                    ..._buildUnsentFiles(context),
+                    const SizedBox(height: 24),
+                    const Divider(height: 1),
+                    const SizedBox(height: 8),
+                    // Aksi keluar dari mode kasir adalah aksi tersier, terpisah
+                    // dari alur utama shift.
+                    Center(
+                      child: TextButton.icon(
+                        key: const Key('shift-back-to-owner-button'),
+                        onPressed: _backToOwner,
+                        icon: const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          size: 18,
+                        ),
+                        label: Text(l10n.shiftBackToOwner),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                          minimumSize: const Size(0, 44),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -752,8 +789,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     final l10n = AppLocalizations.of(context)!;
     return [
       Card(
+        margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -806,8 +844,9 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
     final l10n = AppLocalizations.of(context)!;
     return [
       Card(
+        margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -877,6 +916,7 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: context.appColors.accent,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                       ),
                     ],
@@ -915,9 +955,14 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 20),
+      // Aksi utama: bagikan laporan shift.
       FilledButton.icon(
+        key: const Key('shift-share-button'),
         onPressed: _isLoading || _isSharing ? null : _shareShift,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+        ),
         icon: _isSharing
             ? const SizedBox(
                 width: 18,
@@ -930,25 +975,77 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
             : const Icon(Icons.ios_share),
         label: Text(l10n.shiftShareReport),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
+      // Aksi sekunder: akhiri shift dan lihat rekap kas.
       OutlinedButton.icon(
         key: const Key('shift-end-button'),
         onPressed: _isLoading ? null : _endShift,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(44),
+          foregroundColor: context.appColors.accent,
+          side: BorderSide(
+            color: context.appColors.accent.withValues(alpha: 0.6),
+          ),
+        ),
         icon: const Icon(Icons.lock_clock_outlined),
         label: Text(l10n.shiftEndAndRecap),
       ),
-      const SizedBox(height: 8),
-      TextButton.icon(
-        key: const Key('shift-history-button'),
-        onPressed: _openShiftHistory,
-        icon: const Icon(Icons.history, size: 18),
-        label: Text(l10n.shiftHistoryTitle),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        l10n.shiftShareHint,
-        style: Theme.of(context).textTheme.bodySmall,
-        textAlign: TextAlign.center,
+      const SizedBox(height: 16),
+      // Aksi tersier: riwayat shift beserta keterangannya dalam satu kartu.
+      Card(
+        key: const Key('shift-history-card'),
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              key: const Key('shift-history-button'),
+              onTap: _openShiftHistory,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.history,
+                      size: 20,
+                      color: context.appColors.accent,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.shiftHistoryTitle,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: context.appColors.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Text(
+                l10n.shiftShareHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ];
   }
@@ -965,11 +1062,17 @@ class _CashierClosingScreenState extends ConsumerState<CashierClosingScreen> {
         const SizedBox(height: 4),
         Text(
           value,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          label,
           style: Theme.of(
             context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          ).textTheme.bodySmall?.copyWith(fontSize: 13),
         ),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
@@ -1039,10 +1142,13 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
           Expanded(
             child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
           ),
+          const SizedBox(width: 12),
           Text(
             CurrencyUtils.formatRupiah(value),
+            textAlign: TextAlign.right,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -1090,6 +1196,7 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
                   '×${item.value}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -1156,6 +1263,7 @@ class _CountedCashDialogState extends State<_CountedCashDialog> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: varianceColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],

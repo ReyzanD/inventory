@@ -6,6 +6,8 @@ import '../../utils/app_icons.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/rupiah_input_formatter.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 /// Hasil dialog pembayaran: metode yang dipilih dan uang tunai yang diterima.
 class PaymentSelection {
   final PaymentMethod method;
@@ -183,6 +185,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
                         fontWeight: FontWeight.w800,
                         height: 1.1,
                         color: colors.accent,
+                        fontFeatures: _tabularFigures,
                       ),
                     ),
                   ],
@@ -235,31 +238,57 @@ class _PaymentDialogState extends State<PaymentDialog> {
   }
 
   Widget _buildMethodSelector(AppLocalizations? l10n, AppColors colors) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: PaymentMethod.values.map((method) {
-        final selected = _method == method;
-        return OutlinedButton.icon(
-          key: Key('pos-payment-method-${method.name}'),
-          onPressed: () => setState(() => _method = method),
-          icon: Icon(_methodIcon(method), size: 18),
-          label: Text(_methodLabel(l10n, method)),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            backgroundColor: selected ? colors.accentSurface : colors.surface,
-            foregroundColor: selected ? colors.accent : colors.onSurface,
-            side: BorderSide(
-              color: selected ? colors.accent : colors.border,
-              width: selected ? 1.5 : 1,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
+    // Equal-width 3-column grid keeps all five methods tidy (3 + 2) and
+    // avoids the orphaned chip on the second row.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 8.0;
+        final itemWidth = (constraints.maxWidth - gap * 2) / 3;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: PaymentMethod.values.map((method) {
+            final selected = _method == method;
+            return SizedBox(
+              width: itemWidth,
+              child: OutlinedButton.icon(
+                key: Key('pos-payment-method-${method.name}'),
+                onPressed: () => setState(() => _method = method),
+                icon: Icon(_methodIcon(method), size: 18),
+                label: Text(
+                  _methodLabel(l10n, method),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
+                  backgroundColor: selected
+                      ? colors.accentSurface
+                      : colors.surface,
+                  foregroundColor: selected
+                      ? colors.accent
+                      : colors.onSurface,
+                  side: BorderSide(
+                    color: selected ? colors.accent : colors.border,
+                    width: selected ? 1.5 : 1,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
         );
-      }).toList(),
+      },
     );
   }
 
@@ -314,6 +343,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
         ),
         decoration: InputDecoration(
           labelText: l10n?.posCashReceived ?? 'Uang diterima',
+          labelStyle: const TextStyle(fontSize: 13),
           prefixText: 'Rp ',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -349,6 +379,7 @@ class _PaymentDialogState extends State<PaymentDialog> {
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: isShort ? colors.danger : colors.success,
+                fontFeatures: _tabularFigures,
               ),
             ),
           ],

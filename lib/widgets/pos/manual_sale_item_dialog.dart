@@ -130,9 +130,10 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
         : 0.0;
 
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(l10n?.manualSaleDialogTitle ?? 'Tambah Item Manual'),
       content: SizedBox(
-        width: 440,
+        width: 480,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -144,7 +145,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                   l10n?.manualSaleDialogBody ??
                       'Tambahkan item ke keranjang. Item dari produk akan '
                           'mengurangi stok; item yang diketik tidak.',
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
                 ),
                 if (widget.products.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -157,6 +158,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         labelText:
                             l10n?.manualSaleSearchLabel ??
                             'Cari produk di inventori (opsional)',
+                        labelStyle: const TextStyle(fontSize: 13),
                         prefixIcon: const Icon(Icons.search, size: 18),
                         border: const OutlineInputBorder(),
                       ),
@@ -176,10 +178,11 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                       )
                     else
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 168),
+                        constraints: const BoxConstraints(maxHeight: 192),
                         child: ListView.builder(
                           shrinkWrap: true,
                           padding: EdgeInsets.zero,
+                          itemExtent: 48,
                           itemCount: _filteredProducts.length,
                           itemBuilder: (context, index) {
                             final product = _filteredProducts[index];
@@ -187,19 +190,24 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                               key: Key('manual-sale-product-${product.id}'),
                               dense: true,
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.inventory_2_outlined,
-                                  size: 18),
+                              leading: const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 18,
+                              ),
                               title: Text(
                                 product.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13),
+                                style: const TextStyle(fontSize: 14),
                               ),
                               trailing: Text(
                                 CurrencyUtils.formatRupiah(
                                   product.sellingPrice,
                                 ),
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                               onTap: () => _selectProduct(product),
                             );
@@ -228,7 +236,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -246,7 +254,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                             ),
                             child: Text(
                               l10n?.manualSaleChangeProduct ?? 'Ganti',
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: 13),
                             ),
                           ),
                         ],
@@ -261,6 +269,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: l10n?.manualSaleNameLabel ?? 'Nama item',
+                    labelStyle: const TextStyle(fontSize: 13),
                     hintText:
                         l10n?.manualSaleNameHint ??
                         'mis. Jasa bungkus atau produk kustom',
@@ -291,6 +300,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         decoration: InputDecoration(
                           labelText:
                               l10n?.manualSalePriceLabel ?? 'Harga satuan',
+                          labelStyle: const TextStyle(fontSize: 13),
                           prefixText: 'Rp ',
                           border: const OutlineInputBorder(),
                         ),
@@ -315,6 +325,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         controller: _quantityController,
                         decoration: InputDecoration(
                           labelText: l10n?.manualSaleQuantityLabel ?? 'Jumlah',
+                          labelStyle: const TextStyle(fontSize: 13),
                           border: const OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.number,
@@ -354,6 +365,7 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                       Text(
                         l10n?.subtotal ?? 'Subtotal',
                         style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 13,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -361,8 +373,10 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
                         CurrencyUtils.formatRupiah(previewTotal),
                         key: const Key('manual-sale-subtotal-preview'),
                         style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: context.appColors.accent,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -373,13 +387,16 @@ class _ManualSaleItemDialogState extends State<ManualSaleItemDialog> {
           ),
         ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           key: const Key('manual-sale-submit'),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
           onPressed: _submit,
           child: Text(l10n?.manualSaleAddButton ?? 'Tambah ke Keranjang'),
         ),

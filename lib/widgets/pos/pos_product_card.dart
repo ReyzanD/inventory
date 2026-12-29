@@ -47,6 +47,7 @@ class POSProductCard extends StatelessWidget {
               ],
             ),
             child: Stack(
+              alignment: Alignment.center,
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -57,17 +58,17 @@ class POSProductCard extends StatelessWidget {
                         name: product.name,
                         seed: product.id,
                         photoPath: product.photoPath,
-                        size: 64,
-                        radius: 14,
-                        fontSize: 26,
+                        size: 56,
+                        radius: 13,
+                        fontSize: 22,
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Flexible(
                         child: Text(
                           product.name,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                             color: colors.onSurface,
                           ),
@@ -78,7 +79,7 @@ class POSProductCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
+                          horizontal: 9,
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
@@ -88,7 +89,7 @@ class POSProductCard extends StatelessWidget {
                         child: Text(
                           CurrencyUtils.formatRupiah(product.sellingPrice),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.bold,
                             color: colors.accent,
                           ),
@@ -102,10 +103,9 @@ class POSProductCard extends StatelessWidget {
                     top: 2,
                     right: 2,
                     child: Tooltip(
-                      message:
-                          isFavorite
-                              ? (l10n?.favoriteRemove ?? 'Hapus favorit')
-                              : (l10n?.favoriteAdd ?? 'Tandai favorit'),
+                      message: isFavorite
+                          ? (l10n?.favoriteRemove ?? 'Hapus favorit')
+                          : (l10n?.favoriteAdd ?? 'Tandai favorit'),
                       child: IconButton(
                         key: Key('pos-favorite-${product.id}'),
                         onPressed: onToggleFavorite,

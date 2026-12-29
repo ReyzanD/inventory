@@ -96,9 +96,10 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
     final theme = Theme.of(context);
 
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(l10n?.manualExpenseDialogTitle ?? 'Pengeluaran Manual'),
       content: SizedBox(
-        width: 440,
+        width: 480,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -109,7 +110,7 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   l10n?.manualExpenseDialogBody ??
                       'Catat uang kas yang keluar untuk pembelian mendadak. '
                           'Pengeluaran ini masuk ke laporan keuangan.',
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -118,7 +119,9 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: l10n?.expenseNotesLabel ?? 'Keterangan',
-                    hintText: 'mis. Beli es batu',
+                    labelStyle: const TextStyle(fontSize: 13),
+                    hintText:
+                        l10n?.expenseNotesHintExample ?? 'mis. Beli es batu',
                     border: const OutlineInputBorder(),
                   ),
                   textInputAction: TextInputAction.next,
@@ -136,6 +139,7 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   controller: _amountController,
                   decoration: InputDecoration(
                     labelText: l10n?.expenseNominalLabel ?? 'Nominal',
+                    labelStyle: const TextStyle(fontSize: 13),
                     prefixText: 'Rp ',
                     border: const OutlineInputBorder(),
                   ),
@@ -159,6 +163,7 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: l10n?.categoryLabel ?? 'Kategori',
+                    labelStyle: const TextStyle(fontSize: 13),
                     border: const OutlineInputBorder(),
                   ),
                   items: _categories
@@ -179,13 +184,16 @@ class _ManualExpenseDialogState extends State<ManualExpenseDialog> {
           ),
         ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n?.cancel ?? 'Batal'),
         ),
         FilledButton(
           key: const Key('manual-expense-submit'),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
           onPressed: _submit,
           child: Text(l10n?.saveExpenseButton ?? 'Simpan Pengeluaran'),
         ),

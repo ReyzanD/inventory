@@ -10,9 +10,14 @@ import '../services/local_database_service.dart';
 import '../services/restock_suggestion_service.dart';
 import '../services/shopping_list_service.dart';
 import '../services/supplier_restock_service.dart';
-import '../utils/currency_utils.dart';
+import '../themes/app_colors.dart';
 import '../utils/error_handler.dart';
+import '../utils/unit_format.dart';
+import '../widgets/currency_widgets.dart';
 import '../widgets/shell/shell_models.dart';
+import 'inventory_screen.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 /// Daftar belanja per supplier, dibuat dari saran restock.
 class ShoppingListScreen extends StatefulWidget {
@@ -34,7 +39,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
 
   Future<void> _load() async {
     try {
-      final db = LocalDatabaseService();
+      final db = LocalDatabaseService.shared;
       final suppliers = await db.getAllSuppliers();
       final service = ShoppingListService(
         suggestions: RestockSuggestionService(
@@ -61,15 +66,15 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
   List<Supplier> _suppliers = const [];
 
   Future<List<PosTransaction>> _transactions() async {
-    final service = await LocalDatabaseService().posTransactionService;
+    final service = await LocalDatabaseService.shared.posTransactionService;
     return service.getAllPosTransactions();
   }
 
   ShoppingListService get _service => ShoppingListService(
     suggestions: RestockSuggestionService(
       transactionLoader: () => _transactions(),
-      productLoader: () => LocalDatabaseService().getAllProducts(),
-      inventoryLoader: () => LocalDatabaseService().getAllInventoryItems(),
+      productLoader: () => LocalDatabaseService.shared.getAllProducts(),
+      inventoryLoader: () => LocalDatabaseService.shared.getAllInventoryItems(),
     ),
     supplierLoader: () async => _suppliers,
   );
@@ -83,9 +88,8 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(AppLocalizations.of(dialogContext)!.stockReceivedAction),
         content: Text(
-          '${line.name}: '
-          '${line.quantity.toStringAsFixed(line.quantity.roundToDouble() == line.quantity ? 0 : 1)} '
-          '${line.unit}',
+          '${line.name}: ${_formatQuantity(line.quantity)} '
+          '${formatUnitLabel(line.unit)}',
         ),
         actions: [
           TextButton(
@@ -125,6 +129,18 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     }
   }
 
+  String _formatQuantity(double quantity) => quantity.toStringAsFixed(
+    quantity.roundToDouble() == quantity ? 0 : 1,
+  );
+
+  void _openLowStockInventory() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const InventoryScreen(initialShowLowStockOnly: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -133,63 +149,164 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _groups.isEmpty
-          ? Center(child: Text(l10n.shoppingListEmpty))
+          ? _buildEmptyState(context, l10n)
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               children: [
-                for (final group in _groups)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  group.supplierName,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              Text(
-                                CurrencyUtils.formatRupiah(
-                                  group.estimatedTotal,
-                                ),
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                          const Divider(),
-                          for (final line in group.lines)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(line.name),
-                              subtitle: Text(
-                                '${line.quantity.toStringAsFixed(line.quantity.roundToDouble() == line.quantity ? 0 : 1)} '
-                                '${line.unit}',
-                              ),
-                              trailing: TextButton(
-                                onPressed: () => _receive(group, line),
-                                child: Text(l10n.stockReceivedAction),
-                              ),
-                            ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => _share(group),
-                              icon: const Icon(Icons.ios_share, size: 16),
-                              label: Text(l10n.shareShoppingList),
-                            ),
-                          ),
-                        ],
-                      ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final group in _groups)
+                          _buildGroupCard(context, l10n, group),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: colors.accentSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 28,
+                  color: colors.accent,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.shoppingListEmpty,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const Key('shopping-list-empty-cta'),
+                onPressed: _openLowStockInventory,
+                icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                label: Text(l10n.shoppingListViewLowStock),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ShoppingListGroup group,
+  ) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Card(
+      key: Key('shopping-list-group-${group.supplierId}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    group.supplierName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                RupiahText(
+                  amount: group.estimatedTotal,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+            for (final line in group.lines)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  line.name,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  '${_formatQuantity(line.quantity)} '
+                  '${formatUnitLabel(line.unit)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: muted,
+                    fontFeatures: _tabularFigures,
+                  ),
+                ),
+                trailing: TextButton(
+                  onPressed: () => _receive(group, line),
+                  child: Text(l10n.stockReceivedAction),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _share(group),
+                icon: const Icon(Icons.ios_share, size: 16),
+                label: Text(l10n.shareShoppingList),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

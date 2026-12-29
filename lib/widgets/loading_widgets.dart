@@ -3,12 +3,13 @@ import '../l10n/generated/app_localizations.dart';
 import '../themes/app_colors.dart';
 
 class LoadingIndicator extends StatelessWidget {
-  final String message;
+  final String? message;
 
-  const LoadingIndicator({super.key, this.message = 'Loading...'});
+  const LoadingIndicator({super.key, this.message});
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
     return SizedBox(
       width: double.infinity,
       height: 200,
@@ -21,7 +22,10 @@ class LoadingIndicator extends StatelessWidget {
             ),
           ),
           SizedBox(height: 16),
-          Text(message, style: Theme.of(context).textTheme.bodyMedium),
+          Text(
+            message ?? localizations?.loading ?? 'Loading...',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ],
       ),
     );
@@ -44,6 +48,7 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
+      final localizations = AppLocalizations.of(context);
       return Container(
         padding: EdgeInsets.all(16),
         child: Column(
@@ -56,7 +61,7 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
             ),
             SizedBox(height: 16),
             Text(
-              'Something went wrong',
+              localizations?.somethingWentWrong ?? 'Something went wrong',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -76,12 +81,7 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
                   _error = null;
                 });
               },
-              child: Builder(
-                builder: (context) {
-                  final localizations = AppLocalizations.of(context);
-                  return Text(localizations?.tryAgain ?? 'Try Again');
-                },
-              ),
+              child: Text(localizations?.tryAgain ?? 'Try Again'),
             ),
           ],
         ),

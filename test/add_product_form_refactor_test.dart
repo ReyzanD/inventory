@@ -6,6 +6,7 @@ import 'package:inventory/models/product.dart';
 import 'package:inventory/providers/inventory_provider.dart';
 import 'package:inventory/screens/add_product_screen.dart';
 import 'package:inventory/services/inventory_service_interface.dart';
+import 'package:inventory/themes/app_colors.dart';
 import 'package:inventory/themes/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -113,7 +114,7 @@ Future<InventoryProvider> _providerWith(List<InventoryItem> items) async {
 }
 
 void main() {
-  testWidgets('desktop form is centered at 820px with standard footer', (
+  testWidgets('desktop form is centered at 640px with standard footer', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1400, 1000));
@@ -134,7 +135,7 @@ void main() {
     final container = find.byKey(const Key('product-form-container'));
     expect(container, findsOneWidget);
     final containerRect = tester.getRect(container);
-    expect(containerRect.width, closeTo(820, 1));
+    expect(containerRect.width, closeTo(640, 1));
     expect(containerRect.center.dx, closeTo(700, 2));
 
     expect(find.text('Buat Produk'), findsOneWidget);
@@ -203,7 +204,7 @@ void main() {
     expect(find.text('Pilih Bahan Inventori'), findsOneWidget);
     expect(find.text('Jumlah Dibutuhkan'), findsOneWidget);
     expect(find.text('Satuan'), findsOneWidget);
-    expect(find.text('Tambah'), findsOneWidget);
+    expect(find.text('+ Pakai'), findsOneWidget);
     // Satuan awal mengikuti satuan stok bahan pertama (Kopi dalam kg).
     expect(find.text('kg'), findsOneWidget);
 
@@ -265,9 +266,15 @@ void main() {
     var profit = tester.widget<Text>(
       find.byKey(const Key('product-hpp-profit')),
     );
-    expect(profit.data, contains('Rp 13.000'));
-    expect(profit.data, contains('185.7%'));
-    expect(profit.style?.color, InventoryTheme.primaryGreen);
+    expect(profit.data, 'Rp 13.000');
+    expect(profit.style?.color, AppColors.light.success);
+
+    // Margin kotor dihitung dari harga jual; markup dari HPP.
+    var caption = tester.widget<Text>(
+      find.byKey(const Key('product-margin-caption')),
+    );
+    expect(caption.data, contains('Margin kotor 65.0% dari harga jual'));
+    expect(caption.data, contains('Markup 185.7% dari HPP'));
 
     await tester.enterText(
       find.byKey(const Key('product-selling-price-field')),
@@ -276,8 +283,13 @@ void main() {
     await tester.pump();
 
     profit = tester.widget<Text>(find.byKey(const Key('product-hpp-profit')));
-    expect(profit.data, contains('-28.6%'));
-    expect(profit.style?.color, const Color(0xFFB91C1C));
+    expect(profit.data, '-Rp 2.000');
+    expect(profit.style?.color, AppColors.light.danger);
+    caption = tester.widget<Text>(
+      find.byKey(const Key('product-margin-caption')),
+    );
+    expect(caption.data, contains('Margin kotor -40.0% dari harga jual'));
+    expect(caption.data, contains('Markup -28.6% dari HPP'));
 
     await tester.pump(const Duration(milliseconds: 300));
   });

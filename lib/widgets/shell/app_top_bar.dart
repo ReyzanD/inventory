@@ -86,17 +86,20 @@ class AppTopBar extends StatelessWidget {
               color: muted,
             ),
           ),
-          Tooltip(
-            message: 'Notifikasi',
-            child: IconButton(
-              onPressed: onNotifications,
-              icon: NotificationBadge(
-                count: notificationCount,
-                child: const Icon(Icons.notifications_none, size: 21),
+          // Notifikasi stok adalah fitur pemilik; di mode kasir tombol dan
+          // badge-nya disembunyikan agar tidak menyesatkan.
+          if (!isCashier)
+            Tooltip(
+              message: l10n?.notifications ?? 'Notifikasi',
+              child: IconButton(
+                onPressed: onNotifications,
+                icon: NotificationBadge(
+                  count: notificationCount,
+                  child: const Icon(Icons.notifications_none, size: 21),
+                ),
+                color: muted,
               ),
-              color: muted,
             ),
-          ),
           const SizedBox(width: 4),
           Container(
             width: 1,
@@ -119,13 +122,17 @@ class AppTopBar extends StatelessWidget {
     final reached = progress.profit >= progress.target;
     final accent = context.appColors.accent;
 
-    final details =
-        'Target keuntungan ${profitTargetRangeLabel(progress.period)}: '
-        '${CurrencyUtils.formatRupiah(progress.profit)} dari '
-        '${CurrencyUtils.formatRupiah(progress.target)}';
+    final l10n = AppLocalizations.of(context);
+    final periodLabel = profitTargetRangeLabel(progress.period);
+    final profitText = CurrencyUtils.formatRupiah(progress.profit);
+    final targetText = CurrencyUtils.formatRupiah(progress.target);
+    final details = l10n != null
+        ? l10n.topBarTargetTooltip(periodLabel, profitText, targetText)
+        : 'Target keuntungan $periodLabel: $profitText dari $targetText';
+    final actionHint = l10n?.topBarTargetTooltipAction ?? 'Klik untuk rincian';
 
     return Tooltip(
-      message: onTargetTap == null ? details : '$details\nKlik untuk rincian',
+      message: onTargetTap == null ? details : '$details\n$actionHint',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -182,6 +189,7 @@ class AppTopBar extends StatelessWidget {
 
   Widget _buildSearch(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final fill = isDark
         ? InventoryTheme.darkSurface
@@ -214,7 +222,7 @@ class AppTopBar extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Cari menu, bahan, atau produk…',
+                    l10n?.globalSearchHint ?? 'Cari menu, bahan, atau produk…',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -240,6 +248,9 @@ class AppTopBar extends StatelessWidget {
                   ),
                   child: Text(
                     'Ctrl K',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -256,6 +267,7 @@ class AppTopBar extends StatelessWidget {
 
   Widget _buildStoreBlock(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = isCashier
         ? (isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB))
@@ -271,7 +283,9 @@ class AppTopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                storeName.isEmpty ? 'Toko belum diberi nama' : storeName,
+                storeName.isEmpty
+                    ? (l10n?.storeUnnamed ?? 'Toko belum diberi nama')
+                    : storeName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -329,7 +343,8 @@ class AppTopBar extends StatelessWidget {
 
     if (onRoleTap == null) return block;
     return Tooltip(
-      message: 'Buka pengaturan toko & peran',
+      message:
+          l10n?.topBarOpenStoreSettingsTooltip ?? 'Buka pengaturan toko & peran',
       child: InkWell(
         onTap: onRoleTap,
         borderRadius: BorderRadius.circular(10),

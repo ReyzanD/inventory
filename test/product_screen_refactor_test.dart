@@ -178,14 +178,16 @@ void main() {
       expect(find.text('Kategori'), findsNWidgets(2)); // toolbar + table header
       expect(find.text('Harga Modal (HPP)'), findsOneWidget);
       expect(find.text('Harga Jual'), findsOneWidget);
-      expect(find.text('Margin Keuntungan'), findsOneWidget);
+      expect(find.text('Laba & Margin'), findsOneWidget);
       expect(find.text('Komponen'), findsOneWidget);
       expect(find.text('Aksi'), findsOneWidget);
 
       // 4. Guardrails: missing recipe & extreme margin
       expect(find.text('Belum ada resep'), findsWidgets);
       expect(find.text('+ Atur Resep'), findsOneWidget);
-      expect(find.text('>999%'), findsOneWidget);
+      // Gross margin = laba / harga jual. Es Batu Jumbo: (5.000 - 2) / 5.000.
+      expect(find.text('100.0%'), findsOneWidget);
+      expect(find.text('75.0%'), findsOneWidget);
       expect(find.textContaining('N/A'), findsNothing);
 
       // 5. Expand Americano row to see recipe breakdown

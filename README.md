@@ -12,8 +12,20 @@ through WhatsApp, email, or a shared drive. Everything else is local SQLite.
 
 End users should read **[docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md)**
 (Indonesian user guide). Release notes live in `docs/RILIS_<versi>.md`
-(current: **[docs/RILIS_1.7.6.md](docs/RILIS_1.7.6.md)**). This README is for
+(current: **[docs/RILIS_1.7.7.md](docs/RILIS_1.7.7.md)**). This README is for
 whoever builds and maintains the app.
+
+## What is in 1.7.7
+
+- **Windows auto-update fix**: update checks now use the Windows system proxy
+  and fall back to PowerShell/.NET networking when Dart's TLS connection fails,
+  so an online laptop no longer reports "no internet connection".
+- **Clearer update errors**: failed checks report the real cause (connection,
+  timeout, certificate/TLS, proxy, GitHub rate limit, or server status).
+- **POS and receipts**: daily receipt numbers, barista ticket layout, the UI
+  refresh, and the completed post-1.7.6 TODO items.
+
+Details: `docs/RILIS_1.7.7.md`.
 
 ## What is in 1.7.6
 
@@ -122,7 +134,7 @@ The script writes the Android adaptive foreground and monochrome layers, runs
 | App name | BonInv |
 | Application ID | `com.bonanno.boninv` |
 | Kotlin package | `com.bonanno.boninv` (`MainActivity.kt`) |
-| Version | `1.7.6` (`version: 1.7.6+16` in `pubspec.yaml`) |
+| Version | `1.7.7` (`version: 1.7.7+17` in `pubspec.yaml`) |
 | Flavors | `regular` (BonInv), `pro` (BonInv Pro, ID suffix `.pro`) |
 
 The app is **not published on Google Play**. Distribution is by installing the

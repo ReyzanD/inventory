@@ -62,10 +62,14 @@ void main() {
     expect(updates.last.receiptLogoPath, '/docs/receipt_logo.png');
     expect(find.text('receipt_logo.png'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('receipt-qris-toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('receipt-qris-toggle')));
     await tester.pumpAndSettle();
     expect(updates.last.showQrisOnReceipt, isTrue);
 
+    await tester.ensureVisible(find.byKey(const Key('receipt-logo-clear')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('receipt-logo-clear')));
     await tester.pumpAndSettle();
     expect(updates.last.receiptLogoPath, '');
@@ -94,12 +98,16 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.text('Pilih gambar QRIS'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pilih gambar QRIS'));
     await tester.pumpAndSettle();
     expect(updates.single.qrisImagePath, '/docs/qris_logo.png');
 
     images.fail = true;
     final before = updates.length;
+    await tester.ensureVisible(find.byKey(const Key('receipt-logo-pick')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('receipt-logo-pick')));
     await tester.pumpAndSettle();
 

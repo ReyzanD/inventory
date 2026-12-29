@@ -32,9 +32,9 @@ class TransactionDetailDialog extends StatelessWidget {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Consumer<InventoryProvider>(
             builder: (context, inventoryProvider, _) {
               final l10n = AppLocalizations.of(context);
@@ -110,8 +110,9 @@ class TransactionDetailDialog extends StatelessWidget {
                     child: Text(
                       formatTransactionTimestamp(entry.timestamp),
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -121,8 +122,9 @@ class TransactionDetailDialog extends StatelessWidget {
                       l10n?.inventoryItemsCount(entry.itemCount.toString()) ??
                           '${entry.itemCount} item inventory',
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -265,7 +267,7 @@ class _DetailRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -316,7 +318,7 @@ class _Panel extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: titleColor,
                   ),
@@ -369,7 +371,7 @@ class _TransactionItemRow extends StatelessWidget {
                 Text(
                   transaction.itemName,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -385,7 +387,7 @@ class _TransactionItemRow extends StatelessWidget {
                         '${CurrencyUtils.formatQuantity(inventoryItem.quantity)} '
                         '${inventoryItem.unit}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -402,6 +404,7 @@ class _TransactionItemRow extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: colors.foreground,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

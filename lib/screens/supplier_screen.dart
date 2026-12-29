@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../models/expense.dart';
 import '../models/inventory_item.dart';
 import '../models/supplier.dart';
@@ -8,6 +9,7 @@ import '../services/local_database_service.dart';
 import '../services/supplier_restock_service.dart';
 import '../utils/app_icons.dart';
 import '../utils/currency_utils.dart';
+import '../utils/unit_format.dart';
 import '../widgets/shell/shell_models.dart';
 import '../widgets/supplier/restock_dialog.dart';
 import '../widgets/supplier/supplier_card.dart';
@@ -22,11 +24,12 @@ class SupplierScreen extends StatefulWidget {
 }
 
 class _SupplierScreenState extends State<SupplierScreen> {
-  final LocalDatabaseService _database = LocalDatabaseService();
+  final LocalDatabaseService _database = LocalDatabaseService.shared;
   final TextEditingController _searchController = TextEditingController();
 
   List<Supplier> _suppliers = [];
   Map<String, int> _itemCounts = {};
+  Map<String, int> _purchaseCounts = {};
   bool _isLoading = true;
   String? _error;
   String _searchQuery = '';
@@ -53,10 +56,23 @@ class _SupplierScreenState extends State<SupplierScreen> {
       final suppliers = await _database.getAllSuppliers();
       final service = await _database.supplierService;
       final counts = await service.getItemCountsBySupplier();
+      // Hitungan PO hanya metadata kartu; kegagalannya tidak boleh menahan
+      // daftar supplier.
+      final purchaseCounts = <String, int>{};
+      try {
+        final expenseService = await _database.expenseService;
+        final expenses = await expenseService.getAllExpenses();
+        for (final expense in expenses) {
+          final supplierId = expense.supplierId;
+          if (supplierId == null || supplierId.isEmpty) continue;
+          purchaseCounts[supplierId] = (purchaseCounts[supplierId] ?? 0) + 1;
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _suppliers = suppliers;
         _itemCounts = counts;
+        _purchaseCounts = purchaseCounts;
         _isLoading = false;
       });
     } catch (e) {
@@ -85,22 +101,24 @@ class _SupplierScreenState extends State<SupplierScreen> {
   }
 
   Future<void> _deleteSupplier(Supplier supplier) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Hapus ${supplier.name}?'),
-        content: const Text(
-          'Item inventori dari supplier ini tidak dihapus, hanya kaitannya '
-          'yang dilepas.',
+        title: Text(l10n?.deleteSupplierTitle(supplier.name) ?? 'Hapus ${supplier.name}?'),
+        content: Text(
+          l10n?.deleteSupplierBody ??
+              'Item inventori dari supplier ini tidak dihapus, hanya kaitannya '
+                  'yang dilepas.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n?.cancel ?? 'Batal'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus'),
+            child: Text(l10n?.delete ?? 'Hapus'),
           ),
         ],
       ),
@@ -114,7 +132,10 @@ class _SupplierScreenState extends State<SupplierScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal menghapus supplier: $e'),
+          content: Text(
+            AppLocalizations.of(context)?.deleteSupplierFailed(e.toString()) ??
+                'Gagal menghapus supplier: $e',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -132,20 +153,23 @@ class _SupplierScreenState extends State<SupplierScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final suppliers = _filteredSuppliers;
 
     return Scaffold(
       appBar: PageHeader(
-        title: 'Supplier',
-        subtitle: 'Pemasok bahan baku, riwayat pembelian, dan restock stok.',
+        title: l10n?.supplierTitle ?? 'Supplier',
+        subtitle:
+            l10n?.supplierScreenSubtitle ??
+            'Supplier bahan baku, riwayat pembelian, dan restock stok.',
         actions: [
           FilledButton.icon(
             key: const Key('supplier-add-button'),
             onPressed: _addSupplier,
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Tambah Supplier'),
+            label: Text(l10n?.addSupplierTitle ?? 'Tambah Supplier'),
           ),
         ],
       ),
@@ -158,7 +182,9 @@ class _SupplierScreenState extends State<SupplierScreen> {
               controller: _searchController,
               onChanged: (value) => setState(() => _searchQuery = value),
               decoration: InputDecoration(
-                hintText: 'Cari nama, kontak, telepon, atau email',
+                hintText:
+                    l10n?.supplierSearchHint ??
+                    'Cari nama, kontak, telepon, atau email',
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
                 isDense: true,
@@ -185,6 +211,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
     List<Supplier> suppliers,
     bool isDark,
   ) {
+    final l10n = AppLocalizations.of(context);
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -195,7 +222,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Gagal memuat supplier',
+              l10n?.loadSuppliersFailed ?? 'Gagal memuat supplier',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -207,7 +234,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: _loadSuppliers,
-              child: const Text('Coba lagi'),
+              child: Text(l10n?.tryAgain ?? 'Coba lagi'),
             ),
           ],
         ),
@@ -228,16 +255,19 @@ class _SupplierScreenState extends State<SupplierScreen> {
             const SizedBox(height: 16),
             Text(
               isSearching
-                  ? 'Tidak ada supplier yang cocok'
-                  : 'Belum ada supplier',
+                  ? (l10n?.noMatchingSuppliers ??
+                        'Tidak ada supplier yang cocok')
+                  : (l10n?.noSuppliersYet ?? 'Belum ada supplier'),
               key: const Key('supplier-empty'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
               isSearching
-                  ? 'Ubah kata kunci pencarian.'
-                  : 'Tambahkan pemasok agar stok bisa dicatat dari pembeliannya.',
+                  ? (l10n?.noSuppliersSearchHint ??
+                        'Ubah kata kunci pencarian.')
+                  : (l10n?.noSuppliersEmptyHint ??
+                        'Tambahkan supplier agar stok bisa dicatat dari pembeliannya.'),
               style: TextStyle(
                 color: isDark ? Colors.white70 : Colors.grey[600],
               ),
@@ -269,6 +299,7 @@ class _SupplierScreenState extends State<SupplierScreen> {
           child: SupplierCard(
             supplier: supplier,
             itemCount: _itemCounts[supplier.id] ?? 0,
+            purchaseCount: _purchaseCounts[supplier.id] ?? 0,
             onTap: () => _openSupplier(supplier),
           ),
         );
@@ -288,7 +319,7 @@ class SupplierDetailScreen extends StatefulWidget {
 }
 
 class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
-  final LocalDatabaseService _database = LocalDatabaseService();
+  final LocalDatabaseService _database = LocalDatabaseService.shared;
   final SupplierRestockService _restockService = SupplierRestockService();
 
   late Supplier _supplier;
@@ -338,12 +369,14 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   }
 
   Future<void> _restock({InventoryItem? item}) async {
+    final l10n = AppLocalizations.of(context);
     final candidates = item != null ? [item] : _allItems;
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Belum ada item inventori. Tambahkan item terlebih dahulu.',
+            l10n?.noInventoryItemsForRecipe ??
+                'Belum ada item inventori. Tambahkan item terlebih dahulu.',
           ),
         ),
       );
@@ -370,12 +403,23 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
+      final expenseSuffix = result.expense != null
+          ? (l10n?.supplierRestockExpenseSuffix(
+                  CurrencyUtils.formatRupiah(result.expense!.amount),
+                ) ??
+                ', pengeluaran ${CurrencyUtils.formatRupiah(result.expense!.amount)} dicatat')
+          : '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${result.item.name} bertambah ${input.quantity} '
-            '${result.item.unit}'
-            '${result.expense != null ? ', pengeluaran ${CurrencyUtils.formatRupiah(result.expense!.amount)} dicatat' : ''}.',
+            l10n?.supplierRestockAdded(
+                  result.item.name,
+                  input.quantity.toString(),
+                  result.item.unit,
+                  expenseSuffix,
+                ) ??
+                '${result.item.name} bertambah ${input.quantity} '
+                    '${result.item.unit}$expenseSuffix.',
           ),
         ),
       );
@@ -383,7 +427,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal menambah stok: $e'),
+          content: Text(
+            l10n?.supplierRestockFailed(e.toString()) ??
+                'Gagal menambah stok: $e',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -392,25 +439,27 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final muted = isDark ? Colors.white70 : Colors.grey[600];
+    final muted = theme.colorScheme.onSurfaceVariant;
 
     return Scaffold(
       appBar: PageHeader(
         title: _supplier.name,
-        subtitle: _supplier.isActive ? 'Supplier aktif' : 'Supplier nonaktif',
+        subtitle: _supplier.isActive
+            ? (l10n?.supplierActiveLabel ?? 'Supplier aktif')
+            : (l10n?.supplierInactiveLabel ?? 'Supplier nonaktif'),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Ubah supplier',
+            tooltip: l10n?.editSupplierTooltip ?? 'Ubah supplier',
             onPressed: _editSupplier,
           ),
           FilledButton.icon(
             key: const Key('supplier-restock-button'),
             onPressed: () => _restock(),
             icon: const Icon(Icons.add_box_outlined, size: 18),
-            label: const Text('Tambah Stok'),
+            label: Text(l10n?.addStockDialogTitle ?? 'Tambah Stok'),
           ),
           const SizedBox(width: 12),
         ],
@@ -418,200 +467,355 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Kontak', style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 8),
-                        _detailRow(
-                          Icons.person_outline,
-                          'Kontak',
-                          _supplier.contactName,
-                        ),
-                        _detailRow(
-                          Icons.phone_outlined,
-                          'Telepon',
-                          _supplier.phone,
-                        ),
-                        _detailRow(
-                          Icons.email_outlined,
-                          'Email',
-                          _supplier.email,
-                        ),
-                        _detailRow(
-                          Icons.location_on_outlined,
-                          'Alamat',
-                          [
-                            _supplier.address,
-                            _supplier.city,
-                          ].where((part) => part.isNotEmpty).join(', '),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Pembelian dari supplier ini',
-                              style: theme.textTheme.titleSmall,
+                        Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n?.contactSectionTitle ?? 'Kontak',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final twoColumns =
+                                        constraints.maxWidth >= 600;
+                                    final width = twoColumns
+                                        ? (constraints.maxWidth - 16) / 2
+                                        : constraints.maxWidth;
+                                    final fields = [
+                                      _contactField(
+                                        Icons.person_outline,
+                                        l10n?.contactSectionTitle ?? 'Kontak',
+                                        _supplier.contactName,
+                                      ),
+                                      _contactField(
+                                        Icons.phone_outlined,
+                                        l10n?.phoneLabel ?? 'Telepon',
+                                        _supplier.phone,
+                                      ),
+                                      _contactField(
+                                        Icons.email_outlined,
+                                        l10n?.emailLabel ?? 'Email',
+                                        _supplier.email,
+                                      ),
+                                      _contactField(
+                                        Icons.location_on_outlined,
+                                        l10n?.addressLabel ?? 'Alamat',
+                                        [
+                                          _supplier.address,
+                                          _supplier.city,
+                                        ].where((part) => part.isNotEmpty)
+                                            .join(', '),
+                                      ),
+                                    ];
+                                    return Wrap(
+                                      spacing: 16,
+                                      runSpacing: 14,
+                                      children: [
+                                        for (final field in fields)
+                                          SizedBox(width: width, child: field),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
-                            const Spacer(),
-                            Text(
-                              '${_purchases.length} transaksi',
-                              style: TextStyle(color: muted, fontSize: 12.5),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          CurrencyUtils.formatRupiah(_totalSpend),
-                          key: const Key('supplier-total-spend'),
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        Text(
-                          'Total belanja tercatat',
-                          style: TextStyle(fontSize: 12, color: muted),
-                        ),
-                        if (_purchases.isEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            'Belum ada pembelian yang dicatat dengan centang '
-                            '"Catat sebagai pengeluaran".',
-                            style: TextStyle(fontSize: 12, color: muted),
                           ),
-                        ] else ...[
-                          const SizedBox(height: 12),
-                          ..._purchases
-                              .take(5)
-                              .map(
-                                (purchase) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 78,
-                                        child: Text(
-                                          DateFormat(
-                                            'dd/MM/yy',
-                                          ).format(purchase.expenseDate),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: muted,
+                        ),
+                        const SizedBox(height: 16),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      l10n?.supplierPurchasesTitle ??
+                                          'Pembelian dari supplier ini',
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                        ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      l10n?.supplierPurchaseCount(
+                                            '${_purchases.length}',
+                                          ) ??
+                                          '${_purchases.length} transaksi',
+                                      style: TextStyle(
+                                        color: muted,
+                                        fontSize: 13,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
-                                      Expanded(
-                                        child: Text(
-                                          purchase.description,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        CurrencyUtils.formatRupiah(
-                                          purchase.amount,
-                                        ),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  CurrencyUtils.formatRupiah(_totalSpend),
+                                  key: const Key('supplier-total-spend'),
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
                                     ],
                                   ),
                                 ),
+                                Text(
+                                  l10n?.supplierTotalSpendCaption ??
+                                      'Total belanja tercatat',
+                                  style: TextStyle(fontSize: 13, color: muted),
+                                ),
+                                if (_purchases.isEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    l10n?.supplierNoPurchasesHint ??
+                                        'Belum ada pembelian yang dicatat dengan '
+                                            'centang "Catat sebagai pengeluaran".',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const SizedBox(height: 14),
+                                  ..._purchases
+                                      .take(5)
+                                      .map(
+                                        (purchase) => Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 8,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              SizedBox(
+                                                width: 78,
+                                                child: Text(
+                                                  DateFormat('dd/MM/yy')
+                                                      .format(
+                                                        purchase.expenseDate,
+                                                      ),
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: muted,
+                                                    fontFeatures: const [
+                                                      FontFeature.tabularFigures(),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: Text(
+                                                  purchase.description,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                CurrencyUtils.formatRupiah(
+                                                  purchase.amount,
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  fontFeatures: [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Text(
+                              l10n?.supplierItemsTitle ??
+                                  'Item dari supplier ini',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
                               ),
-                        ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              l10n?.supplierItemCount('${_items.length}') ??
+                                  '${_items.length} item',
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: 13,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        if (_items.isEmpty)
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 28,
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 44,
+                                    color: muted,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    l10n?.supplierNoItemsTitle ??
+                                        'Belum ada item yang dikaitkan',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    l10n?.supplierNoItemsHint ??
+                                        'Item otomatis terkait saat stoknya '
+                                            'ditambah dari supplier ini.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  SizedBox(
+                                    height: 40,
+                                    child: FilledButton.icon(
+                                      key: const Key(
+                                        'supplier-empty-restock-button',
+                                      ),
+                                      onPressed: () => _restock(),
+                                      icon: const Icon(
+                                        Icons.add_box_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        l10n?.addStockDialogTitle ??
+                                            'Tambah Stok',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          ..._items.map(
+                            (item) => Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: ListTile(
+                                title: Text(
+                                  item.name,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  l10n?.supplierStockSummary(
+                                        item.quantity.toStringAsFixed(
+                                          item.quantity ==
+                                                  item.quantity.roundToDouble()
+                                              ? 0
+                                              : 2,
+                                        ),
+                                        formatUnitLabel(item.unit),
+                                        CurrencyUtils.formatRupiah(
+                                          item.costPerUnit,
+                                        ),
+                                      ) ??
+                                      'Stok ${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 2)} ${formatUnitLabel(item.unit)}'
+                                          ' · HPP ${CurrencyUtils.formatRupiah(item.costPerUnit)}',
+                                  style: TextStyle(
+                                    color: muted,
+                                    fontSize: 13,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                trailing: TextButton.icon(
+                                  key: Key('supplier-restock-${item.id}'),
+                                  onPressed: () => _restock(item: item),
+                                  icon: const Icon(Icons.add, size: 16),
+                                  label: Text(l10n?.restockAction ?? 'Restock'),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Text(
-                      'Item dari supplier ini',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${_items.length} item',
-                      style: TextStyle(color: muted, fontSize: 12.5),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (_items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'Belum ada item yang dikaitkan. Item otomatis terkait '
-                      'saat stoknya ditambah dari supplier ini.',
-                      style: TextStyle(color: muted),
-                    ),
-                  )
-                else
-                  ..._items.map(
-                    (item) => Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Text(item.name),
-                        subtitle: Text(
-                          'Stok ${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 2)} ${item.unit}'
-                          ' · HPP ${CurrencyUtils.formatRupiah(item.costPerUnit)}',
-                          style: TextStyle(color: muted, fontSize: 12.5),
-                        ),
-                        trailing: TextButton.icon(
-                          key: Key('supplier-restock-${item.id}'),
-                          onPressed: () => _restock(item: item),
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Restock'),
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
     );
   }
 
-  Widget _detailRow(IconData icon, String label, String value) {
+  Widget _contactField(IconData icon, String label, String value) {
     final theme = Theme.of(context);
-    final muted = theme.brightness == Brightness.dark
-        ? Colors.white70
-        : Colors.grey[600];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: muted),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 80,
-            child: Text(label, style: TextStyle(fontSize: 12.5, color: muted)),
-          ),
-          Expanded(
-            child: Text(
-              value.isEmpty ? '—' : value,
-              style: const TextStyle(fontSize: 13),
-            ),
-          ),
-        ],
-      ),
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: muted),
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(fontSize: 13, color: muted)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value.isEmpty ? '—' : value,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+      ],
     );
   }
 }

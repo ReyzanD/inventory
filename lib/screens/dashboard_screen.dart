@@ -10,10 +10,14 @@ import '../services/financial_service.dart';
 import '../services/local_database_service.dart';
 import '../services/waste_service.dart';
 import '../services/profit_target_service.dart';
+import '../services/backup_service.dart';
+import 'backup_restore_screen.dart';
 import '../utils/profit_target.dart';
+import '../themes/app_theme.dart';
 import '../widgets/financial/profit_target_card.dart';
 import 'inventory_cost_tracking_screen.dart';
 import 'pdf_report_generator.dart';
+import 'settings_screen.dart';
 import 'product_sales_report_screen.dart';
 import 'top_inventory_items_report_screen.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -48,11 +52,17 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   bool _isLoadingProfitSummary = false;
   bool _profitReloadPending = false;
 
+  /// Waktu backup terakhir; null bila belum pernah atau belum terbaca.
+  DateTime? _lastBackupAt;
+  bool _backupStatusLoaded = false;
+  bool _backupReminderDismissed = false;
+
   @override
   void initState() {
     super.initState();
     _loadTargetProgress();
     _loadProfitSummary();
+    _loadBackupStatus();
     // Provider utama sudah memuat data, tetapi pada cold start dashboard bisa
     // tampil lebih dulu dengan daftar kosong. Pastikan datanya dimuat sekali
     // lagi; pemanggilan kedua diabaikan bila pemuatan masih berjalan.
@@ -67,6 +77,112 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         await provider.loadProducts();
       }
     });
+  }
+
+  /// Muat kapan backup terakhir dibuat untuk pengingat di dasbor.
+  Future<void> _loadBackupStatus() async {
+    try {
+      final last = await BackupService().lastBackupAt();
+      if (!mounted) return;
+      setState(() {
+        _lastBackupAt = last;
+        _backupStatusLoaded = true;
+      });
+    } catch (e) {
+      debugPrint('Dashboard: gagal memuat waktu backup terakhir: $e');
+    }
+  }
+
+  bool _shouldShowBackupReminder(InventoryProvider provider) {
+    if (!_backupStatusLoaded || _backupReminderDismissed) return false;
+    if (provider.inventoryItems.isEmpty && provider.products.isEmpty) {
+      return false;
+    }
+    final last = _lastBackupAt;
+    if (last == null) return true;
+    return DateTime.now().difference(last).inDays >= 7;
+  }
+
+  Widget _buildBackupReminder(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final background = isDark
+        ? const Color(0xFF3B2F12)
+        : const Color(0xFFFFF8E1);
+    final borderColor = isDark
+        ? const Color(0xFF8C6D1F)
+        : const Color(0xFFFFD54F);
+    final foreground = isDark
+        ? const Color(0xFFFFE082)
+        : const Color(0xFF795500);
+    final last = _lastBackupAt;
+    final body = last == null
+        ? localizations.backupReminderNeverBody
+        : localizations.backupReminderStaleBody(
+            DateTime.now().difference(last).inDays.toString(),
+          );
+
+    return Container(
+      key: const Key('dashboard-backup-reminder'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.backup_outlined, size: 22, color: foreground),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  localizations.backupReminderTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            key: const Key('dashboard-backup-reminder-action'),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+              );
+              await _loadBackupStatus();
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: isDark
+                  ? const Color(0xFF5C4716)
+                  : const Color(0xFFFFECB3),
+              foregroundColor: foreground,
+            ),
+            child: Text(localizations.backupReminderAction),
+          ),
+          IconButton(
+            key: const Key('dashboard-backup-reminder-dismiss'),
+            tooltip: localizations.close,
+            onPressed: () => setState(() => _backupReminderDismissed = true),
+            icon: Icon(Icons.close, size: 18, color: foreground),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Target dimuat terpisah dari data inventori supaya kegagalan penyimpanan
@@ -110,7 +226,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       final service =
           widget.financialService ??
           await () async {
-            databaseService = LocalDatabaseService();
+            databaseService = LocalDatabaseService.shared;
             return FinancialService(
               posTransactionService:
                   await databaseService!.posTransactionService,
@@ -182,7 +298,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         return Scaffold(
           appBar: PageHeader(
             title: localizations!.dashboard,
-            subtitle: 'Ringkasan stok, produk, dan nilai toko hari ini.',
+            subtitle: localizations.dashboardSubtitle,
             actions: [
               OutlinedButton.icon(
                 onPressed: () {
@@ -193,7 +309,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                   );
                 },
                 icon: Icon(AppIcons.pdf, size: 18),
-                label: const Text('Ekspor PDF'),
+                label: Text(localizations.exportPdf),
               ),
             ],
           ),
@@ -206,6 +322,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_shouldShowBackupReminder(provider)) ...[
+                          _buildBackupReminder(context, localizations),
+                          const SizedBox(height: 20),
+                        ],
                         // 1. Top KPI Summary Cards (4-Column Grid)
                         DashboardStatsRow(
                           inventoryItems: analyticsData['totalInventoryItems'],
@@ -223,6 +343,15 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             periodLabel: profitTargetRangeLabel(
                               _targetProgress!.period,
                             ),
+                            onConfigureTarget: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const SettingsScreen(
+                                    focusProfitTarget: true,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
 
@@ -245,6 +374,9 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             );
 
                             if (isWide) {
+                              // Biarkan kartu distribusi setinggi isinya agar
+                              // tidak ada ruang kosong besar di dalam kartu
+                              // hanya untuk menandingi kartu keuangan.
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -283,13 +415,16 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                             );
 
                             if (isWide) {
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: topInventoryCard),
-                                  const SizedBox(width: 20),
-                                  Expanded(child: topProductsCard),
-                                ],
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: topInventoryCard),
+                                    const SizedBox(width: 20),
+                                    Expanded(child: topProductsCard),
+                                  ],
+                                ),
                               );
                             }
 
@@ -307,6 +442,11 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
 
                         // 4. Produk terlaris 30 hari, dari sales mix transaksi POS.
                         _buildBestSellersCard(context, provider),
+
+                        const SizedBox(height: 20),
+
+                        // 5. Produk yang belum terjual dalam 30 hari terakhir.
+                        _buildSlowMovingCard(context, localizations, provider),
                       ],
                     ),
                   ),
@@ -328,10 +468,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF0D1B1A)
+                              ? InventoryTheme.darkBackground
                               : Colors.white,
                           (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF0D1B1A)
+                                  ? InventoryTheme.darkBackground
                                   : Colors.white)
                               .withValues(alpha: 0),
                         ],
@@ -398,10 +538,14 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   ) {
     return DashboardCard(
       key: const Key('dashboard-financial-cost-card'),
-      title: 'Ringkasan Keuangan & Biaya',
+      title:
+          AppLocalizations.of(context)?.dashFinanceCostTitle ??
+          'Ringkasan Keuangan & Biaya',
       accentColor: Colors.purple,
       trailing: _HeaderLinkButton(
-        label: 'Detail Biaya →',
+        label:
+            AppLocalizations.of(context)?.dashDetailCostLink ??
+            'Detail Biaya →',
         onPressed: () {
           Navigator.push(
             context,
@@ -438,7 +582,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       accentColor: Colors.orange,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-top-inventory-link'),
-        label: 'Lihat Semua →',
+        label: localizations.dashSeeAllLink,
         onPressed: () {
           Navigator.push(
             context,
@@ -452,23 +596,45 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
     );
   }
 
+  Widget _buildSlowMovingCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    InventoryProvider provider,
+  ) {
+    return DashboardCard(
+      key: const Key('dashboard-slow-moving-card'),
+      title: localizations.dashSlowMovingTitle,
+      accentColor: Colors.orange,
+      child: DashboardSlowMoving(
+        products: provider.products,
+        salesMix: _salesMix,
+      ),
+    );
+  }
+
   Widget _buildBestSellersCard(
     BuildContext context,
     InventoryProvider provider,
   ) {
     return DashboardCard(
       key: const Key('dashboard-best-sellers-card'),
-      title: 'Produk Terlaris (30 Hari)',
+      title:
+          AppLocalizations.of(context)?.dashBestSellersTitle ??
+          'Produk Terlaris (30 Hari)',
       accentColor: Colors.indigo,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-best-sellers-link'),
-        label: 'Lihat Produk →',
+        label:
+            AppLocalizations.of(context)?.dashViewProductsLink ??
+            'Lihat Produk →',
         onPressed: () {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => ProductSalesReportScreen(
-                title: 'Produk Terlaris (30 Hari)',
+                title:
+                    AppLocalizations.of(context)?.dashBestSellersTitle ??
+                    'Produk Terlaris (30 Hari)',
                 initialSalesMix: _salesMix,
               ),
             ),
@@ -493,7 +659,7 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
       accentColor: Colors.teal,
       trailing: _HeaderLinkButton(
         key: const Key('dashboard-top-products-link'),
-        label: 'Lihat Semua →',
+        label: localizations.dashSeeAllLink,
         onPressed: () {
           Navigator.push(
             context,

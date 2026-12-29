@@ -136,69 +136,72 @@ void main() {
 
     expect(provider.notifications.isNotEmpty, isTrue);
     expect(
-      provider.notifications.any((n) => n.title.contains('Low Stock')),
+      provider.notifications.any((n) => n.title.contains('Stok Menipis')),
       isTrue,
     );
     expect(
-      provider.notifications.any((n) => n.title.contains('Expiry')),
+      provider.notifications.any((n) => n.title.contains('Kedaluwarsa')),
       isTrue,
     );
   });
 
-  test('checkNotifications flags products whose margin never clears cost', () async {
-    final items = [
-      InventoryItem(
-        id: 'i1',
-        name: 'Flour',
-        description: 'All-purpose',
-        quantity: 100, // stok aman: hanya margin yang harus terdeteksi
-        unit: 'kg',
-        costPerUnit: 5000,
-        sellingPricePerUnit: 6000,
-        dateAdded: DateTime(2024, 1, 1),
-        category: 'Ingredients',
-      ),
-    ];
-
-    Product buildProduct(String id, String name, double price) => Product(
-      id: id,
-      name: name,
-      description: '',
-      sellingPrice: price,
-      components: [
-        ProductComponent(
-          inventoryItemId: 'i1',
-          quantityNeeded: 2, // HPP 10.000
+  test(
+    'checkNotifications flags products whose margin never clears cost',
+    () async {
+      final items = [
+        InventoryItem(
+          id: 'i1',
+          name: 'Flour',
+          description: 'All-purpose',
+          quantity: 100, // stok aman: hanya margin yang harus terdeteksi
           unit: 'kg',
+          costPerUnit: 5000,
+          sellingPricePerUnit: 6000,
+          dateAdded: DateTime(2024, 1, 1),
+          category: 'Ingredients',
         ),
-      ],
-      dateCreated: DateTime(2024, 1, 2),
-      category: 'Food',
-    );
+      ];
 
-    final provider = InventoryProvider.forTesting(
-      _FakeInventoryService(
-        items: items,
-        products: [
-          buildProduct('p1', 'Bread', 20000), // margin sehat
-          buildProduct('p2', 'Rugi', 5000), // rugi 5.000 per unit
-          buildProduct('p3', 'Impas', 10000), // margin nol
+      Product buildProduct(String id, String name, double price) => Product(
+        id: id,
+        name: name,
+        description: '',
+        sellingPrice: price,
+        components: [
+          ProductComponent(
+            inventoryItemId: 'i1',
+            quantityNeeded: 2, // HPP 10.000
+            unit: 'kg',
+          ),
         ],
-      ),
-    );
-    await provider.init();
-    await provider.loadProducts();
-    // init() tidak menunggu preferensi notifikasi; hitung ulang secara eksplisit.
-    await provider.checkNotifications();
+        dateCreated: DateTime(2024, 1, 2),
+        category: 'Food',
+      );
 
-    final marginAlerts = provider.notifications
-        .where((n) => n.type == NotificationType.margin)
-        .toList();
+      final provider = InventoryProvider.forTesting(
+        _FakeInventoryService(
+          items: items,
+          products: [
+            buildProduct('p1', 'Bread', 20000), // margin sehat
+            buildProduct('p2', 'Rugi', 5000), // rugi 5.000 per unit
+            buildProduct('p3', 'Impas', 10000), // margin nol
+          ],
+        ),
+      );
+      await provider.init();
+      await provider.loadProducts();
+      // init() tidak menunggu preferensi notifikasi; hitung ulang secara eksplisit.
+      await provider.checkNotifications();
 
-    expect(marginAlerts.length, 2);
-    expect(marginAlerts.any((n) => n.message.contains('Rugi')), isTrue);
-    expect(marginAlerts.any((n) => n.message.contains('Impas')), isTrue);
-    expect(marginAlerts.any((n) => n.message.contains('Bread')), isFalse);
-    expect(marginAlerts.first.title, 'Margin Produk Tidak Sehat');
-  });
+      final marginAlerts = provider.notifications
+          .where((n) => n.type == NotificationType.margin)
+          .toList();
+
+      expect(marginAlerts.length, 2);
+      expect(marginAlerts.any((n) => n.message.contains('Rugi')), isTrue);
+      expect(marginAlerts.any((n) => n.message.contains('Impas')), isTrue);
+      expect(marginAlerts.any((n) => n.message.contains('Bread')), isFalse);
+      expect(marginAlerts.first.title, 'Margin Produk Tidak Sehat');
+    },
+  );
 }

@@ -44,7 +44,14 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
     final theme = Theme.of(context);
 
     return AlertDialog(
-      title: Text(l10n.startShiftTitle),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+      title: Text(
+        l10n.startShiftTitle,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
       content: SizedBox(
         width: 420,
         child: Form(
@@ -55,7 +62,10 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
             children: [
               Text(
                 l10n.startShiftDescription,
-                style: theme.textTheme.bodySmall,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -84,14 +94,20 @@ class _StartShiftDialogState extends State<StartShiftDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+        SizedBox(
+          height: 40,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
+          ),
         ),
-        FilledButton(
-          key: const Key('start-shift-confirm'),
-          onPressed: _submit,
-          child: Text(l10n.startShiftTitle),
+        SizedBox(
+          height: 40,
+          child: FilledButton(
+            key: const Key('start-shift-confirm'),
+            onPressed: _submit,
+            child: Text(l10n.startShiftTitle),
+          ),
         ),
       ],
     );

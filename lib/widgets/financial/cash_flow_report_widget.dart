@@ -4,6 +4,8 @@ import '../../utils/currency_utils.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_colors.dart';
 
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
+
 class CashFlowReportWidget extends StatelessWidget {
   final double revenue;
   final double expenses;
@@ -39,7 +41,10 @@ class CashFlowReportWidget extends StatelessWidget {
             children: [
               Text(
                 l10n?.cashFlowReportTitle ?? 'LAPORAN ARUS KAS',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -49,15 +54,16 @@ class CashFlowReportWidget extends StatelessWidget {
                           ) ??
                           'Periode: ${DateFormat('dd MMMM yyyy', 'id_ID').format(startDate!)} - ${DateFormat('dd MMMM yyyy', 'id_ID').format(endDate!)}'
                     : allPeriods,
-                style: TextStyle(fontSize: 14, color: context.appColors.muted),
+                style: TextStyle(fontSize: 13, color: context.appColors.muted),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         // Cash Flow Statement Card
         Card(
-          elevation: 4,
+          margin: EdgeInsets.zero,
+          elevation: 0,
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -74,14 +80,14 @@ class CashFlowReportWidget extends StatelessWidget {
                   ],
                   operatingCashFlow,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _buildCashFlowSection(
                   context,
                   l10n?.cashFlowInvesting ?? 'Arus Kas dari Investasi',
                   [],
                   investingCashFlow,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _buildCashFlowSection(
                   context,
                   l10n?.cashFlowFinancing ?? 'Arus Kas dari Pendanaan',
@@ -114,20 +120,24 @@ class CashFlowReportWidget extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (items.isNotEmpty)
           ...items.map(
             (item) => Padding(
-              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(item.label, style: TextStyle(fontSize: 14)),
+                  Text(item.label, style: const TextStyle(fontSize: 14)),
                   Text(
                     CurrencyUtils.formatRupiah(item.amount),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: _tabularFigures,
+                    ),
                   ),
                 ],
               ),
@@ -145,29 +155,36 @@ class CashFlowReportWidget extends StatelessWidget {
     double amount, {
     bool isTotal = false,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: isTotal ? 18 : 16,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: isTotal ? 16 : 14,
+                fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-        Text(
-          CurrencyUtils.formatRupiah(amount),
-          style: TextStyle(
-            fontSize: isTotal ? 20 : 16,
-            fontWeight: FontWeight.bold,
-            color: isTotal
-                ? (amount >= 0
-                      ? context.appColors.success
-                      : context.appColors.danger)
-                : context.appColors.onSurface,
+          const SizedBox(width: 12),
+          Text(
+            CurrencyUtils.formatRupiah(amount),
+            style: TextStyle(
+              fontSize: isTotal ? 18 : 14,
+              fontWeight: FontWeight.w700,
+              fontFeatures: _tabularFigures,
+              color: isTotal
+                  ? (amount >= 0
+                        ? context.appColors.success
+                        : context.appColors.danger)
+                  : context.appColors.onSurface,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

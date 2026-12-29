@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../../themes/app_colors.dart';
 
 /// Contextual bulk-action bar that only appears while rows are selected.
 class TransactionHistorySelectionBar extends StatelessWidget {
@@ -19,14 +20,10 @@ class TransactionHistorySelectionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final border = isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA);
-    final background = isDark
-        ? const Color(0xFF2A1717)
-        : const Color(0xFFFFF1F2);
-    final foreground = isDark
-        ? const Color(0xFFFCA5A5)
-        : const Color(0xFFB91C1C);
+    final colors = context.appColors;
+    final border = colors.danger.withValues(alpha: 0.4);
+    final background = colors.dangerSurface;
+    final foreground = colors.danger;
 
     return Container(
       key: const Key('transaction-selection-bar'),

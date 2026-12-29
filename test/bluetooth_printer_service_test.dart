@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory/models/pos_transaction.dart';
+import 'package:inventory/models/receipt.dart';
 import 'package:inventory/services/bluetooth_printer_service.dart';
 import 'package:inventory/services/receipt_output_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,9 +54,16 @@ class _FakeTransport implements BluetoothPrinterTransport {
 }
 
 class _StubReceiptOutput extends ReceiptOutputService {
+  ReceiptCopy? lastCopy;
+
   @override
-  Future<Uint8List> buildEscPos(PosTransaction transaction) async =>
-      Uint8List.fromList([0x1B, 0x40, 0x41, 0x0A]);
+  Future<Uint8List> buildEscPos(
+    PosTransaction transaction, {
+    ReceiptCopy copy = ReceiptCopy.customer,
+  }) async {
+    lastCopy = copy;
+    return Uint8List.fromList([0x1B, 0x40, 0x41, 0x0A]);
+  }
 }
 
 PosTransaction _sale() => PosTransaction(
@@ -73,20 +81,25 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _FakeTransport transport;
+  late _StubReceiptOutput receiptOutput;
   late BluetoothPrinterService service;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     transport = _FakeTransport();
+    receiptOutput = _StubReceiptOutput();
     service = BluetoothPrinterService(
       transport: transport,
-      receiptOutput: _StubReceiptOutput(),
+      receiptOutput: receiptOutput,
     );
   });
 
   test('prints to the saved printer without asking again', () async {
     await service.rememberPrinter(
-      const PrinterDevice(name: 'Printer Kasir', macAddress: 'AA:BB:CC:DD:EE:01'),
+      const PrinterDevice(
+        name: 'Printer Kasir',
+        macAddress: 'AA:BB:CC:DD:EE:01',
+      ),
     );
     transport.connected = true;
 
@@ -95,6 +108,17 @@ void main() {
     expect(transport.written, [0x1B, 0x40, 0x41, 0x0A]);
     expect(transport.connectCalls, 0);
     expect((await service.savedPrinter())!.macAddress, 'AA:BB:CC:DD:EE:01');
+  });
+
+  test('prints the requested receipt copy', () async {
+    await service.printTransaction(
+      _sale(),
+      device: const PrinterDevice(name: 'Kasir', macAddress: 'MAC-1'),
+      copy: ReceiptCopy.barista,
+    );
+
+    expect(receiptOutput.lastCopy, ReceiptCopy.barista);
+    expect(transport.written, isNotNull);
   });
 
   test('connects first when the printer is not connected yet', () async {
@@ -139,11 +163,7 @@ void main() {
     await expectLater(
       service.printBytes(bytes, printer: printer),
       throwsA(
-        isA<PrinterException>().having(
-          (e) => e.code,
-          'code',
-          'connectFailed',
-        ),
+        isA<PrinterException>().having((e) => e.code, 'code', 'connectFailed'),
       ),
     );
 

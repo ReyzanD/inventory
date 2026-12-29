@@ -17,6 +17,7 @@ import '../utils/currency_utils.dart';
 import '../utils/error_handler.dart';
 import '../widgets/financial/revenue_payment_chart.dart'
     show paymentMethodLabel;
+import '../widgets/shell/shell_models.dart';
 import 'financial_reports_screen.dart';
 
 /// Layar Laporan dengan dua tab: Laporan Penjualan dan Laporan Kasir.
@@ -53,7 +54,7 @@ class _ReportsData {
 }
 
 class _SalesReportsScreenState extends State<SalesReportsScreen> {
-  final LocalDatabaseService _database = LocalDatabaseService();
+  final LocalDatabaseService _database = LocalDatabaseService.shared;
   final PosExportService _exportService = PosExportService();
 
   _ReportsData? _data;
@@ -185,53 +186,76 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
     final net = data.todaySales - data.todayCogs;
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.reportTodayRecap),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _dialogRow(
-              dialogContext,
-              l10n.reportTodaySales,
-              CurrencyUtils.formatRupiah(data.todaySales),
-            ),
-            _dialogRow(
-              dialogContext,
-              l10n.reportTransactionCount(data.todayCount),
-              '',
-            ),
-            _dialogRow(
-              dialogContext,
-              l10n.reportSalesCost,
-              CurrencyUtils.formatRupiah(data.todayCogs),
-            ),
-            _dialogRow(
-              dialogContext,
-              l10n.reportNetIncome,
-              CurrencyUtils.formatRupiah(net),
-              bold: true,
-            ),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                l10n.reportVsYesterday(
-                  CurrencyUtils.formatRupiah(
-                    data.todaySales - data.yesterdaySales,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+          title: Text(
+            l10n.reportTodayRecap,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _dialogRow(
+                  dialogContext,
+                  l10n.reportTodaySales,
+                  CurrencyUtils.formatRupiah(data.todaySales),
+                ),
+                _dialogRow(
+                  dialogContext,
+                  l10n.reportTransactionCount(data.todayCount),
+                  '',
+                ),
+                _dialogRow(
+                  dialogContext,
+                  l10n.reportSalesCost,
+                  CurrencyUtils.formatRupiah(data.todayCogs),
+                ),
+                const Divider(height: 20),
+                _dialogRow(
+                  dialogContext,
+                  l10n.reportNetIncome,
+                  CurrencyUtils.formatRupiah(net),
+                  bold: true,
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l10n.reportVsYesterday(
+                      CurrencyUtils.formatRupiah(
+                        data.todaySales - data.yesterdaySales,
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
-                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ],
+            ),
+          ),
+          actions: [
+            SizedBox(
+              height: 40,
+              child: TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.close),
               ),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.close),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -241,19 +265,32 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
     String value, {
     bool bold = false,
   }) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+                color: bold
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           if (value.isNotEmpty)
             Text(
               value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: TextStyle(
+                fontSize: bold ? 15 : 14,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
         ],
@@ -265,9 +302,9 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.reports),
-        centerTitle: true,
+      appBar: PageHeader(
+        title: l10n.reports,
+        subtitle: l10n.navDescReports,
         actions: [
           IconButton(
             key: const Key('sales-reports-refresh-button'),
@@ -281,26 +318,47 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _tabPill(
-                    key: const Key('sales-reports-tab-sales'),
-                    label: l10n.reportSalesTab,
-                    selected: _tab == 0,
-                    onTap: () => setState(() => _tab = 0),
+            child: Builder(
+              builder: (context) {
+                final theme = Theme.of(context);
+                final isDark = theme.brightness == Brightness.dark;
+                return Container(
+                  key: const Key('sales-reports-tab-bar'),
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: isDark ? 0.55 : 0.7,
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _tabPill(
-                    key: const Key('sales-reports-tab-cashier'),
-                    label: l10n.reportCashierTab,
-                    selected: _tab == 1,
-                    onTap: () => setState(() => _tab = 1),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _tabPill(
+                          key: const Key('sales-reports-tab-sales'),
+                          label: l10n.reportSalesTab,
+                          selected: _tab == 0,
+                          onTap: () => setState(() => _tab = 0),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _tabPill(
+                          key: const Key('sales-reports-tab-cashier'),
+                          label: l10n.reportCashierTab,
+                          selected: _tab == 1,
+                          onTap: () => setState(() => _tab = 1),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
           Expanded(
@@ -325,15 +383,18 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Material(
       key: key,
       color: selected
           ? theme.colorScheme.primary
-          : theme.colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(24),
+          : (isDark
+                ? theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.35)
+                : Colors.transparent),
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
           child: Text(
@@ -343,10 +404,14 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               color: selected
                   ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.onSurfaceVariant,
+                  : (isDark
+                        ? theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.85,
+                          )
+                        : theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ),
@@ -845,6 +910,11 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
               const SizedBox(height: 10),
               _cardRow(
                 context,
+                l10n.reportTotalSales,
+                report.totalSales,
+              ),
+              _cardRow(
+                context,
                 l10n.reportTotalOpeningCash,
                 report.openingCash,
               ),
@@ -853,6 +923,17 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
                 l10n.reportTotalClosingCash,
                 report.countedCash,
                 bold: true,
+              ),
+              _cardRow(
+                context,
+                l10n.reportVariance,
+                report.variance,
+                bold: true,
+                valueColor: report.variance.abs() < 0.5
+                    ? null
+                    : (report.variance > 0
+                          ? colors.success
+                          : colors.danger),
               ),
             ],
           ),
@@ -866,6 +947,7 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
     String label,
     double value, {
     bool bold = false,
+    Color? valueColor,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -880,11 +962,15 @@ class _SalesReportsScreenState extends State<SalesReportsScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             CurrencyUtils.formatRupiah(value),
+            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: valueColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -931,12 +1017,35 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
 
   Map<PaymentMethod, double> get _paymentTotals {
     final totals = {for (final method in PaymentMethod.values) method: 0.0};
+    // Rekap yang menyimpan rincian pembayaran adalah sumber angka resmi.
+    // Ini menjaga total tunai tetap cocok dengan rincian saat transaksi
+    // sudah tidak lagi bisa dicocokkan lewat rentang waktu.
+    if (widget.report.hasPaymentBreakdown) {
+      for (final entry in widget.report.paymentBreakdown.entries) {
+        for (final method in PaymentMethod.values) {
+          if (method.name == entry.key) {
+            totals[method] = entry.value;
+            break;
+          }
+        }
+      }
+      return totals;
+    }
     for (final transaction in _shiftTransactions) {
       if (transaction.isVoided) continue;
       totals[transaction.paymentMethod] =
           (totals[transaction.paymentMethod] ?? 0) + transaction.netTotal;
     }
     return totals;
+  }
+
+  /// Total tunai laporan, diselaraskan dengan rincian pembayaran bila ada.
+  double get _cashSalesTotal {
+    final report = widget.report;
+    if (report.hasPaymentBreakdown) {
+      return report.paymentBreakdown['cash'] ?? report.cashSales;
+    }
+    return report.cashSales;
   }
 
   /// Barang terjual per metode pembayaran. Rekap baru memakai salinan yang
@@ -987,11 +1096,11 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
       ),
       ShiftReportPdfLine(
         l10n.reportCashTransactions,
-        value: CurrencyUtils.formatRupiah(report.cashSales),
+        value: CurrencyUtils.formatRupiah(_cashSalesTotal),
       ),
       ShiftReportPdfLine(
         l10n.reportNonCashTransactions,
-        value: CurrencyUtils.formatRupiah(report.totalSales - report.cashSales),
+        value: CurrencyUtils.formatRupiah(report.totalSales - _cashSalesTotal),
       ),
       ShiftReportPdfLine(
         l10n.reportTotalSales,
@@ -1011,14 +1120,14 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
             ShiftReportPdfLine('   • ${item.key}', value: '×${item.value}'),
         ],
       if (_showCustomer) ...[
-        ShiftReportPdfLine(l10n.reportForCustomer, heading: true),
+        ShiftReportPdfLine(l10n.reportCashSummary, heading: true),
         ShiftReportPdfLine(
           l10n.reportTotalOpeningCash,
           value: CurrencyUtils.formatRupiah(report.openingCash),
         ),
         ShiftReportPdfLine(
           l10n.reportTotalCashSales,
-          value: CurrencyUtils.formatRupiah(report.cashSales),
+          value: CurrencyUtils.formatRupiah(_cashSalesTotal),
         ),
         ShiftReportPdfLine(
           l10n.reportTotalCashExpenses,
@@ -1233,10 +1342,10 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    _row(l10n.reportCashTransactions, report.cashSales),
+                    _row(l10n.reportCashTransactions, _cashSalesTotal),
                     _row(
                       l10n.reportNonCashTransactions,
-                      report.totalSales - report.cashSales,
+                      report.totalSales - _cashSalesTotal,
                     ),
                     const Divider(height: 18),
                     _row(
@@ -1286,6 +1395,9 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -1295,7 +1407,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                     ],
                     const Divider(height: 24),
                     Text(
-                      l10n.reportForCustomer,
+                      l10n.reportCashSummary,
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -1303,7 +1415,7 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
                     ),
                     const SizedBox(height: 6),
                     _row(l10n.reportTotalOpeningCash, report.openingCash),
-                    _row(l10n.reportTotalCashSales, report.cashSales),
+                    _row(l10n.reportTotalCashSales, _cashSalesTotal),
                     _row(l10n.reportTotalCashExpenses, report.drawerExpenses),
                     _row(
                       l10n.reportTotalClosingCash,
@@ -1458,8 +1570,13 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
         Container(
           key: toggleKey,
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.7,
+            ),
             borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
           ),
           padding: const EdgeInsets.all(2),
           child: Row(
@@ -1489,10 +1606,10 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected
                 ? theme.colorScheme.onPrimary
-                : theme.colorScheme.onSurfaceVariant,
+                : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
           ),
         ),
       ),
@@ -1536,12 +1653,15 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             CurrencyUtils.formatRupiah(value),
+            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: labelSize,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               color: valueColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -1565,9 +1685,15 @@ class _ShiftReportDetailDialogState extends State<_ShiftReportDetailDialog> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),

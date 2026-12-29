@@ -4,6 +4,9 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/inventory_item.dart';
 import '../models/waste_event.dart';
 import '../utils/currency_utils.dart';
+import '../utils/unit_format.dart';
+
+const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
 /// Isian satu kejadian limbah.
 class WasteLogInput {
@@ -61,6 +64,9 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
     super.initState();
     // Dropdown membandingkan nilai, jadi simpan ID dan cari objeknya.
     _itemId = widget.initialItem?.id;
+    _quantityController.addListener(() {
+      setState(() => _error = null);
+    });
   }
 
   @override
@@ -68,6 +74,20 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
     _quantityController.dispose();
     _noteController.dispose();
     super.dispose();
+  }
+
+  /// Simpan aktif hanya bila barang dipilih dan jumlah valid (positif serta
+  /// tidak melebihi stok yang tersisa).
+  bool get _canSubmit {
+    final item = _item;
+    if (item == null) return false;
+    final quantity = double.tryParse(
+      _quantityController.text.trim().replaceAll(',', '.'),
+    );
+    return quantity != null &&
+        quantity.isFinite &&
+        quantity > 0 &&
+        quantity <= item.quantity;
   }
 
   String _reasonLabel(AppLocalizations l10n, WasteReason reason) {
@@ -103,7 +123,8 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
       setState(
         () => _error =
             '${l10n.wasteQuantityLabel}: '
-            '${item.quantity.toStringAsFixed(2)} ${item.unit}',
+            '${CurrencyUtils.formatQuantity(item.quantity)} '
+            '${formatUnitLabel(item.unit)}',
       );
       return;
     }
@@ -142,8 +163,9 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
                     DropdownMenuItem(
                       value: item.id,
                       child: Text(
-                        '${item.name} • ${item.quantity.toStringAsFixed(2)} '
-                        '${item.unit}',
+                        '${item.name} • '
+                        '${CurrencyUtils.formatQuantity(item.quantity)} '
+                        '${formatUnitLabel(item.unit)}',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -157,15 +179,53 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
               TextField(
                 key: const Key('waste-quantity-field'),
                 controller: _quantityController,
+                style: const TextStyle(fontFeatures: _tabularFigures),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText:
-                      '${l10n.wasteQuantityLabel}'
-                      '${item == null ? '' : ' (${item.unit})'}',
+                  labelText: l10n.wasteQuantityLabel,
+                  suffixText: item == null
+                      ? null
+                      : formatUnitLabel(item.unit),
+                  suffixStyle: const TextStyle(
+                    fontFeatures: _tabularFigures,
+                  ),
                 ),
               ),
+              if (item != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    key: const Key('waste-stock-hint'),
+                    children: [
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context)?.remainingStockHint(
+                                CurrencyUtils.formatQuantity(item.quantity),
+                                formatUnitLabel(item.unit),
+                              ) ??
+                              'Sisa stok: '
+                                  '${CurrencyUtils.formatQuantity(item.quantity)} '
+                                  '${formatUnitLabel(item.unit)}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontFeatures: _tabularFigures,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
               Text(
                 l10n.wasteReasonLabel,
@@ -194,8 +254,10 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
                 Text(
                   '${l10n.wasteReportTitle}: '
                   '${CurrencyUtils.formatRupiah(item.costPerUnit)} / '
-                  '${item.unit}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  '${formatUnitLabel(item.unit)}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontFeatures: _tabularFigures,
+                  ),
                 ),
               if (_error != null)
                 Text(
@@ -216,7 +278,7 @@ class _WasteLogDialogState extends State<WasteLogDialog> {
         ),
         FilledButton(
           key: const Key('waste-save-button'),
-          onPressed: _submit,
+          onPressed: _canSubmit ? _submit : null,
           child: Text(l10n.save),
         ),
       ],

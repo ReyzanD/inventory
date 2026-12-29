@@ -17,7 +17,7 @@ import 'category_service.dart';
 
 class LocalDatabaseService {
   static const databaseName = "InventoryManagement.db";
-  static const int databaseVersion = 27;
+  static const int databaseVersion = 28;
 
   static const String tableInventory = "inventory";
   static const String tableProducts = "products";
@@ -34,6 +34,10 @@ class LocalDatabaseService {
   static const String tableWasteEvents = "waste_events";
   static const String tableIngredientPrices = "ingredient_price_history";
 
+  /// Satu instance bersama untuk seluruh aplikasi, supaya semua layar dan
+  /// layanan memakai koneksi database yang sama.
+  static final LocalDatabaseService shared = LocalDatabaseService();
+
   Database? _database;
   late InventoryDatabaseService _inventoryService;
   late ProductDatabaseService _productService;
@@ -47,7 +51,11 @@ class LocalDatabaseService {
   late CategoryService _categoryService;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
+    final existing = _database;
+    if (existing != null && existing.isOpen) return existing;
+    // Handle yang tertutup (mis. setelah restore atau penutupan dari service
+    // lain) tidak boleh dipakai lagi; buka ulang dan bangun ulang service.
+    _database = null;
     _database = await _initDatabase();
     _inventoryService = InventoryDatabaseService(_database!);
     _productService = ProductDatabaseService(_database!);
@@ -60,6 +68,14 @@ class LocalDatabaseService {
     _expenseService = ExpenseDatabaseService(_database!);
     _categoryService = CategoryService(_database!);
     return _database!;
+  }
+
+  /// Buka ulang database bila handle sebelumnya sudah tertutup.
+  Future<Database> reopen() async {
+    final existing = _database;
+    if (existing != null && existing.isOpen) return existing;
+    _database = null;
+    return database;
   }
 
   Future<TransactionDatabaseService> get transactionService async {
@@ -300,7 +316,8 @@ class LocalDatabaseService {
         refundAt INTEGER,
         refundBy TEXT,
         refundAmount REAL NOT NULL DEFAULT 0,
-        paymentReference TEXT
+        paymentReference TEXT,
+        orderNumber INTEGER
       )
     ''');
 
@@ -1143,6 +1160,18 @@ class LocalDatabaseService {
         CREATE INDEX IF NOT EXISTS idx_ingredient_prices_item
         ON $tableIngredientPrices(inventoryItemId, purchasedAt)
       ''');
+    }
+    if (oldVersion < 28) {
+      // Nomor transaksi harian yang dicetak di struk pelanggan dan barista.
+      final posTables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tablePosTransactions],
+      );
+      if (posTables.isNotEmpty) {
+        await db.execute(
+          'ALTER TABLE $tablePosTransactions ADD COLUMN orderNumber INTEGER',
+        );
+      }
     }
   }
 

@@ -24,7 +24,7 @@ class TestScreen extends StatefulWidget {
 }
 
 class _TestScreenState extends State<TestScreen> {
-  final LocalDatabaseService _db = LocalDatabaseService();
+  final LocalDatabaseService _db = LocalDatabaseService.shared;
   String _message = 'Initializing database...';
 
   @override

@@ -57,9 +57,38 @@ Future<void> runManualUpdateCheck(
   } catch (e) {
     LoggingService.warning('Update check failed: $e');
     messenger?.showSnackBar(
-      SnackBar(content: Text(l10n.updateCheckFailed)),
+      SnackBar(
+        content: Text(l10n.updateCheckFailed(updateErrorReason(l10n, e))),
+      ),
     );
   }
+}
+
+/// Short, localized explanation for an update failure. Keeps the real cause
+/// (TLS, timeout, proxy, server status) instead of blaming the connection for
+/// every error.
+String updateErrorReason(AppLocalizations l10n, Object error) {
+  if (error is UpdateCheckException) {
+    switch (error.kind) {
+      case UpdateFailureKind.offline:
+        return l10n.updateErrorOffline;
+      case UpdateFailureKind.timeout:
+        return l10n.updateErrorTimeout;
+      case UpdateFailureKind.tls:
+        return l10n.updateErrorTls;
+      case UpdateFailureKind.proxy:
+        return l10n.updateErrorProxy;
+      case UpdateFailureKind.rateLimited:
+        return l10n.updateErrorRateLimit;
+      case UpdateFailureKind.httpStatus:
+        final code = error.statusCode;
+        if (code != null) return l10n.updateErrorServer(code);
+        return l10n.updateErrorUnknown(error.detail);
+      case UpdateFailureKind.unknown:
+        return l10n.updateErrorUnknown(error.detail);
+    }
+  }
+  return l10n.updateErrorUnknown(_cleanErrorText(error));
 }
 
 Future<void> showUpdateDialog(
@@ -103,7 +132,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   _UpdatePhase _phase = _UpdatePhase.prompt;
   int _received = 0;
   int? _total;
-  String _error = '';
+  Object? _error;
   bool _installFailed = false;
 
   UpdateService get _service => widget.service ?? UpdateService();
@@ -113,7 +142,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       _phase = _UpdatePhase.downloading;
       _received = 0;
       _total = null;
-      _error = '';
+      _error = null;
       _installFailed = false;
     });
     try {
@@ -143,7 +172,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
         setState(() {
           _phase = _UpdatePhase.failed;
           _installFailed = true;
-          _error = _cleanError(e);
+          _error = e;
         });
       }
     } catch (e) {
@@ -152,15 +181,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
       setState(() {
         _phase = _UpdatePhase.failed;
         _installFailed = false;
-        _error = e is UpdateVerificationException
-            ? e.message
-            : _cleanError(e);
+        _error = e;
       });
     }
-  }
-
-  static String _cleanError(Object e) {
-    return e.toString().replaceFirst(RegExp(r'^\w*Exception: '), '');
   }
 
   @override
@@ -208,8 +231,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   constraints: const BoxConstraints(maxHeight: 180),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.5),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: SingleChildScrollView(
@@ -244,7 +268,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
             value: total != null && total > 0 ? _received / total : null,
           ),
           const SizedBox(height: 8),
-          Text(l10n.updateDownloading(percent), style: theme.textTheme.bodySmall),
+          Text(
+            l10n.updateDownloading(percent),
+            style: theme.textTheme.bodySmall,
+          ),
         ];
       case _UpdatePhase.verifying:
         return [
@@ -259,9 +286,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
           Text(l10n.updateInstalling, style: theme.textTheme.bodySmall),
         ];
       case _UpdatePhase.failed:
+        final error = _error;
+        final reason = error is UpdateVerificationException
+            ? error.message
+            : updateErrorReason(l10n, error ?? '');
         final message = _installFailed
-            ? l10n.updateInstallFailed(_error)
-            : l10n.updateDownloadFailed(_error);
+            ? l10n.updateInstallFailed(reason)
+            : l10n.updateDownloadFailed(reason);
         return [
           Container(
             width: double.infinity,
@@ -305,11 +336,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(l10n.updateClose),
           ),
-          FilledButton(
-            onPressed: _startUpdate,
-            child: Text(l10n.updateRetry),
-          ),
+          FilledButton(onPressed: _startUpdate, child: Text(l10n.updateRetry)),
         ];
     }
   }
+}
+
+String _cleanErrorText(Object error) {
+  final text = error
+      .toString()
+      .replaceFirst(RegExp(r'^\w*Exception:?\s*'), '')
+      .trim();
+  return text.length > 120 ? '${text.substring(0, 120)}…' : text;
 }

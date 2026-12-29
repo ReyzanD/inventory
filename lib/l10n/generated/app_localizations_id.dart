@@ -3580,8 +3580,35 @@ class AppLocalizationsId extends AppLocalizations {
   String get updateCheckUpToDate => 'Anda memakai versi terbaru.';
 
   @override
-  String get updateCheckFailed =>
-      'Gagal memeriksa pembaruan. Periksa koneksi internet.';
+  String updateCheckFailed(String reason) {
+    return 'Gagal memeriksa pembaruan: $reason';
+  }
+
+  @override
+  String get updateErrorOffline => 'tidak ada koneksi internet';
+
+  @override
+  String get updateErrorTimeout => 'koneksi habis waktu';
+
+  @override
+  String get updateErrorTls => 'koneksi aman gagal (sertifikat/TLS)';
+
+  @override
+  String get updateErrorProxy => 'proksi sistem menolak koneksi';
+
+  @override
+  String get updateErrorRateLimit =>
+      'GitHub membatasi pemeriksaan pembaruan, coba lagi nanti';
+
+  @override
+  String updateErrorServer(int code) {
+    return 'server pembaruan menjawab $code';
+  }
+
+  @override
+  String updateErrorUnknown(String error) {
+    return 'kesalahan tak terduga ($error)';
+  }
 
   @override
   String get updateCheckTooltip => 'Periksa pembaruan';

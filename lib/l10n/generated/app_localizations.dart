@@ -6598,8 +6598,50 @@ abstract class AppLocalizations {
   /// No description provided for @updateCheckFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not check for updates. Check the internet connection.'**
-  String get updateCheckFailed;
+  /// **'Could not check for updates: {reason}'**
+  String updateCheckFailed(String reason);
+
+  /// No description provided for @updateErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'no internet connection'**
+  String get updateErrorOffline;
+
+  /// No description provided for @updateErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'the connection timed out'**
+  String get updateErrorTimeout;
+
+  /// No description provided for @updateErrorTls.
+  ///
+  /// In en, this message translates to:
+  /// **'the secure connection failed (certificate/TLS)'**
+  String get updateErrorTls;
+
+  /// No description provided for @updateErrorProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'the system proxy rejected the connection'**
+  String get updateErrorProxy;
+
+  /// No description provided for @updateErrorRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is limiting update checks, try again later'**
+  String get updateErrorRateLimit;
+
+  /// No description provided for @updateErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'the update server answered {code}'**
+  String updateErrorServer(int code);
+
+  /// No description provided for @updateErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unexpected error ({error})'**
+  String updateErrorUnknown(String error);
 
   /// No description provided for @updateCheckTooltip.
   ///

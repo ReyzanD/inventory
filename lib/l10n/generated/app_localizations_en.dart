@@ -3568,8 +3568,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateCheckUpToDate => 'You are using the latest version.';
 
   @override
-  String get updateCheckFailed =>
-      'Could not check for updates. Check the internet connection.';
+  String updateCheckFailed(String reason) {
+    return 'Could not check for updates: $reason';
+  }
+
+  @override
+  String get updateErrorOffline => 'no internet connection';
+
+  @override
+  String get updateErrorTimeout => 'the connection timed out';
+
+  @override
+  String get updateErrorTls => 'the secure connection failed (certificate/TLS)';
+
+  @override
+  String get updateErrorProxy => 'the system proxy rejected the connection';
+
+  @override
+  String get updateErrorRateLimit =>
+      'GitHub is limiting update checks, try again later';
+
+  @override
+  String updateErrorServer(int code) {
+    return 'the update server answered $code';
+  }
+
+  @override
+  String updateErrorUnknown(String error) {
+    return 'unexpected error ($error)';
+  }
 
   @override
   String get updateCheckTooltip => 'Check for updates';

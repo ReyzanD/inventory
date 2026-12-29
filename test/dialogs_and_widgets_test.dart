@@ -33,6 +33,17 @@ Widget _wrap(Widget child) => MaterialApp(
   home: Scaffold(body: child),
 );
 
+class _FailingUpdateService extends UpdateService {
+  final Object error;
+
+  _FailingUpdateService(this.error);
+
+  @override
+  Future<AppUpdate?> checkForUpdate({required String currentVersion}) async {
+    throw error;
+  }
+}
+
 void main() {
   group('currency and number text', () {
     testWidgets('formats rupiah and plain numbers', (tester) async {
@@ -533,5 +544,72 @@ void main() {
     expect(find.text('Perbaikan bug penting'), findsOneWidget);
     expect(find.text('Nanti'), findsOneWidget);
     expect(find.text('Unduh & Pasang'), findsOneWidget);
+  });
+
+  testWidgets('manual update check shows the real TLS failure reason', (
+    tester,
+  ) async {
+    final service = _FailingUpdateService(
+      const UpdateCheckException(
+        kind: UpdateFailureKind.tls,
+        detail: 'HandshakeException: CERTIFICATE_VERIFY_FAILED',
+      ),
+    );
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => Center(
+            child: ElevatedButton(
+              onPressed: () => runManualUpdateCheck(
+                context,
+                currentVersion: '1.7.6',
+                service: service,
+              ),
+              child: const Text('Cek pembaruan'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Cek pembaruan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.textContaining('sertifikat/TLS'), findsOneWidget);
+    expect(find.textContaining('Periksa koneksi internet'), findsNothing);
+  });
+
+  testWidgets('manual update check still reports a connection problem', (
+    tester,
+  ) async {
+    final service = _FailingUpdateService(
+      const UpdateCheckException(
+        kind: UpdateFailureKind.offline,
+        detail: 'SocketException: Failed host lookup',
+      ),
+    );
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => Center(
+            child: ElevatedButton(
+              onPressed: () => runManualUpdateCheck(
+                context,
+                currentVersion: '1.7.6',
+                service: service,
+              ),
+              child: const Text('Cek pembaruan'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Cek pembaruan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.textContaining('tidak ada koneksi internet'), findsOneWidget);
   });
 }

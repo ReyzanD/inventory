@@ -1887,5 +1887,19 @@
   "posImportSnackSuccess": "Successfully imported {count} transaction(s)",
   "@posImportSnackSuccess": {"placeholders": {"count": {"type": "String"}}},
   "posImportSnackPartial": "{saved} transaction(s) imported. {skipped} skipped (already exist), {failed} failed (incomplete stock).",
-  "@posImportSnackPartial": {"placeholders": {"saved": {"type": "String"}, "skipped": {"type": "String"}, "failed": {"type": "String"}}}
+  "@posImportSnackPartial": {"placeholders": {"saved": {"type": "String"}, "skipped": {"type": "String"}, "failed": {"type": "String"}}},
+  "inventorySellNowAction": "Sell now",
+  "inventorySetBarcodeAction": "Set barcode",
+  "inventoryBarcodeLabel": "Barcode: {barcode}",
+  "@inventoryBarcodeLabel": {"placeholders": {"barcode": {"type": "String"}}},
+  "inventoryBarcodeHint": "Enter or scan a barcode",
+  "inventoryBarcodeSaved": "Barcode saved",
+  "inventoryBarcodeInUse": "Barcode already used by: {name}",
+  "@inventoryBarcodeInUse": {"placeholders": {"name": {"type": "String"}}},
+  "backupReminderTitle": "Backup data",
+  "backupReminderNeverBody": "This device has no backup yet. Make a backup so your data is safe if the phone is lost or damaged.",
+  "backupReminderStaleBody": "Last backup was {days} days ago. Make a new backup so your data is safe if the phone is lost or damaged.",
+  "@backupReminderStaleBody": {"placeholders": {"days": {"type": "String"}}},
+  "backupReminderAction": "Make backup",
+  "receiptHeaderPreviewTitle": "Receipt header preview"
 }

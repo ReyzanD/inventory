@@ -5413,4 +5413,44 @@ class AppLocalizationsId extends AppLocalizations {
   String posImportSnackPartial(String saved, String skipped, String failed) {
     return '$saved transaksi diimpor. $skipped dilewati (sudah ada), $failed gagal (stok tidak cukup).';
   }
+
+  @override
+  String get inventorySellNowAction => 'Jual sekarang';
+
+  @override
+  String get inventorySetBarcodeAction => 'Atur barcode';
+
+  @override
+  String inventoryBarcodeLabel(String barcode) {
+    return 'Barcode: $barcode';
+  }
+
+  @override
+  String get inventoryBarcodeHint => 'Masukkan atau pindai barcode';
+
+  @override
+  String get inventoryBarcodeSaved => 'Barcode disimpan';
+
+  @override
+  String inventoryBarcodeInUse(String name) {
+    return 'Barcode sudah dipakai: $name';
+  }
+
+  @override
+  String get backupReminderTitle => 'Backup data';
+
+  @override
+  String get backupReminderNeverBody =>
+      'Data di perangkat ini belum punya backup. Buat backup supaya data aman bila HP hilang atau rusak.';
+
+  @override
+  String backupReminderStaleBody(String days) {
+    return 'Backup terakhir $days hari lalu. Buat backup baru supaya data aman bila HP hilang atau rusak.';
+  }
+
+  @override
+  String get backupReminderAction => 'Buat backup';
+
+  @override
+  String get receiptHeaderPreviewTitle => 'Pratinjau kepala struk';
 }

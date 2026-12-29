@@ -98,12 +98,16 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.text('Pilih gambar QRIS'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pilih gambar QRIS'));
     await tester.pumpAndSettle();
     expect(updates.single.qrisImagePath, '/docs/qris_logo.png');
 
     images.fail = true;
     final before = updates.length;
+    await tester.ensureVisible(find.byKey(const Key('receipt-logo-pick')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('receipt-logo-pick')));
     await tester.pumpAndSettle();
 

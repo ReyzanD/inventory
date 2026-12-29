@@ -620,7 +620,35 @@ class InventoryProvider extends ChangeNotifier {
     } catch (_) {
       product = await _inventoryService.getProductById(productId);
     }
-    if (product == null) return; // Produk tanpa kaitan inventori.
+    if (product == null) {
+      // Item inventori yang dijual langsung (bukan lewat produk): kurangi
+      // stok item itu sendiri sebanyak jumlah yang dijual.
+      final directItem = await _findInventoryItem(productId);
+      if (directItem == null) return; // Produk tanpa kaitan inventori.
+      final amount = quantity.toDouble();
+      if (amount <= 0) return;
+      final timestamp = DateTime.now();
+      final updated = InventoryReductionHelper.createReducedItem(
+        directItem,
+        amount,
+      );
+      final transaction = InventoryTransaction(
+        id: '${timestamp.microsecondsSinceEpoch}_sale_direct',
+        inventoryItemId: directItem.id,
+        itemName: directItem.name,
+        type: TransactionType.deduction,
+        quantity: amount,
+        unit: directItem.unit,
+        reason: 'Sold directly: ${directItem.name}',
+        timestamp: timestamp,
+        userId: AppConstants.defaultUserId,
+      );
+      await _commitInventoryAdjustments([updated], [transaction]);
+      _cacheService.invalidateInventoryItem(directItem.id);
+      _cacheService.invalidateInventoryCache();
+      await loadInventoryItems(forceRefresh: true);
+      return;
+    }
 
     final components = product.componentsForSale(
       variantId: variantId,
@@ -1399,6 +1427,28 @@ class InventoryProvider extends ChangeNotifier {
       } catch (e) {
         product = await _inventoryService.getProductById(productId);
         if (product == null) {
+          // Item inventori yang dijual langsung: kembalikan stoknya.
+          final directItem = await _findInventoryItem(productId);
+          if (directItem != null) {
+            final amount = quantity.toDouble();
+            if (amount > 0) {
+              final restoredItem = InventoryReductionHelper.createReducedItem(
+                directItem,
+                -amount,
+              );
+              await _auditService.logTransaction(
+                inventoryItemId: directItem.id,
+                itemName: directItem.name,
+                type: TransactionType.addition,
+                quantity: amount,
+                unit: directItem.unit,
+                reason: 'Transaction cancelled: $productId',
+                userId: AppConstants.defaultUserId,
+              );
+              await updateInventoryItem(restoredItem, skipTransactionLog: true);
+            }
+            return;
+          }
           LoggingService.warning(
             'Product $productId not found for inventory restoration',
           );

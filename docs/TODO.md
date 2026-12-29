@@ -39,19 +39,28 @@ Pekerjaan setelah 1.7.2 (masuk rilis berikutnya):
 - **POS**: banner "Shift belum dimulai", prompt mulai shift saat checkout,
   dasbor keuangan menampilkan periode aktif dan jumlah transaksi.
 
-## Terbuka — urut dari yang paling berdampak
+## Terbuka
 
-1. **Pecah `lib/screens/pos_screen.dart` (sedang).** Satu berkas ±2.100 baris
-   menangani grid produk, keranjang, shift, barcode, impor, open bill, dan
-   struk. Pisahkan per tanggung jawab supaya lebih mudah diuji.
-2. **Aksi dari layar inventori (kecil).** Tombol "jual sekarang" (buka POS
-   dengan item di keranjang) dan "atur barcode" dari detail item. Barcode saat
-   ini hanya bisa dikaitkan ke produk lewat pemindai.
-3. **Pengingat backup berkala (kecil).** Backup otomatis sudah berjalan, tetapi
-   belum ada banner/pengingat bila backup terakhir sudah lama. Layanan
-   `lastBackupAt()` sudah tersedia.
-4. **Kepala struk (sudah ada alamat/telepon).** Sisa: pratinjau header di
-   pengaturan bila perlu.
+Tidak ada item daftar kerja yang tersisa. Semua item di atas sudah dikerjakan.
+
+Pekerjaan yang masuk setelah 1.7.6 (setelah daftar ini ditulis):
+
+- **`pos_screen.dart` dipecah per tanggung jawab.** Berkas utama tinggal
+  ±120 baris (state, `initState`, `dispose`, `build`). Bagian lain ada di
+  part file: `pos_screen_open_bills.dart`, `pos_screen_cart.dart`,
+  `pos_screen_shift.dart`, `pos_screen_payment.dart`, `pos_screen_io.dart`,
+  `pos_screen_menu.dart`, `pos_screen_view.dart`.
+- **Aksi di detail item inventori.** Tombol "Jual sekarang" (hanya bila item
+  punya harga jual per satuan) membuka POS dengan item di keranjang. Penjualan
+  langsung mengurangi stok item itu sendiri, dan pembatalan transaksi
+  mengembalikannya. Tombol "Atur barcode" menyimpan barcode item lewat
+  `InventoryBarcodeService` (preferensi perangkat), dan pemindai POS ikut
+  menemukan item inventori dari barcode tersebut.
+- **Pengingat backup.** Dasbor menampilkan banner `dashboard-backup-reminder`
+  bila data sudah ada tetapi belum pernah dibackup atau backup terakhir lebih
+  dari 7 hari lalu. Tombol "Buat backup" membuka layar Backup & Restore.
+- **Pratinjau kepala struk.** Pengaturan struk menampilkan pratinjau nama toko,
+  header, alamat, dan telepon toko seperti yang dicetak di struk.
 
 ## Harus dicoba di perangkat
 

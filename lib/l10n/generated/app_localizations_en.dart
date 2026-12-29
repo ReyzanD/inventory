@@ -5397,4 +5397,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String posImportSnackPartial(String saved, String skipped, String failed) {
     return '$saved transaction(s) imported. $skipped skipped (already exist), $failed failed (incomplete stock).';
   }
+
+  @override
+  String get inventorySellNowAction => 'Sell now';
+
+  @override
+  String get inventorySetBarcodeAction => 'Set barcode';
+
+  @override
+  String inventoryBarcodeLabel(String barcode) {
+    return 'Barcode: $barcode';
+  }
+
+  @override
+  String get inventoryBarcodeHint => 'Enter or scan a barcode';
+
+  @override
+  String get inventoryBarcodeSaved => 'Barcode saved';
+
+  @override
+  String inventoryBarcodeInUse(String name) {
+    return 'Barcode already used by: $name';
+  }
+
+  @override
+  String get backupReminderTitle => 'Backup data';
+
+  @override
+  String get backupReminderNeverBody =>
+      'This device has no backup yet. Make a backup so your data is safe if the phone is lost or damaged.';
+
+  @override
+  String backupReminderStaleBody(String days) {
+    return 'Last backup was $days days ago. Make a new backup so your data is safe if the phone is lost or damaged.';
+  }
+
+  @override
+  String get backupReminderAction => 'Make backup';
+
+  @override
+  String get receiptHeaderPreviewTitle => 'Receipt header preview';
 }

@@ -10,6 +10,9 @@ import '../utils/currency_utils.dart';
 import '../utils/unit_format.dart';
 import 'package:intl/intl.dart';
 import '../themes/app_colors.dart';
+import '../screens/pos_screen.dart';
+import '../services/barcode_service.dart';
+import '../services/inventory_barcode_service.dart';
 
 const List<FontFeature> _tabularFigures = [FontFeature.tabularFigures()];
 
@@ -54,12 +57,120 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
   DateTime? _endDate;
   bool _hasDateFilter = false;
   late InventoryItem _item;
+  String? _barcode;
 
   @override
   void initState() {
     super.initState();
     _item = widget.item;
     _loadTransactions();
+    _loadBarcode();
+  }
+
+  Future<void> _loadBarcode() async {
+    try {
+      final barcode = await InventoryBarcodeService().barcodeFor(_item.id);
+      if (!mounted) return;
+      setState(() => _barcode = barcode);
+    } catch (e) {
+      debugPrint('Detail item: gagal memuat barcode: $e');
+    }
+  }
+
+  /// Tutup detail lalu buka POS dengan item ini di keranjang.
+  void _sellNow() {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => POSScreen(initialInventoryItem: _item),
+      ),
+    );
+  }
+
+  Future<void> _editBarcode() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: _barcode ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n?.inventorySetBarcodeAction ?? 'Atur barcode'),
+        content: TextField(
+          key: const Key('inventory-barcode-field'),
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText:
+                l10n?.inventoryBarcodeHint ?? 'Masukkan atau pindai barcode',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n?.cancel ?? 'Batal'),
+          ),
+          FilledButton(
+            key: const Key('inventory-barcode-save'),
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: Text(l10n?.save ?? 'Simpan'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+
+    final barcode = result.trim();
+    final service = InventoryBarcodeService();
+    String? conflictName;
+    try {
+      if (barcode.isNotEmpty) {
+        final product = await BarcodeService().findProductByBarcode(barcode);
+        if (product != null && product.id != _item.id) {
+          conflictName = product.name;
+        } else {
+          final otherId = await service.itemIdForBarcode(barcode);
+          if (otherId != null && otherId != _item.id) {
+            if (!mounted) return;
+            conflictName =
+                Provider.of<InventoryProvider>(
+                  context,
+                  listen: false,
+                ).getInventoryItemById(otherId)?.name ??
+                otherId;
+          }
+        }
+      }
+      if (conflictName != null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n?.inventoryBarcodeInUse(conflictName) ??
+                  'Barcode sudah dipakai: $conflictName',
+            ),
+            backgroundColor: context.appColors.danger,
+          ),
+        );
+        return;
+      }
+      await service.setBarcode(_item.id, barcode);
+      if (!mounted) return;
+      setState(() => _barcode = barcode.isEmpty ? null : barcode);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n?.inventoryBarcodeSaved ?? 'Barcode disimpan'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: context.appColors.danger,
+        ),
+      );
+    }
   }
 
   /// Ambil angka stok terbaru dari provider supaya jumlah dan nilai di sheet
@@ -324,6 +435,18 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                           ),
                         ),
                       ],
+                      if (_barcode != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n?.inventoryBarcodeLabel(_barcode!) ??
+                              'Barcode: $_barcode',
+                          key: const Key('detail-barcode-line'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: subtitleColor,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -347,6 +470,37 @@ class _InventoryItemDetailSheetState extends State<InventoryItemDetailSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if ((_item.sellingPricePerUnit ?? 0) > 0)
+                              FilledButton.icon(
+                                key: const Key('inventory-detail-sell-now'),
+                                onPressed: _sellNow,
+                                icon: const Icon(
+                                  Icons.point_of_sale_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  l10n?.inventorySellNowAction ?? 'Jual sekarang',
+                                ),
+                              ),
+                            OutlinedButton.icon(
+                              key: const Key('inventory-detail-set-barcode'),
+                              onPressed: _editBarcode,
+                              icon: const Icon(
+                                Icons.qr_code_2,
+                                size: 18,
+                              ),
+                              label: Text(
+                                l10n?.inventorySetBarcodeAction ??
+                                    'Atur barcode',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         _PriceHistory(itemId: _item.id),
                         const SizedBox(height: 8),
                         // Date filter section

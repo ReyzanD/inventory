@@ -10,6 +10,8 @@ import '../services/financial_service.dart';
 import '../services/local_database_service.dart';
 import '../services/waste_service.dart';
 import '../services/profit_target_service.dart';
+import '../services/backup_service.dart';
+import 'backup_restore_screen.dart';
 import '../utils/profit_target.dart';
 import '../themes/app_theme.dart';
 import '../widgets/financial/profit_target_card.dart';
@@ -50,11 +52,17 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
   bool _isLoadingProfitSummary = false;
   bool _profitReloadPending = false;
 
+  /// Waktu backup terakhir; null bila belum pernah atau belum terbaca.
+  DateTime? _lastBackupAt;
+  bool _backupStatusLoaded = false;
+  bool _backupReminderDismissed = false;
+
   @override
   void initState() {
     super.initState();
     _loadTargetProgress();
     _loadProfitSummary();
+    _loadBackupStatus();
     // Provider utama sudah memuat data, tetapi pada cold start dashboard bisa
     // tampil lebih dulu dengan daftar kosong. Pastikan datanya dimuat sekali
     // lagi; pemanggilan kedua diabaikan bila pemuatan masih berjalan.
@@ -69,6 +77,112 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
         await provider.loadProducts();
       }
     });
+  }
+
+  /// Muat kapan backup terakhir dibuat untuk pengingat di dasbor.
+  Future<void> _loadBackupStatus() async {
+    try {
+      final last = await BackupService().lastBackupAt();
+      if (!mounted) return;
+      setState(() {
+        _lastBackupAt = last;
+        _backupStatusLoaded = true;
+      });
+    } catch (e) {
+      debugPrint('Dashboard: gagal memuat waktu backup terakhir: $e');
+    }
+  }
+
+  bool _shouldShowBackupReminder(InventoryProvider provider) {
+    if (!_backupStatusLoaded || _backupReminderDismissed) return false;
+    if (provider.inventoryItems.isEmpty && provider.products.isEmpty) {
+      return false;
+    }
+    final last = _lastBackupAt;
+    if (last == null) return true;
+    return DateTime.now().difference(last).inDays >= 7;
+  }
+
+  Widget _buildBackupReminder(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final background = isDark
+        ? const Color(0xFF3B2F12)
+        : const Color(0xFFFFF8E1);
+    final borderColor = isDark
+        ? const Color(0xFF8C6D1F)
+        : const Color(0xFFFFD54F);
+    final foreground = isDark
+        ? const Color(0xFFFFE082)
+        : const Color(0xFF795500);
+    final last = _lastBackupAt;
+    final body = last == null
+        ? localizations.backupReminderNeverBody
+        : localizations.backupReminderStaleBody(
+            DateTime.now().difference(last).inDays.toString(),
+          );
+
+    return Container(
+      key: const Key('dashboard-backup-reminder'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.backup_outlined, size: 22, color: foreground),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  localizations.backupReminderTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            key: const Key('dashboard-backup-reminder-action'),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+              );
+              await _loadBackupStatus();
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: isDark
+                  ? const Color(0xFF5C4716)
+                  : const Color(0xFFFFECB3),
+              foregroundColor: foreground,
+            ),
+            child: Text(localizations.backupReminderAction),
+          ),
+          IconButton(
+            key: const Key('dashboard-backup-reminder-dismiss'),
+            tooltip: localizations.close,
+            onPressed: () => setState(() => _backupReminderDismissed = true),
+            icon: Icon(Icons.close, size: 18, color: foreground),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Target dimuat terpisah dari data inventori supaya kegagalan penyimpanan
@@ -208,6 +322,10 @@ class _AnalyticsDashboardState extends State<AnalyticsDashboard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_shouldShowBackupReminder(provider)) ...[
+                          _buildBackupReminder(context, localizations),
+                          const SizedBox(height: 20),
+                        ],
                         // 1. Top KPI Summary Cards (4-Column Grid)
                         DashboardStatsRow(
                           inventoryItems: analyticsData['totalInventoryItems'],

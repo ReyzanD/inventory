@@ -1687,5 +1687,19 @@
   "posImportSnackSuccess": "Berhasil mengimpor {count} transaksi",
   "@posImportSnackSuccess": {"placeholders": {"count": {"type": "String"}}},
   "posImportSnackPartial": "{saved} transaksi diimpor. {skipped} dilewati (sudah ada), {failed} gagal (stok tidak cukup).",
-  "@posImportSnackPartial": {"placeholders": {"saved": {"type": "String"}, "skipped": {"type": "String"}, "failed": {"type": "String"}}}
+  "@posImportSnackPartial": {"placeholders": {"saved": {"type": "String"}, "skipped": {"type": "String"}, "failed": {"type": "String"}}},
+  "inventorySellNowAction": "Jual sekarang",
+  "inventorySetBarcodeAction": "Atur barcode",
+  "inventoryBarcodeLabel": "Barcode: {barcode}",
+  "@inventoryBarcodeLabel": {"placeholders": {"barcode": {"type": "String"}}},
+  "inventoryBarcodeHint": "Masukkan atau pindai barcode",
+  "inventoryBarcodeSaved": "Barcode disimpan",
+  "inventoryBarcodeInUse": "Barcode sudah dipakai: {name}",
+  "@inventoryBarcodeInUse": {"placeholders": {"name": {"type": "String"}}},
+  "backupReminderTitle": "Backup data",
+  "backupReminderNeverBody": "Data di perangkat ini belum punya backup. Buat backup supaya data aman bila HP hilang atau rusak.",
+  "backupReminderStaleBody": "Backup terakhir {days} hari lalu. Buat backup baru supaya data aman bila HP hilang atau rusak.",
+  "@backupReminderStaleBody": {"placeholders": {"days": {"type": "String"}}},
+  "backupReminderAction": "Buat backup",
+  "receiptHeaderPreviewTitle": "Pratinjau kepala struk"
 }

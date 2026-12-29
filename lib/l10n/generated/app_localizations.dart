@@ -9752,6 +9752,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{saved} transaction(s) imported. {skipped} skipped (already exist), {failed} failed (incomplete stock).'**
   String posImportSnackPartial(String saved, String skipped, String failed);
+
+  /// No description provided for @inventorySellNowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell now'**
+  String get inventorySellNowAction;
+
+  /// No description provided for @inventorySetBarcodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set barcode'**
+  String get inventorySetBarcodeAction;
+
+  /// No description provided for @inventoryBarcodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode: {barcode}'**
+  String inventoryBarcodeLabel(String barcode);
+
+  /// No description provided for @inventoryBarcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter or scan a barcode'**
+  String get inventoryBarcodeHint;
+
+  /// No description provided for @inventoryBarcodeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode saved'**
+  String get inventoryBarcodeSaved;
+
+  /// No description provided for @inventoryBarcodeInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode already used by: {name}'**
+  String inventoryBarcodeInUse(String name);
+
+  /// No description provided for @backupReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup data'**
+  String get backupReminderTitle;
+
+  /// No description provided for @backupReminderNeverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no backup yet. Make a backup so your data is safe if the phone is lost or damaged.'**
+  String get backupReminderNeverBody;
+
+  /// No description provided for @backupReminderStaleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup was {days} days ago. Make a new backup so your data is safe if the phone is lost or damaged.'**
+  String backupReminderStaleBody(String days);
+
+  /// No description provided for @backupReminderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Make backup'**
+  String get backupReminderAction;
+
+  /// No description provided for @receiptHeaderPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt header preview'**
+  String get receiptHeaderPreviewTitle;
 }
 
 class _AppLocalizationsDelegate
